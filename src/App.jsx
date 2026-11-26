@@ -21,8 +21,10 @@ const PALETTE = ["#E5B567", "#5FB49C", "#6FA8DC", "#B79CE8"];
 const MAX_KIDS = 4;
 
 // Rough all-in annual cost of attendance today (tuition + fees + room & board).
-const COLLEGE = { "In-state public": 28000, "Out-of-state public": 46000, "Private": 62000 };
-const COLLEGE_INFL = 0.05; // ~5%/yr, historically faster than general inflation
+// All-in cost of attendance per year, 2025-26 (College Board Trends in College Pricing).
+// Includes tuition, fees, housing, food, books & living expenses.
+const COLLEGE = { "In-state public": 30000, "Out-of-state public": 49000, "Private": 65470 };
+const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumption
 
 const fmt = (n) => "$" + Math.round(n).toLocaleString("en-US");
 const fmtK = (n) =>
@@ -235,20 +237,26 @@ export default function App() {
   const interestShare = totalWealth ? (totalInterest / totalWealth) * 100 : 0;
   const multi = computed.length > 1;
 
-  // Goal estimator — each child's own 4-year cost at the year THEY turn 18.
+  // Goal estimator — each child's own 4-year cost at the year THEY start college.
+  // 4-year total accounts for costs continuing to rise across all four years.
   const currentYear = new Date().getFullYear();
-  const estToday = schoolType ? COLLEGE[schoolType] * 4 : 0;
+  const g = COLLEGE_INFL;
+  const annualToday = schoolType ? COLLEGE[schoolType] : 0;
+  const estToday = annualToday * 4;
+  const fourYrFuture = (yrs) => annualToday * Math.pow(1 + g, yrs) * (Math.pow(1 + g, 4) - 1) / g;
   const estPerChild = computed.map((c) => {
     const yrs = Math.max(0, 18 - c.age);
-    return { name: c.displayName, color: c.color, year: currentYear + yrs,
-      future: estToday * Math.pow(1 + COLLEGE_INFL, yrs) };
+    const future = fourYrFuture(yrs);
+    // The value we'd set the goal to, in whatever dollars the user is viewing.
+    const goalValue = Math.round(realDollars ? estToday : future);
+    return { i: c.i, name: c.displayName, color: c.color, year: currentYear + yrs, future, goalValue };
   });
-  const estGoalSet = realDollars ? estToday : Math.max(0, ...estPerChild.map((e) => e.future));
   const applyEstimate = (type) => {
     setSchoolType(type);
-    const today = COLLEGE[type] * 4;
-    const futures = computed.map((c) => today * Math.pow(1 + COLLEGE_INFL, Math.max(0, 18 - c.age)));
-    setGoal(Math.round(realDollars ? today : Math.max(0, ...futures)));
+    // Sensible default: cover the costliest child (usually the youngest).
+    const annual = COLLEGE[type];
+    const futures = computed.map((c) => annual * Math.pow(1 + g, Math.max(0, 18 - c.age)) * (Math.pow(1 + g, 4) - 1) / g);
+    setGoal(Math.round(realDollars ? annual * 4 : Math.max(0, ...futures)));
   };
 
   function exportCSV() {
@@ -379,54 +387,61 @@ export default function App() {
             {/* Your goal — promoted to its own visible block */}
             <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
             <SectionLabel color={C.rose}>Your goal</SectionLabel>
-            <CurrencyInput label="Target per child" hint={`${basisWord} dollars`} value={goal} onChange={setGoal} base={400000} step={5000} accent={C.rose} />
+            <CurrencyInput label="Target per child" hint={`${basisWord} dollars`} value={goal} onChange={setGoal} base={800000} step={5000} accent={C.rose} />
             <button onClick={() => setEstOpen((o) => !o)} style={{ background: "transparent", border: "none", color: C.rose, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, padding: 0, display: "flex", alignItems: "center", gap: 6 }}>
               <span style={{ transition: ".2s", transform: estOpen ? "rotate(90deg)" : "none" }}>▸</span>
-              Not sure? Estimate my goal
+              Not sure? Estimate from college costs
             </button>
             {estOpen && (
               <div style={{ marginTop: 12, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: "14px 16px" }}>
                 <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10, lineHeight: 1.5 }}>
-                  Typical all-in cost for 4 years (tuition, fees, room &amp; board):
+                  What kind of school?
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                {/* Compact segmented school-type picker */}
+                <div style={{ display: "flex", gap: 6 }}>
                   {Object.keys(COLLEGE).map((type) => {
                     const active = schoolType === type;
+                    const short = type.replace(" public", "");
                     return (
                       <button key={type} onClick={() => applyEstimate(type)} style={{
-                        display: "flex", justifyContent: "space-between", alignItems: "center",
-                        padding: "9px 12px", borderRadius: 9, cursor: "pointer", transition: ".15s",
+                        flex: 1, padding: "8px 4px", borderRadius: 9, cursor: "pointer", transition: ".15s",
                         border: `1px solid ${active ? C.rose : C.panelEdge}`,
-                        background: active ? "rgba(217,140,150,.12)" : "transparent",
-                        color: active ? C.rose : C.ink, fontFamily: F.sans, fontSize: 13,
-                      }}>
-                        <span>{type}</span>
-                        <span style={{ fontFamily: F.mono, color: C.sub, fontSize: 12 }}>{fmtK(COLLEGE[type] * 4)}/4yr today</span>
-                      </button>
+                        background: active ? "rgba(217,140,150,.14)" : "transparent",
+                        color: active ? C.rose : C.sub, fontFamily: F.sans, fontSize: 12.5,
+                        fontWeight: active ? 600 : 400, lineHeight: 1.25,
+                      }}>{short}</button>
                     );
                   })}
                 </div>
                 {schoolType && (
-                  <div style={{ marginTop: 12 }}>
-                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginBottom: 8 }}>
-                      Projected 4-year cost when each child turns 18:
+                  <div style={{ marginTop: 14 }}>
+                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginBottom: 9, lineHeight: 1.4 }}>
+                      Projected 4-year cost — tap a child to aim at theirs:
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      {estPerChild.map((e, idx) => (
-                        <div key={idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                          <span style={{ fontSize: 12.5, color: C.ink, fontFamily: F.sans }}>
-                            <span style={{ color: e.color }}>●</span> {e.name} · class of {e.year}
-                          </span>
-                          <span style={{ fontFamily: F.mono, fontSize: 13, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{fmt(e.future)}</span>
-                        </div>
-                      ))}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                      {estPerChild.map((e) => {
+                        const active = Math.abs(e.goalValue - goal) < 1;
+                        return (
+                          <button key={e.i} onClick={() => setGoal(e.goalValue)} style={{
+                            display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8,
+                            padding: "10px 12px", borderRadius: 10, cursor: "pointer", transition: ".15s", width: "100%",
+                            border: `1px solid ${active ? e.color : C.panelEdge}`,
+                            background: active ? "rgba(255,255,255,.04)" : "transparent",
+                            textAlign: "left",
+                          }}>
+                            <span style={{ fontSize: 12.5, color: C.ink, fontFamily: F.sans, minWidth: 0 }}>
+                              <span style={{ color: e.color }}>●</span> {e.name}
+                              <span style={{ color: C.sub }}> · class of {e.year}</span>
+                            </span>
+                            <span style={{ fontFamily: F.mono, fontSize: 14, fontWeight: 600, color: active ? e.color : C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+                              {fmt(e.goalValue)}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
-                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.5 }}>
-                      {realDollars
-                        ? `Goal set to today's 4-year cost (${fmt(estToday)}).`
-                        : computed.length > 1
-                          ? `Goal set to ${fmt(estGoalSet)} — covers whoever starts last. Assumes ~5%/yr college inflation.`
-                          : `Goal set to ${fmt(estGoalSet)}. Assumes ~5%/yr college inflation.`}
+                    <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.45 }}>
+                      {fmt(annualToday)}/yr today · assumes ~5%/yr college inflation{realDollars ? ", shown in today's dollars" : ""}. Sticker price before aid.
                     </div>
                   </div>
                 )}
