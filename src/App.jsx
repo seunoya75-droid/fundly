@@ -440,8 +440,11 @@ export default function App() {
                         );
                       })}
                     </div>
-                    <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.45 }}>
-                      {fmt(annualToday)}/yr today · assumes ~5%/yr college inflation{realDollars ? ", shown in today's dollars" : ""}. Sticker price before aid.
+                    <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.5 }}>
+                      <span style={{ color: C.ink }}>Covers</span> tuition, fees, housing, food, books &amp; living — full sticker price, before financial aid.
+                    </div>
+                    <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 6, lineHeight: 1.5 }}>
+                      {fmt(annualToday)}/yr today · assumes ~5%/yr college inflation{realDollars ? ", shown in today's dollars" : ""}.
                     </div>
                   </div>
                 )}
