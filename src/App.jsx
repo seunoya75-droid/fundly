@@ -10,9 +10,10 @@ const C = {
   ink: "#F4F1EA", sub: "#9AA3B3",
   gold: "#E5B567", jade: "#5FB49C", steel: "#7C8698", rose: "#D98C96",
 };
+// Self-hosted via Fontsource (imported in main.jsx) — no third-party font request.
 const F = {
-  serif: "'Fraunces', serif",
-  sans: "'Spline Sans', system-ui, sans-serif",
+  serif: "'Fraunces Variable', 'Fraunces', serif",
+  sans: "'Geist Variable', system-ui, sans-serif",
   mono: "'IBM Plex Mono', monospace",
 };
 
@@ -262,7 +263,6 @@ export default function App() {
       backgroundImage: "radial-gradient(1200px 500px at 80% -10%, rgba(229,181,103,.08), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(95,180,156,.07), transparent 60%)",
     }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Spline+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
         html { scroll-behavior: smooth; }
         nav a { transition: color .15s; }
         nav a:hover { color: ${C.ink} !important; }
@@ -580,8 +580,11 @@ export default function App() {
                 Projections assume one steady return every year. Real markets don't move in straight lines, and
                 many 529s shift toward bonds as the child nears college — so treat this as a long-run guide, not a guarantee.
               </p>
-              <p style={{ margin: 0, fontSize: 13.5, color: C.sub, lineHeight: 1.6 }}>
+              <p style={{ margin: "0 0 12px", fontSize: 13.5, color: C.sub, lineHeight: 1.6 }}>
                 Cost estimates are rough national ballparks. This is an educational tool, not financial advice.
+              </p>
+              <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.6 }}>
+                🔒 <strong style={{ fontWeight: 600 }}>Private by design.</strong> <span style={{ color: C.sub }}>Fundly runs entirely in your browser. Your numbers are never sent anywhere, stored, or seen by anyone — not even us.</span>
               </p>
             </div>
           </div>
