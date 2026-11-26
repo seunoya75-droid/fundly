@@ -214,6 +214,13 @@ export default function App() {
     setInstallPrompt(null);
   }
 
+  // Open the (collapsed) Assumptions controls and scroll to them.
+  const openAssumptions = () => {
+    setShowAdvanced(true);
+    requestAnimationFrame(() =>
+      document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
+
   const setCount = (n) => setChildren((prev) => {
     if (n === prev.length) return prev;
     if (n < prev.length) return prev.slice(0, n);
@@ -264,6 +271,9 @@ export default function App() {
   const interestShare = totalWealth ? (totalInterest / totalWealth) * 100 : 0;
   const multi = computed.length > 1;
   const basisWord = realDollars ? "today's" : "future";
+  // "an 8% / an 11% ..." — numbers spoken with a leading vowel sound take "an".
+  const rateStr = String(rate);
+  const rateArticle = (rateStr.startsWith("8") || rateStr.startsWith("11") || rateStr.startsWith("18")) ? "an" : "a";
 
   function exportCSV() {
     const rows = [["child", "age", "balance", "principal_invested", "compound_gains"]];
@@ -448,7 +458,7 @@ export default function App() {
 
             {/* Assumptions (collapsible) — return + inflation only */}
             <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
-            <button onClick={() => setShowAdvanced((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", background: "transparent", border: "none", cursor: "pointer", padding: 0, marginBottom: showAdvanced ? 16 : 0 }}>
+            <button id="assumptions" onClick={() => setShowAdvanced((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", background: "transparent", border: "none", cursor: "pointer", padding: 0, marginBottom: showAdvanced ? 16 : 0, scrollMarginTop: 16 }}>
               <span style={{ fontFamily: F.serif, fontSize: 16, color: C.sub }}>Assumptions</span>
               <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, transition: ".2s", transform: showAdvanced ? "rotate(90deg)" : "none" }}>▸</span>
             </button>
@@ -483,13 +493,20 @@ export default function App() {
               </span>
               <span className="bob-arrow" style={{ color: C.gold, fontSize: 24, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 16, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 12, flexWrap: "wrap" }}>
               <BasisToggle real={realDollars} onChange={setRealDollars} />
               <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4 }}>
                 {realDollars
                   ? `Adjusted for ${inflation}% inflation — today's purchasing power (${rr.toFixed(1)}% real return).`
                   : "Dollar amounts as they'll read in the year each child turns 18."}
               </span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
+              <span>Assuming</span>
+              <strong style={{ color: C.ink, fontWeight: 600 }}>{rate}% return</strong><span>·</span>
+              <strong style={{ color: C.ink, fontWeight: 600 }}>{inflation}% inflation</strong><span>·</span>
+              <strong style={{ color: C.ink, fontWeight: 600 }}>{schoolType} plan</strong>
+              <button onClick={openAssumptions} className="no-print" style={{ background: "transparent", border: "none", color: C.gold, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
             </div>
 
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "16px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -502,7 +519,7 @@ export default function App() {
                     <strong style={{ color: c.color }}>{fmt(c.effMonthly)}/mo for {c.displayName}</strong>
                   </React.Fragment>
                 ))}{" "}
-                at a {rate}% return, they reach {multi ? "a combined " : ""}<strong>{fmt(totalWealth)}</strong> by age 18 in {basisWord} dollars — and{" "}
+                at {rateArticle} {rate}% return, they reach {multi ? "a combined " : ""}<strong>{fmt(totalWealth)}</strong> by age 18 in {basisWord} dollars — and{" "}
                 <strong style={{ color: C.gold }}>{interestShare.toFixed(0)}%</strong> of that is growth you never paid in.
               </p>
             </div>
