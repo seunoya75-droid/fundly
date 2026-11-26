@@ -300,7 +300,10 @@ export default function App() {
         }
         .print-stamp { display: none; }
         .mobile-only { display: none; }
-        @media (max-width: 880px){ .mobile-only { display: block; } }
+        @media (max-width: 880px){ .mobile-only { display: flex; } }
+        @keyframes bob { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(4px); } }
+        .bob-arrow { animation: bob 1.3s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce){ .bob-arrow { animation: none; } }
       `}</style>
 
       <div className="no-print" style={{
@@ -480,11 +483,15 @@ export default function App() {
 
           <main style={{ minWidth: 0 }}>
             <a href="#controls" className="mobile-only no-print" style={{
-              textDecoration: "none", marginBottom: 16, padding: "10px 14px", borderRadius: 10,
-              border: `1px solid ${C.panelEdge}`, background: C.panel, color: C.sub,
-              fontFamily: F.sans, fontSize: 13, display: "block",
+              textDecoration: "none", marginBottom: 18, padding: "14px 16px", borderRadius: 12,
+              border: `1.5px solid ${C.gold}`, background: "rgba(229,181,103,.12)",
+              alignItems: "center", justifyContent: "space-between", gap: 12,
             }}>
-              Showing an example — <span style={{ color: C.gold }}>tap to enter your own numbers ↓</span>
+              <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 15, fontWeight: 600 }}>Enter your own numbers</span>
+                <span style={{ color: C.sub, fontFamily: F.sans, fontSize: 12.5 }}>These are just example figures</span>
+              </span>
+              <span className="bob-arrow" style={{ color: C.gold, fontSize: 24, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
             {/* Dollar-basis control — explicit, near the results */}
             <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 16, flexWrap: "wrap" }}>
