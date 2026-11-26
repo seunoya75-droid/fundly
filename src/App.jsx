@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   ComposedChart, Area, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer,
+  Tooltip, ResponsiveContainer, ReferenceDot,
 } from "recharts";
 
 // Palette
@@ -66,11 +66,25 @@ function solveMonthly(currentAge, startBalance, ratePct, goal) {
 
 const DEFAULT_AGES = [4, 9, 6, 12];
 const DEFAULT_START = [2000, 5000, 1000, 3000];
-const DEFAULT_MONTHLY = [300, 250, 200, 200];
+const DEFAULT_MONTHLY = [450, 400, 350, 350];
 const childDefaults = (i) => ({
   name: "", age: DEFAULT_AGES[i] ?? 8, start: DEFAULT_START[i] ?? 1000,
-  monthly: DEFAULT_MONTHLY[i] ?? 200, lock: false, goalOverride: null,
+  monthly: DEFAULT_MONTHLY[i] ?? 300, lock: false, goalOverride: null,
 });
+
+// Share a scenario via the URL hash (static-host friendly; no backend).
+function encodeState(s) {
+  try { return btoa(encodeURIComponent(JSON.stringify(s))); } catch { return ""; }
+}
+function parseHash() {
+  try {
+    if (typeof location !== "undefined" && location.hash.startsWith("#p=")) {
+      const o = JSON.parse(decodeURIComponent(atob(location.hash.slice(3))));
+      if (o && Array.isArray(o.c) && o.c.length >= 1 && o.c.length <= MAX_KIDS) return o;
+    }
+  } catch { /* ignore malformed links */ }
+  return null;
+}
 
 // ── UI atoms ────────────────────────────────────────────
 function Field({ label, suffix, value, onChange, min, max, step, accent = C.gold, disabled }) {
@@ -91,6 +105,22 @@ function Field({ label, suffix, value, onChange, min, max, step, accent = C.gold
 
 function CurrencyInput({ label, hint, value, onChange, accent = C.gold, base, step, disabled }) {
   const sliderMax = Math.max(base, Math.ceil((value || 1) / base) * base);
+  const ref = useRef(null);
+  // Preserve caret position across comma re-formatting (fixes the cursor jump on mobile).
+  const handleType = (e) => {
+    const el = e.target;
+    const prevCaret = el.selectionStart ?? el.value.length;
+    const prevLen = el.value.length;
+    const digits = el.value.replace(/[^0-9]/g, "");
+    onChange(digits ? parseInt(digits, 10) : 0);
+    requestAnimationFrame(() => {
+      const node = ref.current;
+      if (!node) return;
+      const delta = node.value.length - prevLen;
+      const pos = Math.max(0, prevCaret + delta);
+      try { node.setSelectionRange(pos, pos); } catch {}
+    });
+  };
   return (
     <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
       <div style={{ marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
@@ -100,12 +130,9 @@ function CurrencyInput({ label, hint, value, onChange, accent = C.gold, base, st
       <div style={{ display: "flex", alignItems: "center", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "9px 12px" }}>
         <span style={{ color: C.sub, fontFamily: F.mono, fontSize: 15, marginRight: 4 }}>$</span>
         <input
-          type="text" inputMode="numeric" disabled={disabled}
+          ref={ref} type="text" inputMode="numeric" disabled={disabled}
           value={value ? value.toLocaleString("en-US") : ""} placeholder="0"
-          onChange={(e) => {
-            const digits = e.target.value.replace(/[^0-9]/g, "");
-            onChange(digits ? parseInt(digits, 10) : 0);
-          }}
+          onChange={handleType}
           style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none",
             color: C.ink, fontFamily: F.mono, fontSize: 15, fontVariantNumeric: "tabular-nums" }}
         />
@@ -177,15 +204,36 @@ function BasisToggle({ real, onChange }) {
 }
 
 export default function App() {
-  const [children, setChildren] = useState([childDefaults(0), childDefaults(1)]);
-  const [schoolType, setSchoolType] = useState("In-state public");
-  const [rate, setRate] = useState(8);
-  const [inflation, setInflation] = useState(2.5);
-  const [realDollars, setRealDollars] = useState(false);
+  const boot = useMemo(parseHash, []);
+  const [children, setChildren] = useState(() =>
+    boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
+  const [schoolType, setSchoolType] = useState(() => COLLEGE[boot?.s] ? boot.s : "In-state public");
+  const [rate, setRate] = useState(() => (typeof boot?.r === "number" ? boot.r : 8));
+  const [inflation, setInflation] = useState(() => (typeof boot?.i === "number" ? boot.i : 2.5));
+  const [realDollars, setRealDollars] = useState(() => !!boot?.d);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showBar, setShowBar] = useState(false);
   const [editGoal, setEditGoal] = useState({});
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  // Keep the URL hash in sync so the current scenario is always shareable.
+  useEffect(() => {
+    const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars });
+    try { history.replaceState(null, "", enc ? `#p=${enc}` : "#"); } catch { /* ignore */ }
+  }, [children, schoolType, rate, inflation, realDollars]);
+
+  async function shareScenario() {
+    const url = window.location.href;
+    try {
+      if (navigator.share) { await navigator.share({ title: "My Fundly college plan", url }); return; }
+    } catch { /* user cancelled — fall through to copy */ }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch { /* clipboard blocked */ }
+  }
 
   useEffect(() => {
     const onScroll = () => setShowBar(window.scrollY > 420);
@@ -316,7 +364,9 @@ export default function App() {
         @media (max-width: 880px){ .mobile-only { display: flex; } }
         @keyframes bob { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(4px); } }
         .bob-arrow { animation: bob 1.3s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce){ .bob-arrow { animation: none; } }
+        @media (prefers-reduced-motion: reduce){ .bob-arrow { animation: none; } .app-root *{ scroll-behavior: auto; } }
+        :focus-visible { outline: 2px solid ${C.gold}; outline-offset: 2px; border-radius: 6px; }
+        input[type=range]:focus-visible { outline-offset: 6px; }
       `}</style>
 
       <div className="no-print" style={{
@@ -363,6 +413,7 @@ export default function App() {
             {installPrompt && (
               <button onClick={handleInstall} style={{ background: C.jade, border: `1px solid ${C.jade}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>⬇ Install app</button>
             )}
+            <button onClick={shareScenario} style={{ background: copied ? C.jade : "transparent", border: `1px solid ${copied ? C.jade : C.gold}`, color: copied ? C.bg : C.gold, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
             <button onClick={() => window.print()} style={{ background: C.gold, border: `1px solid ${C.gold}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>⎙ Print / PDF</button>
             <button onClick={exportCSV} style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>↓ Export CSV</button>
           </div>
@@ -410,6 +461,9 @@ export default function App() {
             </div>
             <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.5 }}>
               Sets each child's goal to <span style={{ color: C.ink }}>their own</span> projected 4-year cost ({fmt(annualToday)}/yr today, ~5%/yr inflation). Covers tuition, fees, housing, food &amp; books — sticker price before aid. Adjust any child below.
+            </div>
+            <div style={{ fontSize: 10.5, color: C.sub, fontFamily: F.sans, marginTop: 6, opacity: .8 }}>
+              Source: College Board, Trends in College Pricing 2025.
             </div>
 
             {/* Per-child controls */}
@@ -561,6 +615,13 @@ export default function App() {
                   {computed.map((c) => (
                     <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.5} fill={`url(#g${c.i})`} connectNulls dot={false} />
                   ))}
+                  {/* Goal markers at age 18 — shown only when the goal is within view (never squashes the curves) */}
+                  {computed.map((c) => (
+                    c.goal > 0 ? (
+                      <ReferenceDot key={`goal${c.i}`} x={18} y={c.goal} r={5} ifOverflow="discard"
+                        fill={C.bg} stroke={c.color} strokeWidth={2} isFront />
+                    ) : null
+                  ))}
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -695,13 +756,18 @@ function ChildCard({ name, color, age, end, goal }) {
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.panelEdge}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontFamily: F.sans, marginBottom: 8 }}>
             <span style={{ color: C.sub }}>Goal progress</span>
-            <span style={{ color: metGoal ? C.jade : C.rose, fontFamily: F.mono }}>
-              {metGoal ? "✓ reached" : `${fmt(gap)} short`}
+            <span style={{ color: metGoal ? C.jade : color, fontFamily: F.mono, fontWeight: 600 }}>
+              {metGoal ? "✓ goal reached" : `${goalPct.toFixed(0)}% there`}
             </span>
           </div>
           <div style={{ height: 6, background: C.bg, borderRadius: 99, overflow: "hidden" }}>
-            <div style={{ width: `${goalPct}%`, height: "100%", background: metGoal ? C.jade : C.rose }} />
+            <div style={{ width: `${goalPct}%`, height: "100%", background: metGoal ? C.jade : color, transition: "width .3s" }} />
           </div>
+          {!metGoal && (
+            <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 6 }}>
+              {fmt(gap)} to go toward the {fmt(goal)} goal
+            </div>
+          )}
         </div>
       )}
     </div>
