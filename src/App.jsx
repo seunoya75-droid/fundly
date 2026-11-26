@@ -735,8 +735,9 @@ function ChildCard({ name, color, age, end, goal }) {
   const years = 18 - age;
   const share = end.balance ? (end.interest / end.balance) * 100 : 0;
   const goalPct = goal > 0 ? Math.min(100, (end.balance / goal) * 100) : 0;
-  const metGoal = goal > 0 && end.balance >= goal;
-  const gap = goal - end.balance;
+  // Small tolerance so a fund locked/tuned to its goal reads as reached despite rounding.
+  const metGoal = goal > 0 && end.balance >= goal - Math.max(1, goal * 0.001);
+  const gap = Math.max(0, goal - end.balance);
   return (
     <div className="panel-card" style={{ flex: 1, minWidth: 240, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 22, borderTop: `3px solid ${color}` }}>
       <div style={{ fontFamily: F.serif, fontSize: 18, color, marginBottom: 4 }}>{name}</div>
