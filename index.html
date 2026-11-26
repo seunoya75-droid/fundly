@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <title>Fundly — College Fund Growth Visualizer</title>
+    <meta
+      name="description"
+      content="Visualize how your children's college funds grow with compound interest until age 18."
+    />
+
+    <!-- Icons -->
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- PWA / home-screen install -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0E1116" />
+
+    <!-- iOS full-screen standalone behavior -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Fundly" />
+
+    <!-- Social share preview -->
+    <meta property="og:title" content="Fundly — College Fund Growth Visualizer" />
+    <meta property="og:description" content="See how your children's college funds grow with compound interest until age 18." />
+    <meta property="og:type" content="website" />
+
+    <style>
+      html, body { margin: 0; padding: 0; background: #0E1116; }
+      #root { min-height: 100vh; }
+      /* respect iPhone notch/safe areas in standalone mode */
+      body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

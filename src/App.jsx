@@ -1,0 +1,671 @@
+import React, { useState, useMemo, useEffect } from "react";
+import {
+  ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer,
+} from "recharts";
+
+// Palette
+const C = {
+  bg: "#0E1116", panel: "#161B22", panelEdge: "#222A35",
+  ink: "#F4F1EA", sub: "#9AA3B3",        // sub lightened for AA contrast
+  gold: "#E5B567", jade: "#5FB49C", steel: "#7C8698", rose: "#D98C96",
+};
+// Fonts: serif for headlines, sans for all UI text/labels, mono for NUMBERS only.
+const F = {
+  serif: "'Fraunces', serif",
+  sans: "'Spline Sans', system-ui, sans-serif",
+  mono: "'IBM Plex Mono', monospace",
+};
+
+const PALETTE = ["#E5B567", "#5FB49C", "#6FA8DC", "#B79CE8"];
+const MAX_KIDS = 4;
+
+// Rough all-in annual cost of attendance today (tuition + fees + room & board).
+const COLLEGE = { "In-state public": 28000, "Out-of-state public": 46000, "Private": 62000 };
+const COLLEGE_INFL = 0.05; // ~5%/yr, historically faster than general inflation
+
+const fmt = (n) => "$" + Math.round(n).toLocaleString("en-US");
+const fmtK = (n) =>
+  Math.abs(n) >= 1000 ? "$" + (n / 1000).toFixed(0) + "k" : "$" + Math.round(n);
+
+function realRate(nominalPct, inflationPct) {
+  return ((1 + nominalPct / 100) / (1 + inflationPct / 100) - 1) * 100;
+}
+
+function project(currentAge, startBalance, monthly, ratePct) {
+  const months = Math.max(0, (18 - currentAge) * 12);
+  const r = ratePct / 100 / 12;
+  const out = [];
+  let bal = startBalance, principal = startBalance;
+  for (let m = 0; m <= months; m++) {
+    if (m > 0) { bal = bal * (1 + r) + monthly; principal += monthly; }
+    if (m % 12 === 0) {
+      out.push({ age: currentAge + m / 12, balance: bal, principal, interest: bal - principal });
+    }
+  }
+  return out;
+}
+
+function finalBalance(currentAge, startBalance, monthly, ratePct) {
+  const months = Math.max(0, (18 - currentAge) * 12);
+  const r = ratePct / 100 / 12;
+  let bal = startBalance;
+  for (let m = 1; m <= months; m++) bal = bal * (1 + r) + monthly;
+  return bal;
+}
+
+function solveMonthly(currentAge, startBalance, ratePct, goal) {
+  const months = Math.max(0, (18 - currentAge) * 12);
+  if (months === 0) return null;
+  const base = finalBalance(currentAge, startBalance, 0, ratePct);
+  const perDollar = finalBalance(currentAge, startBalance, 1, ratePct) - base;
+  if (perDollar <= 0) return null;
+  return Math.max(0, (goal - base) / perDollar);
+}
+
+const DEFAULT_AGES = [4, 9, 6, 12];
+const DEFAULT_START = [2000, 5000, 1000, 3000];
+const DEFAULT_MONTHLY = [300, 250, 200, 200];
+const childDefaults = (i) => ({
+  name: "", age: DEFAULT_AGES[i] ?? 8, start: DEFAULT_START[i] ?? 1000,
+  monthly: DEFAULT_MONTHLY[i] ?? 200, lock: false,
+});
+
+// ── UI atoms ────────────────────────────────────────────
+function Field({ label, suffix, value, onChange, min, max, step, accent = C.gold, disabled }) {
+  return (
+    <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
+        <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
+        <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
+          {suffix === "$" ? "$" + value.toLocaleString() : value + (suffix || "")}
+        </span>
+      </div>
+      <input type="range" min={min} max={max} step={step} value={value} disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value))}
+        style={{ width: "100%", accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
+    </div>
+  );
+}
+
+// Typeable currency field (no cap) + auto-expanding slider. `hint` states exactly what the field is.
+function CurrencyInput({ label, hint, value, onChange, accent = C.gold, base, step, disabled }) {
+  const sliderMax = Math.max(base, Math.ceil((value || 1) / base) * base);
+  return (
+    <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
+      <div style={{ marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
+        {hint && <span style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, fontStyle: "italic", opacity: .85 }}>{hint}</span>}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "9px 12px" }}>
+        <span style={{ color: C.sub, fontFamily: F.mono, fontSize: 15, marginRight: 4 }}>$</span>
+        <input
+          type="text" inputMode="numeric" disabled={disabled}
+          value={value ? value.toLocaleString("en-US") : ""} placeholder="0"
+          onChange={(e) => {
+            const digits = e.target.value.replace(/[^0-9]/g, "");
+            onChange(digits ? parseInt(digits, 10) : 0);
+          }}
+          style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none",
+            color: C.ink, fontFamily: F.mono, fontSize: 15, fontVariantNumeric: "tabular-nums" }}
+        />
+      </div>
+      <input type="range" min={0} max={sliderMax} step={step} value={Math.min(value, sliderMax)} disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value))}
+        style={{ width: "100%", marginTop: 10, accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
+    </div>
+  );
+}
+
+// Lock = the one goal-hitting mechanism, with the solved number shown inline.
+function LockRow({ on, color, need, onClick, disabled }) {
+  const label = disabled
+    ? "no saving years left"
+    : on
+      ? `🔒 locked — ${fmt(need)}/mo hits your goal`
+      : `lock to hit goal · needs ${fmt(need)}/mo`;
+  return (
+    <button onClick={onClick} disabled={disabled} style={{
+      marginTop: -4, marginBottom: 4, width: "100%", display: "flex", alignItems: "center", gap: 8,
+      background: "transparent", border: "none", cursor: disabled ? "not-allowed" : "pointer",
+      color: disabled ? C.sub : (on ? color : C.sub), fontFamily: F.sans, fontSize: 12.5,
+      padding: "2px 0", opacity: disabled ? 0.5 : 1, textAlign: "left",
+    }}>
+      <span style={{ width: 30, height: 16, borderRadius: 99, background: on ? color : C.panelEdge, position: "relative", transition: ".2s", flexShrink: 0 }}>
+        <span style={{ position: "absolute", top: 2, left: on ? 16 : 2, width: 12, height: 12, borderRadius: "50%", background: C.ink, transition: ".2s" }} />
+      </span>
+      {label}
+    </button>
+  );
+}
+
+function Metric({ label, value, accent, sub }) {
+  return (
+    <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "20px 22px", flex: "1 1 200px", minWidth: 200 }}>
+      <div style={{ fontSize: 12, color: C.sub, marginBottom: 10, fontFamily: F.sans }}>{label}</div>
+      <div style={{ fontFamily: F.mono, fontWeight: 600, fontSize: "clamp(20px,5.4vw,25px)", color: accent, fontVariantNumeric: "tabular-nums", lineHeight: 1.05, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value}</div>
+      {sub && <div style={{ fontSize: 12, color: C.sub, marginTop: 8, fontFamily: F.sans }}>{sub}</div>}
+    </div>
+  );
+}
+
+function ChartTip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div style={{ background: "#0B0E12", border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 14px", fontFamily: F.sans, fontSize: 13 }}>
+      <div style={{ color: C.sub, marginBottom: 6 }}>Age {label}</div>
+      {payload.filter((p) => p.value != null).map((p) => (
+        <div key={p.dataKey} style={{ color: p.stroke, marginTop: 2, fontFamily: F.mono, fontVariantNumeric: "tabular-nums" }}>{p.name}: {fmt(p.value)}</div>
+      ))}
+    </div>
+  );
+}
+
+// Explicit dollar-basis control (replaces the buried, silently-reinterpreting toggle).
+function BasisToggle({ real, onChange }) {
+  const opt = (label, active, onClick) => (
+    <button onClick={onClick} style={{
+      padding: "7px 14px", borderRadius: 8, border: "none", cursor: "pointer",
+      background: active ? C.ink : "transparent", color: active ? C.bg : C.sub,
+      fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 400, transition: ".15s",
+    }}>{label}</button>
+  );
+  return (
+    <div style={{ display: "inline-flex", gap: 2, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: 3 }}>
+      {opt("Future $", !real, () => onChange(false))}
+      {opt("Today's $", real, () => onChange(true))}
+    </div>
+  );
+}
+
+export default function App() {
+  const [children, setChildren] = useState([childDefaults(0), childDefaults(1)]);
+  const [rate, setRate] = useState(8);
+  const [inflation, setInflation] = useState(2.5);
+  const [goal, setGoal] = useState(120000);
+  const [realDollars, setRealDollars] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showBar, setShowBar] = useState(false);
+  const [estOpen, setEstOpen] = useState(false);
+  const [schoolType, setSchoolType] = useState(null);
+
+  useEffect(() => {
+    const onScroll = () => setShowBar(window.scrollY > 420);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const setCount = (n) => setChildren((prev) => {
+    if (n === prev.length) return prev;
+    if (n < prev.length) return prev.slice(0, n);
+    const next = [...prev];
+    for (let i = prev.length; i < n; i++) next.push(childDefaults(i));
+    return next;
+  });
+  const updateChild = (i, patch) =>
+    setChildren((prev) => prev.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+
+  const rr = realRate(rate, inflation);
+  const effRate = realDollars ? rr : rate;
+
+  const computed = useMemo(() => children.map((c, i) => {
+    const need = goal > 0 ? solveMonthly(c.age, c.start, effRate, goal) : null;
+    const effMonthly = c.lock && need != null ? need : c.monthly;
+    const series = project(c.age, c.start, effMonthly, effRate);
+    const end = series[series.length - 1] || { balance: 0, principal: 0, interest: 0 };
+    return { ...c, i, color: PALETTE[i], need, effMonthly, series, end,
+      displayName: c.name.trim() || `Child ${i + 1}` };
+  }), [children, effRate, goal]);
+
+  const merged = useMemo(() => {
+    const ages = new Set([0, 18]);
+    computed.forEach((c) => c.series.forEach((p) => ages.add(p.age)));
+    const maps = computed.map((c) => Object.fromEntries(c.series.map((p) => [p.age, p.balance])));
+    return [...ages].sort((a, b) => a - b).map((age) => {
+      const row = { age, goal: goal > 0 ? goal : undefined };
+      maps.forEach((m, i) => { row[`c${i}`] = m[age]; });
+      return row;
+    });
+  }, [computed, goal]);
+
+  const totalPrincipal = computed.reduce((s, c) => s + c.end.principal, 0);
+  const totalInterest = computed.reduce((s, c) => s + c.end.interest, 0);
+  const totalWealth = totalPrincipal + totalInterest;
+  const interestShare = totalWealth ? (totalInterest / totalWealth) * 100 : 0;
+  const multi = computed.length > 1;
+
+  // Goal estimator — each child's own 4-year cost at the year THEY turn 18.
+  const currentYear = new Date().getFullYear();
+  const estToday = schoolType ? COLLEGE[schoolType] * 4 : 0;
+  const estPerChild = computed.map((c) => {
+    const yrs = Math.max(0, 18 - c.age);
+    return { name: c.displayName, color: c.color, year: currentYear + yrs,
+      future: estToday * Math.pow(1 + COLLEGE_INFL, yrs) };
+  });
+  const estGoalSet = realDollars ? estToday : Math.max(0, ...estPerChild.map((e) => e.future));
+  const applyEstimate = (type) => {
+    setSchoolType(type);
+    const today = COLLEGE[type] * 4;
+    const futures = computed.map((c) => today * Math.pow(1 + COLLEGE_INFL, Math.max(0, 18 - c.age)));
+    setGoal(Math.round(realDollars ? today : Math.max(0, ...futures)));
+  };
+
+  function exportCSV() {
+    const rows = [["child", "age", "balance", "principal_invested", "compound_gains"]];
+    computed.forEach((c) => c.series.forEach((p) =>
+      rows.push([c.displayName, p.age, Math.round(p.balance), Math.round(p.principal), Math.round(p.interest)])));
+    const csv = rows.map((r) => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `college-fund-${realDollars ? "today" : "future"}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+  }
+
+  const basisWord = realDollars ? "today's" : "future";
+
+  return (
+    <div className="app-root" style={{
+      minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: F.sans,
+      padding: "clamp(20px,4vw,52px)",
+      backgroundImage: "radial-gradient(1200px 500px at 80% -10%, rgba(229,181,103,.08), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(95,180,156,.07), transparent 60%)",
+    }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Spline+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+        html { scroll-behavior: smooth; }
+        nav a { transition: color .15s; }
+        nav a:hover { color: ${C.ink} !important; }
+        a[href="#calculator"]:hover { color: ${C.ink} !important; border-color: ${C.gold} !important; }
+        input[type=range]{ -webkit-appearance:none; height:4px; background:${C.panelEdge}; border-radius:99px; }
+        input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
+        @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; } }
+        @media print {
+          @page { margin: 14mm; }
+          body { background: #fff !important; }
+          .no-print { display: none !important; }
+          .app-root { background: #fff !important; color: #111 !important; padding: 0 !important; background-image: none !important; }
+          .app-root * { color: #111 !important; }
+          .grid { grid-template-columns: 1fr !important; }
+          .panel-card { background: #fff !important; border: 1px solid #ccc !important; box-shadow: none !important; break-inside: avoid; }
+          .print-stamp { display: block !important; }
+        }
+        .print-stamp { display: none; }
+      `}</style>
+
+      <div className="no-print" style={{
+        position: "fixed", top: 0, left: 0, right: 0, zIndex: 50,
+        transform: showBar ? "translateY(0)" : "translateY(-100%)",
+        transition: "transform .28s cubic-bezier(.4,0,.2,1)",
+        background: "rgba(14,17,22,.82)", backdropFilter: "blur(14px)", borderBottom: `1px solid ${C.panelEdge}`,
+      }}>
+        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "11px clamp(16px,4vw,52px)", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", fontFamily: F.sans, fontSize: 13 }}>
+          <span style={{ color: C.gold, fontWeight: 600 }}>◆</span>
+          {computed.map((c) => (
+            <BarStat key={c.i} color={c.color} label={c.displayName} value={`${fmt(c.effMonthly)}/mo`} />
+          ))}
+          <span style={{ width: 1, height: 20, background: C.panelEdge }} />
+          <BarStat color={C.ink} label="Combined at 18" value={fmt(totalWealth)} strong />
+          <a href="#calculator" style={{ marginLeft: "auto", color: C.sub, textDecoration: "none", border: `1px solid ${C.panelEdge}`, borderRadius: 8, padding: "5px 12px", fontSize: 12, whiteSpace: "nowrap" }}>↑ Adjust</a>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 1180, margin: "0 auto" }}>
+        <div className="print-stamp" style={{ fontFamily: F.sans, fontSize: 11, marginBottom: 12, borderBottom: "1px solid #ccc", paddingBottom: 8 }}>
+          Assumptions: {rate}% return · {inflation}% inflation · {realDollars ? `today's dollars (${rr.toFixed(2)}% real)` : "future dollars"} · goal {fmt(goal)}/child · generated {new Date().toLocaleDateString()}
+        </div>
+
+        <nav className="no-print" style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 30, fontFamily: F.sans, fontSize: 13, flexWrap: "wrap" }}>
+          <span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>◆ FUNDLY</span>
+          <a href="#calculator" style={{ color: C.sub, textDecoration: "none" }}>Calculator</a>
+          <a href="#how" style={{ color: C.sub, textDecoration: "none" }}>How it works</a>
+          <a href="#about" style={{ color: C.sub, textDecoration: "none" }}>About</a>
+        </nav>
+
+        <header id="calculator" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>
+          <div>
+            <div style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".18em", color: C.gold, textTransform: "uppercase", fontWeight: 600 }}>Long-Term Growth Projection</div>
+            <h1 style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(32px,5vw,52px)", margin: "8px 0 0", lineHeight: 1.05, letterSpacing: "-.02em" }}>
+              The College Fund, <span style={{ fontStyle: "italic", color: C.gold }}>compounding</span>.
+            </h1>
+            <p style={{ color: C.sub, marginTop: 12, maxWidth: 580, fontSize: 15, lineHeight: 1.55 }}>
+              Each child's fund growing until they turn 18 — set a goal, see how much of the
+              final balance is compound growth, and switch between future and today's dollars.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }} className="no-print">
+            <button onClick={() => window.print()} style={{ background: C.gold, border: `1px solid ${C.gold}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>⎙ Print / PDF</button>
+            <button onClick={exportCSV} style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>↓ Export CSV</button>
+          </div>
+        </header>
+
+        <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 24, alignItems: "start" }} className="grid">
+          <aside className="no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: 26, position: "sticky", top: 20 }}>
+            {/* Setup */}
+            <SectionLabel color={C.gold}>Setup</SectionLabel>
+            <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>How many children?</div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+              {[1, 2, 3, 4].map((n) => {
+                const active = children.length === n;
+                return (
+                  <button key={n} onClick={() => setCount(n)} style={{
+                    flex: 1, padding: "10px 0", borderRadius: 10,
+                    border: `1px solid ${active ? C.gold : C.panelEdge}`,
+                    background: active ? "rgba(229,181,103,.12)" : "transparent",
+                    color: active ? C.gold : C.sub, fontFamily: F.mono, fontSize: 14,
+                    fontWeight: active ? 600 : 400, cursor: "pointer", transition: ".15s",
+                  }}>{n}</button>
+                );
+              })}
+            </div>
+            <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginBottom: 4 }}>Up to {MAX_KIDS} — keeps the chart readable.</div>
+
+            {/* Per-child controls */}
+            {computed.map((c) => (
+              <div key={c.i}>
+                <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
+                <SectionLabel color={c.color}>{c.displayName}</SectionLabel>
+                <input type="text" value={c.name} placeholder={`Child ${c.i + 1}'s name (optional)`}
+                  onChange={(e) => updateChild(c.i, { name: e.target.value })}
+                  style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, marginBottom: 18, outline: "none" }} />
+                <Field label="Current age" value={c.age} onChange={(v) => updateChild(c.i, { age: v })} min={0} max={17} step={1} suffix=" yrs" accent={c.color} />
+                <CurrencyInput label="Starting balance" hint="one-time, saved already" value={c.start} onChange={(v) => updateChild(c.i, { start: v })} base={50000} step={500} accent={c.color} />
+                <CurrencyInput label="Monthly contribution" hint="every month" value={c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly} onChange={(v) => updateChild(c.i, { monthly: v })} base={2000} step={25} accent={c.color} disabled={c.lock} />
+                {goal > 0 && c.need != null && <LockRow on={c.lock} color={c.color} need={c.need} onClick={() => updateChild(c.i, { lock: !c.lock })} disabled={false} />}
+                {goal > 0 && c.need == null && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans }}>Already 18 — no saving years left.</div>}
+              </div>
+            ))}
+
+            {/* Your goal — promoted to its own visible block */}
+            <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
+            <SectionLabel color={C.rose}>Your goal</SectionLabel>
+            <CurrencyInput label="Target per child" hint={`${basisWord} dollars`} value={goal} onChange={setGoal} base={400000} step={5000} accent={C.rose} />
+            <button onClick={() => setEstOpen((o) => !o)} style={{ background: "transparent", border: "none", color: C.rose, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, padding: 0, display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={{ transition: ".2s", transform: estOpen ? "rotate(90deg)" : "none" }}>▸</span>
+              Not sure? Estimate my goal
+            </button>
+            {estOpen && (
+              <div style={{ marginTop: 12, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: "14px 16px" }}>
+                <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10, lineHeight: 1.5 }}>
+                  Typical all-in cost for 4 years (tuition, fees, room &amp; board):
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                  {Object.keys(COLLEGE).map((type) => {
+                    const active = schoolType === type;
+                    return (
+                      <button key={type} onClick={() => applyEstimate(type)} style={{
+                        display: "flex", justifyContent: "space-between", alignItems: "center",
+                        padding: "9px 12px", borderRadius: 9, cursor: "pointer", transition: ".15s",
+                        border: `1px solid ${active ? C.rose : C.panelEdge}`,
+                        background: active ? "rgba(217,140,150,.12)" : "transparent",
+                        color: active ? C.rose : C.ink, fontFamily: F.sans, fontSize: 13,
+                      }}>
+                        <span>{type}</span>
+                        <span style={{ fontFamily: F.mono, color: C.sub, fontSize: 12 }}>{fmtK(COLLEGE[type] * 4)}/4yr today</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {schoolType && (
+                  <div style={{ marginTop: 12 }}>
+                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginBottom: 8 }}>
+                      Projected 4-year cost when each child turns 18:
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      {estPerChild.map((e, idx) => (
+                        <div key={idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                          <span style={{ fontSize: 12.5, color: C.ink, fontFamily: F.sans }}>
+                            <span style={{ color: e.color }}>●</span> {e.name} · class of {e.year}
+                          </span>
+                          <span style={{ fontFamily: F.mono, fontSize: 13, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{fmt(e.future)}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.5 }}>
+                      {realDollars
+                        ? `Goal set to today's 4-year cost (${fmt(estToday)}).`
+                        : computed.length > 1
+                          ? `Goal set to ${fmt(estGoalSet)} — covers whoever starts last. Assumes ~5%/yr college inflation.`
+                          : `Goal set to ${fmt(estGoalSet)}. Assumes ~5%/yr college inflation.`}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Assumptions (collapsible) — return + inflation only */}
+            <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
+            <button onClick={() => setShowAdvanced((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", background: "transparent", border: "none", cursor: "pointer", padding: 0, marginBottom: showAdvanced ? 16 : 0 }}>
+              <span style={{ fontFamily: F.serif, fontSize: 16, color: C.sub }}>Assumptions</span>
+              <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, transition: ".2s", transform: showAdvanced ? "rotate(90deg)" : "none" }}>▸</span>
+            </button>
+            {!showAdvanced && (
+              <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginTop: 8 }}>
+                {rate}% return · {inflation}% inflation
+              </div>
+            )}
+            {showAdvanced && (
+              <>
+                <Field label="Expected annual return" value={rate} onChange={setRate} min={1} max={15} step={0.5} suffix="%" accent={C.gold} />
+                <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} />
+                <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
+                  Inflation is used only for the “Today's $” view (real return {rr.toFixed(2)}%).
+                </div>
+              </>
+            )}
+          </aside>
+
+          <main style={{ minWidth: 0 }}>
+            {/* Dollar-basis control — explicit, near the results */}
+            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 16, flexWrap: "wrap" }}>
+              <BasisToggle real={realDollars} onChange={setRealDollars} />
+              <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4 }}>
+                {realDollars
+                  ? `Adjusted for ${inflation}% inflation — today's purchasing power (${rr.toFixed(1)}% real return).`
+                  : "Dollar amounts as they'll read in the year each child turns 18."}
+              </span>
+            </div>
+
+            <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "16px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
+              <span style={{ fontSize: 18, lineHeight: 1.3 }}>✨</span>
+              <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.55 }}>
+                Investing{" "}
+                {computed.map((c, idx) => (
+                  <React.Fragment key={c.i}>
+                    {idx > 0 && (idx === computed.length - 1 ? " and " : ", ")}
+                    <strong style={{ color: c.color }}>{fmt(c.effMonthly)}/mo for {c.displayName}</strong>
+                  </React.Fragment>
+                ))}{" "}
+                at a {rate}% return, they reach {multi ? "a combined " : ""}<strong>{fmt(totalWealth)}</strong> by age 18 in {basisWord} dollars — and{" "}
+                <strong style={{ color: C.gold }}>{interestShare.toFixed(0)}%</strong> of that is growth you never paid in.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
+              <Metric label="Principal invested" value={fmt(totalPrincipal)} accent={C.steel} sub="Contributions + starting balances" />
+              <Metric label="Wealth from compounding" value={fmt(totalInterest)} accent={C.gold} sub={`${interestShare.toFixed(0)}% of the final balance`} />
+              <Metric label="Combined balance at 18" value={fmt(totalWealth)} accent={C.jade} sub={realDollars ? "Today's dollars" : "Future dollars"} />
+            </div>
+
+            <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: "24px 18px 14px" }}>
+              <div style={{ display: "flex", gap: 18, padding: "0 8px 16px", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
+                {computed.map((c) => (
+                  <Legend key={c.i} color={c.color} label={`${c.displayName} (now ${c.age})`} />
+                ))}
+                {goal > 0 && <Legend color={C.rose} label="Your goal" dashed />}
+                <span style={{ marginLeft: "auto", color: C.sub }}>{realDollars ? "today's $ →" : "balance →"}</span>
+              </div>
+              <ResponsiveContainer width="100%" height={360}>
+                <ComposedChart data={merged} margin={{ top: 6, right: 12, left: 4, bottom: 6 }}>
+                  <defs>
+                    {computed.map((c) => (
+                      <linearGradient key={c.i} id={`g${c.i}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={c.color} stopOpacity={0.26} />
+                        <stop offset="100%" stopColor={c.color} stopOpacity={0} />
+                      </linearGradient>
+                    ))}
+                  </defs>
+                  <CartesianGrid stroke={C.panelEdge} strokeDasharray="2 4" vertical={false} />
+                  <XAxis dataKey="age" type="number" domain={[0, 18]} ticks={[0,3,6,9,12,15,18]}
+                    tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge}
+                    label={{ value: "child's age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 11 }} />
+                  <YAxis tickFormatter={fmtK} tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} width={54} />
+                  <Tooltip content={<ChartTip />} />
+                  {goal > 0 && (
+                    <Line type="monotone" dataKey="goal" name="Your goal" stroke={C.rose} strokeWidth={1.5} strokeDasharray="6 5" dot={false} connectNulls />
+                  )}
+                  {computed.map((c) => (
+                    <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.5} fill={`url(#g${c.i})`} connectNulls dot={false} />
+                  ))}
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div style={{ display: "flex", gap: 16, marginTop: 20, flexWrap: "wrap" }}>
+              {computed.map((c) => (
+                <ChildCard key={c.i} name={c.displayName} color={c.color} age={c.age} end={c.end} goal={goal} />
+              ))}
+            </div>
+          </main>
+        </div>
+
+        <section id="how" style={{ marginTop: 64, scrollMarginTop: 20 }}>
+          <SectionLabel color={C.gold}>How it works</SectionLabel>
+          <h2 style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(24px,3.5vw,34px)", margin: "4px 0 28px", letterSpacing: "-.01em" }}>Set a goal, then watch it fill.</h2>
+          <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
+            <Step n="1" color={C.gold} title="Set each child up">
+              Pick how many children, name them, and enter each one's age, what's saved already (a one-time
+              starting balance), and how much you'll add every month. Funds grow until age 18.
+            </Step>
+            <Step n="2" color={C.jade} title="Pick a goal">
+              Enter a target per child, or tap “Estimate my goal” to start from a typical 4-year college cost,
+              inflated to the year your child actually starts. Then flip on the lock under a child to have the
+              app solve — live — for the exact monthly amount that lands on it.
+            </Step>
+            <Step n="3" color={C.rose} title="Read it in your dollars">
+              Switch between <em>Future $</em> (what the balance will say in 18 years) and <em>Today's $</em>
+              (what it's worth in purchasing power now). The gap above your contributions is growth you never paid in.
+            </Step>
+          </div>
+          <div className="panel-card" style={{ marginTop: 18, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "20px 24px" }}>
+            <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>
+              <strong style={{ color: C.ink }}>Future vs. today's dollars.</strong> A $200k balance in 18 years
+              buys far less than $200k today. “Today's $” divides future growth back down by inflation (using the
+              real rate <span style={{ fontFamily: F.mono, color: C.ink }}>(1 + return) ÷ (1 + inflation) − 1</span>)
+              so the numbers reflect real purchasing power — and your goal is read in the same dollars you're viewing.
+            </p>
+          </div>
+        </section>
+
+        <section id="about" style={{ marginTop: 56, scrollMarginTop: 20, paddingBottom: 20 }}>
+          <SectionLabel color={C.jade}>About</SectionLabel>
+          <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 22 }} className="grid">
+            <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "24px 26px" }}>
+              <p style={{ margin: "0 0 14px", fontSize: 15, color: C.ink, lineHeight: 1.65 }}>
+                Fundly is a planning visualizer for parents saving toward college — built to make compound
+                growth, the most powerful force in long-term investing, something you can actually see.
+              </p>
+              <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
+                It models a 529 plan or index-fund account with monthly contributions and monthly compounding.
+                A 529's growth is tax-free when used for education — a real edge over a taxable account that
+                a flat return rate here doesn't capture. Up to four children are shown side by side.
+              </p>
+            </div>
+            <div className="panel-card no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "24px 26px" }}>
+              <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, marginBottom: 14, fontWeight: 600 }}>Good to know</div>
+              <p style={{ margin: "0 0 12px", fontSize: 13.5, color: C.sub, lineHeight: 1.6 }}>
+                Projections assume one steady return every year. Real markets don't move in straight lines, and
+                many 529s shift toward bonds as the child nears college — so treat this as a long-run guide, not a guarantee.
+              </p>
+              <p style={{ margin: 0, fontSize: 13.5, color: C.sub, lineHeight: 1.6 }}>
+                Cost estimates are rough national ballparks. This is an educational tool, not financial advice.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function BarStat({ color, label, value, strong }) {
+  return (
+    <span style={{ display: "flex", alignItems: "baseline", gap: 7, minWidth: 0 }}>
+      <span style={{ width: 8, height: 8, borderRadius: 2, background: color, flexShrink: 0, alignSelf: "center" }} />
+      <span style={{ color: C.sub, fontSize: 12, fontFamily: F.sans }}>{label}</span>
+      <span style={{ color: strong ? C.ink : color, fontWeight: strong ? 600 : 500, fontFamily: F.mono, fontVariantNumeric: "tabular-nums" }}>{value}</span>
+    </span>
+  );
+}
+
+function Step({ n, color, title, children }) {
+  return (
+    <div className="panel-card" style={{ flex: 1, minWidth: 240, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "24px 24px 26px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+        <span style={{ width: 32, height: 32, borderRadius: "50%", border: `1.5px solid ${color}`, color, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.mono, fontSize: 14, fontWeight: 600, flexShrink: 0 }}>{n}</span>
+        <span style={{ fontFamily: F.serif, fontSize: 18, color: C.ink }}>{title}</span>
+      </div>
+      <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>{children}</p>
+    </div>
+  );
+}
+
+function SectionLabel({ children, color }) {
+  return <div style={{ fontFamily: F.serif, fontSize: 16, color, marginBottom: 16 }}>{children}</div>;
+}
+
+function Legend({ color, label, dashed }) {
+  return (
+    <span style={{ display: "flex", alignItems: "center", gap: 8, color: C.sub }}>
+      <span style={{ width: 14, height: 3, background: dashed ? "transparent" : color, borderTop: dashed ? `2px dashed ${color}` : "none", borderRadius: 2 }} />
+      {label}
+    </span>
+  );
+}
+
+function ChildCard({ name, color, age, end, goal }) {
+  const years = 18 - age;
+  const share = end.balance ? (end.interest / end.balance) * 100 : 0;
+  const goalPct = goal > 0 ? Math.min(100, (end.balance / goal) * 100) : 0;
+  const metGoal = goal > 0 && end.balance >= goal;
+  const gap = goal - end.balance;
+  return (
+    <div className="panel-card" style={{ flex: 1, minWidth: 240, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 22, borderTop: `3px solid ${color}` }}>
+      <div style={{ fontFamily: F.serif, fontSize: 18, color, marginBottom: 4 }}>{name}</div>
+      <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 16 }}>
+        {years > 0 ? `${years} years of growth left` : "already 18"}
+      </div>
+      <Row label="Balance at 18" value={fmt(end.balance)} bold color={C.ink} />
+      <Row label="You invested" value={fmt(end.principal)} color={C.sub} />
+      <Row label="Compounded gains" value={fmt(end.interest)} color={color} />
+      <div style={{ marginTop: 14, height: 6, background: C.bg, borderRadius: 99, overflow: "hidden" }}>
+        <div style={{ width: `${share}%`, height: "100%", background: color }} />
+      </div>
+      <div style={{ fontSize: 11.5, color: C.sub, marginTop: 6, fontFamily: F.sans }}>
+        {share.toFixed(0)}% of the balance is compound growth
+      </div>
+      {goal > 0 && (
+        <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.panelEdge}` }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontFamily: F.sans, marginBottom: 8 }}>
+            <span style={{ color: C.sub }}>Goal progress</span>
+            <span style={{ color: metGoal ? C.jade : C.rose, fontFamily: F.mono }}>
+              {metGoal ? "✓ reached" : `${fmt(gap)} short`}
+            </span>
+          </div>
+          <div style={{ height: 6, background: C.bg, borderRadius: 99, overflow: "hidden" }}>
+            <div style={{ width: `${goalPct}%`, height: "100%", background: metGoal ? C.jade : C.rose }} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Row({ label, value, color, bold }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", borderBottom: `1px solid ${C.panelEdge}` }}>
+      <span style={{ fontSize: 13, color: C.sub, fontFamily: F.sans }}>{label}</span>
+      <span style={{ fontFamily: F.mono, fontSize: 14, color, fontWeight: bold ? 600 : 400, fontVariantNumeric: "tabular-nums" }}>{value}</span>
+    </div>
+  );
+}
