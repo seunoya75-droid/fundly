@@ -287,7 +287,7 @@ export default function App() {
         a[href="#calculator"]:hover { color: ${C.ink} !important; border-color: ${C.gold} !important; }
         input[type=range]{ -webkit-appearance:none; height:4px; background:${C.panelEdge}; border-radius:99px; }
         input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
-        @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; } }
+        @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } }
         @media print {
           @page { margin: 14mm; }
           body { background: #fff !important; }
@@ -299,6 +299,8 @@ export default function App() {
           .print-stamp { display: block !important; }
         }
         .print-stamp { display: none; }
+        .mobile-only { display: none; }
+        @media (max-width: 880px){ .mobile-only { display: block; } }
       `}</style>
 
       <div className="no-print" style={{
@@ -314,7 +316,7 @@ export default function App() {
           ))}
           <span style={{ width: 1, height: 20, background: C.panelEdge }} />
           <BarStat color={C.ink} label="Combined at 18" value={fmt(totalWealth)} strong />
-          <a href="#calculator" style={{ marginLeft: "auto", color: C.sub, textDecoration: "none", border: `1px solid ${C.panelEdge}`, borderRadius: 8, padding: "5px 12px", fontSize: 12, whiteSpace: "nowrap" }}>↑ Adjust</a>
+          <a href="#controls" style={{ marginLeft: "auto", color: C.sub, textDecoration: "none", border: `1px solid ${C.panelEdge}`, borderRadius: 8, padding: "5px 12px", fontSize: 12, whiteSpace: "nowrap" }}>Adjust</a>
         </div>
       </div>
 
@@ -348,7 +350,7 @@ export default function App() {
         </header>
 
         <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 24, alignItems: "start" }} className="grid">
-          <aside className="no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: 26, position: "sticky", top: 20 }}>
+          <aside id="controls" className="no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: 26, position: "sticky", top: 20, scrollMarginTop: 16 }}>
             {/* Setup */}
             <SectionLabel color={C.gold}>Setup</SectionLabel>
             <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>How many children?</div>
@@ -465,6 +467,9 @@ export default function App() {
             {showAdvanced && (
               <>
                 <Field label="Expected annual return" value={rate} onChange={setRate} min={1} max={15} step={0.5} suffix="%" accent={C.gold} />
+                <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 18, lineHeight: 1.5 }}>
+                  ~6–7% is a common long-run stock/bond blend; 8–10% is more aggressive (all stocks). Markets vary year to year.
+                </div>
                 <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} />
                 <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
                   Inflation is used only for the “Today's $” view (real return {rr.toFixed(2)}%).
@@ -474,6 +479,13 @@ export default function App() {
           </aside>
 
           <main style={{ minWidth: 0 }}>
+            <a href="#controls" className="mobile-only no-print" style={{
+              textDecoration: "none", marginBottom: 16, padding: "10px 14px", borderRadius: 10,
+              border: `1px solid ${C.panelEdge}`, background: C.panel, color: C.sub,
+              fontFamily: F.sans, fontSize: 13, display: "block",
+            }}>
+              Showing an example — <span style={{ color: C.gold }}>tap to enter your own numbers ↓</span>
+            </a>
             {/* Dollar-basis control — explicit, near the results */}
             <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 16, flexWrap: "wrap" }}>
               <BasisToggle real={realDollars} onChange={setRealDollars} />
@@ -502,8 +514,13 @@ export default function App() {
             <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
               <Metric label="Principal invested" value={fmt(totalPrincipal)} accent={C.steel} sub="Contributions + starting balances" />
               <Metric label="Wealth from compounding" value={fmt(totalInterest)} accent={C.gold} sub={`${interestShare.toFixed(0)}% of the final balance`} />
-              <Metric label="Combined balance at 18" value={fmt(totalWealth)} accent={C.jade} sub={realDollars ? "Today's dollars" : "Future dollars"} />
+              <Metric label={multi ? "Combined at 18" : "Balance at 18"} value={fmt(totalWealth)} accent={C.jade} sub={multi ? "Each child at their own 18th" : (realDollars ? "Today's dollars" : "Future dollars")} />
             </div>
+            {multi && !realDollars && (
+              <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: -8, marginBottom: 20, lineHeight: 1.45 }}>
+                Note: the combined total adds each child's balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong style={{ color: C.ink }}>Today's $</strong> to compare them in the same purchasing power.
+              </div>
+            )}
 
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: "24px 18px 14px" }}>
               <div style={{ display: "flex", gap: 18, padding: "0 8px 16px", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
