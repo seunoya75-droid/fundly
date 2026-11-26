@@ -185,6 +185,7 @@ export default function App() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showBar, setShowBar] = useState(false);
   const [editGoal, setEditGoal] = useState({});
+  const [installPrompt, setInstallPrompt] = useState(null);
 
   useEffect(() => {
     const onScroll = () => setShowBar(window.scrollY > 420);
@@ -192,6 +193,26 @@ export default function App() {
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Suppress the browser's automatic install popup; offer install on our own
+  // terms via a button instead. (Fires on Chrome/Edge/Android; not on iOS Safari.)
+  useEffect(() => {
+    const onBIP = (e) => { e.preventDefault(); setInstallPrompt(e); };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", onBIP);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBIP);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  async function handleInstall() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  }
 
   const setCount = (n) => setChildren((prev) => {
     if (n === prev.length) return prev;
@@ -329,6 +350,9 @@ export default function App() {
             </p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }} className="no-print">
+            {installPrompt && (
+              <button onClick={handleInstall} style={{ background: C.jade, border: `1px solid ${C.jade}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>⬇ Install app</button>
+            )}
             <button onClick={() => window.print()} style={{ background: C.gold, border: `1px solid ${C.gold}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>⎙ Print / PDF</button>
             <button onClick={exportCSV} style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>↓ Export CSV</button>
           </div>
