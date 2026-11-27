@@ -479,7 +479,8 @@ export default function App() {
         a[href^="mailto"]:hover { text-decoration: underline !important; }
         input[type=range]{ -webkit-appearance:none; height:4px; background:${C.panelEdge}; border-radius:99px; }
         input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
-        @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } }
+        .chart-wrap { height: 468px; }
+        @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } }
         @media print {
           @page { margin: 14mm; }
           body { background: #fff !important; }
@@ -619,14 +620,17 @@ export default function App() {
               Source: College Board, Trends in College Pricing 2025.
             </div>
 
-            {/* Per-child controls */}
+            {/* Per-child controls — each child grouped in its own color-accented card,
+                mirroring the result cards so the panel reads as composed, not a long form */}
             {computed.map((c) => {
               const open = !!editGoal[c.i];
               const custom = c.goalOverride != null;
               return (
-                <div key={c.i}>
-                  <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
-                  <SectionLabel color={c.color}>{c.displayName}</SectionLabel>
+                <div key={c.i} style={{ marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${c.color}`, borderRadius: 14, padding: "15px 16px 17px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 15 }}>
+                    <span style={{ width: 9, height: 9, borderRadius: "50%", background: c.color, flexShrink: 0 }} />
+                    <span style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600 }}>{c.displayName}</span>
+                  </div>
                   <input type="text" value={c.name} placeholder={`Child ${c.i + 1}’s name (optional)`}
                     onChange={(e) => updateChild(c.i, { name: e.target.value })}
                     style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, marginBottom: 18, outline: "none" }} />
@@ -718,7 +722,7 @@ export default function App() {
 
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "16px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
               <span style={{ color: C.gold, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
-              <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.55 }}>
+              <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.6 }}>
                 Investing{" "}
                 {computed.map((c, idx) => (
                   <React.Fragment key={c.i}>
@@ -728,29 +732,21 @@ export default function App() {
                 ))}{" "}
                 at {rateArticle} {rate}% return, they reach {multi ? "a combined " : ""}<strong>{fmt(totalWealth)}</strong> by age 18 in {basisWord} dollars — and{" "}
                 <strong style={{ color: C.gold }}>{interestShare.toFixed(0)}%</strong> of that is growth you never paid in.
+                {insight && (
+                  <span style={{ color: C.sub }}>
+                    {" "}
+                    {insight.type === "compare" ? (
+                      <>Every <strong style={{ color: C.ink }}>$1</strong> for <strong style={{ color: insight.young.color }}>{insight.young.displayName}</strong> grows to{" "}
+                      <strong style={{ color: insight.young.color }}>${insight.ym.toFixed(2)}</strong> vs{" "}
+                      <strong style={{ color: insight.old.color }}>${insight.om.toFixed(2)}</strong> for <strong style={{ color: insight.old.color }}>{insight.old.displayName}</strong> — {insight.young.yrs - insight.old.yrs} more years to compound, so time matters more than amount.</>
+                    ) : (
+                      <>Every <strong style={{ color: C.ink }}>$1</strong> you save grows to{" "}
+                      <strong style={{ color: insight.c.color }}>${insight.mult.toFixed(2)}</strong> by then — the earlier you start, the more each dollar compounds.</>
+                    )}
+                  </span>
+                )}
               </p>
             </div>
-
-            {insight && (
-              <div style={{ margin: "0 0 20px", padding: "12px 16px", borderLeft: `3px solid ${C.gold}`, background: "rgba(229,181,103,.06)", borderRadius: "0 10px 10px 0" }}>
-                <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.55 }}>
-                  {insight.type === "compare" ? (
-                    <>
-                      Every <strong>$1</strong> you save for <strong style={{ color: insight.young.color }}>{insight.young.displayName}</strong> grows to{" "}
-                      <strong style={{ color: insight.young.color }}>${insight.ym.toFixed(2)}</strong> by age 18 — versus{" "}
-                      <strong style={{ color: insight.old.color }}>${insight.om.toFixed(2)}</strong> for <strong style={{ color: insight.old.color }}>{insight.old.displayName}</strong>.{" "}
-                      <span style={{ color: C.sub }}>Same dollars, {insight.young.yrs - insight.old.yrs} more years to compound — time matters more than amount.</span>
-                    </>
-                  ) : (
-                    <>
-                      Every <strong>$1</strong> you save for <strong style={{ color: insight.c.color }}>{insight.c.displayName}</strong> grows to{" "}
-                      <strong style={{ color: insight.c.color }}>${insight.mult.toFixed(2)}</strong> by age 18.{" "}
-                      <span style={{ color: C.sub }}>The earlier you start, the more each dollar compounds.</span>
-                    </>
-                  )}
-                </p>
-              </div>
-            )}
 
             <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
               <Metric label="Principal invested" value={fmt(totalPrincipal)} accent={C.steel} sub="Contributions + starting balances" />
@@ -773,7 +769,7 @@ export default function App() {
               <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, padding: "0 0 4px 8px", letterSpacing: ".02em" }}>
                 Fund balance ({realDollars ? "today’s $" : "future $"})
               </div>
-              <ResponsiveContainer width="100%" height={360}>
+              <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={merged} margin={{ top: 6, right: 74, left: 4, bottom: 6 }}>
                   <defs>
                     {computed.map((c) => (
@@ -828,7 +824,7 @@ export default function App() {
                     ) : null
                   ))}
                 </ComposedChart>
-              </ResponsiveContainer>
+              </ResponsiveContainer></div>
             </div>
 
             <div style={{ display: "flex", gap: 16, marginTop: 20, flexWrap: "wrap" }}>
