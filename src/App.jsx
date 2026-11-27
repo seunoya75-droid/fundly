@@ -154,7 +154,7 @@ function LockRow({ on, color, need, onClick, disabled }) {
   const label = disabled
     ? "no saving years left"
     : on
-      ? `🔒 locked — ${fmt(need)}/mo hits this goal`
+      ? `✓ locked — ${fmt(need)}/mo hits this goal`
       : `lock to hit goal · needs ${fmt(need)}/mo`;
   return (
     <button onClick={onClick} disabled={disabled} style={{
@@ -217,7 +217,7 @@ function BasisToggle({ real, onChange }) {
   return (
     <div style={{ display: "inline-flex", gap: 2, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: 3 }}>
       {opt("Future $", !real, () => onChange(false))}
-      {opt("Today's $", real, () => onChange(true))}
+      {opt("Today’s $", real, () => onChange(true))}
     </div>
   );
 }
@@ -284,7 +284,7 @@ export default function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Suppress the browser's automatic install popup; offer install on our own
+  // Suppress the browser’s automatic install popup; offer install on our own
   // terms via a button instead. (Fires on Chrome/Edge/Android; not on iOS Safari.)
   useEffect(() => {
     const onBIP = (e) => { e.preventDefault(); setInstallPrompt(e); };
@@ -324,7 +324,7 @@ export default function App() {
   const rr = realRate(rate, inflation);
   const effRate = realDollars ? rr : rate;
 
-  // One high-level choice (school tier) drives each child's own goal.
+  // One high-level choice (school tier) drives each child’s own goal.
   const g = COLLEGE_INFL;
   const currentYear = new Date().getFullYear();
   const annualToday = COLLEGE[schoolType];
@@ -332,7 +332,7 @@ export default function App() {
 
   const computed = useMemo(() => children.map((c, i) => {
     const yrs = Math.max(0, 18 - c.age);
-    // Auto goal = this child's own projected 4-year cost, in the dollars being viewed.
+    // Auto goal = this child’s own projected 4-year cost, in the dollars being viewed.
     const autoGoal = Math.round(realDollars ? annualToday * 4 : fourYrFuture(yrs));
     const goal = c.goalOverride != null ? c.goalOverride : autoGoal;
     const need = goal > 0 ? solveMonthly(c.age, c.start, effRate, goal) : null;
@@ -360,7 +360,7 @@ export default function App() {
   const totalWealth = totalPrincipal + totalInterest;
   const interestShare = totalWealth ? (totalInterest / totalWealth) * 100 : 0;
   const multi = computed.length > 1;
-  const basisWord = realDollars ? "today's" : "future";
+  const basisWord = realDollars ? "today’s" : "future";
   // "an 8% / an 11% ..." — numbers spoken with a leading vowel sound take "an".
   const rateStr = String(rate);
   const rateArticle = (rateStr.startsWith("8") || rateStr.startsWith("11") || rateStr.startsWith("18")) ? "an" : "a";
@@ -446,7 +446,7 @@ export default function App() {
 
       <div style={{ maxWidth: 1180, margin: "0 auto" }}>
         <div className="print-stamp" style={{ fontFamily: F.sans, fontSize: 11, marginBottom: 12, borderBottom: "1px solid #ccc", paddingBottom: 8 }}>
-          Assumptions: {rate}% return · {inflation}% inflation · {realDollars ? `today's dollars (${rr.toFixed(2)}% real)` : "future dollars"} · {schoolType} plan · generated {new Date().toLocaleDateString()}
+          Assumptions: {rate}% return · {inflation}% inflation · {realDollars ? `today’s dollars (${rr.toFixed(2)}% real)` : "future dollars"} · {schoolType} plan · generated {new Date().toLocaleDateString()}
         </div>
 
         <nav className="no-print" style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 30, fontFamily: F.sans, fontSize: 13, flexWrap: "wrap" }}>
@@ -463,8 +463,8 @@ export default function App() {
               The College Fund, <span style={{ fontStyle: "italic", color: C.gold }}>compounding</span>.
             </h1>
             <p style={{ color: C.sub, marginTop: 12, maxWidth: 580, fontSize: 15, lineHeight: 1.55 }}>
-              Each child's fund growing until they turn 18 — pick a college plan to set each child's
-              own goal, see how much of the balance is compound growth, and switch between future and today's dollars.
+              Each child’s fund growing until they turn 18 — pick a college plan to set each child’s
+              own goal, see how much of the balance is compound growth, and switch between future and today’s dollars.
             </p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }} className="no-print">
@@ -508,7 +508,7 @@ export default function App() {
               <button onClick={resetAll} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0, whiteSpace: "nowrap" }}>↺ Reset</button>
             </div>
 
-            {/* College plan — the single high-level choice that sets every child's goal */}
+            {/* College plan — the single high-level choice that sets every child’s goal */}
             <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
             <SectionLabel color={C.rose}>College plan</SectionLabel>
             <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>What are you planning for?</div>
@@ -528,7 +528,7 @@ export default function App() {
               })}
             </div>
             <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.5 }}>
-              Sets each child's goal to <span style={{ color: C.ink }}>their own</span> projected 4-year cost ({fmt(annualToday)}/yr today, ~5%/yr inflation). Covers tuition, fees, housing, food &amp; books — sticker price before aid. Adjust any child below.
+              Sets each child’s goal to <span style={{ color: C.ink }}>their own</span> projected 4-year cost ({fmt(annualToday)}/yr today, ~5%/yr inflation). Covers tuition, fees, housing, food &amp; books — sticker price before aid. Adjust any child below.
             </div>
             <div style={{ fontSize: 10.5, color: C.sub, fontFamily: F.sans, marginTop: 6, opacity: .8 }}>
               Source: College Board, Trends in College Pricing 2025.
@@ -542,7 +542,7 @@ export default function App() {
                 <div key={c.i}>
                   <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
                   <SectionLabel color={c.color}>{c.displayName}</SectionLabel>
-                  <input type="text" value={c.name} placeholder={`Child ${c.i + 1}'s name (optional)`}
+                  <input type="text" value={c.name} placeholder={`Child ${c.i + 1}’s name (optional)`}
                     onChange={(e) => updateChild(c.i, { name: e.target.value })}
                     style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, marginBottom: 18, outline: "none" }} />
                   <Field label="Current age" value={c.age} onChange={(v) => updateChild(c.i, { age: v })} min={0} max={17} step={1} suffix=" yrs" accent={c.color} />
@@ -597,7 +597,7 @@ export default function App() {
                 </div>
                 <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} />
                 <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
-                  Inflation is used only for the “Today's $” view (real return {rr.toFixed(2)}%).
+                  Inflation is used only for the “Today’s $” view (real return {rr.toFixed(2)}%).
                 </div>
               </>
             )}
@@ -619,8 +619,8 @@ export default function App() {
               <BasisToggle real={realDollars} onChange={setRealDollars} />
               <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4 }}>
                 {realDollars
-                  ? `Adjusted for ${inflation}% inflation — today's purchasing power (${rr.toFixed(1)}% real return).`
-                  : "Dollar amounts as they'll read in the year each child turns 18."}
+                  ? `Adjusted for ${inflation}% inflation — today’s purchasing power (${rr.toFixed(1)}% real return).`
+                  : "Dollar amounts as they’ll read in the year each child turns 18."}
               </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
@@ -632,7 +632,7 @@ export default function App() {
             </div>
 
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "16px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <span style={{ fontSize: 18, lineHeight: 1.3 }}>✨</span>
+              <span style={{ color: C.gold, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
               <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.55 }}>
                 Investing{" "}
                 {computed.map((c, idx) => (
@@ -647,8 +647,7 @@ export default function App() {
             </div>
 
             {insight && (
-              <div style={{ display: "flex", gap: 12, alignItems: "flex-start", margin: "0 0 20px", padding: "12px 16px", borderLeft: `3px solid ${C.gold}`, background: "rgba(229,181,103,.06)", borderRadius: "0 10px 10px 0" }}>
-                <span style={{ fontSize: 16, lineHeight: 1.4 }}>💡</span>
+              <div style={{ margin: "0 0 20px", padding: "12px 16px", borderLeft: `3px solid ${C.gold}`, background: "rgba(229,181,103,.06)", borderRadius: "0 10px 10px 0" }}>
                 <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.55 }}>
                   {insight.type === "compare" ? (
                     <>
@@ -671,11 +670,11 @@ export default function App() {
             <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
               <Metric label="Principal invested" value={fmt(totalPrincipal)} accent={C.steel} sub="Contributions + starting balances" />
               <Metric label="Wealth from compounding" value={fmt(totalInterest)} accent={C.gold} sub={`${interestShare.toFixed(0)}% of the final balance`} />
-              <Metric label={multi ? "Combined at 18" : "Balance at 18"} value={fmt(totalWealth)} accent={C.jade} sub={multi ? "Each child at their own 18th" : (realDollars ? "Today's dollars" : "Future dollars")} />
+              <Metric label={multi ? "Combined at 18" : "Balance at 18"} value={fmt(totalWealth)} accent={C.jade} sub={multi ? "Each child at their own 18th" : (realDollars ? "Today’s dollars" : "Future dollars")} />
             </div>
             {multi && !realDollars && (
               <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: -8, marginBottom: 20, lineHeight: 1.45 }}>
-                Note: the combined total adds each child's balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong style={{ color: C.ink }}>Today's $</strong> to compare them in the same purchasing power.
+                Note: the combined total adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong style={{ color: C.ink }}>Today’s $</strong> to compare them in the same purchasing power.
               </div>
             )}
 
@@ -686,7 +685,7 @@ export default function App() {
                 ))}
               </div>
               <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, padding: "0 0 4px 8px", letterSpacing: ".02em" }}>
-                Fund balance ({realDollars ? "today's $" : "future $"})
+                Fund balance ({realDollars ? "today’s $" : "future $"})
               </div>
               <ResponsiveContainer width="100%" height={360}>
                 <ComposedChart data={merged} margin={{ top: 6, right: 74, left: 4, bottom: 6 }}>
@@ -701,7 +700,7 @@ export default function App() {
                   <CartesianGrid stroke={C.panelEdge} strokeDasharray="2 4" vertical={false} />
                   <XAxis dataKey="age" type="number" domain={[0, 18]} ticks={[0,3,6,9,12,15,18]}
                     tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge}
-                    label={{ value: "child's age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 11 }} />
+                    label={{ value: "child’s age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 11 }} />
                   <YAxis tickFormatter={fmtK} tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} width={54} />
                   <Tooltip content={<ChartTip />} />
                   {computed.map((c) => (
@@ -738,25 +737,25 @@ export default function App() {
           <h2 style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(24px,3.5vw,34px)", margin: "4px 0 28px", letterSpacing: "-.01em" }}>One plan, a goal for each child.</h2>
           <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
             <Step n="1" color={C.gold} title="Set each child up">
-              Pick how many children, name them, and enter each one's age, what's saved already (a one-time
-              starting balance), and how much you'll add every month. Funds grow until age 18.
+              Pick how many children, name them, and enter each one’s age, what’s saved already (a one-time
+              starting balance), and how much you’ll add every month. Funds grow until age 18.
             </Step>
             <Step n="2" color={C.rose} title="Choose a college plan">
               Pick a school type once. Each child gets their <em>own</em> goal — their projected 4-year cost at the
-              year they actually start college, so a 4-year-old's target is higher than a 12-year-old's. Fine-tune any
-              child's goal individually, then flip on the lock to solve — live — for the monthly amount that hits it.
+              year they actually start college, so a 4-year-old’s target is higher than a 12-year-old’s. Fine-tune any
+              child’s goal individually, then flip on the lock to solve — live — for the monthly amount that hits it.
             </Step>
             <Step n="3" color={C.jade} title="Read it in your dollars">
-              Switch between <em>Future $</em> (what the balance will say in 18 years) and <em>Today's $</em>
-              (what it's worth in purchasing power now). The gap above your contributions is growth you never paid in.
+              Switch between <em>Future $</em> (what the balance will say in 18 years) and <em>Today’s $</em>
+              (what it’s worth in purchasing power now). The gap above your contributions is growth you never paid in.
             </Step>
           </div>
           <div className="panel-card" style={{ marginTop: 18, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "20px 24px" }}>
             <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>
-              <strong style={{ color: C.ink }}>Future vs. today's dollars.</strong> A $200k balance in 18 years
-              buys far less than $200k today. “Today's $” divides future growth back down by inflation (using the
+              <strong style={{ color: C.ink }}>Future vs. today’s dollars.</strong> A $200k balance in 18 years
+              buys far less than $200k today. “Today’s $” divides future growth back down by inflation (using the
               real rate <span style={{ fontFamily: F.mono, color: C.ink }}>(1 + return) ÷ (1 + inflation) − 1</span>)
-              so the numbers reflect real purchasing power — and each goal is read in the same dollars you're viewing.
+              so the numbers reflect real purchasing power — and each goal is read in the same dollars you’re viewing.
             </p>
           </div>
         </section>
@@ -772,20 +771,21 @@ export default function App() {
               <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
                 It models a 529 plan or index-fund account with monthly contributions and monthly compounding.
                 A 529's growth is tax-free when used for education — a real edge over a taxable account that
-                a flat return rate here doesn't capture. Up to four children are shown side by side.
+                a flat return rate here doesn’t capture. Up to four children are shown side by side.
               </p>
             </div>
             <div className="panel-card no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "24px 26px" }}>
               <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, marginBottom: 14, fontWeight: 600 }}>Good to know</div>
               <p style={{ margin: "0 0 12px", fontSize: 13.5, color: C.sub, lineHeight: 1.6 }}>
-                Projections assume one steady return every year. Real markets don't move in straight lines, and
+                Projections assume one steady return every year. Real markets don’t move in straight lines, and
                 many 529s shift toward bonds as the child nears college — so treat this as a long-run guide, not a guarantee.
               </p>
               <p style={{ margin: "0 0 12px", fontSize: 13.5, color: C.sub, lineHeight: 1.6 }}>
                 Cost estimates are rough national ballparks. This is an educational tool, not financial advice.
               </p>
               <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.6 }}>
-                🔒 <strong style={{ fontWeight: 600 }}>Private by design.</strong> <span style={{ color: C.sub }}>Your numbers stay in your browser — never sent anywhere, stored, or seen by anyone, not even us. We use privacy-friendly, cookieless analytics to count visits, which never sees anything you enter.</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.gold} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-1px", marginRight: 5 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                <strong style={{ fontWeight: 600 }}>Private by design.</strong> <span style={{ color: C.sub }}>Your numbers stay in your browser — never sent anywhere, stored, or seen by anyone, not even us. We use privacy-friendly, cookieless analytics to count visits, which never sees anything you enter.</span>
               </p>
             </div>
           </div>
