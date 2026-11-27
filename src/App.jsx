@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   ComposedChart, Area, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, ReferenceLine, LabelList,
+  Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot, LabelList,
 } from "recharts";
 
 // Two themes. Series palettes are each validated colorblind-safe for their surface
@@ -40,8 +40,45 @@ const COLLEGE = { "In-state public": 30000, "Out-of-state public": 49000, "Priva
 const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumption
 
 const fmt = (n) => "$" + Math.round(n).toLocaleString("en-US");
-const fmtK = (n) =>
-  Math.abs(n) >= 1000 ? "$" + (n / 1000).toFixed(0) + "k" : "$" + Math.round(n);
+// Axis/compact money: millions get an M with one decimal only when needed ($2.2M, $1M),
+// thousands get a k, below that the bare dollars — so axes never read "$2200k".
+const fmtK = (n) => {
+  const a = Math.abs(n);
+  if (a >= 1e6) {
+    const m = n / 1e6;
+    return "$" + (Math.round(m * 10) % 10 === 0 ? Math.round(m) : (Math.round(m * 10) / 10)) + "M";
+  }
+  if (a >= 1000) return "$" + Math.round(n / 1000) + "k";
+  return "$" + Math.round(n);
+};
+
+// Round "nice" axis ticks (1 / 2 / 2.5 / 5 × 10ⁿ) from 0 to a rounded-up max,
+// so gridlines land on readable values instead of the auto-scaler's odd steps.
+function niceTicks(max, count = 4) {
+  if (!(max > 0)) return [0];
+  const rough = max / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+  const norm = rough / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+  const top = Math.ceil(max / step) * step;
+  const out = [];
+  for (let v = 0; v <= top + step / 2; v += step) out.push(Math.round(v));
+  return out;
+}
+
+// Age at which a balance series first reaches a goal (linear-interpolated between
+// yearly points); null if it never does or already starts at/above the goal.
+function goalCrossAge(series, goal) {
+  if (!(goal > 0) || series.length < 2 || series[0].balance >= goal) return null;
+  for (let i = 1; i < series.length; i++) {
+    if (series[i].balance >= goal && series[i - 1].balance < goal) {
+      const { age: a0, balance: b0 } = series[i - 1];
+      const { age: a1, balance: b1 } = series[i];
+      return b1 === b0 ? a1 : a0 + ((goal - b0) / (b1 - b0)) * (a1 - a0);
+    }
+  }
+  return null;
+}
 
 function realRate(nominalPct, inflationPct) {
   return ((1 + nominalPct / 100) / (1 + inflationPct / 100) - 1) * 100;
@@ -386,20 +423,15 @@ export default function App() {
   const totalWealth = totalPrincipal + totalInterest;
   const interestShare = totalWealth ? (totalInterest / totalWealth) * 100 : 0;
   const multi = computed.length > 1;
-  // Goal targets are drawn as dashed horizontal lines. When two goals sit close
-  // together their labels would collide, so alternate each label above/below its
-  // line (growing apart) based on how many near-neighbours precede it.
-  const goalLabelDy = useMemo(() => {
-    const yMax = Math.max(1, ...computed.map((c) => c.end.balance), ...computed.map((c) => c.goal || 0));
-    const lines = computed.filter((c) => c.goal > 0).sort((a, b) => b.goal - a.goal);
-    const out = {}; let prev = null, stack = 0;
-    lines.forEach((c) => {
-      if (prev != null && (prev - c.goal) / yMax < 0.08) stack += 1; else stack = 0;
-      out[c.i] = stack % 2 === 0 ? -(7 + (stack / 2) * 17) : (15 + ((stack - 1) / 2) * 17);
-      prev = c.goal;
-    });
-    return out;
-  }, [computed]);
+  // Round y-axis ticks + domain top from the largest balance, so gridlines read cleanly.
+  const yTicks = useMemo(() => niceTicks(Math.max(1, ...computed.map((c) => c.end.balance))), [computed]);
+  const yTop = yTicks[yTicks.length - 1];
+  const anyGoalVisible = computed.some((c) => c.goal > 0 && c.goal <= yTop);
+  // Where each child's curve crosses its own goal line — the "you hit it here" moment.
+  const goalCrossings = useMemo(() => computed.map((c) => {
+    const age = goalCrossAge(c.series, c.goal);
+    return age == null ? null : { i: c.i, color: c.color, age, goal: c.goal };
+  }).filter(Boolean), [computed]);
   const basisWord = realDollars ? "today’s" : "future";
   // "an 8% / an 11% ..." — numbers spoken with a leading vowel sound take "an".
   const rateStr = String(rate);
@@ -736,6 +768,7 @@ export default function App() {
                 {computed.map((c) => (
                   <Legend key={c.i} color={c.color} label={`${c.displayName} (now ${c.age})`} />
                 ))}
+                {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
               </div>
               <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, padding: "0 0 4px 8px", letterSpacing: ".02em" }}>
                 Fund balance ({realDollars ? "today’s $" : "future $"})
@@ -745,7 +778,7 @@ export default function App() {
                   <defs>
                     {computed.map((c) => (
                       <linearGradient key={c.i} id={`g${c.i}`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={c.color} stopOpacity={0.16} />
+                        <stop offset="0%" stopColor={c.color} stopOpacity={multi ? 0.11 : 0.16} />
                         <stop offset="100%" stopColor={c.color} stopOpacity={0} />
                       </linearGradient>
                     ))}
@@ -754,10 +787,12 @@ export default function App() {
                   <XAxis dataKey="age" type="number" domain={[0, 18]} ticks={[0,3,6,9,12,15,18]}
                     tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge}
                     label={{ value: "child’s age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 11 }} />
-                  <YAxis tickFormatter={fmtK} tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} width={54} />
-                  <Tooltip content={<ChartTip />} />
+                  <YAxis tickFormatter={fmtK} domain={[0, yTop]} ticks={yTicks} allowDecimals={false}
+                    tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} width={54} />
+                  <Tooltip content={<ChartTip />} cursor={{ stroke: C.sub, strokeWidth: 1, strokeDasharray: "4 4", strokeOpacity: 0.55 }} />
                   {computed.map((c) => (
-                    <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.25} fill={`url(#g${c.i})`} connectNulls dot={false}>
+                    <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.25} fill={`url(#g${c.i})`} connectNulls dot={false}
+                      activeDot={{ r: 4.5, fill: c.color, stroke: C.panel, strokeWidth: 2 }}>
                       <LabelList dataKey={`c${c.i}`} content={(p) => {
                         if (p.index !== merged.length - 1 || p.value == null) return null;
                         return (
@@ -766,19 +801,27 @@ export default function App() {
                       }} />
                     </Area>
                   ))}
-                  {/* Goal targets — a subtle dashed line at each child's goal, labeled in the
-                      open left area (only when in view, so the curves are never squashed) */}
+                  {/* Goal targets — a subtle dashed line at each child's goal, color-matched to
+                      their curve and explained once in the legend (so N lines never pile up labels).
+                      Only drawn when in view, so the curves are never squashed. */}
                   {computed.map((c) => (
                     c.goal > 0 ? (
                       <ReferenceLine key={`goal${c.i}`} y={c.goal} ifOverflow="discard"
-                        stroke={c.color} strokeDasharray="5 5" strokeWidth={1.25} strokeOpacity={0.65}
+                        stroke={c.color} strokeDasharray="5 5" strokeWidth={1.25} strokeOpacity={0.6} />
+                    ) : null
+                  ))}
+                  {/* The moment each curve reaches its goal line — a dot at the crossing, aged. */}
+                  {goalCrossings.map((x) => (
+                    x.goal <= yTop ? (
+                      <ReferenceDot key={`cross${x.i}`} x={x.age} y={x.goal} r={4} ifOverflow="discard"
+                        fill={x.color} stroke={C.panel} strokeWidth={2} isFront
                         label={(props) => {
                           const vb = props.viewBox || {};
-                          const x = vb.x ?? 0, y = vb.y ?? 0;
+                          const cx = vb.x ?? 0, cy = vb.y ?? 0;
                           return (
-                            <text x={x + 6} y={y} dy={goalLabelDy[c.i] ?? -7}
-                              fill={c.color} fontSize={11} fontWeight={600} fontFamily={F.sans}>
-                              {multi ? `${c.displayName} goal` : "Goal"}
+                            <text x={cx} y={cy - 11} textAnchor="middle"
+                              fill={x.color} fontSize={10.5} fontWeight={600} fontFamily={F.sans}>
+                              ✓ age {x.age < 1 ? "<1" : Math.round(x.age)}
                             </text>
                           );
                         }} />
