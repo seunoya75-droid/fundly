@@ -1,14 +1,14 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   ComposedChart, Area, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, ReferenceDot,
+  Tooltip, ResponsiveContainer, ReferenceDot, LabelList,
 } from "recharts";
 
 // Palette
 const C = {
   bg: "#0E1116", panel: "#161B22", panelEdge: "#222A35",
   ink: "#F4F1EA", sub: "#9AA3B3",
-  gold: "#E5B567", jade: "#5FB49C", steel: "#7C8698", rose: "#D98C96",
+  gold: "#E5B567", jade: "#4FC2A3", steel: "#7C8698", rose: "#D98C96",
 };
 // Self-hosted via Fontsource (imported in main.jsx) — no third-party font request.
 const F = {
@@ -17,7 +17,9 @@ const F = {
   mono: "'IBM Plex Mono', monospace",
 };
 
-const PALETTE = ["#E5B567", "#5FB49C", "#6FA8DC", "#B79CE8"];
+// Colorblind-safe categorical palette (validated: normal-vision ΔE≥17, CVD ΔE≥7.9
+// with the direct line labels below as secondary encoding). Gold = brand hero.
+const PALETTE = ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"];
 const MAX_KIDS = 4;
 
 // All-in cost of attendance per year, 2025-26 (College Board Trends in College Pricing):
@@ -685,11 +687,11 @@ export default function App() {
                 <span style={{ marginLeft: "auto", color: C.sub }}>{realDollars ? "today's $ →" : "balance →"}</span>
               </div>
               <ResponsiveContainer width="100%" height={360}>
-                <ComposedChart data={merged} margin={{ top: 6, right: 12, left: 4, bottom: 6 }}>
+                <ComposedChart data={merged} margin={{ top: 6, right: 74, left: 4, bottom: 6 }}>
                   <defs>
                     {computed.map((c) => (
                       <linearGradient key={c.i} id={`g${c.i}`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={c.color} stopOpacity={0.26} />
+                        <stop offset="0%" stopColor={c.color} stopOpacity={0.16} />
                         <stop offset="100%" stopColor={c.color} stopOpacity={0} />
                       </linearGradient>
                     ))}
@@ -701,7 +703,14 @@ export default function App() {
                   <YAxis tickFormatter={fmtK} tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} width={54} />
                   <Tooltip content={<ChartTip />} />
                   {computed.map((c) => (
-                    <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.5} fill={`url(#g${c.i})`} connectNulls dot={false} />
+                    <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.25} fill={`url(#g${c.i})`} connectNulls dot={false}>
+                      <LabelList dataKey={`c${c.i}`} content={(p) => {
+                        if (p.index !== merged.length - 1 || p.value == null) return null;
+                        return (
+                          <text x={p.x + 9} y={p.y} dy={4} fill={c.color} fontSize={12.5} fontWeight={600} fontFamily={F.sans}>{c.displayName}</text>
+                        );
+                      }} />
+                    </Area>
                   ))}
                   {/* Goal markers at age 18 — shown only when the goal is within view (never squashes the curves) */}
                   {computed.map((c) => (
