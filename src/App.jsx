@@ -666,30 +666,6 @@ export default function App() {
                 </div>
               );
             })}
-
-            {/* Assumptions (collapsible) — return + inflation only */}
-            <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
-            <button id="assumptions" onClick={() => setShowAdvanced((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", background: "transparent", border: "none", cursor: "pointer", padding: 0, marginBottom: showAdvanced ? 16 : 0, scrollMarginTop: 16 }}>
-              <span style={{ fontFamily: F.serif, fontSize: 16, color: C.sub }}>Assumptions</span>
-              <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, transition: ".2s", transform: showAdvanced ? "rotate(90deg)" : "none" }}>▸</span>
-            </button>
-            {!showAdvanced && (
-              <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginTop: 8 }}>
-                {rate}% return · {inflation}% inflation
-              </div>
-            )}
-            {showAdvanced && (
-              <>
-                <Field label="Expected annual return" value={rate} onChange={setRate} min={1} max={15} step={0.5} suffix="%" accent={C.gold} />
-                <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 18, lineHeight: 1.5 }}>
-                  ~6–7% is a common long-run stock/bond blend; 8–10% is more aggressive (all stocks). Markets vary year to year.
-                </div>
-                <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} />
-                <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
-                  Inflation is used only for the “Today’s $” view (real return {rr.toFixed(2)}%).
-                </div>
-              </>
-            )}
           </aside>
 
           <main style={{ minWidth: 0 }}>
@@ -831,6 +807,34 @@ export default function App() {
               {computed.map((c) => (
                 <ChildCard key={c.i} name={c.displayName} color={c.color} age={c.age} end={c.end} goal={c.goal} />
               ))}
+            </div>
+
+            {/* Assumptions (return + inflation) — the plan-wide knobs, placed under the
+                results they drive. Collapsed by default; opens inline here. */}
+            <div className="panel-card no-print" style={{ marginTop: 16, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: showAdvanced ? "18px 22px 20px" : "16px 22px" }}>
+              <button id="assumptions" onClick={() => setShowAdvanced((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0, scrollMarginTop: 16 }}>
+                <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink }}>Assumptions</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  {!showAdvanced && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>{rate}% return · {inflation}% inflation</span>}
+                  <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, transition: ".2s", transform: showAdvanced ? "rotate(90deg)" : "none" }}>▸</span>
+                </span>
+              </button>
+              {showAdvanced && (
+                <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
+                  <div>
+                    <Field label="Expected annual return" value={rate} onChange={setRate} min={1} max={15} step={0.5} suffix="%" accent={C.gold} />
+                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
+                      ~6–7% is a common long-run stock/bond blend; 8–10% is more aggressive (all stocks). Markets vary year to year.
+                    </div>
+                  </div>
+                  <div>
+                    <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} />
+                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
+                      Inflation is used only for the “Today’s $” view (real return {rr.toFixed(2)}%).
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </main>
         </div>
