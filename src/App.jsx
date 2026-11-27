@@ -686,7 +686,7 @@ export default function App() {
                 Cost estimates are rough national ballparks. This is an educational tool, not financial advice.
               </p>
               <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.6 }}>
-                🔒 <strong style={{ fontWeight: 600 }}>Private by design.</strong> <span style={{ color: C.sub }}>Fundly runs entirely in your browser. Your numbers are never sent anywhere, stored, or seen by anyone — not even us.</span>
+                🔒 <strong style={{ fontWeight: 600 }}>Private by design.</strong> <span style={{ color: C.sub }}>Your numbers stay in your browser — never sent anywhere, stored, or seen by anyone, not even us. We use privacy-friendly, cookieless analytics to count visits, which never sees anything you enter.</span>
               </p>
             </div>
           </div>
