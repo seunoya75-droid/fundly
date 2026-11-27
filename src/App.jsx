@@ -386,6 +386,19 @@ export default function App() {
   const totalWealth = totalPrincipal + totalInterest;
   const interestShare = totalWealth ? (totalInterest / totalWealth) * 100 : 0;
   const multi = computed.length > 1;
+  // Goal markers sit at age 18 at each child's goal height. When two goals are close
+  // they'd stack into an unreadable blob, so stagger their "Goal" labels vertically.
+  const goalLabelDy = useMemo(() => {
+    const yMax = Math.max(1, ...computed.map((c) => c.end.balance), ...computed.map((c) => c.goal || 0));
+    const dots = computed.filter((c) => c.goal > 0).sort((a, b) => b.goal - a.goal);
+    const out = {}; let prev = null, stack = 0;
+    dots.forEach((c) => {
+      if (prev != null && (prev - c.goal) / yMax < 0.07) stack += 1; else stack = 0;
+      out[c.i] = stack * 15;
+      prev = c.goal;
+    });
+    return out;
+  }, [computed]);
   const basisWord = realDollars ? "today’s" : "future";
   // "an 8% / an 11% ..." — numbers spoken with a leading vowel sound take "an".
   const rateStr = String(rate);
@@ -752,11 +765,21 @@ export default function App() {
                       }} />
                     </Area>
                   ))}
-                  {/* Goal markers at age 18 — shown only when the goal is within view (never squashes the curves) */}
+                  {/* Goal markers at age 18 — a labeled ring at each child's target (only when in view, so curves are never squashed) */}
                   {computed.map((c) => (
                     c.goal > 0 ? (
                       <ReferenceDot key={`goal${c.i}`} x={18} y={c.goal} r={5} ifOverflow="discard"
-                        fill={C.bg} stroke={c.color} strokeWidth={2} isFront />
+                        fill={C.bg} stroke={c.color} strokeWidth={2} isFront
+                        label={(props) => {
+                          const vb = props.viewBox || {};
+                          const cx = vb.x ?? 0, cy = vb.y ?? 0;
+                          return (
+                            <text x={cx - 10} y={cy + (goalLabelDy[c.i] || 0)} dy={4} textAnchor="end"
+                              fill={c.color} fontSize={11} fontWeight={600} fontFamily={F.sans}>
+                              {multi ? `${c.displayName} goal` : "Goal"}
+                            </text>
+                          );
+                        }} />
                     ) : null
                   ))}
                 </ComposedChart>
