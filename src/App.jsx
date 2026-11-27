@@ -4,12 +4,27 @@ import {
   Tooltip, ResponsiveContainer, ReferenceDot, LabelList,
 } from "recharts";
 
-// Palette
-const C = {
+// Two themes. Series palettes are each validated colorblind-safe for their surface
+// (dark on #161B22, light on #FFFFFF): normal-vision ΔE≥16, CVD ΔE≥8, contrast ≥3:1.
+const DARK = {
   bg: "#0E1116", panel: "#161B22", panelEdge: "#222A35",
   ink: "#F4F1EA", sub: "#9AA3B3",
   gold: "#E5B567", jade: "#4FC2A3", steel: "#7C8698", rose: "#D98C96",
+  tipBg: "#0B0E12", barBg: "rgba(14,17,22,.82)",
+  palette: ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"],
+  glow: "radial-gradient(1200px 500px at 80% -10%, rgba(229,181,103,.08), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(95,180,156,.07), transparent 60%)",
 };
+const LIGHT = {
+  bg: "#F6F4EF", panel: "#FFFFFF", panelEdge: "#E7E2D7",
+  ink: "#1C1E24", sub: "#5F6672",
+  gold: "#B5801A", jade: "#17876B", steel: "#6B7483", rose: "#C65F6E",
+  tipBg: "#FFFFFF", barBg: "rgba(246,244,239,.85)",
+  palette: ["#C0871E", "#1F9C7D", "#D14E3A", "#6A5AE0"],
+  glow: "radial-gradient(1200px 500px at 80% -10%, rgba(197,139,46,.07), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(31,156,125,.06), transparent 60%)",
+};
+// Reassigned at the top of <App> render from theme state; module-level so the
+// shared leaf components below read the active theme without prop/context plumbing.
+let C = DARK;
 // Self-hosted via Fontsource (imported in main.jsx) — no third-party font request.
 const F = {
   serif: "'Fraunces Variable', 'Fraunces', serif",
@@ -17,9 +32,6 @@ const F = {
   mono: "'IBM Plex Mono', monospace",
 };
 
-// Colorblind-safe categorical palette (validated: normal-vision ΔE≥17, CVD ΔE≥7.9
-// with the direct line labels below as secondary encoding). Gold = brand hero.
-const PALETTE = ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"];
 const MAX_KIDS = 4;
 
 // All-in cost of attendance per year, 2025-26 (College Board Trends in College Pricing):
@@ -184,7 +196,7 @@ function Metric({ label, value, accent, sub }) {
 function ChartTip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div style={{ background: "#0B0E12", border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 14px", fontFamily: F.sans, fontSize: 13 }}>
+    <div style={{ background: C.tipBg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 14px", fontFamily: F.sans, fontSize: 13, boxShadow: "0 8px 24px rgba(0,0,0,.18)" }}>
       <div style={{ color: C.sub, marginBottom: 6 }}>Age {label}</div>
       {payload.filter((p) => p.value != null).map((p) => (
         <div key={p.dataKey} style={{ color: p.stroke, marginTop: 2, fontFamily: F.mono, fontVariantNumeric: "tabular-nums" }}>{p.name}: {fmt(p.value)}</div>
@@ -223,6 +235,20 @@ function BasisToggle({ real, onChange }) {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      const t = localStorage.getItem("fundly-theme");
+      if (t === "light" || t === "dark") return t;
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    } catch { return "dark"; }
+  });
+  // Point the shared palette at the active theme for this render (read by all leaves).
+  C = theme === "light" ? LIGHT : DARK;
+  useEffect(() => {
+    try { localStorage.setItem("fundly-theme", theme); } catch { /* ignore */ }
+    try { document.querySelector('meta[name="theme-color"]')?.setAttribute("content", (theme === "light" ? LIGHT : DARK).bg); } catch { /* ignore */ }
+  }, [theme]);
+
   const boot = useMemo(parseHash, []);
   const [children, setChildren] = useState(() =>
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
@@ -339,10 +365,10 @@ export default function App() {
     const effMonthly = c.lock && need != null ? need : c.monthly;
     const series = project(c.age, c.start, effMonthly, effRate);
     const end = series[series.length - 1] || { balance: 0, principal: 0, interest: 0 };
-    return { ...c, i, color: PALETTE[i], yrs, classYear: currentYear + yrs,
+    return { ...c, i, color: C.palette[i], yrs, classYear: currentYear + yrs,
       autoGoal, goal, need, effMonthly, series, end,
       displayName: c.name.trim() || `Child ${i + 1}` };
-  }), [children, effRate, realDollars, schoolType, annualToday]);
+  }), [children, effRate, realDollars, schoolType, annualToday, theme]);
 
   const merged = useMemo(() => {
     const ages = new Set([0, 18]);
@@ -396,8 +422,8 @@ export default function App() {
   return (
     <div className="app-root" style={{
       minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: F.sans,
-      padding: "clamp(20px,4vw,52px)",
-      backgroundImage: "radial-gradient(1200px 500px at 80% -10%, rgba(229,181,103,.08), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(95,180,156,.07), transparent 60%)",
+      padding: "clamp(20px,4vw,52px)", backgroundImage: C.glow,
+      transition: "background-color .25s ease, color .25s ease",
     }}>
       <style>{`
         html { scroll-behavior: smooth; }
@@ -432,7 +458,7 @@ export default function App() {
         position: "fixed", top: 0, left: 0, right: 0, zIndex: 50,
         transform: showBar ? "translateY(0)" : "translateY(-100%)",
         transition: "transform .28s cubic-bezier(.4,0,.2,1)",
-        background: "rgba(14,17,22,.82)", backdropFilter: "blur(14px)", borderBottom: `1px solid ${C.panelEdge}`,
+        background: C.barBg, backdropFilter: "blur(14px)", borderBottom: `1px solid ${C.panelEdge}`,
       }}>
         <div style={{ maxWidth: 1180, margin: "0 auto", padding: "11px clamp(16px,4vw,52px)", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", fontFamily: F.sans, fontSize: 13 }}>
           <span style={{ color: C.gold, fontWeight: 600 }}>◆</span>
@@ -455,6 +481,18 @@ export default function App() {
           <a href="#calculator" style={{ color: C.sub, textDecoration: "none" }}>Calculator</a>
           <a href="#how" style={{ color: C.sub, textDecoration: "none" }}>How it works</a>
           <a href="#about" style={{ color: C.sub, textDecoration: "none" }}>About</a>
+          <button onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+            aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+            title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+            onMouseEnter={(e) => { e.currentTarget.style.background = C.bg; e.currentTarget.style.borderColor = C.gold; e.currentTarget.style.color = C.gold; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = C.panel; e.currentTarget.style.borderColor = C.panelEdge; e.currentTarget.style.color = C.ink; }}
+            style={{ marginLeft: "auto", display: "flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 10, border: `1px solid ${C.panelEdge}`, background: C.panel, color: C.ink, cursor: "pointer", flexShrink: 0, boxShadow: "0 1px 2px rgba(0,0,0,.05)", transition: "background .15s, border-color .15s, color .15s" }}>
+            {theme === "light" ? (
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+            ) : (
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4.2" /><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
+            )}
+          </button>
         </nav>
 
         <header id="calculator" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>

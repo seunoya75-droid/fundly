@@ -39,11 +39,29 @@
     <link rel="canonical" href="https://fundlysavings.com/" />
 
     <style>
-      html, body { margin: 0; padding: 0; background: #0E1116; }
+      /* html carries the page background so the inline theme script below can set it
+         before React mounts; body stays transparent so that color shows through */
+      html { margin: 0; padding: 0; background: #0E1116; }
+      body { margin: 0; padding: 0; background: transparent; }
       #root { min-height: 100vh; }
       /* respect iPhone notch/safe areas in standalone mode */
       body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
     </style>
+    <!-- Set the initial background from the saved/system theme to avoid a flash before the app mounts -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("fundly-theme");
+          if (t !== "light" && t !== "dark") {
+            t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+          }
+          var bg = t === "light" ? "#F6F4EF" : "#0E1116";
+          document.documentElement.style.background = bg;
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute("content", bg);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
