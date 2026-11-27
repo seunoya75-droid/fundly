@@ -782,9 +782,12 @@ export default function App() {
                         stroke={c.color} strokeDasharray="5 5" strokeWidth={1.25} strokeOpacity={0.6} />
                     ) : null
                   ))}
-                  {/* The moment each curve reaches its goal line — a dot at the crossing, aged. */}
+                  {/* The moment each curve reaches its goal line — a dot at the crossing, aged.
+                      Skipped when the goal is met in the final stretch (≈ age 18): there the
+                      marker just crowds the curve's end label, and the endpoint already sits
+                      on the goal line, so "hit at 18" is self-evident. */}
                   {goalCrossings.map((x) => (
-                    x.goal <= yTop ? (
+                    x.goal <= yTop && x.age <= 17.3 ? (
                       <ReferenceDot key={`cross${x.i}`} x={x.age} y={x.goal} r={4} ifOverflow="discard"
                         fill={x.color} stroke={C.panel} strokeWidth={2} isFront
                         label={(props) => {
