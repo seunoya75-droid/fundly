@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   ComposedChart, Area, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, ReferenceDot, LabelList,
+  Tooltip, ResponsiveContainer, ReferenceLine, LabelList,
 } from "recharts";
 
 // Two themes. Series palettes are each validated colorblind-safe for their surface
@@ -386,15 +386,16 @@ export default function App() {
   const totalWealth = totalPrincipal + totalInterest;
   const interestShare = totalWealth ? (totalInterest / totalWealth) * 100 : 0;
   const multi = computed.length > 1;
-  // Goal markers sit at age 18 at each child's goal height. When two goals are close
-  // they'd stack into an unreadable blob, so stagger their "Goal" labels vertically.
+  // Goal targets are drawn as dashed horizontal lines. When two goals sit close
+  // together their labels would collide, so alternate each label above/below its
+  // line (growing apart) based on how many near-neighbours precede it.
   const goalLabelDy = useMemo(() => {
     const yMax = Math.max(1, ...computed.map((c) => c.end.balance), ...computed.map((c) => c.goal || 0));
-    const dots = computed.filter((c) => c.goal > 0).sort((a, b) => b.goal - a.goal);
+    const lines = computed.filter((c) => c.goal > 0).sort((a, b) => b.goal - a.goal);
     const out = {}; let prev = null, stack = 0;
-    dots.forEach((c) => {
-      if (prev != null && (prev - c.goal) / yMax < 0.07) stack += 1; else stack = 0;
-      out[c.i] = stack * 15;
+    lines.forEach((c) => {
+      if (prev != null && (prev - c.goal) / yMax < 0.08) stack += 1; else stack = 0;
+      out[c.i] = stack % 2 === 0 ? -(7 + (stack / 2) * 17) : (15 + ((stack - 1) / 2) * 17);
       prev = c.goal;
     });
     return out;
@@ -765,16 +766,17 @@ export default function App() {
                       }} />
                     </Area>
                   ))}
-                  {/* Goal markers at age 18 — a labeled ring at each child's target (only when in view, so curves are never squashed) */}
+                  {/* Goal targets — a subtle dashed line at each child's goal, labeled in the
+                      open left area (only when in view, so the curves are never squashed) */}
                   {computed.map((c) => (
                     c.goal > 0 ? (
-                      <ReferenceDot key={`goal${c.i}`} x={18} y={c.goal} r={5} ifOverflow="discard"
-                        fill={C.bg} stroke={c.color} strokeWidth={2} isFront
+                      <ReferenceLine key={`goal${c.i}`} y={c.goal} ifOverflow="discard"
+                        stroke={c.color} strokeDasharray="5 5" strokeWidth={1.25} strokeOpacity={0.65}
                         label={(props) => {
                           const vb = props.viewBox || {};
-                          const cx = vb.x ?? 0, cy = vb.y ?? 0;
+                          const x = vb.x ?? 0, y = vb.y ?? 0;
                           return (
-                            <text x={cx - 10} y={cy + (goalLabelDy[c.i] || 0)} dy={4} textAnchor="end"
+                            <text x={x + 6} y={y} dy={goalLabelDy[c.i] ?? -7}
                               fill={c.color} fontSize={11} fontWeight={600} fontFamily={F.sans}>
                               {multi ? `${c.displayName} goal` : "Goal"}
                             </text>
