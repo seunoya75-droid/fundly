@@ -85,6 +85,10 @@ function parseHash() {
   } catch { /* ignore malformed links */ }
   return null;
 }
+// Encoding of the default scenario — when state matches this, keep the URL clean.
+const DEFAULT_ENCODED = encodeState({
+  c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 8, i: 2.5, d: false,
+});
 
 // ── UI atoms ────────────────────────────────────────────
 function Field({ label, suffix, value, onChange, min, max, step, accent = C.gold, disabled }) {
@@ -187,6 +191,19 @@ function ChartTip({ active, payload, label }) {
   );
 }
 
+function MenuItem({ children, onClick, accent }) {
+  return (
+    <button onClick={onClick} style={{
+      width: "100%", textAlign: "left", background: "transparent", border: "none",
+      color: accent || C.ink, cursor: "pointer", fontFamily: F.sans, fontSize: 13.5,
+      padding: "10px 12px", borderRadius: 8, whiteSpace: "nowrap",
+    }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)}
+      onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+    >{children}</button>
+  );
+}
+
 function BasisToggle({ real, onChange }) {
   const opt = (label, active, onClick) => (
     <button onClick={onClick} style={{
@@ -216,11 +233,34 @@ export default function App() {
   const [editGoal, setEditGoal] = useState({});
   const [installPrompt, setInstallPrompt] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close the export menu on outside click / Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onClick = (e) => { if (!e.target.closest("[data-menu]")) setMenuOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); };
+  }, [menuOpen]);
+
+  const resetAll = () => {
+    setChildren([childDefaults(0), childDefaults(1)]);
+    setSchoolType("In-state public");
+    setRate(8); setInflation(2.5); setRealDollars(false);
+    setEditGoal({});
+    // URL is cleaned automatically by the sync effect once state matches defaults.
+  };
 
   // Keep the URL hash in sync so the current scenario is always shareable.
   useEffect(() => {
     const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars });
-    try { history.replaceState(null, "", enc ? `#p=${enc}` : "#"); } catch { /* ignore */ }
+    // Keep the URL clean for the default scenario; only add a hash once customized.
+    try {
+      if (!enc || enc === DEFAULT_ENCODED) history.replaceState(null, "", location.pathname + location.search);
+      else history.replaceState(null, "", `#p=${enc}`);
+    } catch { /* ignore */ }
   }, [children, schoolType, rate, inflation, realDollars]);
 
   async function shareScenario() {
@@ -323,6 +363,22 @@ export default function App() {
   const rateStr = String(rate);
   const rateArticle = (rateStr.startsWith("8") || rateStr.startsWith("11") || rateStr.startsWith("18")) ? "an" : "a";
 
+  // "Aha" insight — the time-beats-amount lesson, drawn from the live numbers.
+  const insight = useMemo(() => {
+    const funded = computed.filter((c) => c.end.principal > 0 && c.yrs > 0);
+    if (funded.length === 0) return null;
+    const byYears = [...funded].sort((a, b) => b.yrs - a.yrs);
+    const young = byYears[0], old = byYears[byYears.length - 1];
+    if (funded.length >= 2 && young.yrs !== old.yrs) {
+      return { type: "compare", young, old,
+        ym: young.end.balance / young.end.principal,
+        om: old.end.balance / old.end.principal };
+    }
+    const c = byYears[0];
+    const share = c.end.balance ? (c.end.interest / c.end.balance) * 100 : 0;
+    return { type: "single", c, mult: c.end.balance / c.end.principal, share };
+  }, [computed]);
+
   function exportCSV() {
     const rows = [["child", "age", "balance", "principal_invested", "compound_gains"]];
     computed.forEach((c) => c.series.forEach((p) =>
@@ -410,12 +466,19 @@ export default function App() {
             </p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }} className="no-print">
-            {installPrompt && (
-              <button onClick={handleInstall} style={{ background: C.jade, border: `1px solid ${C.jade}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>⬇ Install app</button>
-            )}
-            <button onClick={shareScenario} style={{ background: copied ? C.jade : "transparent", border: `1px solid ${copied ? C.jade : C.gold}`, color: copied ? C.bg : C.gold, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
-            <button onClick={() => window.print()} style={{ background: C.gold, border: `1px solid ${C.gold}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>⎙ Print / PDF</button>
-            <button onClick={exportCSV} style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>↓ Export CSV</button>
+            {/* Primary action: sharing is the one worth surfacing */}
+            <button onClick={shareScenario} style={{ background: copied ? C.jade : C.gold, border: `1px solid ${copied ? C.jade : C.gold}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
+            {/* Everything else folds into one menu */}
+            <div data-menu style={{ position: "relative" }}>
+              <button onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="true" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Export ▾</button>
+              {menuOpen && (
+                <div style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 190, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
+                  <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
+                  <MenuItem onClick={() => { setMenuOpen(false); exportCSV(); }}>↓&nbsp;&nbsp;Download CSV</MenuItem>
+                  {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jade}>⬇&nbsp;&nbsp;Install app</MenuItem>}
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
@@ -438,7 +501,10 @@ export default function App() {
                 );
               })}
             </div>
-            <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginBottom: 4 }}>Up to {MAX_KIDS} — keeps the chart readable.</div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+              <span style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>Up to {MAX_KIDS} — keeps the chart readable.</span>
+              <button onClick={resetAll} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0, whiteSpace: "nowrap" }}>↺ Reset</button>
+            </div>
 
             {/* College plan — the single high-level choice that sets every child's goal */}
             <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
@@ -577,6 +643,28 @@ export default function App() {
                 <strong style={{ color: C.gold }}>{interestShare.toFixed(0)}%</strong> of that is growth you never paid in.
               </p>
             </div>
+
+            {insight && (
+              <div style={{ display: "flex", gap: 12, alignItems: "flex-start", margin: "0 0 20px", padding: "12px 16px", borderLeft: `3px solid ${C.gold}`, background: "rgba(229,181,103,.06)", borderRadius: "0 10px 10px 0" }}>
+                <span style={{ fontSize: 16, lineHeight: 1.4 }}>💡</span>
+                <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.55 }}>
+                  {insight.type === "compare" ? (
+                    <>
+                      Every <strong>$1</strong> you save for <strong style={{ color: insight.young.color }}>{insight.young.displayName}</strong> grows to{" "}
+                      <strong style={{ color: insight.young.color }}>${insight.ym.toFixed(2)}</strong> by age 18 — versus{" "}
+                      <strong style={{ color: insight.old.color }}>${insight.om.toFixed(2)}</strong> for <strong style={{ color: insight.old.color }}>{insight.old.displayName}</strong>.{" "}
+                      <span style={{ color: C.sub }}>Same dollars, {insight.young.yrs - insight.old.yrs} more years to compound — time matters more than amount.</span>
+                    </>
+                  ) : (
+                    <>
+                      Every <strong>$1</strong> you save for <strong style={{ color: insight.c.color }}>{insight.c.displayName}</strong> grows to{" "}
+                      <strong style={{ color: insight.c.color }}>${insight.mult.toFixed(2)}</strong> by age 18.{" "}
+                      <span style={{ color: C.sub }}>The earlier you start, the more each dollar compounds.</span>
+                    </>
+                  )}
+                </p>
+              </div>
+            )}
 
             <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
               <Metric label="Principal invested" value={fmt(totalPrincipal)} accent={C.steel} sub="Contributions + starting balances" />
