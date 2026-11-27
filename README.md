@@ -4,7 +4,7 @@ A fast, private, visual compound-interest planner for parents saving toward coll
 Model **1–4 children side by side**, each with their own age, contributions, and goal,
 and watch how compound growth fills each fund by age 18.
 
-Live demo: https://fundly-college.netlify.app
+Live demo: https://fundly.seunoya75.workers.dev
 
 > Educational tool, not financial advice. Projections assume a steady annual return and
 > rough national cost estimates — treat them as a long-run guide, not a guarantee.
