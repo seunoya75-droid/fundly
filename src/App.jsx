@@ -680,11 +680,13 @@ export default function App() {
             )}
 
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: "24px 18px 14px" }}>
-              <div style={{ display: "flex", gap: 18, padding: "0 8px 16px", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: 18, padding: "0 8px 12px", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
                 {computed.map((c) => (
                   <Legend key={c.i} color={c.color} label={`${c.displayName} (now ${c.age})`} />
                 ))}
-                <span style={{ marginLeft: "auto", color: C.sub }}>{realDollars ? "today's $ →" : "balance →"}</span>
+              </div>
+              <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, padding: "0 0 4px 8px", letterSpacing: ".02em" }}>
+                Fund balance ({realDollars ? "today's $" : "future $"})
               </div>
               <ResponsiveContainer width="100%" height={360}>
                 <ComposedChart data={merged} margin={{ top: 6, right: 74, left: 4, bottom: 6 }}>
