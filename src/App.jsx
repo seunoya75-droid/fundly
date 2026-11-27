@@ -404,6 +404,7 @@ export default function App() {
         nav a { transition: color .15s; }
         nav a:hover { color: ${C.ink} !important; }
         a[href="#controls"]:hover { color: ${C.ink} !important; border-color: ${C.gold} !important; }
+        a[href^="mailto"]:hover { text-decoration: underline !important; }
         input[type=range]{ -webkit-appearance:none; height:4px; background:${C.panelEdge}; border-radius:99px; }
         input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
         @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } }
@@ -768,10 +769,14 @@ export default function App() {
                 Fundly is a planning visualizer for parents saving toward college — built to make compound
                 growth, the most powerful force in long-term investing, something you can actually see.
               </p>
-              <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
+              <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
                 It models a 529 plan or index-fund account with monthly contributions and monthly compounding.
-                A 529's growth is tax-free when used for education — a real edge over a taxable account that
+                A 529’s growth is tax-free when used for education — a real edge over a taxable account that
                 a flat return rate here doesn’t capture. Up to four children are shown side by side.
+              </p>
+              <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.65, paddingTop: 16, borderTop: `1px solid ${C.panelEdge}` }}>
+                Questions or feedback? Reach us at{" "}
+                <a href="mailto:fundlysavings@gmail.com" style={{ color: C.gold, textDecoration: "none", fontWeight: 500 }}>fundlysavings@gmail.com</a>.
               </p>
             </div>
             <div className="panel-card no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "24px 26px" }}>
