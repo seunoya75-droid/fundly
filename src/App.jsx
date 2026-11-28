@@ -576,14 +576,24 @@ export default function App() {
   // State 529 tax benefit (estimate). Deductions valued at the chosen marginal rate.
   const taxInfo = taxState ? STATE_TAX[taxState] : null;
   const rateOv = taxRate != null ? taxRate / 100 : undefined;
-  const taxSavingYr = taxInfo ? stateTaxSaving(taxInfo, computed.map((c) => c.effMonthly * 12), taxJoint, rateOv) : 0;
+  // Tax deductions are on actual (nominal) dollars contributed, independent of the
+  // Today's-$ display. For a child locked to goal while viewing today's dollars the
+  // shown monthly is in today's dollars, so recover the nominal contribution for tax.
+  const nominalAnnual = computed.map((c) => {
+    if (!(realDollars && c.lock) || c.yrs <= 0) return c.effMonthly * 12;
+    const nomGoal = Math.round(annualToday * Math.pow(1 + g, c.yrs) * (Math.pow(1 + g, 4) - 1) / g * (1 - aidPct / 100));
+    const n = solveMonthly(c.age, c.start, rate, nomGoal);
+    return (n ?? c.effMonthly) * 12;
+  });
+  const taxContribTotal = nominalAnnual.reduce((a, b) => a + b, 0);
+  const taxSavingYr = taxInfo ? stateTaxSaving(taxInfo, nominalAnnual, taxJoint, rateOv) : 0;
   // Lifetime: sum each year's saving while kids still contribute, so per-return caps
   // (credits, aggregate deductions) apply correctly in years children overlap.
   let taxSavingLife = 0;
   if (taxInfo) {
     const maxYr = Math.max(0, ...computed.map((c) => c.yrs));
     for (let t = 0; t < maxYr; t++) {
-      taxSavingLife += stateTaxSaving(taxInfo, computed.filter((c) => c.yrs > t).map((c) => c.effMonthly * 12), taxJoint, rateOv);
+      taxSavingLife += stateTaxSaving(taxInfo, computed.map((c, i) => (c.yrs > t ? nominalAnnual[i] : null)).filter((x) => x != null), taxJoint, rateOv);
     }
   }
 
@@ -859,7 +869,7 @@ export default function App() {
               <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4 }}>
                 {realDollars
                   ? `Adjusted for ${inflation}% inflation — today’s purchasing power (${rr.toFixed(1)}% real return).`
-                  : "Dollar amounts as they’ll read in the year each child turns 18."}
+                  : `Dollar amounts as they’ll read in the year each child turns 18. Switch to Today’s $ to adjust for ${inflation}% inflation.`}
               </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
@@ -1128,7 +1138,7 @@ export default function App() {
                     ) : (
                       <div style={{ marginTop: 16 }}>
                         <div style={{ fontSize: 14.5, color: C.ink, fontFamily: F.sans, lineHeight: 1.55 }}>
-                          In {taxInfo.name}, contributing <strong style={{ fontFamily: F.mono }}>{fmt(computed.reduce((s, c) => s + c.effMonthly * 12, 0))}/yr</strong> could save about{" "}
+                          In {taxInfo.name}, contributing <strong style={{ fontFamily: F.mono }}>{fmt(taxContribTotal)}/yr</strong> could save about{" "}
                           <strong style={{ color: C.jade, fontFamily: F.mono }}>{fmt(taxSavingYr)}/yr</strong> in state income tax
                           {taxSavingLife > taxSavingYr ? <> — roughly <strong style={{ color: C.jade, fontFamily: F.mono }}>{fmt(taxSavingLife)}</strong> over the life of your contributions</> : null}.
                         </div>
