@@ -884,24 +884,32 @@ export default function App() {
                   ))}
                 </ComposedChart>
               </ResponsiveContainer></div>
-              {/* Below the chart: focus pills (Robinhood's timeframe row) when there are
-                  several kids — tap to isolate one and see its contributions-vs-growth split.
-                  With a single child the chart already shows that split, so just a legend. */}
+              {/* Below the chart: a segmented control (enclosed track + raised active segment)
+                  so it reads unmistakably as a tappable switch, not a legend — tap to isolate
+                  a child and see its contributions-vs-growth split. A "View" label reinforces
+                  it. Single child needs no switch, so just a legend. */}
               {multi ? (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 6px 2px", flexWrap: "wrap" }}>
-                  {[{ i: null, label: "Combined", color: null }, ...computed.map((c) => ({ i: c.i, label: c.displayName, color: c.color }))].map((opt) => {
-                    const active = focus === opt.i;
-                    return (
-                      <button key={opt.i == null ? "all" : opt.i} onClick={() => setFocus(opt.i)}
-                        style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500,
-                          color: active ? C.ink : C.sub, background: active ? C.bg : "transparent",
-                          border: `1px solid ${active ? C.panelEdge : "transparent"}`, borderRadius: 999, padding: "6px 13px", cursor: "pointer", transition: "background .15s, color .15s" }}>
-                        {opt.color && <span style={{ width: 8, height: 8, borderRadius: "50%", background: opt.color, flexShrink: 0 }} />}
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                  {anyGoalVisible && <span style={{ marginLeft: 4 }}><Legend color={C.sub} label="goal" dashed /></span>}
+                <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 6px 2px", flexWrap: "wrap" }}>
+                  <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, textTransform: "uppercase", letterSpacing: ".06em" }}>View</span>
+                  <div role="tablist" aria-label="Chart view" style={{ display: "inline-flex", alignItems: "center", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: 3 }}>
+                    {[{ i: null, label: "Combined", color: null }, ...computed.map((c) => ({ i: c.i, label: c.displayName, color: c.color }))].map((opt) => {
+                      const active = focus === opt.i;
+                      return (
+                        <button key={opt.i == null ? "all" : opt.i} onClick={() => setFocus(opt.i)}
+                          role="tab" aria-selected={active}
+                          onMouseEnter={(e) => { if (!active) e.currentTarget.style.color = C.ink; }}
+                          onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = C.sub; }}
+                          style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500,
+                            color: active ? C.ink : C.sub, background: active ? C.panel : "transparent",
+                            border: `1px solid ${active ? C.panelEdge : "transparent"}`, boxShadow: active ? "0 1px 2px rgba(0,0,0,.07)" : "none",
+                            borderRadius: 999, padding: "6px 13px", cursor: "pointer", transition: "background .15s, color .15s, box-shadow .15s" }}>
+                          {opt.color && <span style={{ width: 8, height: 8, borderRadius: "50%", background: opt.color, flexShrink: 0 }} />}
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
                 </div>
               ) : (
                 <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
