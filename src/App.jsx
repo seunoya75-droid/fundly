@@ -34,9 +34,9 @@ const F = {
 
 const MAX_KIDS = 4;
 
-// All-in cost of attendance per year, 2025-26 (College Board Trends in College Pricing):
-// tuition, fees, housing, food, books & living.
-const COLLEGE = { "In-state public": 30000, "Out-of-state public": 49000, "Private": 65470 };
+// All-in cost of attendance per year, 2025-26 (College Board Trends in College Pricing 2025:
+// average full-time undergraduate budget — tuition, fees, housing, food, books & transportation).
+const COLLEGE = { "In-state public": 30990, "Out-of-state public": 50920, "Private": 65470 };
 const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumption
 
 const fmt = (n) => "$" + Math.round(n).toLocaleString("en-US");
