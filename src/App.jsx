@@ -777,9 +777,9 @@ export default function App() {
 
             {/* Expected aid (optional) — nets grants/scholarships off the sticker goal. */}
             <div style={{ marginTop: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 7 }}>
-                <label style={{ fontSize: 13, color: C.ink, fontFamily: F.sans }}>Expected aid &amp; scholarships <span style={{ color: C.sub, fontSize: 11.5 }}>· optional</span></label>
-                <span style={{ fontFamily: F.mono, fontSize: 13, color: aidPct > 0 ? C.jade : C.sub, fontWeight: 600 }}>{aidPct}% of cost</span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginBottom: 7 }}>
+                <label style={{ fontSize: 13, color: C.ink, fontFamily: F.sans }}>Expected aid <span style={{ color: C.sub, fontSize: 11.5 }}>· optional</span></label>
+                <span style={{ fontFamily: F.mono, fontSize: 13, color: aidPct > 0 ? C.jade : C.sub, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0 }}>{aidPct}%</span>
               </div>
               <input type="range" min={0} max={80} step={5} value={aidPct} onChange={(e) => setAidPct(Number(e.target.value))} aria-label="Expected aid as percent of cost" style={{ width: "100%" }} />
               <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 5, lineHeight: 1.45 }}>
