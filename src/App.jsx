@@ -53,69 +53,77 @@ const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumpt
 //   note:       extra condition surfaced in the UI.
 // ─────────────────────────────────────────────────────────────────────────────
 const BIG = 1e9;
+// perReturn:true => one household cap regardless of number of children (per-taxpayer);
+// otherwise the cap is per beneficiary (each child has its own). Caps are MFJ/single
+// annual contribution deductible. rate = representative marginal rate for a middle/
+// upper-middle household (~$150k); flat-tax states are exact; the user can edit it.
+// Verified Nov 2025 against Tax Foundation (rates) and savingforcollege/educationdata
+// (benefit type, caps, per-taxpayer-vs-beneficiary). Still estimates — maintained yearly.
 const STATE_TAX = {
-  AL: { name: "Alabama", type: "deduction", capS: 5000, capJ: 10000, rate: 0.05 },
+  AL: { name: "Alabama", type: "deduction", capS: 5000, capJ: 10000, rate: 0.05, perReturn: true },
   AK: { name: "Alaska", type: "none", note: "no state income tax" },
-  AZ: { name: "Arizona", type: "deduction", capS: 2000, capJ: 4000, rate: 0.025, parity: true },
-  AR: { name: "Arkansas", type: "deduction", capS: 5000, capJ: 10000, rate: 0.039, parity: true },
+  AZ: { name: "Arizona", type: "deduction", capS: 2000, capJ: 4000, rate: 0.025, parity: true, perReturn: true },
+  AR: { name: "Arkansas", type: "deduction", capS: 5000, capJ: 10000, rate: 0.039, parity: true, perReturn: true },
   CA: { name: "California", type: "none", note: "no 529 contribution deduction" },
   CO: { name: "Colorado", type: "deduction", capS: 26200, capJ: 39200, rate: 0.044 },
-  CT: { name: "Connecticut", type: "deduction", capS: 5000, capJ: 10000, rate: 0.055 },
-  DE: { name: "Delaware", type: "deduction", capS: 1000, capJ: 2000, rate: 0.052, note: "AGI limits apply ($100k/$200k)" },
-  DC: { name: "District of Columbia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.085 },
+  CT: { name: "Connecticut", type: "deduction", capS: 5000, capJ: 10000, rate: 0.055, perReturn: true, note: "5-year carryforward" },
+  DE: { name: "Delaware", type: "deduction", capS: 1000, capJ: 2000, rate: 0.066, perReturn: true, note: "AGI limits apply ($100k/$200k)" },
+  DC: { name: "District of Columbia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.085, perReturn: true },
   FL: { name: "Florida", type: "none", note: "no state income tax" },
   GA: { name: "Georgia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.0539 },
   HI: { name: "Hawaii", type: "none", note: "no 529 contribution deduction" },
-  ID: { name: "Idaho", type: "deduction", capS: 6000, capJ: 12000, rate: 0.058 },
-  IL: { name: "Illinois", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0495 },
+  ID: { name: "Idaho", type: "deduction", capS: 6000, capJ: 12000, rate: 0.05695 },
+  IL: { name: "Illinois", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0495, perReturn: true },
   IN: { name: "Indiana", type: "credit", pct: 0.20, maxS: 1500, maxJ: 1500, rate: 0.03 },
   IA: { name: "Iowa", type: "deduction", capS: 6100, capJ: 12200, rate: 0.038 },
-  KS: { name: "Kansas", type: "deduction", capS: 3000, capJ: 6000, rate: 0.0525, parity: true },
+  KS: { name: "Kansas", type: "deduction", capS: 3000, capJ: 6000, rate: 0.0558, parity: true },
   KY: { name: "Kentucky", type: "none", note: "no 529 contribution deduction" },
-  LA: { name: "Louisiana", type: "deduction", capS: 2400, capJ: 4800, rate: 0.03 },
+  LA: { name: "Louisiana", type: "deduction", capS: 2400, capJ: 4800, rate: 0.03, note: "unlimited carryforward" },
   ME: { name: "Maine", type: "deduction", capS: 1000, capJ: 1000, rate: 0.0715, parity: true, note: "AGI limits apply" },
-  MD: { name: "Maryland", type: "deduction", capS: 2500, capJ: 5000, rate: 0.05 },
-  MA: { name: "Massachusetts", type: "deduction", capS: 1000, capJ: 2000, rate: 0.05 },
-  MI: { name: "Michigan", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0425 },
-  MN: { name: "Minnesota", type: "deduction", capS: 1500, capJ: 3000, rate: 0.068, parity: true, note: "or a credit up to $500 (income-based)" },
-  MS: { name: "Mississippi", type: "deduction", capS: 10000, capJ: 20000, rate: 0.044 },
-  MO: { name: "Missouri", type: "deduction", capS: 8000, capJ: 16000, rate: 0.047, parity: true },
-  MT: { name: "Montana", type: "deduction", capS: 3000, capJ: 6000, rate: 0.059, parity: true },
-  NE: { name: "Nebraska", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0520, perReturn: true },
+  MD: { name: "Maryland", type: "deduction", capS: 2500, capJ: 5000, rate: 0.05, note: "state rate only; local tax adds; 10-yr carryforward" },
+  MA: { name: "Massachusetts", type: "deduction", capS: 1000, capJ: 2000, rate: 0.05, perReturn: true },
+  MI: { name: "Michigan", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0425, perReturn: true },
+  MN: { name: "Minnesota", type: "deduction", capS: 1500, capJ: 3000, rate: 0.068, parity: true, perReturn: true, note: "or a credit up to $500 (income-based)" },
+  MS: { name: "Mississippi", type: "deduction", capS: 10000, capJ: 20000, rate: 0.044, perReturn: true },
+  MO: { name: "Missouri", type: "deduction", capS: 8000, capJ: 16000, rate: 0.047, parity: true, perReturn: true },
+  MT: { name: "Montana", type: "deduction", capS: 3000, capJ: 6000, rate: 0.059, parity: true, perReturn: true },
+  NE: { name: "Nebraska", type: "deduction", capS: 10000, capJ: 10000, rate: 0.052, perReturn: true },
   NV: { name: "Nevada", type: "none", note: "no state income tax" },
   NH: { name: "New Hampshire", type: "none", note: "no tax on earned income" },
   NJ: { name: "New Jersey", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0637, perReturn: true, note: "gross income ≤ $200k" },
   NM: { name: "New Mexico", type: "deduction", capS: BIG, capJ: BIG, rate: 0.049 },
-  NY: { name: "New York", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0685 },
+  NY: { name: "New York", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0685, perReturn: true },
   NC: { name: "North Carolina", type: "none", note: "no 529 contribution deduction" },
-  ND: { name: "North Dakota", type: "deduction", capS: 5000, capJ: 10000, rate: 0.025 },
+  ND: { name: "North Dakota", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0195, perReturn: true },
   OH: { name: "Ohio", type: "deduction", capS: 4000, capJ: 4000, rate: 0.035, parity: true, note: "per beneficiary; unlimited carryforward" },
-  OK: { name: "Oklahoma", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0475 },
-  OR: { name: "Oregon", type: "credit", pct: 0.05, maxS: 180, maxJ: 360, rate: 0.0875, note: "flat credit, income-dependent" },
+  OK: { name: "Oklahoma", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0475, note: "5-year carryforward" },
+  OR: { name: "Oregon", type: "credit", pct: 0.05, maxS: 180, maxJ: 360, rate: 0.099, note: "refundable credit, income-dependent" },
   PA: { name: "Pennsylvania", type: "deduction", capS: 19000, capJ: 38000, rate: 0.0307, parity: true },
-  RI: { name: "Rhode Island", type: "deduction", capS: 500, capJ: 1000, rate: 0.0475 },
+  RI: { name: "Rhode Island", type: "deduction", capS: 500, capJ: 1000, rate: 0.0475, perReturn: true, note: "unlimited carryforward" },
   SC: { name: "South Carolina", type: "deduction", capS: BIG, capJ: BIG, rate: 0.062 },
   SD: { name: "South Dakota", type: "none", note: "no state income tax" },
   TN: { name: "Tennessee", type: "none", note: "no state income tax" },
   TX: { name: "Texas", type: "none", note: "no state income tax" },
-  UT: { name: "Utah", type: "credit", pct: 0.0445, maxS: 113.92, maxJ: 227.84, rate: 0.0455 },
-  VT: { name: "Vermont", type: "credit", pct: 0.10, maxS: 250, maxJ: 500, rate: 0.066 },
+  UT: { name: "Utah", type: "credit", pct: 0.0445, maxS: 113.92, maxJ: 227.84, rate: 0.0455, perReturn: false },
+  VT: { name: "Vermont", type: "credit", pct: 0.10, maxS: 250, maxJ: 500, rate: 0.066, perReturn: false },
   VA: { name: "Virginia", type: "deduction", capS: 4000, capJ: 4000, rate: 0.0575, note: "per account; unlimited carryforward" },
   WA: { name: "Washington", type: "none", note: "no state income tax" },
-  WV: { name: "West Virginia", type: "deduction", capS: BIG, capJ: BIG, rate: 0.0482 },
-  WI: { name: "Wisconsin", type: "deduction", capS: 5130, capJ: 5130, rate: 0.053 },
+  WV: { name: "West Virginia", type: "deduction", capS: BIG, capJ: BIG, rate: 0.0482, note: "5-year carryforward" },
+  WI: { name: "Wisconsin", type: "deduction", capS: 3280, capJ: 3280, rate: 0.053, note: "unlimited carryforward" },
   WY: { name: "Wyoming", type: "none", note: "no state income tax" },
 };
 
 // Estimated annual state tax saving from the household's 529 contributions.
-// childrenAnnual = each child's yearly contribution; deductions are per-beneficiary
-// unless perReturn, credits are per return.
+// childrenAnnual = each child's yearly contribution. Caps apply per return when
+// perReturn is set, otherwise per beneficiary — for both deductions and credits.
 function stateTaxSaving(info, childrenAnnual, joint, rateOverride) {
   const total = childrenAnnual.reduce((a, b) => a + b, 0);
   if (!info || info.type === "none" || total <= 0) return 0;
   if (info.type === "credit") {
     const max = joint ? info.maxJ : info.maxS;
-    return Math.min(total * info.pct, max);
+    return info.perReturn === false
+      ? childrenAnnual.reduce((s, a) => s + Math.min(a * info.pct, max), 0)
+      : Math.min(total * info.pct, max);
   }
   const cap = joint ? info.capJ : info.capS;
   const rate = rateOverride != null ? rateOverride : info.rate;
@@ -224,7 +232,7 @@ function parseHash() {
 }
 // Encoding of the default scenario — when state matches this, keep the URL clean.
 const DEFAULT_ENCODED = encodeState({
-  c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 8, i: 2.5, d: false,
+  c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 8, i: 2.5, d: false, a: 0,
 });
 
 // ── UI atoms ────────────────────────────────────────────
@@ -380,7 +388,7 @@ export default function App() {
   const [inflation, setInflation] = useState(() => (typeof boot?.i === "number" ? boot.i : 2.5));
   const [realDollars, setRealDollars] = useState(() => !!boot?.d);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [aidPct, setAidPct] = useState(0); // expected grants/scholarships, % of cost (0 = off)
+  const [aidPct, setAidPct] = useState(() => (typeof boot?.a === "number" ? boot.a : 0)); // expected aid, % of cost
   const [taxOpen, setTaxOpen] = useState(false);
   const [taxState, setTaxState] = useState("");  // state code, "" = not chosen
   const [taxJoint, setTaxJoint] = useState(true); // married filing jointly
@@ -406,20 +414,20 @@ export default function App() {
   const resetAll = () => {
     setChildren([childDefaults(0), childDefaults(1)]);
     setSchoolType("In-state public");
-    setRate(8); setInflation(2.5); setRealDollars(false);
+    setRate(8); setInflation(2.5); setRealDollars(false); setAidPct(0);
     setEditGoal({});
     // URL is cleaned automatically by the sync effect once state matches defaults.
   };
 
   // Keep the URL hash in sync so the current scenario is always shareable.
   useEffect(() => {
-    const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars });
+    const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct });
     // Keep the URL clean for the default scenario; only add a hash once customized.
     try {
       if (!enc || enc === DEFAULT_ENCODED) history.replaceState(null, "", location.pathname + location.search);
       else history.replaceState(null, "", `#p=${enc}`);
     } catch { /* ignore */ }
-  }, [children, schoolType, rate, inflation, realDollars]);
+  }, [children, schoolType, rate, inflation, realDollars, aidPct]);
 
   async function shareScenario() {
     const url = window.location.href;
