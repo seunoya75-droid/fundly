@@ -771,8 +771,10 @@ export default function App() {
             <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.5 }}>
               {realDollars
                 ? <>Sets each child’s goal to <span style={{ color: C.ink }}>their own</span> 4-year cost in today’s dollars ({fmt(annualToday)}/yr × 4).</>
-                : <>Sets each child’s goal to <span style={{ color: C.ink }}>their own</span> projected 4-year cost — {fmt(annualToday)}/yr today, grown ~5%/yr to their college years.</>}
-              {" "}Covers tuition, fees, housing, food &amp; books — sticker price before aid. Adjust any child below.
+                : <>Sets each child’s goal to <span style={{ color: C.ink }}>their own</span> projected 4-year cost — {fmt(annualToday)}/yr today, grown ~{Math.round(COLLEGE_INFL * 100)}%/yr to their college years.</>}
+              {" "}Covers tuition, fees, housing, food &amp; books{aidPct > 0
+                ? <> — sticker cost <strong style={{ color: C.ink }}>net of ~{aidPct}% aid</strong></>
+                : " — sticker price before aid"}. Adjust any child below.
             </div>
             <div style={{ fontSize: 10.5, color: C.sub, fontFamily: F.sans, marginTop: 6, opacity: .8 }}>
               Source: College Board, Trends in College Pricing 2025.
