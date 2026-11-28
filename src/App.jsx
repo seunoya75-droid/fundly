@@ -299,6 +299,7 @@ export default function App() {
   const [installPrompt, setInstallPrompt] = useState(null);
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrub, setScrub] = useState(null); // age the user is scrubbing to, or null (= project to 18)
 
   // Close the export menu on outside click / Escape.
   useEffect(() => {
@@ -432,6 +433,25 @@ export default function App() {
     const age = goalCrossAge(c.series, c.goal);
     return age == null ? null : { i: c.i, color: c.color, age, goal: c.goal };
   }).filter(Boolean), [computed]);
+  // Robinhood-style scrub: look up every child's balance/principal at any age, so the
+  // hero number can track the user's finger along the curve.
+  const ageLookup = useMemo(() => {
+    const m = {};
+    computed.forEach((c) => c.series.forEach((p) => {
+      (m[p.age] ||= {})[c.i] = { balance: p.balance, principal: p.principal, interest: p.interest };
+    }));
+    return m;
+  }, [computed]);
+  const heroRows = computed.map((c) => {
+    if (scrub == null) return { c, balance: c.end.balance, principal: c.end.principal, interest: c.end.interest, defined: true };
+    const pt = ageLookup[scrub]?.[c.i];
+    return { c, balance: pt?.balance, principal: pt?.principal, interest: pt?.interest, defined: pt != null };
+  }).filter((r) => r.defined && r.balance != null);
+  const heroTotal = heroRows.reduce((s, r) => s + r.balance, 0);
+  const heroInterest = heroRows.reduce((s, r) => s + r.interest, 0);
+  const heroShare = heroTotal ? (heroInterest / heroTotal) * 100 : 0;
+  const heroContext = scrub == null ? (multi ? "combined, each at age 18" : "projected at age 18") : `when ${multi ? "each is" : "age"} ${Math.round(scrub)}`;
+
   const basisWord = realDollars ? "today’s" : "future";
   // "an 8% / an 11% ..." — numbers spoken with a leading vowel sound take "an".
   const rateStr = String(rate);
@@ -735,36 +755,53 @@ export default function App() {
               </div>
             )}
 
-            <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: "24px 18px 14px" }}>
-              <div style={{ display: "flex", gap: 18, padding: "0 8px 12px", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
-                {computed.map((c) => (
-                  <Legend key={c.i} color={c.color} label={`${c.displayName} (now ${c.age})`} />
-                ))}
-                {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
-              </div>
-              <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, padding: "0 0 4px 8px", letterSpacing: ".02em" }}>
-                Fund balance ({realDollars ? "today’s $" : "future $"})
+            <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: "22px 10px 14px" }}>
+              {/* HERO — the projected number is the headline and tracks the scrub (Robinhood-style). */}
+              <div style={{ padding: "0 10px 14px" }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+                  <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 50px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(heroTotal)}</span>
+                  <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>{heroContext}</span>
+                  <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, opacity: 0.8 }}>{realDollars ? "today’s $" : "future $"}</span>
+                </div>
+                <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
+                  <span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> is compound growth · {heroShare.toFixed(0)}% of the total
+                </div>
+                {multi && (
+                  <div style={{ marginTop: 11, display: "flex", gap: 16, flexWrap: "wrap" }}>
+                    {heroRows.map((r) => (
+                      <span key={r.c.i} style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>
+                        <span style={{ width: 8, height: 8, borderRadius: "50%", background: r.c.color, flexShrink: 0 }} />
+                        {r.c.displayName} <span style={{ color: C.ink, fontFamily: F.mono }}>{fmt(r.balance)}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={merged} margin={{ top: 6, right: 74, left: 4, bottom: 6 }}>
+                <ComposedChart data={merged} margin={{ top: 10, right: 74, left: 0, bottom: 6 }}
+                  onMouseMove={(s) => { if (s && s.activeLabel != null) setScrub(Number(s.activeLabel)); }}
+                  onMouseLeave={() => setScrub(null)}
+                  onTouchMove={(s) => { if (s && s.activeLabel != null) setScrub(Number(s.activeLabel)); }}
+                  onTouchEnd={() => setScrub(null)}>
                   <defs>
                     {computed.map((c) => (
                       <linearGradient key={c.i} id={`g${c.i}`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={c.color} stopOpacity={multi ? 0.11 : 0.16} />
+                        <stop offset="0%" stopColor={c.color} stopOpacity={multi ? 0.13 : 0.18} />
                         <stop offset="100%" stopColor={c.color} stopOpacity={0} />
                       </linearGradient>
                     ))}
                   </defs>
-                  <CartesianGrid stroke={C.panelEdge} strokeDasharray="2 4" vertical={false} />
                   <XAxis dataKey="age" type="number" domain={[0, 18]} ticks={[0,3,6,9,12,15,18]}
-                    tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge}
+                    tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} tickLine={false}
                     label={{ value: "child’s age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 11 }} />
-                  <YAxis tickFormatter={fmtK} domain={[0, yTop]} ticks={yTicks} allowDecimals={false}
-                    tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} width={54} />
-                  <Tooltip content={<ChartTip />} cursor={{ stroke: C.sub, strokeWidth: 1, strokeDasharray: "4 4", strokeOpacity: 0.55 }} />
+                  <YAxis domain={[0, yTop]} hide />
+                  <Tooltip content={() => null} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
                   {computed.map((c) => (
-                    <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.25} fill={`url(#g${c.i})`} connectNulls dot={false}
-                      activeDot={{ r: 4.5, fill: c.color, stroke: C.panel, strokeWidth: 2 }}>
+                    <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.5} fill={`url(#g${c.i})`} connectNulls
+                      dot={(p) => (p.index === merged.length - 1 && p.value != null)
+                        ? <circle key={`end${c.i}`} cx={p.cx} cy={p.cy} r={4} fill={c.color} stroke={C.panel} strokeWidth={2} />
+                        : null}
+                      activeDot={{ r: 5, fill: c.color, stroke: C.panel, strokeWidth: 2 }}>
                       <LabelList dataKey={`c${c.i}`} content={(p) => {
                         if (p.index !== merged.length - 1 || p.value == null) return null;
                         return (
@@ -804,6 +841,13 @@ export default function App() {
                   ))}
                 </ComposedChart>
               </ResponsiveContainer></div>
+              {/* Legend sits below the chart now — the hero number carries the scale. */}
+              <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
+                {computed.map((c) => (
+                  <Legend key={c.i} color={c.color} label={`${c.displayName} (now ${c.age})`} />
+                ))}
+                {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
+              </div>
             </div>
 
             <div style={{ display: "flex", gap: 16, marginTop: 20, flexWrap: "wrap" }}>
