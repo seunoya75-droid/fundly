@@ -731,42 +731,23 @@ export default function App() {
               <button onClick={openAssumptions} className="no-print" style={{ background: "transparent", border: "none", color: C.gold, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
             </div>
 
-            <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "16px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <span style={{ color: C.gold, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
-              <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.6 }}>
-                Investing{" "}
-                {computed.map((c, idx) => (
-                  <React.Fragment key={c.i}>
-                    {idx > 0 && (idx === computed.length - 1 ? " and " : ", ")}
-                    <strong style={{ color: c.color }}>{fmt(c.effMonthly)}/mo for {c.displayName}</strong>
-                  </React.Fragment>
-                ))}{" "}
-                at {rateArticle} {rate}% return, they reach {multi ? "a combined " : ""}<strong>{fmt(totalWealth)}</strong> by age 18 in {basisWord} dollars — and{" "}
-                <strong style={{ color: C.gold }}>{interestShare.toFixed(0)}%</strong> of that is growth you never paid in.
-                {insight && (
-                  <span style={{ color: C.sub }}>
-                    {" "}
-                    {insight.type === "compare" ? (
-                      <>Every <strong style={{ color: C.ink }}>$1</strong> for <strong style={{ color: insight.young.color }}>{insight.young.displayName}</strong> grows to{" "}
-                      <strong style={{ color: insight.young.color }}>${insight.ym.toFixed(2)}</strong> vs{" "}
-                      <strong style={{ color: insight.old.color }}>${insight.om.toFixed(2)}</strong> for <strong style={{ color: insight.old.color }}>{insight.old.displayName}</strong> — {insight.young.yrs - insight.old.yrs} more years to compound, so time matters more than amount.</>
-                    ) : (
-                      <>Every <strong style={{ color: C.ink }}>$1</strong> you save grows to{" "}
-                      <strong style={{ color: insight.c.color }}>${insight.mult.toFixed(2)}</strong> by then — the earlier you start, the more each dollar compounds.</>
-                    )}
-                  </span>
-                )}
-              </p>
-            </div>
-
-            <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
-              <Metric label="Principal invested" value={fmt(totalPrincipal)} accent={C.steel} sub="Contributions + starting balances" />
-              <Metric label="Wealth from compounding" value={fmt(totalInterest)} accent={C.gold} sub={`${interestShare.toFixed(0)}% of the final balance`} />
-              <Metric label={multi ? "Combined at 18" : "Balance at 18"} value={fmt(totalWealth)} accent={C.jade} sub={multi ? "Each child at their own 18th" : (realDollars ? "Today’s dollars" : "Future dollars")} />
-            </div>
-            {multi && !realDollars && (
-              <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: -8, marginBottom: 20, lineHeight: 1.45 }}>
-                Note: the combined total adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong style={{ color: C.ink }}>Today’s $</strong> to compare them in the same purchasing power.
+            {/* One teaching insight — the headline figures now live in the chart's hero, so
+                this callout keeps only the lesson the number alone doesn't tell. */}
+            {insight && (
+              <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "14px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
+                <span style={{ color: C.gold, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
+                <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.6 }}>
+                  {insight.type === "compare" ? (
+                    <>Every <strong>$1</strong> you save for <strong style={{ color: insight.young.color }}>{insight.young.displayName}</strong> grows to{" "}
+                    <strong style={{ color: insight.young.color }}>${insight.ym.toFixed(2)}</strong> by age 18 — versus{" "}
+                    <strong style={{ color: insight.old.color }}>${insight.om.toFixed(2)}</strong> for <strong style={{ color: insight.old.color }}>{insight.old.displayName}</strong>.{" "}
+                    <span style={{ color: C.sub }}>{insight.young.yrs - insight.old.yrs} more years to compound, so time matters more than amount.</span></>
+                  ) : (
+                    <>Every <strong>$1</strong> you save for <strong style={{ color: insight.c.color }}>{insight.c.displayName}</strong> grows to{" "}
+                    <strong style={{ color: insight.c.color }}>${insight.mult.toFixed(2)}</strong> by age 18.{" "}
+                    <span style={{ color: C.sub }}>The earlier you start, the more each dollar compounds.</span></>
+                  )}
+                </p>
               </div>
             )}
 
@@ -779,11 +760,7 @@ export default function App() {
                   <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, opacity: 0.8 }}>{realDollars ? "today’s $" : "future $"}</span>
                 </div>
                 <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
-                  {singleView ? (
-                    <><span style={{ color: C.steel, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · <span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)</>
-                  ) : (
-                    <><span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> is compound growth · {heroShare.toFixed(0)}% of the total</>
-                  )}
+                  <span style={{ color: C.steel, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · <span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)
                 </div>
                 {!singleView && (
                   <div style={{ marginTop: 11, display: "flex", gap: 16, flexWrap: "wrap" }}>
@@ -916,6 +893,11 @@ export default function App() {
                 </div>
               )}
             </div>
+            {multi && !realDollars && focus == null && (
+              <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.45, padding: "0 4px" }}>
+                The combined figure adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong style={{ color: C.ink }}>Today’s $</strong> to compare them in the same purchasing power.
+              </div>
+            )}
 
             <div style={{ display: "flex", gap: 16, marginTop: 20, flexWrap: "wrap" }}>
               {computed.map((c) => (
