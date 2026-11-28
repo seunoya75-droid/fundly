@@ -34,15 +34,15 @@ const F = {
 
 const MAX_KIDS = 4;
 
-// All-in cost of attendance per year, 2025-26 (College Board Trends in College Pricing 2025:
+// All-in cost of attendance per year, 2026-27 (College Board Trends in College Pricing 2026:
 // average full-time undergraduate budget — tuition, fees, housing, food, books & transportation).
-const COLLEGE = { "In-state public": 30990, "Out-of-state public": 50920, "Private": 65470 };
+const COLLEGE = { "In-state public": 32030, "Out-of-state public": 52470, "Private": 67610 };
 const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumption
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State 529 income-tax benefits. ESTIMATES for planning only — rules, caps and
 // rates change; verify for your situation. Sources: savingforcollege.com,
-// educationdata.org (2025–26). Maintained via the annual refresh task.
+// Tax Foundation (2026). Maintained via the annual refresh task.
 //   type:       "deduction" | "credit" | "none"
 //   capS/capJ:  annual contribution deductible, single / married-filing-jointly.
 //               Per-beneficiary unless perReturn:true. BIG = effectively uncapped.
@@ -57,7 +57,7 @@ const BIG = 1e9;
 // otherwise the cap is per beneficiary (each child has its own). Caps are MFJ/single
 // annual contribution deductible. rate = representative marginal rate for a middle/
 // upper-middle household (~$150k); flat-tax states are exact; the user can edit it.
-// Verified Nov 2025 against Tax Foundation (rates) and savingforcollege/educationdata
+// Verified Nov 2026 against Tax Foundation (2026 rates) and savingforcollege.com
 // (benefit type, caps, per-taxpayer-vs-beneficiary). Still estimates — maintained yearly.
 const STATE_TAX = {
   AL: { name: "Alabama", type: "deduction", capS: 5000, capJ: 10000, rate: 0.05, perReturn: true },
@@ -70,11 +70,11 @@ const STATE_TAX = {
   DE: { name: "Delaware", type: "deduction", capS: 1000, capJ: 2000, rate: 0.066, perReturn: true, note: "AGI limits apply ($100k/$200k)" },
   DC: { name: "District of Columbia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.085, perReturn: true },
   FL: { name: "Florida", type: "none", note: "no state income tax" },
-  GA: { name: "Georgia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.0539 },
+  GA: { name: "Georgia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.0519 },
   HI: { name: "Hawaii", type: "none", note: "no 529 contribution deduction" },
-  ID: { name: "Idaho", type: "deduction", capS: 6000, capJ: 12000, rate: 0.05695 },
+  ID: { name: "Idaho", type: "deduction", capS: 6000, capJ: 12000, rate: 0.053 },
   IL: { name: "Illinois", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0495, perReturn: true },
-  IN: { name: "Indiana", type: "credit", pct: 0.20, maxS: 1500, maxJ: 1500, rate: 0.03 },
+  IN: { name: "Indiana", type: "credit", pct: 0.20, maxS: 1500, maxJ: 1500, rate: 0.0295 },
   IA: { name: "Iowa", type: "deduction", capS: 6100, capJ: 12200, rate: 0.038 },
   KS: { name: "Kansas", type: "deduction", capS: 3000, capJ: 6000, rate: 0.0558, parity: true },
   KY: { name: "Kentucky", type: "none", note: "no 529 contribution deduction" },
@@ -84,10 +84,10 @@ const STATE_TAX = {
   MA: { name: "Massachusetts", type: "deduction", capS: 1000, capJ: 2000, rate: 0.05, perReturn: true },
   MI: { name: "Michigan", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0425, perReturn: true },
   MN: { name: "Minnesota", type: "deduction", capS: 1500, capJ: 3000, rate: 0.068, parity: true, perReturn: true, note: "or a credit up to $500 (income-based)" },
-  MS: { name: "Mississippi", type: "deduction", capS: 10000, capJ: 20000, rate: 0.044, perReturn: true },
+  MS: { name: "Mississippi", type: "deduction", capS: 10000, capJ: 20000, rate: 0.04, perReturn: true },
   MO: { name: "Missouri", type: "deduction", capS: 8000, capJ: 16000, rate: 0.047, parity: true, perReturn: true },
-  MT: { name: "Montana", type: "deduction", capS: 3000, capJ: 6000, rate: 0.059, parity: true, perReturn: true },
-  NE: { name: "Nebraska", type: "deduction", capS: 10000, capJ: 10000, rate: 0.052, perReturn: true },
+  MT: { name: "Montana", type: "deduction", capS: 4600, capJ: 9200, rate: 0.0565, parity: true, perReturn: true },
+  NE: { name: "Nebraska", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0455, perReturn: true },
   NV: { name: "Nevada", type: "none", note: "no state income tax" },
   NH: { name: "New Hampshire", type: "none", note: "no tax on earned income" },
   NJ: { name: "New Jersey", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0637, perReturn: true, note: "gross income ≤ $200k" },
@@ -95,8 +95,8 @@ const STATE_TAX = {
   NY: { name: "New York", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0685, perReturn: true },
   NC: { name: "North Carolina", type: "none", note: "no 529 contribution deduction" },
   ND: { name: "North Dakota", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0195, perReturn: true },
-  OH: { name: "Ohio", type: "deduction", capS: 4000, capJ: 4000, rate: 0.035, parity: true, note: "per beneficiary; unlimited carryforward" },
-  OK: { name: "Oklahoma", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0475, note: "5-year carryforward" },
+  OH: { name: "Ohio", type: "deduction", capS: 4000, capJ: 4000, rate: 0.0275, parity: true, note: "per beneficiary; unlimited carryforward" },
+  OK: { name: "Oklahoma", type: "deduction", capS: 10000, capJ: 20000, rate: 0.045, note: "5-year carryforward" },
   OR: { name: "Oregon", type: "credit", pct: 0.05, maxS: 180, maxJ: 360, rate: 0.099, note: "refundable credit, income-dependent" },
   PA: { name: "Pennsylvania", type: "deduction", capS: 19000, capJ: 38000, rate: 0.0307, parity: true },
   RI: { name: "Rhode Island", type: "deduction", capS: 500, capJ: 1000, rate: 0.0475, perReturn: true, note: "unlimited carryforward" },
@@ -104,12 +104,12 @@ const STATE_TAX = {
   SD: { name: "South Dakota", type: "none", note: "no state income tax" },
   TN: { name: "Tennessee", type: "none", note: "no state income tax" },
   TX: { name: "Texas", type: "none", note: "no state income tax" },
-  UT: { name: "Utah", type: "credit", pct: 0.0445, maxS: 113.92, maxJ: 227.84, rate: 0.0455, perReturn: false },
+  UT: { name: "Utah", type: "credit", pct: 0.0445, maxS: 113.92, maxJ: 227.84, rate: 0.045, perReturn: false },
   VT: { name: "Vermont", type: "credit", pct: 0.10, maxS: 250, maxJ: 500, rate: 0.066, perReturn: false },
   VA: { name: "Virginia", type: "deduction", capS: 4000, capJ: 4000, rate: 0.0575, note: "per account; unlimited carryforward" },
   WA: { name: "Washington", type: "none", note: "no state income tax" },
   WV: { name: "West Virginia", type: "deduction", capS: BIG, capJ: BIG, rate: 0.0482, note: "5-year carryforward" },
-  WI: { name: "Wisconsin", type: "deduction", capS: 3280, capJ: 3280, rate: 0.053, note: "unlimited carryforward" },
+  WI: { name: "Wisconsin", type: "deduction", capS: 5280, capJ: 5280, rate: 0.053, note: "unlimited carryforward" },
   WY: { name: "Wyoming", type: "none", note: "no state income tax" },
 };
 
@@ -775,7 +775,7 @@ export default function App() {
               {" "}Covers tuition, fees, housing, food &amp; books — sticker price before aid. Adjust any child below.
             </div>
             <div style={{ fontSize: 10.5, color: C.sub, fontFamily: F.sans, marginTop: 6, opacity: .8 }}>
-              Source: College Board, Trends in College Pricing 2025.
+              Source: College Board, Trends in College Pricing 2026.
             </div>
 
             {/* Expected aid (optional) — nets grants/scholarships off the sticker goal. */}
