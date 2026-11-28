@@ -39,6 +39,92 @@ const MAX_KIDS = 4;
 const COLLEGE = { "In-state public": 30990, "Out-of-state public": 50920, "Private": 65470 };
 const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumption
 
+// ─────────────────────────────────────────────────────────────────────────────
+// State 529 income-tax benefits. ESTIMATES for planning only — rules, caps and
+// rates change; verify for your situation. Sources: savingforcollege.com,
+// educationdata.org (2025–26). Maintained via the annual refresh task.
+//   type:       "deduction" | "credit" | "none"
+//   capS/capJ:  annual contribution deductible, single / married-filing-jointly.
+//               Per-beneficiary unless perReturn:true. BIG = effectively uncapped.
+//   rate:       representative state marginal income-tax rate used to value a
+//               deduction (the user can override to their own bracket).
+//   pct/maxS/maxJ (credit states): credit = min(contributions × pct, max), per return.
+//   parity:     deduction applies to any state's plan (else in-state plan only).
+//   note:       extra condition surfaced in the UI.
+// ─────────────────────────────────────────────────────────────────────────────
+const BIG = 1e9;
+const STATE_TAX = {
+  AL: { name: "Alabama", type: "deduction", capS: 5000, capJ: 10000, rate: 0.05 },
+  AK: { name: "Alaska", type: "none", note: "no state income tax" },
+  AZ: { name: "Arizona", type: "deduction", capS: 2000, capJ: 4000, rate: 0.025, parity: true },
+  AR: { name: "Arkansas", type: "deduction", capS: 5000, capJ: 10000, rate: 0.039, parity: true },
+  CA: { name: "California", type: "none", note: "no 529 contribution deduction" },
+  CO: { name: "Colorado", type: "deduction", capS: 26200, capJ: 39200, rate: 0.044 },
+  CT: { name: "Connecticut", type: "deduction", capS: 5000, capJ: 10000, rate: 0.055 },
+  DE: { name: "Delaware", type: "deduction", capS: 1000, capJ: 2000, rate: 0.052, note: "AGI limits apply ($100k/$200k)" },
+  DC: { name: "District of Columbia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.085 },
+  FL: { name: "Florida", type: "none", note: "no state income tax" },
+  GA: { name: "Georgia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.0539 },
+  HI: { name: "Hawaii", type: "none", note: "no 529 contribution deduction" },
+  ID: { name: "Idaho", type: "deduction", capS: 6000, capJ: 12000, rate: 0.058 },
+  IL: { name: "Illinois", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0495 },
+  IN: { name: "Indiana", type: "credit", pct: 0.20, maxS: 1500, maxJ: 1500, rate: 0.03 },
+  IA: { name: "Iowa", type: "deduction", capS: 6100, capJ: 12200, rate: 0.038 },
+  KS: { name: "Kansas", type: "deduction", capS: 3000, capJ: 6000, rate: 0.0525, parity: true },
+  KY: { name: "Kentucky", type: "none", note: "no 529 contribution deduction" },
+  LA: { name: "Louisiana", type: "deduction", capS: 2400, capJ: 4800, rate: 0.03 },
+  ME: { name: "Maine", type: "deduction", capS: 1000, capJ: 1000, rate: 0.0715, parity: true, note: "AGI limits apply" },
+  MD: { name: "Maryland", type: "deduction", capS: 2500, capJ: 5000, rate: 0.05 },
+  MA: { name: "Massachusetts", type: "deduction", capS: 1000, capJ: 2000, rate: 0.05 },
+  MI: { name: "Michigan", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0425 },
+  MN: { name: "Minnesota", type: "deduction", capS: 1500, capJ: 3000, rate: 0.068, parity: true, note: "or a credit up to $500 (income-based)" },
+  MS: { name: "Mississippi", type: "deduction", capS: 10000, capJ: 20000, rate: 0.044 },
+  MO: { name: "Missouri", type: "deduction", capS: 8000, capJ: 16000, rate: 0.047, parity: true },
+  MT: { name: "Montana", type: "deduction", capS: 3000, capJ: 6000, rate: 0.059, parity: true },
+  NE: { name: "Nebraska", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0520, perReturn: true },
+  NV: { name: "Nevada", type: "none", note: "no state income tax" },
+  NH: { name: "New Hampshire", type: "none", note: "no tax on earned income" },
+  NJ: { name: "New Jersey", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0637, perReturn: true, note: "gross income ≤ $200k" },
+  NM: { name: "New Mexico", type: "deduction", capS: BIG, capJ: BIG, rate: 0.049 },
+  NY: { name: "New York", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0685 },
+  NC: { name: "North Carolina", type: "none", note: "no 529 contribution deduction" },
+  ND: { name: "North Dakota", type: "deduction", capS: 5000, capJ: 10000, rate: 0.025 },
+  OH: { name: "Ohio", type: "deduction", capS: 4000, capJ: 4000, rate: 0.035, parity: true, note: "per beneficiary; unlimited carryforward" },
+  OK: { name: "Oklahoma", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0475 },
+  OR: { name: "Oregon", type: "credit", pct: 0.05, maxS: 180, maxJ: 360, rate: 0.0875, note: "flat credit, income-dependent" },
+  PA: { name: "Pennsylvania", type: "deduction", capS: 19000, capJ: 38000, rate: 0.0307, parity: true },
+  RI: { name: "Rhode Island", type: "deduction", capS: 500, capJ: 1000, rate: 0.0475 },
+  SC: { name: "South Carolina", type: "deduction", capS: BIG, capJ: BIG, rate: 0.062 },
+  SD: { name: "South Dakota", type: "none", note: "no state income tax" },
+  TN: { name: "Tennessee", type: "none", note: "no state income tax" },
+  TX: { name: "Texas", type: "none", note: "no state income tax" },
+  UT: { name: "Utah", type: "credit", pct: 0.0445, maxS: 113.92, maxJ: 227.84, rate: 0.0455 },
+  VT: { name: "Vermont", type: "credit", pct: 0.10, maxS: 250, maxJ: 500, rate: 0.066 },
+  VA: { name: "Virginia", type: "deduction", capS: 4000, capJ: 4000, rate: 0.0575, note: "per account; unlimited carryforward" },
+  WA: { name: "Washington", type: "none", note: "no state income tax" },
+  WV: { name: "West Virginia", type: "deduction", capS: BIG, capJ: BIG, rate: 0.0482 },
+  WI: { name: "Wisconsin", type: "deduction", capS: 5130, capJ: 5130, rate: 0.053 },
+  WY: { name: "Wyoming", type: "none", note: "no state income tax" },
+};
+
+// Estimated annual state tax saving from the household's 529 contributions.
+// childrenAnnual = each child's yearly contribution; deductions are per-beneficiary
+// unless perReturn, credits are per return.
+function stateTaxSaving(info, childrenAnnual, joint, rateOverride) {
+  const total = childrenAnnual.reduce((a, b) => a + b, 0);
+  if (!info || info.type === "none" || total <= 0) return 0;
+  if (info.type === "credit") {
+    const max = joint ? info.maxJ : info.maxS;
+    return Math.min(total * info.pct, max);
+  }
+  const cap = joint ? info.capJ : info.capS;
+  const rate = rateOverride != null ? rateOverride : info.rate;
+  const deductible = info.perReturn
+    ? Math.min(total, cap)
+    : childrenAnnual.reduce((s, a) => s + Math.min(a, cap), 0);
+  return deductible * rate;
+}
+
 const fmt = (n) => "$" + Math.round(n).toLocaleString("en-US");
 // Axis/compact money: millions get an M with one decimal only when needed ($2.2M, $1M),
 // thousands get a k, below that the bare dollars — so axes never read "$2200k".
@@ -294,6 +380,11 @@ export default function App() {
   const [inflation, setInflation] = useState(() => (typeof boot?.i === "number" ? boot.i : 2.5));
   const [realDollars, setRealDollars] = useState(() => !!boot?.d);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [aidPct, setAidPct] = useState(0); // expected grants/scholarships, % of cost (0 = off)
+  const [taxOpen, setTaxOpen] = useState(false);
+  const [taxState, setTaxState] = useState("");  // state code, "" = not chosen
+  const [taxJoint, setTaxJoint] = useState(true); // married filing jointly
+  const [taxRate, setTaxRate] = useState(null);   // user override of marginal rate (%)
   const [showBar, setShowBar] = useState(false);
   const [editGoal, setEditGoal] = useState({});
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -397,17 +488,18 @@ export default function App() {
 
   const computed = useMemo(() => children.map((c, i) => {
     const yrs = Math.max(0, 18 - c.age);
-    // Auto goal = this child’s own projected 4-year cost, in the dollars being viewed.
-    const autoGoal = Math.round(realDollars ? annualToday * 4 : fourYrFuture(yrs));
+    // Sticker 4-year cost, then net of expected aid (the auto goal targets net cost).
+    const grossGoal = Math.round(realDollars ? annualToday * 4 : fourYrFuture(yrs));
+    const autoGoal = Math.round(grossGoal * (1 - aidPct / 100));
     const goal = c.goalOverride != null ? c.goalOverride : autoGoal;
     const need = goal > 0 ? solveMonthly(c.age, c.start, effRate, goal) : null;
     const effMonthly = c.lock && need != null ? need : c.monthly;
     const series = project(c.age, c.start, effMonthly, effRate);
     const end = series[series.length - 1] || { balance: 0, principal: 0, interest: 0 };
     return { ...c, i, color: C.palette[i], yrs, classYear: currentYear + yrs,
-      autoGoal, goal, need, effMonthly, series, end,
+      grossGoal, autoGoal, goal, need, effMonthly, series, end,
       displayName: c.name.trim() || `Child ${i + 1}` };
-  }), [children, effRate, realDollars, schoolType, annualToday, theme]);
+  }), [children, effRate, realDollars, schoolType, annualToday, theme, aidPct]);
 
   const merged = useMemo(() => {
     const ages = new Set([0, 18]);
@@ -472,6 +564,20 @@ export default function App() {
   const heroContext = scrub == null ? combinedLabel : `when ${singleView ? "age" : "each is"} ${Math.round(scrub)}`;
   // Plain-language summary for assistive tech (the chart itself is now visual-first).
   const chartSummary = `Projected college fund growth to age 18. ${shown.map((c) => `${c.displayName}: ${fmt(c.end.principal)} contributed growing to ${fmt(c.end.balance)}${c.goal > 0 ? ` against a ${fmt(c.goal)} goal` : ""}`).join("; ")}.${!singleView ? ` Combined ${fmt(totalWealth)}, of which ${fmt(totalInterest)} is compound growth.` : ""}`;
+
+  // State 529 tax benefit (estimate). Deductions valued at the chosen marginal rate.
+  const taxInfo = taxState ? STATE_TAX[taxState] : null;
+  const rateOv = taxRate != null ? taxRate / 100 : undefined;
+  const taxSavingYr = taxInfo ? stateTaxSaving(taxInfo, computed.map((c) => c.effMonthly * 12), taxJoint, rateOv) : 0;
+  // Lifetime: sum each year's saving while kids still contribute, so per-return caps
+  // (credits, aggregate deductions) apply correctly in years children overlap.
+  let taxSavingLife = 0;
+  if (taxInfo) {
+    const maxYr = Math.max(0, ...computed.map((c) => c.yrs));
+    for (let t = 0; t < maxYr; t++) {
+      taxSavingLife += stateTaxSaving(taxInfo, computed.filter((c) => c.yrs > t).map((c) => c.effMonthly * 12), taxJoint, rateOv);
+    }
+  }
 
   const basisWord = realDollars ? "today’s" : "future";
   // "an 8% / an 11% ..." — numbers spoken with a leading vowel sound take "an".
@@ -659,6 +765,20 @@ export default function App() {
             </div>
             <div style={{ fontSize: 10.5, color: C.sub, fontFamily: F.sans, marginTop: 6, opacity: .8 }}>
               Source: College Board, Trends in College Pricing 2025.
+            </div>
+
+            {/* Expected aid (optional) — nets grants/scholarships off the sticker goal. */}
+            <div style={{ marginTop: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 7 }}>
+                <label style={{ fontSize: 13, color: C.ink, fontFamily: F.sans }}>Expected aid &amp; scholarships <span style={{ color: C.sub, fontSize: 11.5 }}>· optional</span></label>
+                <span style={{ fontFamily: F.mono, fontSize: 13, color: aidPct > 0 ? C.jade : C.sub, fontWeight: 600 }}>{aidPct}% of cost</span>
+              </div>
+              <input type="range" min={0} max={80} step={5} value={aidPct} onChange={(e) => setAidPct(Number(e.target.value))} aria-label="Expected aid as percent of cost" style={{ width: "100%" }} />
+              <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 5, lineHeight: 1.45 }}>
+                {aidPct > 0
+                  ? <>Goals are <strong style={{ color: C.ink }}>net of aid</strong> — sticker cost minus ~{aidPct}%. Grants &amp; scholarships vary widely by school and income; treat this as a rough planning estimate.</>
+                  : "Drag to target net cost after grants & scholarships, instead of full sticker price."}
+              </div>
             </div>
 
             {/* Per-child controls — each child grouped in its own color-accented card,
@@ -945,6 +1065,79 @@ export default function App() {
                       Inflation is used only for the “Today’s $” view (real return {rr.toFixed(2)}%).
                     </div>
                   </div>
+                </div>
+              )}
+            </div>
+
+            {/* State tax benefit (optional) — estimated state income-tax saving from
+                529 contributions. Collapsed by default to keep the core UI clean. */}
+            <div className="panel-card no-print" style={{ marginTop: 16, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: taxOpen ? "18px 22px 20px" : "16px 22px" }}>
+              <button onClick={() => setTaxOpen((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
+                <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink }}>State tax benefit</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  {!taxOpen && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: taxState && taxSavingYr > 0 ? C.jade : C.sub, fontWeight: taxState && taxSavingYr > 0 ? 600 : 400 }}>
+                    {taxState && taxSavingYr > 0 ? `≈ ${fmt(taxSavingYr)}/yr` : "estimate your state deduction"}
+                  </span>}
+                  <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, transition: ".2s", transform: taxOpen ? "rotate(90deg)" : "none" }}>▸</span>
+                </span>
+              </button>
+              {taxOpen && (
+                <div style={{ marginTop: 16 }}>
+                  <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-end" }}>
+                    <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
+                      Your state
+                      <select value={taxState} onChange={(e) => { setTaxState(e.target.value); setTaxRate(null); }}
+                        style={{ fontFamily: F.sans, fontSize: 14, color: C.ink, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 9, padding: "9px 11px", minWidth: 180, cursor: "pointer" }}>
+                        <option value="">Select your state…</option>
+                        {Object.entries(STATE_TAX).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([code, info]) => (
+                          <option key={code} value={code}>{info.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
+                      Filing
+                      <div style={{ display: "inline-flex", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 9, padding: 3 }}>
+                        {[{ j: false, l: "Single" }, { j: true, l: "Married" }].map((o) => (
+                          <button key={o.l} onClick={() => setTaxJoint(o.j)}
+                            style={{ fontFamily: F.sans, fontSize: 13, fontWeight: taxJoint === o.j ? 600 : 500, color: taxJoint === o.j ? C.ink : C.sub,
+                              background: taxJoint === o.j ? C.panel : "transparent", border: `1px solid ${taxJoint === o.j ? C.panelEdge : "transparent"}`,
+                              borderRadius: 7, padding: "7px 13px", cursor: "pointer" }}>{o.l}</button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {taxInfo && (
+                    taxInfo.type === "none" ? (
+                      <div style={{ marginTop: 16, fontSize: 13.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
+                        {taxInfo.name} offers <strong style={{ color: C.ink }}>no state income-tax benefit</strong> for 529 contributions{taxInfo.note ? ` (${taxInfo.note})` : ""}. Your earnings still grow federal-tax-free.
+                      </div>
+                    ) : (
+                      <div style={{ marginTop: 16 }}>
+                        <div style={{ fontSize: 14.5, color: C.ink, fontFamily: F.sans, lineHeight: 1.55 }}>
+                          In {taxInfo.name}, contributing <strong style={{ fontFamily: F.mono }}>{fmt(computed.reduce((s, c) => s + c.effMonthly * 12, 0))}/yr</strong> could save about{" "}
+                          <strong style={{ color: C.jade, fontFamily: F.mono }}>{fmt(taxSavingYr)}/yr</strong> in state income tax
+                          {taxSavingLife > taxSavingYr ? <> — roughly <strong style={{ color: C.jade, fontFamily: F.mono }}>{fmt(taxSavingLife)}</strong> over the life of your contributions</> : null}.
+                        </div>
+                        {taxInfo.type === "deduction" && (
+                          <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: C.sub, fontFamily: F.sans, flexWrap: "wrap" }}>
+                            <span>Assuming a</span>
+                            <input type="number" min={0} max={13} step={0.1}
+                              value={taxRate != null ? taxRate : +(taxInfo.rate * 100).toFixed(2)}
+                              onChange={(e) => setTaxRate(e.target.value === "" ? null : Number(e.target.value))}
+                              style={{ width: 62, fontFamily: F.mono, fontSize: 13, color: C.ink, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 7, padding: "5px 8px", textAlign: "right" }} />
+                            <span>% state marginal rate — edit to your bracket.</span>
+                          </div>
+                        )}
+                        <div style={{ marginTop: 10, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
+                          {taxInfo.type === "credit"
+                            ? <>{taxInfo.name} gives a credit{taxInfo.note ? ` (${taxInfo.note})` : ""}.</>
+                            : <>Deduction cap: {taxInfo.capS >= BIG ? "no cap" : `${fmt(taxJoint ? taxInfo.capJ : taxInfo.capS)}/yr${taxInfo.perReturn ? " per return" : " per child"}`}.{taxInfo.parity ? " Any state's plan qualifies." : " Requires the in-state plan."}{taxInfo.note ? ` ${taxInfo.note}.` : ""}</>}
+                          {" "}Estimate only — verify current rules for your situation.
+                        </div>
+                      </div>
+                    )
+                  )}
                 </div>
               )}
             </div>
