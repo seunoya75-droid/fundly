@@ -464,8 +464,14 @@ export default function App() {
   const heroTotal = heroRows.reduce((s, r) => s + r.balance, 0);
   const heroInterest = heroRows.reduce((s, r) => s + r.interest, 0);
   const heroShare = heroTotal ? (heroInterest / heroTotal) * 100 : 0;
+  // Progress toward the goal (the dotted baseline on the chart) — tracks the scrub.
+  const heroGoal = shown.reduce((s, c) => s + (c.goal || 0), 0);
+  const heroGoalPct = heroGoal > 0 ? (heroTotal / heroGoal) * 100 : null;
+  const heroGoalMet = heroGoal > 0 && heroTotal >= heroGoal - Math.max(1, heroGoal * 0.001);
   const combinedLabel = singleView ? "projected at age 18" : "combined, each at age 18";
   const heroContext = scrub == null ? combinedLabel : `when ${singleView ? "age" : "each is"} ${Math.round(scrub)}`;
+  // Plain-language summary for assistive tech (the chart itself is now visual-first).
+  const chartSummary = `Projected college fund growth to age 18. ${shown.map((c) => `${c.displayName}: ${fmt(c.end.principal)} contributed growing to ${fmt(c.end.balance)}${c.goal > 0 ? ` against a ${fmt(c.goal)} goal` : ""}`).join("; ")}.${!singleView ? ` Combined ${fmt(totalWealth)}, of which ${fmt(totalInterest)} is compound growth.` : ""}`;
 
   const basisWord = realDollars ? "today’s" : "future";
   // "an 8% / an 11% ..." — numbers spoken with a leading vowel sound take "an".
@@ -757,11 +763,23 @@ export default function App() {
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
                   <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 50px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(heroTotal)}</span>
                   <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>{heroContext}</span>
-                  <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, opacity: 0.8 }}>{realDollars ? "today’s $" : "future $"}</span>
                 </div>
                 <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
                   <span style={{ color: C.steel, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · <span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)
                 </div>
+                {heroGoalPct != null && (
+                  <div style={{ marginTop: 12, maxWidth: 440 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6 }}>
+                      <span>{heroGoalMet
+                        ? <span style={{ color: C.jade, fontWeight: 600 }}>✓ {singleView ? "goal reached" : "all goals reached"}</span>
+                        : <>{Math.round(heroGoalPct)}% of your {singleView ? "" : "combined "}goal</>}</span>
+                      <span style={{ fontFamily: F.mono }}>{fmt(heroGoal)}</span>
+                    </div>
+                    <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: `${Math.min(100, heroGoalPct)}%`, background: heroGoalMet ? C.jade : C.gold, borderRadius: 999, transition: "width .2s ease" }} />
+                    </div>
+                  </div>
+                )}
                 {!singleView && (
                   <div style={{ marginTop: 11, display: "flex", gap: 16, flexWrap: "wrap" }}>
                     {heroRows.map((r) => (
@@ -773,7 +791,7 @@ export default function App() {
                   </div>
                 )}
               </div>
-              <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%">
+              <div className="chart-wrap" role="img" aria-label={chartSummary}><ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={merged} margin={{ top: 10, right: 74, left: 0, bottom: 6 }}
                   onMouseMove={(s) => { if (s && s.activeLabel != null) setScrub(Number(s.activeLabel)); }}
                   onMouseLeave={() => setScrub(null)}
@@ -1052,13 +1070,7 @@ function ChildCard({ name, color, age, end, goal }) {
       </div>
       <Row label="Balance at 18" value={fmt(end.balance)} bold color={C.ink} />
       <Row label="You invested" value={fmt(end.principal)} color={C.sub} />
-      <Row label="Compounded gains" value={fmt(end.interest)} color={color} />
-      <div style={{ marginTop: 14, height: 6, background: C.bg, borderRadius: 99, overflow: "hidden" }}>
-        <div style={{ width: `${share}%`, height: "100%", background: color }} />
-      </div>
-      <div style={{ fontSize: 11.5, color: C.sub, marginTop: 6, fontFamily: F.sans }}>
-        {share.toFixed(0)}% of the balance is compound growth
-      </div>
+      <Row label="Compounded gains" value={`${fmt(end.interest)} · ${share.toFixed(0)}%`} color={color} />
       {goal > 0 && (
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.panelEdge}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontFamily: F.sans, marginBottom: 8 }}>
