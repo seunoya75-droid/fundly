@@ -780,16 +780,6 @@ export default function App() {
                     </div>
                   </div>
                 )}
-                {!singleView && (
-                  <div style={{ marginTop: 11, display: "flex", gap: 16, flexWrap: "wrap" }}>
-                    {heroRows.map((r) => (
-                      <span key={r.c.i} style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>
-                        <span style={{ width: 8, height: 8, borderRadius: "50%", background: r.c.color, flexShrink: 0 }} />
-                        {r.c.displayName} <span style={{ color: C.ink, fontFamily: F.mono }}>{fmt(r.balance)}</span>
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
               <div className="chart-wrap" role="img" aria-label={chartSummary}><ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={merged} margin={{ top: 10, right: 74, left: 0, bottom: 6 }}
