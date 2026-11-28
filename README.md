@@ -105,5 +105,5 @@ projection is driven by the real (inflation-adjusted) return instead of the nomi
 balances read in present-day purchasing power. The goal solver uses the fact that the final
 balance is linear in the monthly contribution, so it finds the exact amount in closed form.
 
-Cost figures are 2025–26 all-in national averages (tuition, fees, housing, food, books &
+Cost figures are 2026–27 all-in national averages (tuition, fees, housing, food, books &
 living) from the College Board's *Trends in College Pricing*, inflated at ~5%/yr.
