@@ -300,6 +300,7 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrub, setScrub] = useState(null); // age the user is scrubbing to, or null (= project to 18)
+  const [focus, setFocus] = useState(null); // child index to focus, or null = all/combined
 
   // Close the export menu on outside click / Escape.
   useEffect(() => {
@@ -411,10 +412,17 @@ export default function App() {
   const merged = useMemo(() => {
     const ages = new Set([0, 18]);
     computed.forEach((c) => c.series.forEach((p) => ages.add(p.age)));
-    const maps = computed.map((c) => Object.fromEntries(c.series.map((p) => [p.age, p.balance])));
+    // Per child: balance (c), contributions/principal (p) and growth/interest (int),
+    // so a focused child can be drawn as stacked contributions + growth (the gold = growth).
+    const maps = computed.map((c) => Object.fromEntries(c.series.map((p) => [p.age, p])));
     return [...ages].sort((a, b) => a - b).map((age) => {
       const row = { age };
-      maps.forEach((m, i) => { row[`c${i}`] = m[age]; });
+      maps.forEach((m, i) => {
+        const pt = m[age];
+        row[`c${i}`] = pt ? pt.balance : undefined;
+        row[`p${i}`] = pt ? pt.principal : undefined;
+        row[`int${i}`] = pt ? pt.interest : undefined;
+      });
       return row;
     });
   }, [computed]);
@@ -424,15 +432,19 @@ export default function App() {
   const totalWealth = totalPrincipal + totalInterest;
   const interestShare = totalWealth ? (totalInterest / totalWealth) * 100 : 0;
   const multi = computed.length > 1;
-  // Round y-axis ticks + domain top from the largest balance, so gridlines read cleanly.
-  const yTicks = useMemo(() => niceTicks(Math.max(1, ...computed.map((c) => c.end.balance))), [computed]);
-  const yTop = yTicks[yTicks.length - 1];
-  const anyGoalVisible = computed.some((c) => c.goal > 0 && c.goal <= yTop);
-  // Where each child's curve crosses its own goal line — the "you hit it here" moment.
-  const goalCrossings = useMemo(() => computed.map((c) => {
+  // Focus: null = all/combined; otherwise a single child's index. (Falls back to all
+  // if the focused child was removed.) Drives the hero, the chart, and the y-scale.
+  const focusedC = focus != null ? computed.find((c) => c.i === focus) : null;
+  const shown = focusedC ? [focusedC] : computed;
+  const singleView = shown.length === 1;
+  // Y domain top from the largest shown balance, so a focused curve fills the frame.
+  const yTop = niceTicks(Math.max(1, ...shown.map((c) => c.end.balance))).slice(-1)[0];
+  const anyGoalVisible = shown.some((c) => c.goal > 0 && c.goal <= yTop);
+  // Where each shown child's curve crosses its own goal line — the "you hit it here" moment.
+  const goalCrossings = shown.map((c) => {
     const age = goalCrossAge(c.series, c.goal);
     return age == null ? null : { i: c.i, color: c.color, age, goal: c.goal };
-  }).filter(Boolean), [computed]);
+  }).filter(Boolean);
   // Robinhood-style scrub: look up every child's balance/principal at any age, so the
   // hero number can track the user's finger along the curve.
   const ageLookup = useMemo(() => {
@@ -442,7 +454,7 @@ export default function App() {
     }));
     return m;
   }, [computed]);
-  const heroRows = computed.map((c) => {
+  const heroRows = shown.map((c) => {
     if (scrub == null) return { c, balance: c.end.balance, principal: c.end.principal, interest: c.end.interest, defined: true };
     const pt = ageLookup[scrub]?.[c.i];
     return { c, balance: pt?.balance, principal: pt?.principal, interest: pt?.interest, defined: pt != null };
@@ -450,7 +462,8 @@ export default function App() {
   const heroTotal = heroRows.reduce((s, r) => s + r.balance, 0);
   const heroInterest = heroRows.reduce((s, r) => s + r.interest, 0);
   const heroShare = heroTotal ? (heroInterest / heroTotal) * 100 : 0;
-  const heroContext = scrub == null ? (multi ? "combined, each at age 18" : "projected at age 18") : `when ${multi ? "each is" : "age"} ${Math.round(scrub)}`;
+  const combinedLabel = singleView ? "projected at age 18" : "combined, each at age 18";
+  const heroContext = scrub == null ? combinedLabel : `when ${singleView ? "age" : "each is"} ${Math.round(scrub)}`;
 
   const basisWord = realDollars ? "today’s" : "future";
   // "an 8% / an 11% ..." — numbers spoken with a leading vowel sound take "an".
@@ -764,9 +777,13 @@ export default function App() {
                   <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, opacity: 0.8 }}>{realDollars ? "today’s $" : "future $"}</span>
                 </div>
                 <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
-                  <span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> is compound growth · {heroShare.toFixed(0)}% of the total
+                  {singleView ? (
+                    <><span style={{ color: C.steel, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · <span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)</>
+                  ) : (
+                    <><span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> is compound growth · {heroShare.toFixed(0)}% of the total</>
+                  )}
                 </div>
-                {multi && (
+                {!singleView && (
                   <div style={{ marginTop: 11, display: "flex", gap: 16, flexWrap: "wrap" }}>
                     {heroRows.map((r) => (
                       <span key={r.c.i} style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>
@@ -796,7 +813,26 @@ export default function App() {
                     label={{ value: "child’s age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 11 }} />
                   <YAxis domain={[0, yTop]} hide />
                   <Tooltip content={() => null} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
-                  {computed.map((c) => (
+                  {singleView ? (
+                    // Focused child: stacked contributions (steel) + compound growth (gold band),
+                    // so the shaded area literally reads as "money you never paid in."
+                    [
+                      <Area key={`p${shown[0].i}`} type="monotone" dataKey={`p${shown[0].i}`} stackId={`s${shown[0].i}`} connectNulls
+                        stroke={C.steel} strokeWidth={1.5} strokeOpacity={0.85} fill={C.steel} fillOpacity={0.09}
+                        isAnimationActive={false} dot={false} activeDot={false} />,
+                      <Area key={`int${shown[0].i}`} type="monotone" dataKey={`int${shown[0].i}`} stackId={`s${shown[0].i}`} name={shown[0].displayName} connectNulls
+                        stroke={shown[0].color} strokeWidth={2.5} fill={`url(#g${shown[0].i})`} isAnimationActive={false}
+                        dot={(p) => (p.index === merged.length - 1 && p.value != null)
+                          ? <circle key="end" cx={p.cx} cy={p.cy} r={4} fill={shown[0].color} stroke={C.panel} strokeWidth={2} />
+                          : null}
+                        activeDot={{ r: 5, fill: shown[0].color, stroke: C.panel, strokeWidth: 2 }}>
+                        <LabelList dataKey={`int${shown[0].i}`} content={(p) => {
+                          if (p.index !== merged.length - 1 || p.value == null) return null;
+                          return <text x={p.x + 9} y={p.y} dy={4} fill={shown[0].color} fontSize={12.5} fontWeight={600} fontFamily={F.sans}>{shown[0].displayName}</text>;
+                        }} />
+                      </Area>,
+                    ]
+                  ) : shown.map((c) => (
                     <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.5} fill={`url(#g${c.i})`} connectNulls
                       dot={(p) => (p.index === merged.length - 1 && p.value != null)
                         ? <circle key={`end${c.i}`} cx={p.cx} cy={p.cy} r={4} fill={c.color} stroke={C.panel} strokeWidth={2} />
@@ -810,10 +846,9 @@ export default function App() {
                       }} />
                     </Area>
                   ))}
-                  {/* Goal targets — a subtle dashed line at each child's goal, color-matched to
-                      their curve and explained once in the legend (so N lines never pile up labels).
-                      Only drawn when in view, so the curves are never squashed. */}
-                  {computed.map((c) => (
+                  {/* Goal targets — a subtle dashed line at each shown child's goal (the one
+                      dotted reference). Only drawn when in view, so the curve is never squashed. */}
+                  {shown.map((c) => (
                     c.goal > 0 ? (
                       <ReferenceLine key={`goal${c.i}`} y={c.goal} ifOverflow="discard"
                         stroke={c.color} strokeDasharray="5 5" strokeWidth={1.25} strokeOpacity={0.6} />
@@ -841,13 +876,32 @@ export default function App() {
                   ))}
                 </ComposedChart>
               </ResponsiveContainer></div>
-              {/* Legend sits below the chart now — the hero number carries the scale. */}
-              <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
-                {computed.map((c) => (
-                  <Legend key={c.i} color={c.color} label={`${c.displayName} (now ${c.age})`} />
-                ))}
-                {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
-              </div>
+              {/* Below the chart: focus pills (Robinhood's timeframe row) when there are
+                  several kids — tap to isolate one and see its contributions-vs-growth split.
+                  With a single child the chart already shows that split, so just a legend. */}
+              {multi ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 6px 2px", flexWrap: "wrap" }}>
+                  {[{ i: null, label: "Combined", color: null }, ...computed.map((c) => ({ i: c.i, label: c.displayName, color: c.color }))].map((opt) => {
+                    const active = focus === opt.i;
+                    return (
+                      <button key={opt.i == null ? "all" : opt.i} onClick={() => setFocus(opt.i)}
+                        style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500,
+                          color: active ? C.ink : C.sub, background: active ? C.bg : "transparent",
+                          border: `1px solid ${active ? C.panelEdge : "transparent"}`, borderRadius: 999, padding: "6px 13px", cursor: "pointer", transition: "background .15s, color .15s" }}>
+                        {opt.color && <span style={{ width: 8, height: 8, borderRadius: "50%", background: opt.color, flexShrink: 0 }} />}
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                  {anyGoalVisible && <span style={{ marginLeft: 4 }}><Legend color={C.sub} label="goal" dashed /></span>}
+                </div>
+              ) : (
+                <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
+                  <Legend color={C.steel} label="contributed" />
+                  <Legend color={computed[0]?.color || C.gold} label="compound growth" />
+                  {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
+                </div>
+              )}
             </div>
 
             <div style={{ display: "flex", gap: 16, marginTop: 20, flexWrap: "wrap" }}>
