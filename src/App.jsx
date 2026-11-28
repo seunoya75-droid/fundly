@@ -437,8 +437,10 @@ export default function App() {
   const focusedC = focus != null ? computed.find((c) => c.i === focus) : null;
   const shown = focusedC ? [focusedC] : computed;
   const singleView = shown.length === 1;
-  // Y domain top from the largest shown balance, so a focused curve fills the frame.
-  const yTop = niceTicks(Math.max(1, ...shown.map((c) => c.end.balance))).slice(-1)[0];
+  // Y domain top + round scale labels from the largest shown balance, so a focused
+  // curve fills the frame and the faint y-scale reads in round numbers.
+  const yTickVals = niceTicks(Math.max(1, ...shown.map((c) => c.end.balance)));
+  const yTop = yTickVals.slice(-1)[0];
   const anyGoalVisible = shown.some((c) => c.goal > 0 && c.goal <= yTop);
   // Where each shown child's curve crosses its own goal line — the "you hit it here" moment.
   const goalCrossings = shown.map((c) => {
@@ -802,16 +804,27 @@ export default function App() {
                   onTouchEnd={() => setScrub(null)}>
                   <defs>
                     {computed.map((c) => (
-                      <linearGradient key={c.i} id={`g${c.i}`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={c.color} stopOpacity={multi ? 0.13 : 0.18} />
-                        <stop offset="100%" stopColor={c.color} stopOpacity={0} />
-                      </linearGradient>
+                      <React.Fragment key={c.i}>
+                        <linearGradient id={`g${c.i}`} x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={c.color} stopOpacity={multi ? 0.13 : 0.18} />
+                          <stop offset="100%" stopColor={c.color} stopOpacity={0} />
+                        </linearGradient>
+                        {/* Saturated fill for the focused "growth" band, so it clearly outweighs
+                            the muted contributions base below it. */}
+                        <linearGradient id={`grow${c.i}`} x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={c.color} stopOpacity={0.34} />
+                          <stop offset="100%" stopColor={c.color} stopOpacity={0.10} />
+                        </linearGradient>
+                      </React.Fragment>
                     ))}
                   </defs>
                   <XAxis dataKey="age" type="number" domain={[0, 18]} ticks={[0,3,6,9,12,15,18]}
                     tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} tickLine={false}
                     label={{ value: "child’s age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 11 }} />
-                  <YAxis domain={[0, yTop]} hide />
+                  {/* A whisper-quiet y-scale — labels only, no axis line or gridlines — so the
+                      magnitude is legible without the chart feeling like a spreadsheet. */}
+                  <YAxis domain={[0, yTop]} ticks={yTickVals} tickFormatter={fmtK} axisLine={false} tickLine={false}
+                    tick={{ fill: C.sub, fontSize: 11, fontFamily: F.mono, opacity: 0.65 }} width={46} />
                   <Tooltip content={() => null} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
                   {singleView ? (
                     // Focused child: stacked contributions (steel) + compound growth (gold band),
@@ -821,7 +834,7 @@ export default function App() {
                         stroke={C.steel} strokeWidth={1.5} strokeOpacity={0.85} fill={C.steel} fillOpacity={0.09}
                         isAnimationActive={false} dot={false} activeDot={false} />,
                       <Area key={`int${shown[0].i}`} type="monotone" dataKey={`int${shown[0].i}`} stackId={`s${shown[0].i}`} name={shown[0].displayName} connectNulls
-                        stroke={shown[0].color} strokeWidth={2.5} fill={`url(#g${shown[0].i})`} isAnimationActive={false}
+                        stroke={shown[0].color} strokeWidth={2.5} fill={`url(#grow${shown[0].i})`} isAnimationActive={false}
                         dot={(p) => (p.index === merged.length - 1 && p.value != null)
                           ? <circle key="end" cx={p.cx} cy={p.cy} r={4} fill={shown[0].color} stroke={C.panel} strokeWidth={2} />
                           : null}
