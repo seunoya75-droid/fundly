@@ -1146,8 +1146,8 @@ export default function App() {
                 529 contributions. Collapsed by default to keep the core UI clean. */}
             <div id="tax" className="panel-card no-print" style={{ marginTop: 16, scrollMarginTop: 80, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: taxOpen ? "18px 22px 20px" : "16px 22px" }}>
               <button onClick={() => setTaxOpen((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
-                <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink }}>State tax benefit</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink, whiteSpace: "nowrap", textAlign: "left" }}>State tax benefit</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "right", minWidth: 0 }}>
                   {!taxOpen && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: taxState && taxSavingYr > 0 ? C.jade : C.sub, fontWeight: taxState && taxSavingYr > 0 ? 600 : 400 }}>
                     {taxState && taxSavingYr > 0 ? `≈ ${fmt(taxSavingYr)}/yr` : "estimate your state deduction"}
                   </span>}
@@ -1278,6 +1278,9 @@ export default function App() {
               </p>
             </div>
           </div>
+          <p className="no-print" style={{ margin: "28px 0 0", textAlign: "center", fontSize: 12, color: C.sub, fontFamily: F.sans, opacity: 0.85 }}>
+            Cost data: College Board, Trends in College Pricing 2026 · State tax rules as of 2026 · Fundly is an educational tool, not financial advice.
+          </p>
         </section>
       </div>
     </div>
