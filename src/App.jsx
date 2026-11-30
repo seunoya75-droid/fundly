@@ -744,6 +744,10 @@ export default function App() {
                 </div>
               )}
             </div>
+            <div style={{ width: "100%", display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 2 }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.sub} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+              Your numbers never leave your browser.
+            </div>
           </div>
         </header>
 
@@ -1101,6 +1105,10 @@ export default function App() {
               {computed.map((c) => (
                 <ChildCard key={c.i} name={c.displayName} color={c.color} age={c.age} end={c.end} goal={c.goal} />
               ))}
+            </div>
+
+            <div style={{ marginTop: 14, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, padding: "0 2px" }}>
+              A long-run estimate — it doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. Educational, not financial advice. <a href="#about" className="no-print" style={{ color: C.gold, textDecoration: "none" }}>More in About →</a>
             </div>
 
             {/* Assumptions (return + inflation) — the plan-wide knobs, placed under the
