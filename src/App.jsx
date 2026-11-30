@@ -704,7 +704,7 @@ export default function App() {
         </div>
 
         <nav className="no-print" style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 30, fontFamily: F.sans, fontSize: 13, flexWrap: "wrap" }}>
-          <span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>◆ FUNDLY</span>
+          <a href="/" aria-label="Fundly home" style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono, textDecoration: "none" }}>◆ FUNDLY</a>
           <a href="#calculator" style={{ color: C.sub, textDecoration: "none" }}>Calculator</a>
           <a href="#how" style={{ color: C.sub, textDecoration: "none" }}>How it works</a>
           <a href="#about" style={{ color: C.sub, textDecoration: "none" }}>About</a>
