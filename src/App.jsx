@@ -350,17 +350,21 @@ function MenuItem({ children, onClick, accent }) {
 }
 
 function BasisToggle({ real, onChange }) {
-  const opt = (label, active, onClick) => (
-    <button onClick={onClick} style={{
-      padding: "7px 14px", borderRadius: 8, border: "none", cursor: "pointer",
+  const opt = (label, sub, active, onClick) => (
+    <button className="basis-opt" onClick={onClick} style={{
+      padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer",
       background: active ? C.ink : "transparent", color: active ? C.bg : C.sub,
-      fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 400, transition: ".15s",
-    }}>{label}</button>
+      fontFamily: F.sans, transition: ".15s", display: "flex", flexDirection: "column",
+      alignItems: "center", gap: 1, lineHeight: 1.15,
+    }}>
+      <span style={{ fontSize: 13, fontWeight: active ? 600 : 500 }}>{label}</span>
+      <span style={{ fontSize: 10, opacity: active ? 0.75 : 0.6, fontWeight: 400 }}>{sub}</span>
+    </button>
   );
   return (
-    <div style={{ display: "inline-flex", gap: 2, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: 3 }}>
-      {opt("Future $", !real, () => onChange(false))}
-      {opt("Today’s $", real, () => onChange(true))}
+    <div className="basis-toggle" style={{ display: "inline-flex", gap: 2, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: 3 }}>
+      {opt("Future $", "at age 18", !real, () => onChange(false))}
+      {opt("Today’s $", "in today’s money", real, () => onChange(true))}
     </div>
   );
 }
@@ -395,6 +399,7 @@ export default function App() {
   const [taxRate, setTaxRate] = useState(null);   // user override of marginal rate (%)
   const [showBar, setShowBar] = useState(false);
   const [editGoal, setEditGoal] = useState({});
+  const [openKids, setOpenKids] = useState({}); // per-child expand override; default collapses extras at 3+
   const [installPrompt, setInstallPrompt] = useState(null);
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -415,7 +420,7 @@ export default function App() {
     setChildren([childDefaults(0), childDefaults(1)]);
     setSchoolType("In-state public");
     setRate(8); setInflation(2.5); setRealDollars(false); setAidPct(0);
-    setEditGoal({});
+    setEditGoal({}); setOpenKids({});
     // URL is cleaned automatically by the sync effect once state matches defaults.
   };
 
@@ -526,6 +531,11 @@ export default function App() {
       return row;
     });
   }, [computed]);
+
+  // Child cards collapse by default once there are 3+ (keeps the panel short); the first
+  // stays open, and any card can be toggled. Overrides are keyed by child index.
+  const kidOpen = (i) => (children.length <= 2 ? true : openKids[i] !== undefined ? openKids[i] : i === 0);
+  const toggleKid = (i) => setOpenKids((o) => ({ ...o, [i]: !kidOpen(i) }));
 
   const totalPrincipal = computed.reduce((s, c) => s + c.end.principal, 0);
   const totalInterest = computed.reduce((s, c) => s + c.end.interest, 0);
@@ -645,7 +655,7 @@ export default function App() {
         input[type=range]{ -webkit-appearance:none; height:4px; background:${C.panelEdge}; border-radius:99px; }
         input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
         .chart-wrap { height: 468px; }
-        @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } }
+        @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } .basis-toggle{ display: flex !important; width: 100%; } .basis-opt{ flex: 1; padding: 10px 8px !important; } .basis-lead{ width: 100%; } }
         @media print {
           @page { margin: 14mm; }
           body { background: #fff !important; }
@@ -654,6 +664,8 @@ export default function App() {
           .app-root * { color: #111 !important; }
           .grid { grid-template-columns: 1fr !important; }
           .panel-card { background: #fff !important; border: 1px solid #ccc !important; box-shadow: none !important; break-inside: avoid; }
+          .kid-body { display: block !important; margin-top: 12px; }
+          .kid-collapse-meta { display: none !important; }
           .print-stamp { display: block !important; }
         }
         .print-stamp { display: none; }
@@ -791,7 +803,7 @@ export default function App() {
             </div>
 
             {/* Expected aid (optional) — nets grants/scholarships off the sticker goal. */}
-            <div style={{ marginTop: 16 }}>
+            <div id="aid" style={{ marginTop: 16, scrollMarginTop: 80 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginBottom: 7 }}>
                 <label style={{ fontSize: 13, color: C.ink, fontFamily: F.sans }}>Expected aid <span style={{ color: C.sub, fontSize: 11.5 }}>· optional</span></label>
                 <span style={{ fontFamily: F.mono, fontSize: 13, color: aidPct > 0 ? C.jade : C.sub, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0 }}>{aidPct}%</span>
@@ -809,12 +821,20 @@ export default function App() {
             {computed.map((c) => {
               const open = !!editGoal[c.i];
               const custom = c.goalOverride != null;
+              const collapsible = children.length > 2;
+              const expanded = kidOpen(c.i);
+              const monthlyShown = c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly;
+              const HeaderTag = collapsible ? "button" : "div";
               return (
-                <div key={c.i} style={{ marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${c.color}`, borderRadius: 14, padding: "15px 16px 17px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 15 }}>
+                <div key={c.i} style={{ marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${c.color}`, borderRadius: 14, padding: expanded ? "15px 16px 17px" : "12px 14px" }}>
+                  <HeaderTag {...(collapsible ? { onClick: () => toggleKid(c.i), "aria-expanded": expanded } : {})}
+                    style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, marginBottom: expanded ? 15 : 0, background: "transparent", border: "none", cursor: collapsible ? "pointer" : "default", padding: 0, textAlign: "left" }}>
                     <span style={{ width: 9, height: 9, borderRadius: "50%", background: c.color, flexShrink: 0 }} />
                     <span style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600 }}>{c.displayName}</span>
-                  </div>
+                    {collapsible && !expanded && <span className="kid-collapse-meta" style={{ marginLeft: "auto", fontFamily: F.sans, fontSize: 12, color: C.sub, whiteSpace: "nowrap" }}><span style={{ fontFamily: F.mono, color: C.ink }}>{fmt(monthlyShown)}</span>/mo · <span style={{ fontFamily: F.mono }}>{fmt(c.goal)}</span></span>}
+                    {collapsible && <span className="kid-collapse-meta" style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, flexShrink: 0, marginLeft: expanded ? "auto" : 10, transition: ".2s", transform: expanded ? "rotate(90deg)" : "none" }}>▸</span>}
+                  </HeaderTag>
+                  <div className="kid-body" style={{ display: expanded ? "block" : "none" }}>
                   <input type="text" value={c.name} placeholder={`Child ${c.i + 1}’s name (optional)`}
                     onChange={(e) => updateChild(c.i, { name: e.target.value })}
                     style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, marginBottom: 18, outline: "none" }} />
@@ -848,6 +868,7 @@ export default function App() {
                     )}
                   </div>
                 </div>
+                </div>
               );
             })}
           </aside>
@@ -864,20 +885,29 @@ export default function App() {
               </span>
               <span className="bob-arrow" style={{ color: C.gold, fontSize: 24, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 12, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
+              <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
               <BasisToggle real={realDollars} onChange={setRealDollars} />
-              <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4 }}>
+              <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4, flex: "1 1 240px", minWidth: 0 }}>
                 {realDollars
-                  ? `Adjusted for ${inflation}% inflation — today’s purchasing power (${rr.toFixed(1)}% real return).`
-                  : `Dollar amounts as they’ll read in the year each child turns 18. Switch to Today’s $ to adjust for ${inflation}% inflation.`}
+                  ? `Future balances shown in today’s money — ${inflation}% inflation already taken out (${rr.toFixed(1)}% real return).`
+                  : `The dollar amount the account will actually show in each child’s college years. Switch to Today’s $ for what that’s worth now.`}
               </span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
               <span>Assuming</span>
               <strong style={{ color: C.ink, fontWeight: 600 }}>{rate}% return</strong><span>·</span>
               <strong style={{ color: C.ink, fontWeight: 600 }}>{inflation}% inflation</strong><span>·</span>
               <strong style={{ color: C.ink, fontWeight: 600 }}>{schoolType} plan</strong>
               <button onClick={openAssumptions} className="no-print" style={{ background: "transparent", border: "none", color: C.gold, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
+            </div>
+            <div className="no-print" style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
+              <span>Plan your real cost:</span>
+              <button onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
+                style={{ background: "transparent", border: "none", color: C.gold, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>Expected aid →</button>
+              <span style={{ opacity: .45 }}>·</span>
+              <button onClick={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
+                style={{ background: "transparent", border: "none", color: C.gold, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>State tax benefit →</button>
             </div>
 
             {/* One teaching insight — the headline figures now live in the chart's hero, so
@@ -921,6 +951,15 @@ export default function App() {
                     <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${Math.min(100, heroGoalPct)}%`, background: heroGoalMet ? C.jade : C.gold, borderRadius: 999, transition: "width .2s ease" }} />
                     </div>
+                    {!heroGoalMet && (
+                      <div style={{ marginTop: 8, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
+                        {aidPct > 0
+                          ? <>Goal is already net of ~{aidPct}% aid — you’re {Math.round(heroGoalPct)}% of the way, and small monthly increases compound fast.</>
+                          : <>That goal is the <strong style={{ color: C.ink }}>full sticker price</strong>; most families pay less.{" "}
+                            <button onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
+                              style={{ background: "transparent", border: "none", color: C.gold, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>Set expected aid</button>{" "}to plan your net cost.</>}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1094,7 +1133,7 @@ export default function App() {
 
             {/* State tax benefit (optional) — estimated state income-tax saving from
                 529 contributions. Collapsed by default to keep the core UI clean. */}
-            <div className="panel-card no-print" style={{ marginTop: 16, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: taxOpen ? "18px 22px 20px" : "16px 22px" }}>
+            <div id="tax" className="panel-card no-print" style={{ marginTop: 16, scrollMarginTop: 80, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: taxOpen ? "18px 22px 20px" : "16px 22px" }}>
               <button onClick={() => setTaxOpen((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
                 <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink }}>State tax benefit</span>
                 <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
