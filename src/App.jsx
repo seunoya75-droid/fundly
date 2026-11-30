@@ -236,7 +236,7 @@ const DEFAULT_ENCODED = encodeState({
 });
 
 // ── UI atoms ────────────────────────────────────────────
-function Field({ label, suffix, value, onChange, min, max, step, accent = C.gold, disabled }) {
+function Field({ who, label, suffix, value, onChange, min, max, step, accent = C.gold, disabled }) {
   return (
     <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
@@ -246,13 +246,14 @@ function Field({ label, suffix, value, onChange, min, max, step, accent = C.gold
         </span>
       </div>
       <input type="range" min={min} max={max} step={step} value={value} disabled={disabled}
+        aria-label={who ? `${who} — ${label}` : label}
         onChange={(e) => onChange(Number(e.target.value))}
         style={{ width: "100%", accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
     </div>
   );
 }
 
-function CurrencyInput({ label, hint, value, onChange, accent = C.gold, base, step, disabled }) {
+function CurrencyInput({ who, label, hint, value, onChange, accent = C.gold, base, step, disabled }) {
   const sliderMax = Math.max(base, Math.ceil((value || 1) / base) * base);
   const ref = useRef(null);
   // Preserve caret position across comma re-formatting (fixes the cursor jump on mobile).
@@ -280,6 +281,7 @@ function CurrencyInput({ label, hint, value, onChange, accent = C.gold, base, st
         <span style={{ color: C.sub, fontFamily: F.mono, fontSize: 15, marginRight: 4 }}>$</span>
         <input
           ref={ref} type="text" inputMode="numeric" disabled={disabled}
+          aria-label={who ? `${who} — ${label}` : label}
           value={value ? value.toLocaleString("en-US") : ""} placeholder="0"
           onChange={handleType}
           style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none",
@@ -287,6 +289,7 @@ function CurrencyInput({ label, hint, value, onChange, accent = C.gold, base, st
         />
       </div>
       <input type="range" min={0} max={sliderMax} step={step} value={Math.min(value, sliderMax)} disabled={disabled}
+        aria-label={`${who ? who + " — " : ""}${label} (slider)`}
         onChange={(e) => onChange(Number(e.target.value))}
         style={{ width: "100%", marginTop: 10, accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
     </div>
@@ -839,12 +842,12 @@ export default function App() {
                     {collapsible && <span className="kid-collapse-meta" style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, flexShrink: 0, marginLeft: expanded ? "auto" : 10, transition: ".2s", transform: expanded ? "rotate(90deg)" : "none" }}>▸</span>}
                   </HeaderTag>
                   <div className="kid-body" style={{ display: expanded ? "block" : "none" }}>
-                  <input type="text" value={c.name} placeholder={`Child ${c.i + 1}’s name (optional)`}
+                  <input type="text" value={c.name} aria-label={`Child ${c.i + 1} name`} placeholder={`Child ${c.i + 1}’s name (optional)`}
                     onChange={(e) => updateChild(c.i, { name: e.target.value })}
                     style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, marginBottom: 18, outline: "none" }} />
-                  <Field label="Current age" value={c.age} onChange={(v) => updateChild(c.i, { age: v })} min={0} max={17} step={1} suffix=" yrs" accent={c.color} />
-                  <CurrencyInput label="Starting balance" hint="one-time, saved already" value={c.start} onChange={(v) => updateChild(c.i, { start: v })} base={50000} step={500} accent={c.color} />
-                  <CurrencyInput label="Monthly contribution" hint="every month" value={c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly} onChange={(v) => updateChild(c.i, { monthly: v })} base={2000} step={25} accent={c.color} disabled={c.lock} />
+                  <Field who={c.displayName || `Child ${c.i + 1}`} label="Current age" value={c.age} onChange={(v) => updateChild(c.i, { age: v })} min={0} max={17} step={1} suffix=" yrs" accent={c.color} />
+                  <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Starting balance" hint="one-time, saved already" value={c.start} onChange={(v) => updateChild(c.i, { start: v })} base={50000} step={500} accent={c.color} />
+                  <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Monthly contribution" hint="every month" value={c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly} onChange={(v) => updateChild(c.i, { monthly: v })} base={2000} step={25} accent={c.color} disabled={c.lock} />
                   {c.need != null && <LockRow on={c.lock} color={c.color} need={c.need} onClick={() => updateChild(c.i, { lock: !c.lock })} disabled={false} />}
                   {c.need == null && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 4 }}>Already 18 — no saving years left.</div>}
 
@@ -862,7 +865,7 @@ export default function App() {
                     </div>
                     {open && (
                       <div style={{ marginTop: 12 }}>
-                        <CurrencyInput label="Set a custom goal" hint={`${basisWord} dollars`} value={c.goal} onChange={(v) => updateChild(c.i, { goalOverride: v })} base={800000} step={5000} accent={c.color} />
+                        <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Set a custom goal" hint={`${basisWord} dollars`} value={c.goal} onChange={(v) => updateChild(c.i, { goalOverride: v })} base={800000} step={5000} accent={c.color} />
                         {custom && (
                           <button onClick={() => updateChild(c.i, { goalOverride: null })} style={{ background: "transparent", border: "none", color: c.color, cursor: "pointer", fontFamily: F.sans, fontSize: 12, padding: 0, marginTop: -8 }}>
                             ↺ use the estimate ({fmt(c.autoGoal)})
@@ -1192,7 +1195,7 @@ export default function App() {
                         {taxInfo.type === "deduction" && (
                           <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: C.sub, fontFamily: F.sans, flexWrap: "wrap" }}>
                             <span>Assuming a</span>
-                            <input type="number" min={0} max={13} step={0.1}
+                            <input type="number" min={0} max={13} step={0.1} aria-label="State marginal tax rate (percent)"
                               value={taxRate != null ? taxRate : +(taxInfo.rate * 100).toFixed(2)}
                               onChange={(e) => setTaxRate(e.target.value === "" ? null : Number(e.target.value))}
                               style={{ width: 62, fontFamily: F.mono, fontSize: 13, color: C.ink, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 7, padding: "5px 8px", textAlign: "right" }} />
@@ -1228,7 +1231,7 @@ export default function App() {
               child’s goal individually, then flip on the lock to solve — live — for the monthly amount that hits it.
             </Step>
             <Step n="3" color={C.jade} title="Read it in your dollars">
-              Switch between <em>Future $</em> (what the balance will say in 18 years) and <em>Today’s $</em>
+              Switch between <em>Future $</em> (what the balance will say in 18 years) and <em>Today’s $</em>{" "}
               (what it’s worth in purchasing power now). The gap above your contributions is growth you never paid in.
             </Step>
           </div>
