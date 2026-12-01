@@ -245,7 +245,7 @@ const DEFAULT_ENCODED = encodeState({
 // A dedicated, theme-independent layout (the screen UI is hidden when printing).
 const P_INK = "#14110d", P_SUB = "#5d584f", P_RULE = "#d9d3c7", P_GOLD = "#a8741a", P_TINT = "#f6f2ea";
 const P_COLORS = LIGHT.palette;
-const P_DASH = ["0", "7 3", "2 3", "11 3 2 3"];
+const P_DASH = [undefined, "7 3", "2 3", "11 3 2 3"];
 
 function PrintReport({ computed, merged, qr, planUrl, totalWealth, totalPrincipal, totalInterest, rate, inflation, rr,
   realDollars, schoolType, aidPct, taxInfo, taxState, taxJoint, taxSavingYr, taxSavingLife }) {
@@ -625,6 +625,19 @@ export default function App() {
     } catch { /* ignore */ }
   }, [children, schoolType, rate, inflation, realDollars, aidPct]);
 
+  // Name the saved PDF sensibly ("Save as PDF" uses the page title), then restore it.
+  useEffect(() => {
+    let prev = document.title;
+    const before = () => {
+      prev = document.title;
+      const d = new Date();
+      document.title = `Fundly College Plan ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const after = () => { document.title = prev; };
+    window.addEventListener("beforeprint", before); window.addEventListener("afterprint", after);
+    return () => { window.removeEventListener("beforeprint", before); window.removeEventListener("afterprint", after); };
+  }, []);
+
   // QR code for the printed report: points at this exact plan. Library loads lazily (not in the main bundle).
   const planUrl = useMemo(() => {
     const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct });
@@ -895,11 +908,11 @@ export default function App() {
         .num-edit:focus{ border-bottom: 1px solid #b07a1e; }
         @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } .basis-toggle{ display: flex !important; width: 100%; } .basis-opt{ flex: 1; padding: 10px 8px !important; } .basis-lead{ width: 100%; } }
         @media print {
-          @page { size: letter; margin: 12mm; }
+          @page { size: letter; margin: 0; } /* 0 margin hides the browser's own date/URL header+footer; spacing comes from .print-report padding */
           html, body { background: #fff !important; }
           .screen-view, .no-print { display: none !important; }
           .app-root { background: #fff !important; background-image: none !important; padding: 0 !important; min-height: 0 !important; }
-          .print-report { display: block !important; }
+          .print-report { display: block !important; padding: 12mm; box-sizing: border-box; }
         }
         .print-report { display: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .mobile-only { display: none; }
