@@ -236,19 +236,44 @@ const DEFAULT_ENCODED = encodeState({
 });
 
 // ── UI atoms ────────────────────────────────────────────
-function Field({ who, label, suffix, value, onChange, min, max, step, accent = C.gold, disabled }) {
+function Field({ who, label, suffix, value, onChange, min, max, step, accent = C.gold, disabled, limits, warn }) {
+  // With `limits`, the value is directly editable and may go beyond the slider's range
+  // (the thumb simply pins at its end); the typed number is the source of truth.
+  const [draft, setDraft] = useState(null);
+  const commit = (raw) => {
+    const n = parseFloat(raw);
+    if (!Number.isFinite(n)) return;
+    const c = Math.min(limits[1], Math.max(limits[0], Math.round(n * 100) / 100));
+    onChange(c);
+    return c !== n ? String(c) : null; // typed past a limit -> show the value actually used
+  };
+  const note = warn ? warn(value) : null;
   return (
     <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
         <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
-        <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
-          {suffix === "$" ? "$" + value.toLocaleString() : value + (suffix || "")}
-        </span>
+        {limits ? (
+          <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+            <input className="num-edit" type="text" inputMode="decimal" disabled={disabled}
+              aria-label={`${who ? who + " — " : ""}${label} (type a value)`}
+              value={draft ?? String(value)}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => { const v = e.target.value; if (/^-?\d{0,3}(\.\d{0,2})?$/.test(v)) { const snap = commit(v); setDraft(snap ?? v); } }}
+              onBlur={() => setDraft(null)}
+              onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+              style={{ width: `${Math.max(2, (draft ?? String(value)).length + 0.5)}ch` }} />{suffix}
+          </span>
+        ) : (
+          <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
+            {suffix === "$" ? "$" + value.toLocaleString() : value + (suffix || "")}
+          </span>
+        )}
       </div>
       <input type="range" min={min} max={max} step={step} value={value} disabled={disabled}
         aria-label={who ? `${who} — ${label}` : label}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
         style={{ width: "100%", accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
+      {note && <div role="status" style={{ fontSize: 11.5, color: C.gold, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>{note}</div>}
     </div>
   );
 }
@@ -391,8 +416,8 @@ export default function App() {
   const [children, setChildren] = useState(() =>
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
   const [schoolType, setSchoolType] = useState(() => COLLEGE[boot?.s] ? boot.s : "In-state public");
-  const [rate, setRate] = useState(() => (typeof boot?.r === "number" ? boot.r : 8));
-  const [inflation, setInflation] = useState(() => (typeof boot?.i === "number" ? boot.i : 2.5));
+  const [rate, setRate] = useState(() => (typeof boot?.r === "number" && isFinite(boot.r) ? Math.min(30, Math.max(-5, boot.r)) : 8));
+  const [inflation, setInflation] = useState(() => (typeof boot?.i === "number" && isFinite(boot.i) ? Math.min(20, Math.max(0, boot.i)) : 2.5));
   const [realDollars, setRealDollars] = useState(() => !!boot?.d);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [aidPct, setAidPct] = useState(() => (typeof boot?.a === "number" ? boot.a : 0)); // expected aid, % of cost
@@ -658,6 +683,9 @@ export default function App() {
         input[type=range]{ -webkit-appearance:none; height:4px; background:${C.panelEdge}; border-radius:99px; }
         input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
         .chart-wrap { height: 468px; }
+        .num-edit{ font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed transparent; padding: 0 1px; margin: 0; text-align: right; outline: none; border-radius: 0; }
+        .num-edit:hover:not(:disabled){ border-bottom-color: currentColor; }
+        .num-edit:focus{ border-bottom: 1px solid #b07a1e; }
         @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } .basis-toggle{ display: flex !important; width: 100%; } .basis-opt{ flex: 1; padding: 10px 8px !important; } .basis-lead{ width: 100%; } }
         @media print {
           @page { margin: 14mm; }
@@ -1127,13 +1155,15 @@ export default function App() {
               {showAdvanced && (
                 <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
                   <div>
-                    <Field label="Expected annual return" value={rate} onChange={setRate} min={1} max={15} step={0.5} suffix="%" accent={C.gold} />
+                    <Field label="Expected annual return" value={rate} onChange={setRate} min={1} max={15} step={0.5} suffix="%" accent={C.gold} limits={[-5, 30]}
+                      warn={(v) => v > 12 ? "Above long-run market history — treat as a what-if." : v < 0 ? "Negative: the account loses value each year." : null} />
                     <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
                       ~6–7% is a common long-run stock/bond blend; 8–10% is more aggressive (all stocks). Markets vary year to year.
                     </div>
                   </div>
                   <div>
-                    <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} />
+                    <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} limits={[0, 20]}
+                      warn={(v) => v > 8 ? "Well above recent history — treat as a what-if." : null} />
                     <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
                       Inflation is used only for the “Today’s $” view (real return {rr.toFixed(2)}%).
                     </div>
