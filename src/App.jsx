@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
-  ComposedChart, Area, XAxis, YAxis, CartesianGrid,
+  ComposedChart, LineChart, Line, Area, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot, LabelList,
 } from "recharts";
 
@@ -219,7 +219,13 @@ const childDefaults = (i) => ({
 
 // Share a scenario via the URL hash (static-host friendly; no backend).
 function encodeState(s) {
-  try { return btoa(encodeURIComponent(JSON.stringify(s))); } catch { return ""; }
+  try {
+    const j = JSON.stringify(s);
+    // Plain printable-ASCII JSON without "%" round-trips through the existing decoder
+    // (decodeURIComponent is the identity on it) and is ~3x shorter than the URI-escaped form.
+    if (/^[\x20-\x7e]*$/.test(j) && !j.includes("%")) return btoa(j);
+    return btoa(encodeURIComponent(j));
+  } catch { return ""; }
 }
 function parseHash() {
   try {
@@ -234,6 +240,162 @@ function parseHash() {
 const DEFAULT_ENCODED = encodeState({
   c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 8, i: 2.5, d: false, a: 0,
 });
+
+// ── Print / PDF report ──────────────────────────────────
+// A dedicated, theme-independent layout (the screen UI is hidden when printing).
+const P_INK = "#14110d", P_SUB = "#5d584f", P_RULE = "#d9d3c7", P_GOLD = "#a8741a", P_TINT = "#f6f2ea";
+const P_COLORS = LIGHT.palette;
+const P_DASH = ["0", "7 3", "2 3", "11 3 2 3"];
+
+function PrintReport({ computed, merged, qr, planUrl, totalWealth, totalPrincipal, totalInterest, rate, inflation, rr,
+  realDollars, schoolType, aidPct, taxInfo, taxState, taxJoint, taxSavingYr, taxSavingLife }) {
+  const sans = F.sans, mono = F.mono, serif = F.serif;
+  const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const totalGoal = computed.reduce((a, c) => a + (c.goal || 0), 0);
+  const totalMonthly = computed.reduce((a, c) => a + c.effMonthly, 0);
+  const totalStart = computed.reduce((a, c) => a + c.start, 0);
+  const goalPct = totalGoal > 0 ? (totalWealth / totalGoal) * 100 : null;
+  const th = { textAlign: "right", fontWeight: 600, fontSize: "7.5pt", color: P_SUB, padding: "5px 6px", borderBottom: `1.5px solid ${P_INK}`, textTransform: "uppercase", letterSpacing: ".04em", whiteSpace: "nowrap" };
+  const td = { textAlign: "right", padding: "6px 6px", borderBottom: `1px solid ${P_RULE}`, fontFamily: mono, fontSize: "8.5pt", whiteSpace: "nowrap" };
+  const yMax = Math.max(1, ...computed.map((c) => c.end.balance));
+  const ticks = niceTicks(yMax);
+  const tickTop = ticks.length ? ticks[ticks.length - 1] : yMax;
+  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const short = (n) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${n}`);
+  const Row = ({ k, v }) => (
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "3.5px 0", borderBottom: `1px solid ${P_RULE}`, fontSize: "8.5pt" }}>
+      <span style={{ color: P_SUB }}>{k}</span><span style={{ fontWeight: 600, textAlign: "right" }}>{v}</span>
+    </div>
+  );
+  return (
+    <div className="print-report" style={{ fontFamily: sans, color: P_INK, fontSize: "9pt", lineHeight: 1.35 }}>
+      {/* header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", borderBottom: `2px solid ${P_INK}`, paddingBottom: 8 }}>
+        <div>
+          <div style={{ fontFamily: mono, fontSize: "8.5pt", fontWeight: 700, color: P_GOLD, letterSpacing: ".12em" }}>◆ FUNDLY</div>
+          <div style={{ fontFamily: serif, fontSize: "21pt", fontWeight: 700, lineHeight: 1.1, marginTop: 2 }}>College Fund Plan</div>
+        </div>
+        <div style={{ textAlign: "right", fontSize: "8.5pt", color: P_SUB }}>Prepared {dateStr}<br />fundlysavings.com</div>
+      </div>
+
+      {/* hero */}
+      <div style={{ display: "flex", alignItems: "center", gap: 22, margin: "14px 0 12px", background: P_TINT, border: `1px solid ${P_RULE}`, borderRadius: 8, padding: "12px 16px", breakInside: "avoid" }}>
+        <div>
+          <div style={{ fontFamily: mono, fontSize: "26pt", fontWeight: 700, lineHeight: 1 }}>{money(totalWealth)}</div>
+          <div style={{ fontSize: "8pt", color: P_SUB, marginTop: 4 }}>projected {computed.length > 1 ? "combined " : ""}balance, each child at age 18 · {realDollars ? "today’s dollars" : "future dollars"}</div>
+        </div>
+        <div style={{ flex: 1, fontSize: "8.5pt" }}>
+          <div><b style={{ fontFamily: mono }}>{money(totalPrincipal)}</b> invested · <b style={{ fontFamily: mono, color: P_GOLD }}>{money(totalInterest)}</b> compound growth ({totalWealth ? Math.round((totalInterest / totalWealth) * 100) : 0}%)</div>
+          {goalPct != null && (
+            <div style={{ marginTop: 7 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", color: P_SUB, marginBottom: 3 }}>
+                <span>{Math.round(goalPct)}% of the {money(totalGoal)} combined college goal{aidPct > 0 ? ` (net of ~${aidPct}% aid)` : " (full sticker price)"}</span>
+              </div>
+              <div style={{ height: 7, background: "#e6e0d3", borderRadius: 4, overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${Math.min(100, goalPct)}%`, background: goalPct >= 100 ? "#1F9C7D" : P_GOLD }} />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* chart */}
+      <div style={{ breakInside: "avoid", marginBottom: 12 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px", fontSize: "8.5pt", marginBottom: 2 }}>
+          {computed.map((c) => (
+            <span key={c.i} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke={P_COLORS[c.i]} strokeWidth="2.4" strokeDasharray={P_DASH[c.i]} /></svg>
+              <b>{c.displayName}</b> <span style={{ fontFamily: mono, color: P_SUB }}>{money(c.end.balance)}</span>
+            </span>
+          ))}
+        </div>
+        <LineChart width={700} height={230} data={merged} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
+          <CartesianGrid stroke="#e4ded2" vertical={false} />
+          <XAxis dataKey="age" type="number" domain={[0, 18]} ticks={[0, 3, 6, 9, 12, 15, 18]} tick={{ fontSize: 10, fill: P_SUB }} tickLine={false} axisLine={{ stroke: P_SUB }}
+            label={{ value: "child’s age", position: "insideBottomRight", offset: -2, fontSize: 9, fill: P_SUB }} />
+          <YAxis domain={[0, tickTop]} ticks={ticks} tickFormatter={short} tick={{ fontSize: 10, fill: P_SUB }} tickLine={false} axisLine={false} width={46} />
+          {computed.map((c) => (
+            <Line key={c.i} type="monotone" dataKey={`c${c.i}`} stroke={P_COLORS[c.i]} strokeWidth={2.4} strokeDasharray={P_DASH[c.i]} dot={false} connectNulls isAnimationActive={false} />
+          ))}
+        </LineChart>
+      </div>
+
+      {/* per-child table */}
+      <div style={{ breakInside: "avoid", marginBottom: 12 }}>
+        <div style={{ fontFamily: serif, fontSize: "11.5pt", fontWeight: 700, marginBottom: 4 }}>By child</div>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr>
+              <th style={{ ...th, textAlign: "left" }}>Child</th><th style={th}>Age</th><th style={th}>College</th><th style={th}>Per month</th>
+              <th style={th}>Start</th><th style={th}>Invested</th><th style={th}>Growth</th><th style={th}>At 18</th><th style={th}>Goal</th><th style={th}>% of goal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {computed.map((c) => (
+              <tr key={c.i}>
+                <td style={{ ...td, textAlign: "left", fontFamily: sans, fontWeight: 600 }}>
+                  <svg width="18" height="6" style={{ marginRight: 5 }}><line x1="0" y1="3" x2="18" y2="3" stroke={P_COLORS[c.i]} strokeWidth="2.4" strokeDasharray={P_DASH[c.i]} /></svg>{c.displayName}
+                </td>
+                <td style={td}>{c.age}</td><td style={td}>{c.classYear}</td><td style={td}>{money(c.effMonthly)}</td>
+                <td style={td}>{money(c.start)}</td><td style={td}>{money(c.end.principal)}</td><td style={td}>{money(c.end.interest)}</td>
+                <td style={{ ...td, fontWeight: 700 }}>{money(c.end.balance)}</td><td style={td}>{money(c.goal)}</td>
+                <td style={td}>{c.goal > 0 ? Math.round((c.end.balance / c.goal) * 100) + "%" : "—"}</td>
+              </tr>
+            ))}
+            {computed.length > 1 && (
+              <tr style={{ fontWeight: 700 }}>
+                <td style={{ ...td, textAlign: "left", fontFamily: sans, borderBottom: `1.5px solid ${P_INK}` }}>Total</td>
+                <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }} /><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }} />
+                <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalMonthly)}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalStart)}</td>
+                <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalPrincipal)}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalInterest)}</td>
+                <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalWealth)}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalGoal)}</td>
+                <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{goalPct != null ? Math.round(goalPct) + "%" : "—"}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        {computed.length > 1 && <div style={{ fontSize: "7.5pt", color: P_SUB, marginTop: 4 }}>The total adds each child’s balance at their own age 18, so it mixes dollars from different years.</div>}
+      </div>
+
+      {/* assumptions */}
+      <div style={{ breakInside: "avoid", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 26px", marginBottom: 12 }}>
+        <div>
+          <div style={{ fontFamily: serif, fontSize: "11.5pt", fontWeight: 700, marginBottom: 3 }}>Assumptions</div>
+          <Row k="Expected annual return" v={`${rate}%`} />
+          <Row k="Inflation" v={`${inflation}% (real return ${rr.toFixed(2)}%)`} />
+          <Row k="Dollar basis" v={realDollars ? "Today’s dollars" : "Future dollars"} />
+          <Row k="College plan" v={schoolType} />
+          <Row k="Expected financial aid" v={aidPct > 0 ? `${aidPct}% of cost` : "None (sticker price)"} />
+        </div>
+        <div>
+          <div style={{ fontFamily: serif, fontSize: "11.5pt", fontWeight: 700, marginBottom: 3 }}>Notes</div>
+          {taxInfo && taxState && taxSavingYr > 0 ? (
+            <Row k={`${taxState} state tax benefit (${taxJoint ? "joint" : "single"})`} v={`≈ ${money(taxSavingYr)}/yr`} />
+          ) : (
+            <Row k={taxInfo && taxState ? `${taxState} state tax benefit` : "State tax benefit"} v={taxInfo && taxState ? (taxInfo.type === "none" ? "No state deduction" : "None at this contribution level") : "Not estimated"} />
+          )}
+          {taxInfo && taxState && taxSavingLife > taxSavingYr && <Row k="Over contribution years" v={`≈ ${money(taxSavingLife)}`} />}
+          <Row k="Cost data" v="College Board 2026" />
+          <div style={{ fontSize: "7.5pt", color: P_SUB, marginTop: 5 }}>Contributions are monthly; growth compounds monthly at a constant rate. Goals are 4-year costs starting at age 18.</div>
+        </div>
+      </div>
+
+      {/* footer */}
+      <div style={{ display: "flex", alignItems: "center", gap: 14, borderTop: `1px solid ${P_RULE}`, paddingTop: 9, breakInside: "avoid" }}>
+        {qr && (
+          <svg viewBox={`-2 -2 ${qr.n + 4} ${qr.n + 4}`} width={qr.n > 70 ? 120 : 92} height={qr.n > 70 ? 120 : 92} shapeRendering="crispEdges" style={{ flex: "none", background: "#fff" }}>
+            <path d={qr.d} fill="#000" />
+          </svg>
+        )}
+        <div style={{ fontSize: "7.5pt", color: P_SUB, lineHeight: 1.45 }}>
+          {qr && <div style={{ color: P_INK, fontWeight: 600, fontSize: "8.5pt", marginBottom: 2 }}>Scan to open this exact plan and adjust it.</div>}
+          This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the percentage shown. It is an educational tool, not financial advice.
+          <div style={{ marginTop: 3 }}>Made with Fundly · fundlysavings.com</div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ── UI atoms ────────────────────────────────────────────
 function Field({ who, label, suffix, value, onChange, min, max, step, accent = C.gold, disabled, limits, warn }) {
@@ -422,6 +584,7 @@ export default function App() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [aidPct, setAidPct] = useState(() => (typeof boot?.a === "number" ? boot.a : 0)); // expected aid, % of cost
   const [taxOpen, setTaxOpen] = useState(false);
+  const [qr, setQr] = useState(null);
   const [taxState, setTaxState] = useState("");  // state code, "" = not chosen
   const [taxJoint, setTaxJoint] = useState(true); // married filing jointly
   const [taxRate, setTaxRate] = useState(null);   // user override of marginal rate (%)
@@ -461,6 +624,25 @@ export default function App() {
       else history.replaceState(null, "", `#p=${enc}`);
     } catch { /* ignore */ }
   }, [children, schoolType, rate, inflation, realDollars, aidPct]);
+
+  // QR code for the printed report: points at this exact plan. Library loads lazily (not in the main bundle).
+  const planUrl = useMemo(() => {
+    const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct });
+    const base = typeof window !== "undefined" ? window.location.origin + "/" : "https://fundlysavings.com/";
+    return !enc || enc === DEFAULT_ENCODED ? base : `${base}#p=${enc}`;
+  }, [children, schoolType, rate, inflation, realDollars, aidPct]);
+  useEffect(() => {
+    let dead = false;
+    const t = setTimeout(() => {
+      import("qrcode-generator").then((m) => {
+        const q = (m.default || m)(0, "L"); q.addData(planUrl); q.make();
+        const n = q.getModuleCount(); let d = "";
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c},${r}h1v1h-1z`;
+        if (!dead) setQr({ d, n });
+      }).catch(() => {});
+    }, 500);
+    return () => { dead = true; clearTimeout(t); };
+  }, [planUrl]);
 
   async function shareScenario() {
     const url = window.location.href;
@@ -657,15 +839,40 @@ export default function App() {
   }, [computed]);
 
   function exportCSV() {
-    const rows = [["child", "age", "balance", "principal_invested", "compound_gains"]];
+    // Excel/Sheets run text starting with = + - @ as a formula; neutralize user-typed names.
+    const cell = (v) => {
+      let t = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+      return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    const money = (n) => Math.round(n);
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; // local date
+    const meta = [
+      "Fundly college fund projection",
+      `Generated,${today}`,
+      `Dollar basis,${realDollars ? "Today's dollars (inflation removed)" : "Future dollars (nominal, at the time)"}`,
+      `Expected annual return %,${rate}`,
+      `Inflation %,${inflation}`,
+      `College plan,${schoolType}`,
+      `Expected financial aid %,${aidPct}`,
+      "Note,Long-run estimate: constant return; no fees or market volatility. Educational use only.",
+    ].map((l) => "# " + l.split(",").map(cell).join(","));
+    const perChild = computed.map((c) =>
+      "# " + [c.displayName, `age ${c.age}`, `start ${money(c.start)}`, `monthly ${money(c.effMonthly)}`,
+        `college starts ${c.classYear}`, `4-yr goal ${money(c.goal)}`].map(cell).join(","));
+    const year0 = new Date().getFullYear();
+    const header = ["child", "age", "calendar_year", "balance", "total_contributed", "compound_growth", "monthly_contribution", "college_goal"];
+    const rows = [header];
     computed.forEach((c) => c.series.forEach((p) =>
-      rows.push([c.displayName, p.age, Math.round(p.balance), Math.round(p.principal), Math.round(p.interest)])));
-    const csv = rows.map((r) => r.join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
+      rows.push([c.displayName, p.age, year0 + (p.age - c.age), money(p.balance), money(p.principal), money(p.interest), money(c.effMonthly), money(c.goal)])));
+    const csv = "\uFEFF" + [...meta, ...perChild, "", ...rows.map((r) => r.map(cell).join(","))].join("\r\n") + "\r\n";
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = `college-fund-${realDollars ? "today" : "future"}.csv`;
-    a.click(); URL.revokeObjectURL(url);
+    a.href = url; a.download = `fundly-plan-${realDollars ? "todays-dollars" : "future-dollars"}-${today}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
@@ -688,18 +895,13 @@ export default function App() {
         .num-edit:focus{ border-bottom: 1px solid #b07a1e; }
         @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } .basis-toggle{ display: flex !important; width: 100%; } .basis-opt{ flex: 1; padding: 10px 8px !important; } .basis-lead{ width: 100%; } }
         @media print {
-          @page { margin: 14mm; }
-          body { background: #fff !important; }
-          .no-print { display: none !important; }
-          .app-root { background: #fff !important; color: #111 !important; padding: 0 !important; background-image: none !important; }
-          .app-root * { color: #111 !important; }
-          .grid { grid-template-columns: 1fr !important; }
-          .panel-card { background: #fff !important; border: 1px solid #ccc !important; box-shadow: none !important; break-inside: avoid; }
-          .kid-body { display: block !important; margin-top: 12px; }
-          .kid-collapse-meta { display: none !important; }
-          .print-stamp { display: block !important; }
+          @page { size: letter; margin: 12mm; }
+          html, body { background: #fff !important; }
+          .screen-view, .no-print { display: none !important; }
+          .app-root { background: #fff !important; background-image: none !important; padding: 0 !important; min-height: 0 !important; }
+          .print-report { display: block !important; }
         }
-        .print-stamp { display: none; }
+        .print-report { display: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .mobile-only { display: none; }
         @media (max-width: 880px){ .mobile-only { display: flex; } }
         @keyframes bob { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(4px); } }
@@ -726,10 +928,7 @@ export default function App() {
         </div>
       </div>
 
-      <div style={{ maxWidth: 1180, margin: "0 auto" }}>
-        <div className="print-stamp" style={{ fontFamily: F.sans, fontSize: 11, marginBottom: 12, borderBottom: "1px solid #ccc", paddingBottom: 8 }}>
-          Assumptions: {rate}% return · {inflation}% inflation · {realDollars ? `today’s dollars (${rr.toFixed(2)}% real)` : "future dollars"} · {schoolType} plan · generated {new Date().toLocaleDateString()}
-        </div>
+      <div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>
 
         <nav className="no-print" style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 30, fontFamily: F.sans, fontSize: 13, flexWrap: "wrap" }}>
           <a href="/" aria-label="Fundly home" style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono, textDecoration: "none" }}>◆ FUNDLY</a>
@@ -1313,6 +1512,13 @@ export default function App() {
           </p>
         </section>
       </div>
+
+      <PrintReport
+        computed={computed} merged={merged} qr={qr} planUrl={planUrl}
+        totalWealth={totalWealth} totalPrincipal={totalPrincipal} totalInterest={totalInterest}
+        rate={rate} inflation={inflation} rr={rr} realDollars={realDollars} schoolType={schoolType} aidPct={aidPct}
+        taxInfo={taxInfo} taxState={taxState} taxJoint={taxJoint} taxSavingYr={taxSavingYr} taxSavingLife={taxSavingLife}
+      />
     </div>
   );
 }
