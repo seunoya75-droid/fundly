@@ -714,7 +714,7 @@ export default function App() {
     setChildren((prev) => prev.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
   const rr = realRate(rate, inflation);
-  const effRate = realDollars ? rr : rate;
+  const infl = inflation / 100;
 
   // One high-level choice (school tier) drives each child’s own goal.
   const g = COLLEGE_INFL;
@@ -722,20 +722,35 @@ export default function App() {
   const annualToday = COLLEGE[schoolType];
   const fourYrFuture = (yrs) => annualToday * Math.pow(1 + g, yrs) * (Math.pow(1 + g, 4) - 1) / g;
 
+  // One canonical plan, always in nominal (future) dollars: the full inflated 4-year
+  // sticker cost, nominal growth, and a flat nominal monthly deposit. "Today's $" is a
+  // pure display lens over this plan — it deflates the balances and the goal to present
+  // buying power but never changes the plan itself, so the monthly deposit needed and
+  // the funding % stay identical across the toggle (only the magnitudes shrink).
   const computed = useMemo(() => children.map((c, i) => {
     const yrs = Math.max(0, 18 - c.age);
-    // Sticker 4-year cost, then net of expected aid (the auto goal targets net cost).
-    const grossGoal = Math.round(realDollars ? annualToday * 4 : fourYrFuture(yrs));
-    const autoGoal = Math.round(grossGoal * (1 - aidPct / 100));
-    const goal = c.goalOverride != null ? c.goalOverride : autoGoal;
-    const need = goal > 0 ? solveMonthly(c.age, c.start, effRate, goal) : null;
+    // Nominal sticker 4-year cost, net of expected aid (the auto goal targets net cost).
+    const grossGoalNom = Math.round(fourYrFuture(yrs));
+    const autoGoalNom = Math.round(grossGoalNom * (1 - aidPct / 100));
+    // A custom goal is stored in nominal (future) dollars; the plan targets it directly.
+    const goalNom = c.goalOverride != null ? c.goalOverride : autoGoalNom;
+    const need = goalNom > 0 ? solveMonthly(c.age, c.start, rate, goalNom) : null;
     const effMonthly = c.lock && need != null ? need : c.monthly;
-    const series = project(c.age, c.start, effMonthly, effRate);
+    const seriesNom = project(c.age, c.start, effMonthly, rate);
+    // Display deflator: a point at age `a` is (a - c.age) years out from today.
+    const defl = (a) => (realDollars ? Math.pow(1 + infl, a - c.age) : 1);
+    const series = seriesNom.map((p) => {
+      const f = defl(p.age);
+      const balance = p.balance / f, principal = p.principal / f;
+      return { age: p.age, balance, principal, interest: balance - principal };
+    });
     const end = series[series.length - 1] || { balance: 0, principal: 0, interest: 0 };
+    const toDisp = (v) => (realDollars ? v / Math.pow(1 + infl, yrs) : v);
     return { ...c, i, color: C.palette[i], yrs, classYear: currentYear + yrs,
-      grossGoal, autoGoal, goal, need, effMonthly, series, end,
+      grossGoal: Math.round(toDisp(grossGoalNom)), autoGoal: Math.round(toDisp(autoGoalNom)),
+      goal: Math.round(toDisp(goalNom)), goalNom, need, effMonthly, series, end,
       displayName: c.name.trim() || `Child ${i + 1}` };
-  }), [children, effRate, realDollars, schoolType, annualToday, theme, aidPct]);
+  }), [children, realDollars, infl, rate, schoolType, annualToday, theme, aidPct]);
 
   const merged = useMemo(() => {
     const ages = new Set([0, 18]);
@@ -809,15 +824,9 @@ export default function App() {
   // State 529 tax benefit (estimate). Deductions valued at the chosen marginal rate.
   const taxInfo = taxState ? STATE_TAX[taxState] : null;
   const rateOv = taxRate != null ? taxRate / 100 : undefined;
-  // Tax deductions are on actual (nominal) dollars contributed, independent of the
-  // Today's-$ display. For a child locked to goal while viewing today's dollars the
-  // shown monthly is in today's dollars, so recover the nominal contribution for tax.
-  const nominalAnnual = computed.map((c) => {
-    if (!(realDollars && c.lock) || c.yrs <= 0) return c.effMonthly * 12;
-    const nomGoal = Math.round(annualToday * Math.pow(1 + g, c.yrs) * (Math.pow(1 + g, 4) - 1) / g * (1 - aidPct / 100));
-    const n = solveMonthly(c.age, c.start, rate, nomGoal);
-    return (n ?? c.effMonthly) * 12;
-  });
+  // Tax deductions are on actual (nominal) dollars contributed. effMonthly is already a
+  // nominal deposit in both the Future-$ and Today's-$ views, so it is used directly.
+  const nominalAnnual = computed.map((c) => c.effMonthly * 12);
   const taxContribTotal = nominalAnnual.reduce((a, b) => a + b, 0);
   const taxSavingYr = taxInfo ? stateTaxSaving(taxInfo, nominalAnnual, taxJoint, rateOv) : 0;
   // Lifetime: sum each year's saving while kids still contribute, so per-return caps
@@ -1039,7 +1048,7 @@ export default function App() {
             </div>
             <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.5 }}>
               {realDollars
-                ? <>Sets each child’s goal to <span style={{ color: C.ink }}>their own</span> 4-year cost in today’s dollars ({fmt(annualToday)}/yr × 4).</>
+                ? <>Sets each child’s goal to <span style={{ color: C.ink }}>their own</span> projected 4-year cost, shown in today’s money — the future bill ({fmt(annualToday)}/yr today, grown ~{Math.round(COLLEGE_INFL * 100)}%/yr) divided back down by inflation.</>
                 : <>Sets each child’s goal to <span style={{ color: C.ink }}>their own</span> projected 4-year cost — {fmt(annualToday)}/yr today, grown ~{Math.round(COLLEGE_INFL * 100)}%/yr to their college years.</>}
               {" "}Covers tuition, fees, housing, food &amp; books{aidPct > 0
                 ? <> — sticker cost <strong style={{ color: C.ink }}>net of ~{aidPct}% aid</strong></>
@@ -1105,7 +1114,7 @@ export default function App() {
                     </div>
                     {open && (
                       <div style={{ marginTop: 12 }}>
-                        <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Set a custom goal" hint={`${basisWord} dollars`} value={c.goal} onChange={(v) => updateChild(c.i, { goalOverride: v })} base={800000} step={5000} accent={c.color} />
+                        <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Set a custom goal" hint={`${basisWord} dollars`} value={c.goal} onChange={(v) => updateChild(c.i, { goalOverride: realDollars ? Math.round(v * Math.pow(1 + infl, c.yrs)) : v })} base={800000} step={5000} accent={c.color} />
                         {custom && (
                           <button onClick={() => updateChild(c.i, { goalOverride: null })} style={{ background: "transparent", border: "none", color: c.color, cursor: "pointer", fontFamily: F.sans, fontSize: 12, padding: 0, marginTop: -8 }}>
                             ↺ use the estimate ({fmt(c.autoGoal)})
@@ -1137,7 +1146,7 @@ export default function App() {
               <BasisToggle real={realDollars} onChange={setRealDollars} />
               <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4, flex: "1 1 240px", minWidth: 0 }}>
                 {realDollars
-                  ? `Future balances shown in today’s money — ${inflation}% inflation already taken out (${rr.toFixed(1)}% real return).`
+                  ? `The same plan in today’s money — balances and goals divided back by ${inflation}% inflation. Your deposit and funding % don’t change; only the amounts shrink to what they’re worth now.`
                   : `The dollar amount the account will actually show in each child’s college years. Switch to Today’s $ for what that’s worth now.`}
               </span>
             </div>
@@ -1480,9 +1489,9 @@ export default function App() {
           <div className="panel-card" style={{ marginTop: 18, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "20px 24px" }}>
             <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>
               <strong style={{ color: C.ink }}>Future vs. today’s dollars.</strong> A $200k balance in 18 years
-              buys far less than $200k today. “Today’s $” divides future growth back down by inflation (using the
-              real rate <span style={{ fontFamily: F.mono, color: C.ink }}>(1 + return) ÷ (1 + inflation) − 1</span>)
-              so the numbers reflect real purchasing power — and each goal is read in the same dollars you’re viewing.
+              buys far less than $200k today. “Today’s $” is just a lens over the same plan: it divides each future
+              balance and goal back down by inflation over the years until college, so the numbers reflect real
+              purchasing power. Your monthly deposit and the funding % don’t change — only the magnitudes shrink.
             </p>
           </div>
         </section>
