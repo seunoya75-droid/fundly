@@ -10,16 +10,21 @@ const DARK = {
   bg: "#0E1116", panel: "#161B22", panelEdge: "#222A35",
   ink: "#F4F1EA", sub: "#9AA3B3",
   gold: "#E5B567", jade: "#4FC2A3", steel: "#7C8698", rose: "#D98C96",
+  goldInk: "#E5B567", jadeInk: "#4FC2A3", steelInk: "#7C8698", roseInk: "#D98C96",
   tipBg: "#0B0E12", barBg: "rgba(14,17,22,.82)",
   palette: ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"],
+  palInk: ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"],
   glow: "radial-gradient(1200px 500px at 80% -10%, rgba(229,181,103,.08), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(95,180,156,.07), transparent 60%)",
 };
 const LIGHT = {
   bg: "#F6F4EF", panel: "#FFFFFF", panelEdge: "#E7E2D7",
   ink: "#1C1E24", sub: "#5F6672",
   gold: "#B5801A", jade: "#17876B", steel: "#6B7483", rose: "#C65F6E",
+  // Text-safe (WCAG AA, 4.5:1 on the page bg) twins of the accents; fills/lines keep the brighter tokens.
+  goldInk: "#906615", jadeInk: "#157D63", steelInk: "#666F7D", roseInk: "#B53F51",
   tipBg: "#FFFFFF", barBg: "rgba(246,244,239,.85)",
   palette: ["#C0871E", "#1F9C7D", "#D14E3A", "#6A5AE0"],
+  palInk: ["#906617", "#197C63", "#C3412E", "#6A5AE0"],
   glow: "radial-gradient(1200px 500px at 80% -10%, rgba(197,139,46,.07), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(31,156,125,.06), transparent 60%)",
 };
 // Reassigned at the top of <App> render from theme state; module-level so the
@@ -227,11 +232,32 @@ function encodeState(s) {
     return btoa(encodeURIComponent(j));
   } catch { return ""; }
 }
+// Shared/hand-edited links are untrusted: coerce every field into its valid range.
+const NAME_MAX = 24;
+const numIn = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+function sanitizeBoot(o) {
+  return {
+    ...o,
+    c: o.c.map((c, i) => {
+      const d = childDefaults(i), k = c && typeof c === "object" ? c : {};
+      const go = k.goalOverride == null ? null : numIn(k.goalOverride, 0, 1e10, null);
+      return {
+        name: typeof k.name === "string" ? k.name.slice(0, NAME_MAX) : "",
+        age: Math.round(numIn(k.age, 0, 17, d.age)),
+        start: Math.round(numIn(k.start, 0, 1e9, d.start)),
+        monthly: Math.round(numIn(k.monthly, 0, 1e9, d.monthly)),
+        lock: !!k.lock,
+        goalOverride: go != null && go > 0 ? Math.round(go) : null,
+      };
+    }),
+    a: numIn(o.a, 0, 80, 0),
+  };
+}
 function parseHash() {
   try {
     if (typeof location !== "undefined" && location.hash.startsWith("#p=")) {
       const o = JSON.parse(decodeURIComponent(atob(location.hash.slice(3))));
-      if (o && Array.isArray(o.c) && o.c.length >= 1 && o.c.length <= MAX_KIDS) return o;
+      if (o && Array.isArray(o.c) && o.c.length >= 1 && o.c.length <= MAX_KIDS) return sanitizeBoot(o);
     }
   } catch { /* ignore malformed links */ }
   return null;
@@ -247,14 +273,13 @@ const P_INK = "#14110d", P_SUB = "#5d584f", P_RULE = "#d9d3c7", P_GOLD = "#a8741
 const P_COLORS = LIGHT.palette;
 const P_DASH = [undefined, "7 3", "2 3", "11 3 2 3"];
 
-function PrintReport({ computed, merged, qr, planUrl, totalWealth, totalPrincipal, totalInterest, rate, inflation, rr,
+function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, totalPrincipal, totalInterest, rate, inflation, rr,
   realDollars, schoolType, aidPct, taxInfo, taxState, taxJoint, taxSavingYr, taxSavingLife }) {
   const sans = F.sans, mono = F.mono, serif = F.serif;
   const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const totalGoal = computed.reduce((a, c) => a + (c.goal || 0), 0);
   const totalMonthly = computed.reduce((a, c) => a + c.effMonthly, 0);
   const totalStart = computed.reduce((a, c) => a + c.start, 0);
-  const goalPct = totalGoal > 0 ? (totalWealth / totalGoal) * 100 : null;
   const th = { textAlign: "right", fontWeight: 600, fontSize: "7.5pt", color: P_SUB, padding: "5px 6px", borderBottom: `1.5px solid ${P_INK}`, textTransform: "uppercase", letterSpacing: ".04em", whiteSpace: "nowrap" };
   const td = { textAlign: "right", padding: "6px 6px", borderBottom: `1px solid ${P_RULE}`, fontFamily: mono, fontSize: "8.5pt", whiteSpace: "nowrap" };
   const yMax = Math.max(1, ...computed.map((c) => c.end.balance));
@@ -435,7 +460,7 @@ function Field({ who, label, suffix, value, onChange, min, max, step, accent = C
         aria-label={who ? `${who} — ${label}` : label}
         onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
         style={{ width: "100%", accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
-      {note && <div role="status" style={{ fontSize: 11.5, color: C.gold, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>{note}</div>}
+      {note && <div role="status" style={{ fontSize: 11.5, color: C.goldInk, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>{note}</div>}
     </div>
   );
 }
@@ -443,13 +468,21 @@ function Field({ who, label, suffix, value, onChange, min, max, step, accent = C
 function CurrencyInput({ who, label, hint, value, onChange, accent = C.gold, base, step, disabled }) {
   const sliderMax = Math.max(base, Math.ceil((value || 1) / base) * base);
   const ref = useRef(null);
-  // Preserve caret position across comma re-formatting (fixes the cursor jump on mobile).
+  const [draft, setDraft] = useState(null); // what the user is typing (keeps a trailing "." and cents)
+  // Accepts "1,200", "$99.50", "  12 " — whole dollars only count, cents are rounded; commas are
+  // re-inserted live, and the caret is preserved across the reformat (fixes the mobile cursor jump).
   const handleType = (e) => {
     const el = e.target;
     const prevCaret = el.selectionStart ?? el.value.length;
     const prevLen = el.value.length;
-    const digits = el.value.replace(/[^0-9]/g, "");
-    onChange(digits ? parseInt(digits, 10) : 0);
+    const raw = el.value.replace(/[^0-9.]/g, "");
+    const dot = raw.indexOf(".");
+    const intDigits = (dot === -1 ? raw : raw.slice(0, dot)).replace(/^0+(?=\d)/, "");
+    if (intDigits.length > 10) return; // cap at $9,999,999,999
+    const dec = dot === -1 ? "" : raw.slice(dot + 1).replace(/\./g, "").slice(0, 2);
+    const shown = (intDigits ? Number(intDigits).toLocaleString("en-US") : "") + (dot === -1 ? "" : "." + dec);
+    setDraft(shown);
+    onChange(Math.round(parseFloat((intDigits || "0") + (dec ? "." + dec : "")) || 0));
     requestAnimationFrame(() => {
       const node = ref.current;
       if (!node) return;
@@ -462,22 +495,22 @@ function CurrencyInput({ who, label, hint, value, onChange, accent = C.gold, bas
     <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
       <div style={{ marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
         <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
-        {hint && <span style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, fontStyle: "italic", opacity: .85 }}>{hint}</span>}
+        {hint && <span style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, fontStyle: "italic" }}>{hint}</span>}
       </div>
       <div style={{ display: "flex", alignItems: "center", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "9px 12px" }}>
         <span style={{ color: C.sub, fontFamily: F.mono, fontSize: 15, marginRight: 4 }}>$</span>
         <input
-          ref={ref} type="text" inputMode="numeric" disabled={disabled}
+          ref={ref} type="text" inputMode="decimal" disabled={disabled}
           aria-label={who ? `${who} — ${label}` : label}
-          value={value ? value.toLocaleString("en-US") : ""} placeholder="0"
-          onChange={handleType}
+          value={draft ?? (value ? value.toLocaleString("en-US") : "")} placeholder="0"
+          onChange={handleType} onBlur={() => setDraft(null)}
           style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none",
             color: C.ink, fontFamily: F.mono, fontSize: 15, fontVariantNumeric: "tabular-nums" }}
         />
       </div>
       <input type="range" min={0} max={sliderMax} step={step} value={Math.min(value, sliderMax)} disabled={disabled}
         aria-label={`${who ? who + " — " : ""}${label} (slider)`}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
         style={{ width: "100%", marginTop: 10, accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
     </div>
   );
@@ -548,7 +581,7 @@ function BasisToggle({ real, onChange }) {
       alignItems: "center", gap: 1, lineHeight: 1.15,
     }}>
       <span style={{ fontSize: 13, fontWeight: active ? 600 : 500 }}>{label}</span>
-      <span style={{ fontSize: 10, opacity: active ? 0.75 : 0.6, fontWeight: 400 }}>{sub}</span>
+      <span style={{ fontSize: 10, opacity: active ? 0.85 : 1, fontWeight: 400 }}>{sub}</span>
     </button>
   );
   return (
@@ -746,7 +779,7 @@ export default function App() {
     });
     const end = series[series.length - 1] || { balance: 0, principal: 0, interest: 0 };
     const toDisp = (v) => (realDollars ? v / Math.pow(1 + infl, yrs) : v);
-    return { ...c, i, color: C.palette[i], yrs, classYear: currentYear + yrs,
+    return { ...c, i, color: C.palette[i], textColor: C.palInk[i], yrs, classYear: currentYear + yrs,
       grossGoal: Math.round(toDisp(grossGoalNom)), autoGoal: Math.round(toDisp(autoGoalNom)),
       goal: Math.round(toDisp(goalNom)), goalNom, need, effMonthly, series, end,
       displayName: c.name.trim() || `Child ${i + 1}` };
@@ -814,8 +847,14 @@ export default function App() {
   const heroShare = heroTotal ? (heroInterest / heroTotal) * 100 : 0;
   // Progress toward the goal (the dotted baseline on the chart) — tracks the scrub.
   const heroGoal = shown.reduce((s, c) => s + (c.goal || 0), 0);
-  const heroGoalPct = heroGoal > 0 ? (heroTotal / heroGoal) * 100 : null;
-  const heroGoalMet = heroGoal > 0 && heroTotal >= heroGoal - Math.max(1, heroGoal * 0.001);
+  // Funding % is computed on nominal amounts so it is identical in Future $ and Today's $
+  // (summing per-child deflated figures would drift, since each child deflates by a different factor).
+  const scrubAge = scrub == null ? 18 : scrub;
+  const toNom = (c) => (realDollars ? Math.pow(1 + infl, scrubAge - c.age) : 1);
+  const heroNomBal = heroRows.reduce((s, r) => s + r.balance * toNom(r.c), 0);
+  const heroGoalNom = shown.reduce((s, c) => s + (c.goalNom || 0), 0);
+  const heroGoalPct = heroGoalNom > 0 ? (heroNomBal / heroGoalNom) * 100 : null;
+  const heroGoalMet = heroGoalNom > 0 && heroNomBal >= heroGoalNom - Math.max(1, heroGoalNom * 0.001);
   const combinedLabel = singleView ? "projected at age 18" : "combined, each at age 18";
   const heroContext = scrub == null ? combinedLabel : `when ${singleView ? "age" : "each is"} ${Math.round(scrub)}`;
   // Plain-language summary for assistive tech (the chart itself is now visual-first).
@@ -839,6 +878,9 @@ export default function App() {
     }
   }
 
+  const printGoalNom = computed.reduce((a, c) => a + (c.goalNom || 0), 0);
+  const printGoalPct = printGoalNom > 0
+    ? (computed.reduce((a, c) => a + c.end.balance * (realDollars ? Math.pow(1 + infl, c.yrs) : 1), 0) / printGoalNom) * 100 : null;
   const basisWord = realDollars ? "today’s" : "future";
   // "an 8% / an 11% ..." — numbers spoken with a leading vowel sound take "an".
   const rateStr = String(rate);
@@ -912,6 +954,7 @@ export default function App() {
         input[type=range]{ -webkit-appearance:none; height:4px; background:${C.panelEdge}; border-radius:99px; }
         input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
         .chart-wrap { height: 468px; }
+        @media (pointer: coarse) { .tap { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; padding-right: 8px; box-sizing: border-box; } nav.tapnav { gap: 0 !important; } nav.tapnav .tap { padding-left: 6px; padding-right: 6px; } }
         .num-edit{ font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed transparent; padding: 0 1px; margin: 0; text-align: right; outline: none; border-radius: 0; }
         .num-edit:hover:not(:disabled){ border-bottom-color: currentColor; }
         .num-edit:focus{ border-bottom: 1px solid #b07a1e; }
@@ -940,23 +983,23 @@ export default function App() {
         background: C.barBg, backdropFilter: "blur(14px)", borderBottom: `1px solid ${C.panelEdge}`,
       }}>
         <div style={{ maxWidth: 1180, margin: "0 auto", padding: "11px clamp(16px,4vw,52px)", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", fontFamily: F.sans, fontSize: 13 }}>
-          <span style={{ color: C.gold, fontWeight: 600 }}>◆</span>
+          <span style={{ color: C.goldInk, fontWeight: 600 }}>◆</span>
           {computed.map((c) => (
-            <BarStat key={c.i} color={c.color} label={c.displayName} value={`${fmt(c.effMonthly)}/mo`} />
+            <BarStat key={c.i} color={c.color} ink={c.textColor} label={c.displayName} value={`${fmt(c.effMonthly)}/mo`} />
           ))}
           <span style={{ width: 1, height: 20, background: C.panelEdge }} />
           <BarStat color={C.ink} label="Combined at 18" value={fmt(totalWealth)} strong />
-          <a href="#controls" style={{ marginLeft: "auto", color: C.sub, textDecoration: "none", border: `1px solid ${C.panelEdge}`, borderRadius: 8, padding: "5px 12px", fontSize: 12, whiteSpace: "nowrap" }}>Adjust</a>
+          <a className="tap" href="#controls" style={{ marginLeft: "auto", color: C.sub, textDecoration: "none", border: `1px solid ${C.panelEdge}`, borderRadius: 8, padding: "5px 12px", fontSize: 12, whiteSpace: "nowrap" }}>Adjust</a>
         </div>
       </div>
 
       <div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>
 
-        <nav className="no-print" style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 30, fontFamily: F.sans, fontSize: 13, flexWrap: "wrap" }}>
-          <a href="/" aria-label="Fundly home" style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono, textDecoration: "none" }}>◆ FUNDLY</a>
-          <a href="#calculator" style={{ color: C.sub, textDecoration: "none" }}>Calculator</a>
-          <a href="#how" style={{ color: C.sub, textDecoration: "none" }}>How it works</a>
-          <a href="#about" style={{ color: C.sub, textDecoration: "none" }}>About</a>
+        <nav className="no-print tapnav" style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 30, fontFamily: F.sans, fontSize: 13, flexWrap: "wrap" }}>
+          <a className="tap" href="/" aria-label="Fundly home" style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono, textDecoration: "none" }}>◆ FUNDLY</a>
+          <a className="tap" href="#calculator" style={{ color: C.sub, textDecoration: "none" }}>Calculator</a>
+          <a className="tap" href="#how" style={{ color: C.sub, textDecoration: "none" }}>How it works</a>
+          <a className="tap" href="#about" style={{ color: C.sub, textDecoration: "none" }}>About</a>
           <button onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
             aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
             title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
@@ -973,9 +1016,9 @@ export default function App() {
 
         <header id="calculator" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>
           <div>
-            <div style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".18em", color: C.gold, textTransform: "uppercase", fontWeight: 600 }}>Long-Term Growth Projection</div>
+            <div style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".18em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Long-Term Growth Projection</div>
             <h1 style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(32px,5vw,52px)", margin: "8px 0 0", lineHeight: 1.05, letterSpacing: "-.02em" }}>
-              The College Fund, <span style={{ fontStyle: "italic", color: C.gold }}>compounding</span>.
+              The College Fund, <span style={{ fontStyle: "italic", color: C.goldInk }}>compounding</span>.
             </h1>
             <p style={{ color: C.sub, marginTop: 12, maxWidth: 580, fontSize: 15, lineHeight: 1.55 }}>
               Each child’s fund growing until they turn 18 — pick a college plan to set each child’s
@@ -984,7 +1027,7 @@ export default function App() {
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }} className="no-print">
             {/* Primary action: sharing is the one worth surfacing */}
-            <button onClick={shareScenario} style={{ background: copied ? C.jade : C.gold, border: `1px solid ${copied ? C.jade : C.gold}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
+            <button onClick={shareScenario} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
             {/* Everything else folds into one menu */}
             <div data-menu style={{ position: "relative" }}>
               <button onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="true" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Export ▾</button>
@@ -998,7 +1041,7 @@ export default function App() {
             </div>
             <div style={{ width: "100%", display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 2 }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.sub} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-              Your numbers never leave your browser.
+              Your numbers never leave your browser. Share links include any names you enter.
             </div>
           </div>
         </header>
@@ -1006,7 +1049,7 @@ export default function App() {
         <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 24, alignItems: "start" }} className="grid">
           <aside id="controls" className="no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: 26, position: "sticky", top: 20, scrollMarginTop: 16 }}>
             {/* Setup */}
-            <SectionLabel color={C.gold}>Setup</SectionLabel>
+            <SectionLabel color={C.goldInk}>Setup</SectionLabel>
             <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>How many children?</div>
             <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
               {[1, 2, 3, 4].map((n) => {
@@ -1024,12 +1067,12 @@ export default function App() {
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
               <span style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>Up to {MAX_KIDS} — keeps the chart readable.</span>
-              <button onClick={resetAll} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0, whiteSpace: "nowrap" }}>↺ Reset</button>
+              <button className="tap" onClick={resetAll} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0, whiteSpace: "nowrap" }}>↺ Reset</button>
             </div>
 
             {/* College plan — the single high-level choice that sets every child’s goal */}
             <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
-            <SectionLabel color={C.rose}>College plan</SectionLabel>
+            <SectionLabel color={C.roseInk}>College plan</SectionLabel>
             <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>What are you planning for?</div>
             <div style={{ display: "flex", gap: 6 }}>
               {Object.keys(COLLEGE).map((type) => {
@@ -1040,7 +1083,7 @@ export default function App() {
                     flex: 1, padding: "9px 4px", borderRadius: 9, cursor: "pointer", transition: ".15s",
                     border: `1px solid ${active ? C.rose : C.panelEdge}`,
                     background: active ? "rgba(217,140,150,.14)" : "transparent",
-                    color: active ? C.rose : C.sub, fontFamily: F.sans, fontSize: 12.5,
+                    color: active ? C.roseInk : C.sub, fontFamily: F.sans, fontSize: 12.5,
                     fontWeight: active ? 600 : 400, lineHeight: 1.25,
                   }}>{short}</button>
                 );
@@ -1054,7 +1097,7 @@ export default function App() {
                 ? <> — sticker cost <strong style={{ color: C.ink }}>net of ~{aidPct}% aid</strong></>
                 : " — sticker price before aid"}. Adjust any child below.
             </div>
-            <div style={{ fontSize: 10.5, color: C.sub, fontFamily: F.sans, marginTop: 6, opacity: .8 }}>
+            <div style={{ fontSize: 10.5, color: C.sub, fontFamily: F.sans, marginTop: 6 }}>
               Source: College Board, Trends in College Pricing 2026.
             </div>
 
@@ -1091,13 +1134,13 @@ export default function App() {
                     {collapsible && <span className="kid-collapse-meta" style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, flexShrink: 0, marginLeft: expanded ? "auto" : 10, transition: ".2s", transform: expanded ? "rotate(90deg)" : "none" }}>▸</span>}
                   </HeaderTag>
                   <div className="kid-body" style={{ display: expanded ? "block" : "none" }}>
-                  <input type="text" value={c.name} aria-label={`Child ${c.i + 1} name`} placeholder={`Child ${c.i + 1}’s name (optional)`}
+                  <input type="text" value={c.name} maxLength={NAME_MAX} aria-label={`Child ${c.i + 1} name`} placeholder={`Child ${c.i + 1}’s name (optional)`}
                     onChange={(e) => updateChild(c.i, { name: e.target.value })}
                     style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, marginBottom: 18, outline: "none" }} />
                   <Field who={c.displayName || `Child ${c.i + 1}`} label="Current age" value={c.age} onChange={(v) => updateChild(c.i, { age: v })} min={0} max={17} step={1} suffix=" yrs" accent={c.color} />
                   <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Starting balance" hint="one-time, saved already" value={c.start} onChange={(v) => updateChild(c.i, { start: v })} base={50000} step={500} accent={c.color} />
                   <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Monthly contribution" hint="every month" value={c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly} onChange={(v) => updateChild(c.i, { monthly: v })} base={2000} step={25} accent={c.color} disabled={c.lock} />
-                  {c.need != null && <LockRow on={c.lock} color={c.color} need={c.need} onClick={() => updateChild(c.i, { lock: !c.lock })} disabled={false} />}
+                  {c.need != null && <LockRow on={c.lock} color={c.textColor} need={c.need} onClick={() => updateChild(c.i, { lock: !c.lock })} disabled={false} />}
                   {c.need == null && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 4 }}>Already 18 — no saving years left.</div>}
 
                   {/* Per-child goal: auto from the plan, overridable */}
@@ -1105,8 +1148,8 @@ export default function App() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                       <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>Goal at 18</span>
                       <span style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-                        <span style={{ fontFamily: F.mono, fontSize: 15, fontWeight: 600, color: c.color, fontVariantNumeric: "tabular-nums" }}>{fmt(c.goal)}</span>
-                        <button onClick={() => setEditGoal((e) => ({ ...e, [c.i]: !e[c.i] }))} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline", padding: 0 }}>{open ? "done" : "edit"}</button>
+                        <span style={{ fontFamily: F.mono, fontSize: 15, fontWeight: 600, color: c.textColor, fontVariantNumeric: "tabular-nums" }}>{fmt(c.goal)}</span>
+                        <button className="tap" onClick={() => setEditGoal((e) => ({ ...e, [c.i]: !e[c.i] }))} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline", padding: 0 }}>{open ? "done" : "edit"}</button>
                       </span>
                     </div>
                     <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 4 }}>
@@ -1139,7 +1182,7 @@ export default function App() {
                 <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 15, fontWeight: 600 }}>Enter your own numbers</span>
                 <span style={{ color: C.sub, fontFamily: F.sans, fontSize: 12.5 }}>These are just example figures</span>
               </span>
-              <span className="bob-arrow" style={{ color: C.gold, fontSize: 24, fontWeight: 700, flexShrink: 0 }}>↓</span>
+              <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 24, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
               <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
@@ -1155,31 +1198,31 @@ export default function App() {
               <strong style={{ color: C.ink, fontWeight: 600 }}>{rate}% return</strong><span>·</span>
               <strong style={{ color: C.ink, fontWeight: 600 }}>{inflation}% inflation</strong><span>·</span>
               <strong style={{ color: C.ink, fontWeight: 600 }}>{schoolType} plan</strong>
-              <button onClick={openAssumptions} className="no-print" style={{ background: "transparent", border: "none", color: C.gold, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
+              <button onClick={openAssumptions} className="no-print tap" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
             </div>
             <div className="no-print" style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
               <span>Plan your real cost:</span>
               <button onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
-                style={{ background: "transparent", border: "none", color: C.gold, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>Expected aid →</button>
+                style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>Expected aid →</button>
               <span style={{ opacity: .45 }}>·</span>
               <button onClick={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
-                style={{ background: "transparent", border: "none", color: C.gold, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>State tax benefit →</button>
+                style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>State tax benefit →</button>
             </div>
 
             {/* One teaching insight — the headline figures now live in the chart's hero, so
                 this callout keeps only the lesson the number alone doesn't tell. */}
             {insight && (
               <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "14px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
-                <span style={{ color: C.gold, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
+                <span style={{ color: C.goldInk, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
                 <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.6 }}>
                   {insight.type === "compare" ? (
-                    <>Every <strong>$1</strong> you save for <strong style={{ color: insight.young.color }}>{insight.young.displayName}</strong> grows to{" "}
-                    <strong style={{ color: insight.young.color }}>${insight.ym.toFixed(2)}</strong> by age 18 — versus{" "}
-                    <strong style={{ color: insight.old.color }}>${insight.om.toFixed(2)}</strong> for <strong style={{ color: insight.old.color }}>{insight.old.displayName}</strong>.{" "}
-                    <span style={{ color: C.sub }}>{insight.young.yrs - insight.old.yrs} more years to compound, so time matters more than amount.</span></>
+                    <>Every <strong>$1</strong> you save for <strong style={{ color: insight.young.textColor }}>{insight.young.displayName}</strong> grows to{" "}
+                    <strong style={{ color: insight.young.textColor }}>${insight.ym.toFixed(2)}</strong> by age 18 — versus{" "}
+                    <strong style={{ color: insight.old.textColor }}>${insight.om.toFixed(2)}</strong> for <strong style={{ color: insight.old.textColor }}>{insight.old.displayName}</strong>.{" "}
+                    <span style={{ color: C.sub }}>{insight.young.yrs - insight.old.yrs} more year{insight.young.yrs - insight.old.yrs === 1 ? "" : "s"} to compound, so time matters more than amount.</span></>
                   ) : (
-                    <>Every <strong>$1</strong> you save for <strong style={{ color: insight.c.color }}>{insight.c.displayName}</strong> grows to{" "}
-                    <strong style={{ color: insight.c.color }}>${insight.mult.toFixed(2)}</strong> by age 18.{" "}
+                    <>Every <strong>$1</strong> you save for <strong style={{ color: insight.c.textColor }}>{insight.c.displayName}</strong> grows to{" "}
+                    <strong style={{ color: insight.c.textColor }}>${insight.mult.toFixed(2)}</strong> by age 18.{" "}
                     <span style={{ color: C.sub }}>The earlier you start, the more each dollar compounds.</span></>
                   )}
                 </p>
@@ -1194,13 +1237,13 @@ export default function App() {
                   <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>{heroContext}</span>
                 </div>
                 <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
-                  <span style={{ color: C.steel, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · <span style={{ color: C.gold, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)
+                  <span style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · <span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)
                 </div>
                 {heroGoalPct != null && (
                   <div style={{ marginTop: 12, maxWidth: 440 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6 }}>
                       <span>{heroGoalMet
-                        ? <span style={{ color: C.jade, fontWeight: 600 }}>✓ {singleView ? "goal reached" : "all goals reached"}</span>
+                        ? <span style={{ color: C.jadeInk, fontWeight: 600 }}>✓ {singleView ? "goal reached" : "all goals reached"}</span>
                         : <>{Math.round(heroGoalPct)}% of your {singleView ? "" : "combined "}goal</>}</span>
                       <span style={{ fontFamily: F.mono }}>{fmt(heroGoal)}</span>
                     </div>
@@ -1213,7 +1256,7 @@ export default function App() {
                           ? <>Goal is already net of ~{aidPct}% aid — you’re {Math.round(heroGoalPct)}% of the way, and small monthly increases compound fast.</>
                           : <>That goal is the <strong style={{ color: C.ink }}>full sticker price</strong>; most families pay less.{" "}
                             <button onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
-                              style={{ background: "transparent", border: "none", color: C.gold, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>Set expected aid</button>{" "}to plan your net cost.</>}
+                              style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>Set expected aid</button>{" "}to plan your net cost.</>}
                       </div>
                     )}
                   </div>
@@ -1355,12 +1398,12 @@ export default function App() {
 
             <div style={{ display: "flex", gap: 16, marginTop: 20, flexWrap: "wrap" }}>
               {computed.map((c) => (
-                <ChildCard key={c.i} name={c.displayName} color={c.color} age={c.age} end={c.end} goal={c.goal} />
+                <ChildCard key={c.i} name={c.displayName} color={c.color} textColor={c.textColor} age={c.age} end={c.end} goal={c.goal} />
               ))}
             </div>
 
             <div style={{ marginTop: 14, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, padding: "0 2px" }}>
-              A long-run estimate — it doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. Educational, not financial advice. <a href="#about" className="no-print" style={{ color: C.gold, textDecoration: "none" }}>More in About →</a>
+              A long-run estimate — it doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. Educational, not financial advice. <a href="#about" className="no-print" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a>
             </div>
 
             {/* Assumptions (return + inflation) — the plan-wide knobs, placed under the
@@ -1440,8 +1483,8 @@ export default function App() {
                       <div style={{ marginTop: 16 }}>
                         <div style={{ fontSize: 14.5, color: C.ink, fontFamily: F.sans, lineHeight: 1.55 }}>
                           In {taxInfo.name}, contributing <strong style={{ fontFamily: F.mono }}>{fmt(taxContribTotal)}/yr</strong> could save about{" "}
-                          <strong style={{ color: C.jade, fontFamily: F.mono }}>{fmt(taxSavingYr)}/yr</strong> in state income tax
-                          {taxSavingLife > taxSavingYr ? <> — roughly <strong style={{ color: C.jade, fontFamily: F.mono }}>{fmt(taxSavingLife)}</strong> over the life of your contributions</> : null}.
+                          <strong style={{ color: C.jadeInk, fontFamily: F.mono }}>{fmt(taxSavingYr)}/yr</strong> in state income tax
+                          {taxSavingLife > taxSavingYr ? <> — roughly <strong style={{ color: C.jadeInk, fontFamily: F.mono }}>{fmt(taxSavingLife)}</strong> over the life of your contributions</> : null}.
                         </div>
                         {taxInfo.type === "deduction" && (
                           <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: C.sub, fontFamily: F.sans, flexWrap: "wrap" }}>
@@ -1469,7 +1512,7 @@ export default function App() {
         </div>
 
         <section id="how" style={{ marginTop: 64, scrollMarginTop: 20 }}>
-          <SectionLabel color={C.gold}>How it works</SectionLabel>
+          <SectionLabel color={C.goldInk}>How it works</SectionLabel>
           <h2 style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(24px,3.5vw,34px)", margin: "4px 0 28px", letterSpacing: "-.01em" }}>One plan, a goal for each child.</h2>
           <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
             <Step n="1" color={C.gold} title="Set each child up">
@@ -1497,7 +1540,7 @@ export default function App() {
         </section>
 
         <section id="about" style={{ marginTop: 56, scrollMarginTop: 20, paddingBottom: 20 }}>
-          <SectionLabel color={C.jade}>About</SectionLabel>
+          <SectionLabel color={C.jadeInk}>About</SectionLabel>
           <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 22 }} className="grid">
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "24px 26px" }}>
               <p style={{ margin: "0 0 14px", fontSize: 15, color: C.ink, lineHeight: 1.65 }}>
@@ -1511,7 +1554,7 @@ export default function App() {
               </p>
               <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.65, paddingTop: 16, borderTop: `1px solid ${C.panelEdge}` }}>
                 Questions or feedback? Reach us at{" "}
-                <a href="mailto:fundlysavings@gmail.com" style={{ color: C.gold, textDecoration: "none", fontWeight: 500 }}>fundlysavings@gmail.com</a>.
+                <a href="mailto:fundlysavings@gmail.com" style={{ color: C.goldInk, textDecoration: "none", fontWeight: 500 }}>fundlysavings@gmail.com</a>.
               </p>
             </div>
             <div className="panel-card no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "24px 26px" }}>
@@ -1536,7 +1579,7 @@ export default function App() {
       </div>
 
       <PrintReport
-        computed={computed} merged={merged} qr={qr} planUrl={planUrl}
+        goalPct={printGoalPct} computed={computed} merged={merged} qr={qr} planUrl={planUrl}
         totalWealth={totalWealth} totalPrincipal={totalPrincipal} totalInterest={totalInterest}
         rate={rate} inflation={inflation} rr={rr} realDollars={realDollars} schoolType={schoolType} aidPct={aidPct}
         taxInfo={taxInfo} taxState={taxState} taxJoint={taxJoint} taxSavingYr={taxSavingYr} taxSavingLife={taxSavingLife}
@@ -1545,12 +1588,12 @@ export default function App() {
   );
 }
 
-function BarStat({ color, label, value, strong }) {
+function BarStat({ color, ink = color, label, value, strong }) {
   return (
     <span style={{ display: "flex", alignItems: "baseline", gap: 7, minWidth: 0 }}>
       <span style={{ width: 8, height: 8, borderRadius: 2, background: color, flexShrink: 0, alignSelf: "center" }} />
       <span style={{ color: C.sub, fontSize: 12, fontFamily: F.sans }}>{label}</span>
-      <span style={{ color: strong ? C.ink : color, fontWeight: strong ? 600 : 500, fontFamily: F.mono, fontVariantNumeric: "tabular-nums" }}>{value}</span>
+      <span style={{ color: strong ? C.ink : ink, fontWeight: strong ? 600 : 500, fontFamily: F.mono, fontVariantNumeric: "tabular-nums" }}>{value}</span>
     </span>
   );
 }
@@ -1580,7 +1623,7 @@ function Legend({ color, label, dashed }) {
   );
 }
 
-function ChildCard({ name, color, age, end, goal }) {
+function ChildCard({ name, color, textColor = color, age, end, goal }) {
   const years = 18 - age;
   const share = end.balance ? (end.interest / end.balance) * 100 : 0;
   const goalPct = goal > 0 ? Math.min(100, (end.balance / goal) * 100) : 0;
@@ -1589,18 +1632,18 @@ function ChildCard({ name, color, age, end, goal }) {
   const gap = Math.max(0, goal - end.balance);
   return (
     <div className="panel-card" style={{ flex: 1, minWidth: 240, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 22, borderTop: `3px solid ${color}` }}>
-      <div style={{ fontFamily: F.serif, fontSize: 18, color, marginBottom: 4 }}>{name}</div>
+      <div style={{ fontFamily: F.serif, fontSize: 18, color: textColor, marginBottom: 4 }}>{name}</div>
       <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 16 }}>
-        {years > 0 ? `${years} years of growth left` : "already 18"}
+        {years > 0 ? `${years} year${years === 1 ? "" : "s"} of growth left` : "already 18"}
       </div>
       <Row label="Balance at 18" value={fmt(end.balance)} bold color={C.ink} />
       <Row label="You invested" value={fmt(end.principal)} color={C.sub} />
-      <Row label="Compounded gains" value={`${fmt(end.interest)} · ${share.toFixed(0)}%`} color={color} />
+      <Row label="Compounded gains" value={`${fmt(end.interest)} · ${share.toFixed(0)}%`} color={textColor} />
       {goal > 0 && (
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.panelEdge}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontFamily: F.sans, marginBottom: 8 }}>
             <span style={{ color: C.sub }}>Goal progress</span>
-            <span style={{ color: metGoal ? C.jade : color, fontFamily: F.mono, fontWeight: 600 }}>
+            <span style={{ color: metGoal ? C.jadeInk : textColor, fontFamily: F.mono, fontWeight: 600 }}>
               {metGoal ? "✓ goal reached" : `${goalPct.toFixed(0)}% there`}
             </span>
           </div>
