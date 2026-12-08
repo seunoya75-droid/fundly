@@ -40,11 +40,15 @@ when testing).
 
 ## Key behavior to preserve
 
-- **Model:** monthly contributions with monthly compounding at a constant rate. College
-  cost inflates at `COLLEGE_INFL` (5%/yr); expected-aid % nets the goal; the "lock to goal"
-  solver is closed-form. State-tax benefit uses the *nominal* contribution amount.
-- **Dollar basis:** Future $ vs Today's $ (real return `(1+r)/(1+i)-1`). The hero number is
-  each child at age 18, so the combined total mixes years; the UI says so.
+- **Model:** one canonical plan, always in nominal (future) dollars: monthly contributions,
+  monthly compounding at a constant rate, full inflated 4-year cost (`COLLEGE_INFL`, 5%/yr)
+  net of expected aid; the "lock to goal" solver is closed-form. Custom goals are stored
+  nominal. State-tax benefit uses the nominal contribution amount.
+- **Dollar basis:** Future $ vs Today's $ is a pure **display lens** (PR #2): Today's $
+  deflates each balance and goal by `(1 + inflation)^(years out)`; it never changes the
+  plan, so the monthly deposit and funding % are identical in both views. Don't reintroduce
+  a separate real-rate projection. The hero number is each child at age 18, so the combined
+  total mixes years; the UI says so.
 - **Theme:** module-level mutable theme object `C` (LIGHT/DARK). The print report uses
   fixed colors (`P_*`), independent of the theme.
 - **State in the URL:** the plan lives in `#p=<base64 JSON>` (keys c/s/r/i/d/a). New links
