@@ -54,6 +54,11 @@ when testing).
 - **State in the URL:** the plan lives in `#p=<base64 JSON>` (keys c/s/r/i/d/a). New links
   are compact (plain-ASCII JSON → base64); old URI-escaped links must keep decoding. Shared
   rates are clamped on load (return −5…30%, inflation 0…20%).
+- **Shared-link sanitizing:** `sanitizeBoot` clamps everything decoded from the hash (age 0–17, money 0–1e9, aid 0–80, names ≤ `NAME_MAX` 24, goal override > 0). Keep it in the load path.
+- **Currency inputs** accept decimals (rounded to whole dollars) via a local `draft` string; don't revert to digit-only parsing.
+- **Funding %** (hero and print) is computed on the nominal basis so it is identical in Future $ and Today's $.
+- **Text colors:** light-mode text uses the AA-contrast `…Ink` tokens (`goldInk`, `jadeInk`, `steelInk`, `roseInk`, `palInk`); base accents are for fills/marks only. Re-run axe after color changes.
+- **Touch targets:** `.tap` gives 44px on `pointer: coarse` (nav uses `.tapnav` to stay on one line); add it to new small links/buttons.
 - **Assumption inputs** accept typed values beyond the slider range (slider pins at its
   end) with soft what-if warnings.
 - **Print/PDF:** a dedicated one-page `PrintReport` (hidden on screen, the screen UI is
