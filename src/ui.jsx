@@ -164,8 +164,8 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
   );
 }
 
-export function LockRow({ on, color, need, onClick, disabled }) {
-  const label = disabled
+export function LockRow({ on, color, need, onClick, disabled, text }) {
+  const label = text ? text : disabled
     ? "no saving years left"
     : on
       ? `✓ locked — ${fmt(need)}/mo hits this goal`
@@ -220,7 +220,7 @@ export function MenuItem({ children, onClick, accent }) {
   );
 }
 
-export function BasisToggle({ real, onChange }) {
+export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
   const opt = (label, sub, active, onClick) => (
     <button className="basis-opt" onClick={onClick} style={{
       padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer",
@@ -234,7 +234,7 @@ export function BasisToggle({ real, onChange }) {
   );
   return (
     <div className="basis-toggle" style={{ display: "inline-flex", gap: 2, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: 3 }}>
-      {opt("Future $", "at age 18", !real, () => onChange(false))}
+      {opt("Future $", futureSub, !real, () => onChange(false))}
       {opt("Today’s $", "in today’s money", real, () => onChange(true))}
     </div>
   );

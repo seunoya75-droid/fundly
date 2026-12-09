@@ -1,0 +1,490 @@
+// Retirement planning engine — pure functions, no React. One canonical plan in NOMINAL dollars
+// (like the college planner): the UI's "Today's $" view is a display lens that deflates by
+// (1 + inflation)^years, so the plan itself never changes between views.
+//
+// Tax-year parameters are the announced 2027 figures (t = 0 is tax year 2027) and are indexed forward
+// at the plan's inflation rate. They are hand-maintained constants (see "Data refresh" in CLAUDE.md).
+//   IRS Notice 2026-66 (2027 plan limits) · IRS Rev. Proc. 2026-35 (2027 brackets, deductions, cap-gains
+//   thresholds) · SSA 2027 COLA fact sheet · IRS Pub. 590-B (Uniform Lifetime Table).
+// ESTIMATES for planning only.
+
+export const BASE_YEAR = 2027;
+
+export const LIMITS = {
+  deferral: 25500, catchUp: 8500, superCatchUp: 11750, // 401(k)/403(b)/457: 2027; catch-up 50+; 60–63
+  ira: 7500, iraCatchUp: 1100,
+  rothPhase: { single: [158000, 173000], joint: [250000, 260000] }, // MAGI phase-out for Roth IRA contributions
+  rothCatchUpWages: 155000, // prior-year FICA wages above which catch-up contributions must be Roth (SECURE 2.0)
+};
+
+const BRACKETS = {
+  single: [[0, 0.10], [12800, 0.12], [52025, 0.22], [109125, 0.24], [208325, 0.32], [264550, 0.35], [661375, 0.37]],
+  joint: [[0, 0.10], [25600, 0.12], [104050, 0.22], [218250, 0.24], [416650, 0.32], [529100, 0.35], [793650, 0.37]],
+};
+const STD_DED = { single: 16600, joint: 33200 };
+const EXTRA_STD_65 = { single: 2100, jointEach: 1700 };
+const SENIOR_DED = { amount: 6000, phaseStart: { single: 75000, joint: 150000 }, through: 2028 }; // OBBBA, 2025–2028
+const LTCG = { single: [51050, 563200], joint: [102100, 633600] }; // 0% up to [0]; 15% up to [1]; 20% above
+const SS_TAX = { single: [25000, 34000], joint: [32000, 44000] }; // provisional-income thresholds: NOT indexed
+export const SS = {
+  wageBase: 192300, bend: [1286, 7749], fra: 67,
+};
+const FICA = { ss: 0.062, med: 0.0145, addl: 0.009, addlThreshold: { single: 200000, joint: 250000 } };
+
+// IRS Uniform Lifetime Table (distribution periods), ages 72–120+.
+const ULT = {
+  72: 27.4, 73: 26.5, 74: 25.5, 75: 24.6, 76: 23.7, 77: 22.9, 78: 22.0, 79: 21.1, 80: 20.2, 81: 19.4, 82: 18.5,
+  83: 17.7, 84: 16.8, 85: 16.0, 86: 15.2, 87: 14.4, 88: 13.7, 89: 12.9, 90: 12.2, 91: 11.5, 92: 10.8, 93: 10.1,
+  94: 9.5, 95: 8.9, 96: 8.4, 97: 7.8, 98: 7.3, 99: 6.8, 100: 6.4, 101: 6.0, 102: 5.6, 103: 5.2, 104: 4.9,
+  105: 4.6, 106: 4.3, 107: 4.1, 108: 3.9, 109: 3.7, 110: 3.5, 111: 3.4, 112: 3.3, 113: 3.1, 114: 3.0, 115: 2.9,
+  116: 2.8, 117: 2.7, 118: 2.5, 119: 2.3, 120: 2.0,
+};
+export const ultDivisor = (age) => ULT[Math.min(120, Math.max(72, Math.floor(age)))];
+// Age RMDs begin: 73 if born 1951–1959, 75 if born 1960 or later (SECURE 2.0).
+export const rmdAgeForBirthYear = (y) => (y >= 1960 ? 75 : 73);
+
+// ── Social Security ──────────────────────────────────────
+// Monthly benefit at full retirement age (67) estimated from today's salary, assuming a steady real
+// career: AIME = covered earnings / 12 × (years worked / 35), then the PIA bend-point formula.
+export function estimatePIA(income, retAge) {
+  const years = Math.min(35, Math.max(10, retAge - 22));
+  const aime = (Math.min(income, SS.wageBase) / 12) * (years / 35);
+  const [b1, b2] = SS.bend;
+  return 0.9 * Math.min(aime, b1) + 0.32 * Math.max(0, Math.min(aime, b2) - b1) + 0.15 * Math.max(0, aime - b2);
+}
+// Benefit as a multiple of PIA when claimed at `age` (FRA 67): −5/9 % per month for the first 36 months
+// early, −5/12 % beyond; +2/3 % per month (8%/yr) delayed, to 70.
+export function claimFactor(age) {
+  const m = Math.round((Math.min(70, Math.max(62, age)) - SS.fra) * 12);
+  if (m >= 0) return 1 + (2 / 3 / 100) * m;
+  const e = -m;
+  return 1 - (Math.min(e, 36) * (5 / 9) + Math.max(0, e - 36) * (5 / 12)) / 100;
+}
+// Spousal (excess) benefit multiple when claimed at `age`: −25/36 % per month for 36 months, −5/12 % beyond; no delayed credits.
+export function spousalFactor(age) {
+  const e = Math.max(0, Math.round((SS.fra - Math.min(SS.fra, Math.max(62, age))) * 12));
+  return 1 - (Math.min(e, 36) * (25 / 36) + Math.max(0, e - 36) * (5 / 12)) / 100;
+}
+
+// ── Federal tax ──────────────────────────────────────────
+function bracketTax(income, table, f) {
+  let tax = 0;
+  for (let i = 0; i < table.length; i++) {
+    const lo = table[i][0] * f, hi = i + 1 < table.length ? table[i + 1][0] * f : Infinity;
+    if (income > lo) tax += (Math.min(income, hi) - lo) * table[i][1];
+    else break;
+  }
+  return tax;
+}
+// ordinary: wages + pension + pre-tax withdrawals + taxable interest... (excluding Social Security)
+// ltcg: long-term gains realized. f: index factor for inflation-indexed parameters. nSeniors: people 65+.
+export function federalTax({ ordinary, ltcg = 0, ssGross = 0, joint, f, year, nSeniors = 0 }) {
+  const k = joint ? "joint" : "single";
+  const [t1, t2] = SS_TAX[k];
+  const pi = ordinary + ltcg + 0.5 * ssGross;
+  let taxableSS = 0;
+  if (ssGross > 0) {
+    if (pi > t2) taxableSS = Math.min(0.85 * ssGross, 0.85 * (pi - t2) + Math.min(0.5 * (t2 - t1), 0.5 * ssGross));
+    else if (pi > t1) taxableSS = Math.min(0.5 * (pi - t1), 0.5 * ssGross);
+  }
+  const agi = ordinary + taxableSS + ltcg;
+  let ded = STD_DED[k] * f;
+  ded += (joint ? EXTRA_STD_65.jointEach : EXTRA_STD_65.single) * nSeniors * f;
+  if (year <= SENIOR_DED.through && nSeniors > 0) {
+    ded += Math.max(0, SENIOR_DED.amount * nSeniors - 0.06 * Math.max(0, agi - SENIOR_DED.phaseStart[k]));
+  }
+  const ordInc = agi - ltcg;
+  const ordTaxable = Math.max(0, ordInc - ded);
+  const ltcgTaxable = Math.max(0, ltcg - Math.max(0, ded - Math.max(0, ordInc)));
+  const ordTax = bracketTax(ordTaxable, BRACKETS[k], f);
+  // Long-term gains stack on top of ordinary taxable income.
+  const [c0, c1] = LTCG[k];
+  const lo = ordTaxable, hi = ordTaxable + ltcgTaxable;
+  const band = (a, b) => Math.max(0, Math.min(hi, b) - Math.max(lo, a));
+  const gainTax = band(c0 * f, c1 * f) * 0.15 + band(c1 * f, Infinity) * 0.20;
+  const top = bracketTop(ordTaxable, BRACKETS[k], f);
+  return { fed: ordTax + gainTax, ordTax, gainTax, taxableSS, agi, ordTaxable, marginal: top };
+}
+function bracketTop(income, table, f) {
+  let r = table[0][1];
+  for (let i = 0; i < table.length; i++) if (income > table[i][0] * f) r = table[i][1];
+  return r;
+}
+// Taxable income at which the 22% bracket ends (the "fill to 22%" ceiling used by the tax-smart order).
+const top22 = (joint, f) => (joint ? 218250 : 109125) * f;
+
+// ── Plan sanitizing / defaults ───────────────────────────
+export const MAX_PEOPLE = 2;
+export const NAME_MAX = 24;
+const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+
+export const personDefaults = (i) => (i === 0
+  ? { name: "", age: 40, retAge: 67, income: 90000, preTax: 120000, roth: 20000, taxable: 15000,
+      defPct: 10, rothShare: 0, matchPct: 4, otherMo: 300, otherDest: "roth",
+      ssMode: "est", ssPia: 2600, claimAge: 67, pension: 0, pensionAge: 65, pensionCola: false, lock: false }
+  : { name: "", age: 38, retAge: 67, income: 70000, preTax: 60000, roth: 10000, taxable: 5000,
+      defPct: 8, rothShare: 0, matchPct: 3, otherMo: 0, otherDest: "roth",
+      ssMode: "est", ssPia: 2200, claimAge: 67, pension: 0, pensionAge: 65, pensionCola: false, lock: false });
+
+export const planDefaults = () => ({
+  hh: 1,
+  people: [personDefaults(0), personDefaults(1)],
+  spend: 66000,        // annual after-tax household spending in retirement, today's dollars
+  healthPre: 10000,    // per person per year before Medicare (today's $)
+  healthMed: 6500,     // per person per year at 65+ (today's $)
+  rAcc: 7, rRet: 5, infl: 2.5, wage: 3, vol: 11, planTo: 95,
+  drift: 0,            // real change in spending per year of retirement (%)
+  healthPremium: 1.5,  // health costs rise this much faster than inflation (%/yr)
+  stateTax: 3,         // % on retirement income other than Social Security
+  order: "conv",       // withdrawal order: conv | smart | prop
+});
+
+export function sanitizePlan(o) {
+  const d = planDefaults();
+  const hh = o && Number(o.hh) === 2 ? 2 : 1;
+  const src = Array.isArray(o?.people) ? o.people : [];
+  const people = [0, 1].map((i) => {
+    const q = src[i] && typeof src[i] === "object" ? src[i] : {}, pd = personDefaults(i);
+    const age = Math.round(num(q.age, 18, 85, pd.age));
+    return {
+      name: typeof q.name === "string" ? q.name.slice(0, NAME_MAX) : "",
+      age,
+      retAge: Math.round(num(q.retAge, Math.max(age, 40), 80, Math.max(age, pd.retAge))),
+      income: Math.round(num(q.income, 0, 5e6, pd.income)),
+      preTax: Math.round(num(q.preTax, 0, 1e9, pd.preTax)),
+      roth: Math.round(num(q.roth, 0, 1e9, pd.roth)),
+      taxable: Math.round(num(q.taxable, 0, 1e9, pd.taxable)),
+      defPct: num(q.defPct, 0, 100, pd.defPct),
+      rothShare: num(q.rothShare, 0, 100, pd.rothShare),
+      matchPct: num(q.matchPct, 0, 30, pd.matchPct),
+      otherMo: Math.round(num(q.otherMo, 0, 1e6, pd.otherMo)),
+      otherDest: ["roth", "trad", "taxable"].includes(q.otherDest) ? q.otherDest : pd.otherDest,
+      ssMode: q.ssMode === "manual" ? "manual" : "est",
+      ssPia: Math.round(num(q.ssPia, 0, 12000, pd.ssPia)),
+      claimAge: Math.round(num(q.claimAge, 62, 70, pd.claimAge)),
+      pension: Math.round(num(q.pension, 0, 1e5, pd.pension)),
+      pensionAge: Math.round(num(q.pensionAge, 50, 80, pd.pensionAge)),
+      pensionCola: !!q.pensionCola,
+      lock: !!q.lock,
+    };
+  });
+  return {
+    hh, people,
+    spend: Math.round(num(o?.spend, 0, 5e7, d.spend)),
+    healthPre: Math.round(num(o?.healthPre, 0, 1e6, d.healthPre)),
+    healthMed: Math.round(num(o?.healthMed, 0, 1e6, d.healthMed)),
+    rAcc: num(o?.rAcc, -5, 30, d.rAcc), rRet: num(o?.rRet, -5, 30, d.rRet),
+    infl: num(o?.infl, 0, 20, d.infl), wage: num(o?.wage, -5, 20, d.wage),
+    vol: num(o?.vol, 0, 40, d.vol), planTo: Math.round(num(o?.planTo, 70, 110, d.planTo)),
+    drift: num(o?.drift, -5, 5, d.drift), healthPremium: num(o?.healthPremium, 0, 10, d.healthPremium),
+    stateTax: num(o?.stateTax, 0, 15, d.stateTax),
+    order: ["conv", "smart", "prop"].includes(o?.order) ? o.order : d.order,
+  };
+}
+
+// PIA (monthly, today's $) actually used for a person.
+export const piaOf = (p) => (p.ssMode === "manual" ? p.ssPia : estimatePIA(p.income, p.retAge));
+
+// ── Solver helper: root of a monotone-increasing fn on [lo, hi] (Illinois false position). ──
+function solveUp(fn, lo, hi, tol = 0.5, maxIter = 40) {
+  let flo = fn(lo), fhi = fn(hi);
+  if (flo >= 0) return lo;
+  if (fhi < 0) return hi;
+  let side = 0;
+  for (let i = 0; i < maxIter; i++) {
+    const x = (lo * fhi - hi * flo) / (fhi - flo);
+    const fx = fn(x);
+    if (Math.abs(fx) <= tol || hi - lo <= 1e-9) return x;
+    if (fx < 0) { lo = x; flo = fx; if (side === -1) fhi /= 2; side = -1; }
+    else { hi = x; fhi = fx; if (side === 1) flo /= 2; side = 1; }
+  }
+  return (lo + hi) / 2;
+}
+
+// ── The simulation ───────────────────────────────────────
+// growth: optional array of per-year growth multipliers (Monte Carlo); default is the plan's constant rate.
+// over: optional overrides { spend, retAge:[...], defPct:[...] } used by the solvers.
+export function simulate(plan, { growth = null, over = null, keepRows = true } = {}) {
+  const n = plan.hh;
+  const P = plan.people.slice(0, n).map((p, i) => ({
+    ...p,
+    retAge: over?.retAge?.[i] ?? p.retAge,
+    defPct: over?.defPct?.[i] ?? p.defPct,
+  }));
+  const joint = n === 2;
+  const infl = plan.infl / 100, wg = plan.wage / 100, hp = plan.healthPremium / 100;
+  const spendToday = over?.spend ?? plan.spend;
+  const minAge = Math.min(...P.map((p) => p.age));
+  const T = Math.max(1, plan.planTo - minAge); // years simulated; ends when the younger person reaches planTo
+  const curYear = new Date().getFullYear();
+
+  const pia = P.map((p) => piaOf({ ...p }));
+  // Effective Social Security start age: never before the person stops working (earnings test).
+  const ssStart = P.map((p) => {
+    const a = p.claimAge < SS.fra ? Math.max(p.claimAge, p.retAge) : p.claimAge;
+    return Math.min(70, Math.max(62, a));
+  });
+  const firstRetT = Math.min(...P.map((p) => Math.max(0, p.retAge - p.age)));
+  const oldest = P.reduce((a, b) => (a.age >= b.age ? a : b));
+  const birthYearOldest = curYear - oldest.age;
+  const rmdAge = rmdAgeForBirthYear(birthYearOldest);
+
+  let bP = P.reduce((s, p) => s + p.preTax, 0);
+  let bR = P.reduce((s, p) => s + p.roth, 0);
+  let bX = P.reduce((s, p) => s + p.taxable, 0);
+  let basis = bX; // starting taxable balance treated as basis (conservative: no embedded gains)
+
+  const rows = [];
+  let depletedT = null, lifetimeTax = 0, lifetimeNeed = 0, firstRet = null, shortfallTotal = 0;
+  let ssTaxableLife = 0, ssLife = 0;
+
+  for (let t = 0; t <= T; t++) {
+    const f = Math.pow(1 + infl, t);
+    const year = BASE_YEAR + t;
+    const ages = P.map((p) => p.age + t);
+    const working = P.map((p, i) => ages[i] < p.retAge);
+    const anyRet = working.some((w) => !w);
+    const row = { t, year, age: ages[0], age2: n === 2 ? ages[1] : null, P: bP, R: bR, X: bX, total: bP + bR + bX, retired: anyRet };
+    if (t === T) { rows.push(row); break; }
+    if (anyRet && firstRet == null) firstRet = { t, total: bP + bR + bX, age: ages[0], P: bP, R: bR, X: bX };
+
+    // ---- contributions (working people)
+    const wages = P.map((p, i) => (working[i] ? p.income * Math.pow(1 + wg, t) : 0));
+    const hhWages = wages.reduce((a, b) => a + b, 0);
+    let cPre = 0, cRoth = 0, cTax = 0, outOfPay = 0, tradIRA = 0, employer = 0, overflow = 0, defPreTotal = 0;
+    const warn = [];
+    // pass 1 — 401(k)/403(b) deferrals (limit-capped; the excess is still saved, in a taxable account)
+    const defs = P.map((p, i) => {
+      if (!working[i]) return null;
+      const a = ages[i];
+      const baseLim = LIMITS.deferral * f;
+      const catchUp = a >= 60 && a <= 63 ? LIMITS.superCatchUp : a >= 50 ? LIMITS.catchUp : 0;
+      const limit = baseLim + catchUp * f;
+      const want = (p.defPct / 100) * wages[i];
+      const def = Math.min(want, limit);
+      let rothDef = def * (p.rothShare / 100);
+      // SECURE 2.0: above the prior-year wage threshold, catch-up dollars must go in as Roth.
+      if (a >= 50 && wages[i] > LIMITS.rothCatchUpWages * f) rothDef = Math.max(rothDef, Math.max(0, def - baseLim));
+      rothDef = Math.min(def, rothDef);
+      return { def, rothDef, want, limit };
+    });
+    defs.forEach((d, i) => {
+      if (!d) return;
+      cPre += d.def - d.rothDef; cRoth += d.rothDef; defPreTotal += d.def - d.rothDef;
+      outOfPay += d.want; cTax += d.want - d.def; overflow += d.want - d.def;
+      employer += (P[i].matchPct / 100) * wages[i];
+    });
+    // pass 2 — other monthly saving (IRA limits; Roth IRA income phase-out on modified AGI)
+    const magi = Math.max(0, hhWages - defPreTotal);
+    P.forEach((p, i) => {
+      if (!working[i]) return;
+      const a = ages[i];
+      const other = p.otherMo * 12 * Math.pow(1 + wg, t);
+      if (other <= 0) return;
+      outOfPay += other;
+      if (p.otherDest === "taxable") { cTax += other; return; }
+      const iraLim = (LIMITS.ira + (a >= 50 ? LIMITS.iraCatchUp : 0)) * f;
+      let allowed = iraLim;
+      if (p.otherDest === "roth") {
+        const [lo, hi] = LIMITS.rothPhase[joint ? "joint" : "single"];
+        allowed = iraLim * (1 - Math.min(1, Math.max(0, (magi - lo * f) / ((hi - lo) * f))));
+      }
+      const ira = Math.min(other, allowed);
+      cTax += other - ira; overflow += other - ira;
+      if (p.otherDest === "roth") cRoth += ira; else { cPre += ira; tradIRA += ira; }
+    });
+    cPre += employer;
+
+    // ---- income streams
+    let ssGross = 0, pensionGross = 0;
+    P.forEach((p, i) => {
+      if (ages[i] >= ssStart[i]) ssGross += pia[i] * 12 * claimFactor(ssStart[i]) * f;
+      if (joint && ages[i] >= ssStart[i]) {
+        const o = 1 - i;
+        if (ages[o] >= ssStart[o]) {
+          const excess = Math.max(0, 0.5 * pia[o] - pia[i]);
+          ssGross += excess * 12 * spousalFactor(ssStart[i]) * f;
+        }
+      }
+      if (ages[i] >= p.pensionAge && p.pension > 0) {
+        const yrsToStart = Math.max(0, p.pensionAge - p.age);
+        pensionGross += p.pension * 12 * (p.pensionCola ? f : Math.pow(1 + infl, yrsToStart));
+      }
+    });
+
+    // ---- FICA on wages
+    let fica = 0;
+    P.forEach((p, i) => { if (wages[i] > 0) fica += FICA.ss * Math.min(wages[i], SS.wageBase * f) + FICA.med * wages[i]; });
+    if (hhWages > FICA.addlThreshold[joint ? "joint" : "single"]) fica += FICA.addl * (hhWages - FICA.addlThreshold[joint ? "joint" : "single"]);
+
+    // ---- spending need (only once someone has retired)
+    let need = 0, health = 0;
+    if (anyRet) {
+      const yrsRet = t - firstRetT;
+      need = spendToday * f * Math.pow(1 + (plan.drift / 100), yrsRet);
+      P.forEach((p, i) => { if (!working[i]) health += (ages[i] >= 65 ? plan.healthMed : plan.healthPre) * f * Math.pow(1 + hp, t); });
+      need += health;
+    }
+    const nSeniors = ages.filter((a) => a >= 65).length;
+    const workOrd = hhWages - defPreTotal - tradIRA; // taxable wages after pre-tax deferrals
+    const stateRate = plan.stateTax / 100;
+    const netWork = hhWages - outOfPay - fica;
+
+    // ---- RMD floor
+    const rmdFloor = (bP > 0 && ages.some((a) => a >= rmdAge)) ? bP / ultDivisor(Math.max(...ages.filter((a) => a >= rmdAge))) : 0;
+    // ---- 10% early-withdrawal penalty on pre-tax money before 59½ (waived at 55+ separation: Rule of 55, approx.)
+    const youngestRetired = Math.min(...P.map((p, i) => (!working[i] ? ages[i] : 999)));
+    const penaltyOn = anyRet && youngestRetired < 59.5 && !P.some((p, i) => !working[i] && p.retAge >= 55);
+    const gainFrac = bX > 0 ? Math.max(0, 1 - basis / bX) : 0;
+
+    // allocation of a total withdrawal W across buckets per the chosen order
+    const alloc = (W) => {
+      W = Math.min(W, bP + bR + bX);
+      let wP = Math.min(bP, rmdFloor), rest = Math.max(0, W - wP), wR = 0, wX = 0;
+      if (plan.order === "prop") {
+        const tot = (bP - wP) + bR + bX;
+        if (tot > 0) { const k = Math.min(1, rest / tot); wP += (bP - wP) * k; wR = bR * k; wX = bX * k; }
+      } else {
+        const seq = plan.order === "smart" ? ["Pfill", "X", "P", "R"] : (penaltyOn ? ["X", "R", "P"] : ["X", "P", "R"]);
+        for (const s of seq) {
+          if (rest <= 0) break;
+          if (s === "X") { const w = Math.min(bX, rest); wX += w; rest -= w; }
+          else if (s === "R") { const w = Math.min(bR, rest); wR += w; rest -= w; }
+          else if (s === "P") { const w = Math.min(bP - wP, rest); wP += w; rest -= w; }
+          else if (s === "Pfill") {
+            // pre-tax up to the top of the 22% bracket (given everything else this year)
+            const base = Math.max(0, workOrd + pensionGross + wP);
+            const room = Math.max(0, top22(joint, f) + (STD_DED[joint ? "joint" : "single"] * f) - base - ssGross * 0.5);
+            const w = Math.min(bP - wP, rest, room); wP += w; rest -= w;
+          }
+        }
+      }
+      return { wP, wR, wX };
+    };
+    const taxFor = (a) => {
+      const gains = a.wX * gainFrac;
+      const ordinary = Math.max(0, workOrd + pensionGross + a.wP);
+      const r = federalTax({ ordinary, ltcg: gains, ssGross, joint, f, year, nSeniors });
+      const state = stateRate * (ordinary + gains);
+      const pen = penaltyOn ? 0.10 * a.wP : 0;
+      return { total: r.fed + state + pen, fed: r.fed, state, pen, taxableSS: r.taxableSS, marginal: r.marginal, gains };
+    };
+
+    let W = 0, a = { wP: 0, wR: 0, wX: 0 }, tx = null, shortfall = 0, surplus = 0;
+    if (anyRet) {
+      const cashFor = (w) => { const al = alloc(w); const x = taxFor(al); return netWork + ssGross + pensionGross + al.wP + al.wR + al.wX - x.total; };
+      const maxW = bP + bR + bX;
+      if (cashFor(maxW) < need) { W = maxW; shortfall = need - cashFor(maxW); }
+      else W = solveUp((w) => cashFor(w) - need, Math.min(maxW, rmdFloor), maxW, 0.5);
+      a = alloc(W); tx = taxFor(a);
+      const cash = netWork + ssGross + pensionGross + a.wP + a.wR + a.wX - tx.total;
+      surplus = Math.max(0, cash - need);
+      if (shortfall > 0.5 && depletedT == null) depletedT = t;
+    } else {
+      // Still working everywhere: tax shown for information (tax saved by pre-tax contributions)
+      tx = taxFor(a);
+    }
+    lifetimeTax += tx.total; lifetimeNeed += need; shortfallTotal += shortfall;
+    ssLife += ssGross; ssTaxableLife += tx.taxableSS || 0;
+
+    // taxable-account basis bookkeeping
+    if (a.wX > 0 && bX > 0) basis -= basis * Math.min(1, a.wX / bX);
+    bP -= a.wP; bR -= a.wR; bX -= a.wX;
+    const cTaxAll = cTax + surplus;
+    basis += cTaxAll;
+
+    // grow the year
+    const rAnn = anyRet ? plan.rRet : plan.rAcc;
+    const gDet = Math.pow(1 + rAnn / 100 / 12, 12);
+    const g = growth ? growth[t] * 1 : gDet;
+    const rm = Math.pow(g, 1 / 12) - 1;
+    const fv = Math.abs(rm) < 1e-12 ? 1 : (g - 1) / (12 * rm);
+    bP = bP * g + cPre * fv; bR = bR * g + cRoth * fv; bX = bX * g + cTaxAll * fv;
+
+    Object.assign(row, {
+      wages: hhWages, contribPre: cPre - employer, contribRoth: cRoth, contribTaxable: cTax, employer, overflow,
+      ss: ssGross, pension: pensionGross, wP: a.wP, wR: a.wR, wX: a.wX, withdrawal: a.wP + a.wR + a.wX,
+      tax: tx.total, fedTax: tx.fed, stateTax: tx.state, penalty: tx.pen, taxableSS: tx.taxableSS,
+      need, health, spendOnly: need - health, shortfall, surplus, rmd: rmdFloor, marginal: tx.marginal, netWork, fica,
+    });
+    rows.push(row);
+    if (!keepRows && depletedT != null && growth) { /* MC can stop early once depleted */ }
+  }
+  const last = rows[rows.length - 1];
+  return {
+    rows: keepRows ? rows : null, T, firstRet, depletedT, shortfallTotal, lifetimeTax, lifetimeNeed,
+    endTotal: last.total, endAge: last.age, rmdAge, ssStart, pia, ssLife, ssTaxableLife,
+    ok: depletedT == null,
+  };
+}
+
+// ── Monte Carlo ──────────────────────────────────────────
+function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const Z_CACHE = { sims: 0, years: 0, z: null };
+function normals(sims, years) {
+  if (Z_CACHE.z && Z_CACHE.sims === sims && Z_CACHE.years >= years) return Z_CACHE.z;
+  const rnd = mulberry32(20270101);
+  const z = new Float32Array(sims * years);
+  for (let i = 0; i < z.length; i += 2) {
+    const u1 = Math.max(rnd(), 1e-12), u2 = rnd(), r = Math.sqrt(-2 * Math.log(u1));
+    z[i] = r * Math.cos(2 * Math.PI * u2); if (i + 1 < z.length) z[i + 1] = r * Math.sin(2 * Math.PI * u2);
+  }
+  Z_CACHE.sims = sims; Z_CACHE.years = years; Z_CACHE.z = z; return z;
+}
+// Each year's growth is lognormal around the plan's constant rate (so the median path ≈ the projection).
+export function monteCarlo(plan, sims = 500) {
+  const n = plan.hh, minAge = Math.min(...plan.people.slice(0, n).map((p) => p.age));
+  const T = Math.max(1, plan.planTo - minAge);
+  const z = normals(sims, 90);
+  const sig = plan.vol / 100;
+  const firstRetT = Math.min(...plan.people.slice(0, n).map((p) => Math.max(0, p.retAge - p.age)));
+  const gDetAcc = Math.pow(1 + plan.rAcc / 100 / 12, 12), gDetRet = Math.pow(1 + plan.rRet / 100 / 12, 12);
+  const sl = (g) => Math.sqrt(Math.log(1 + (sig / g) * (sig / g)));
+  const sAcc = sl(gDetAcc), sRet = sl(gDetRet), mAcc = Math.log(gDetAcc), mRet = Math.log(gDetRet);
+  let ok = 0;
+  const totals = Array.from({ length: T + 1 }, () => new Float64Array(sims));
+  const ends = new Float64Array(sims);
+  const growth = new Array(T);
+  for (let s = 0; s < sims; s++) {
+    for (let t = 0; t < T; t++) {
+      const ret = t >= firstRetT;
+      growth[t] = Math.exp((ret ? mRet : mAcc) + (ret ? sRet : sAcc) * z[s * 90 + t]);
+    }
+    const r = simulate(plan, { growth });
+    if (r.ok) ok++;
+    r.rows.forEach((row, t) => { totals[t][s] = row.total; });
+    ends[s] = r.endTotal;
+  }
+  const pct = (arr, p) => { const a = Float64Array.from(arr).sort(); return a[Math.min(a.length - 1, Math.max(0, Math.round(p * (a.length - 1))))]; };
+  const bands = totals.map((arr, t) => ({ t, p10: pct(arr, 0.1), p50: pct(arr, 0.5), p90: pct(arr, 0.9) }));
+  return { success: ok / sims, sims, bands, endMedian: pct(ends, 0.5), endP10: pct(ends, 0.1) };
+}
+
+// ── Solvers ──────────────────────────────────────────────
+// Highest after-tax annual spending (today's $) the plan supports to the plan age (deterministic).
+export function sustainableSpend(plan) {
+  const ok = (sp) => simulate(plan, { over: { spend: sp }, keepRows: false }).ok;
+  if (!ok(0)) return 0;
+  let lo = 0, hi = Math.max(20000, plan.spend * 3);
+  while (ok(hi) && hi < 5e7) { lo = hi; hi *= 2; }
+  for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+  return lo;
+}
+// Smallest 401(k) deferral % for person k (others unchanged) that makes the plan last; null if not reachable.
+export function solveDeferral(plan, k) {
+  const test = (pct) => { const d = plan.people.map((p) => p.defPct); d[k] = pct; return simulate(plan, { over: { defPct: d }, keepRows: false }).ok; };
+  if (test(0)) return 0;
+  if (!test(100)) return null;
+  let lo = 0, hi = 100;
+  for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (test(mid)) hi = mid; else lo = mid; }
+  return Math.ceil(hi * 10) / 10;
+}
+// Earliest retirement age (person 1; partner unchanged) that still lasts.
+export function earliestRetirement(plan) {
+  const p0 = plan.people[0];
+  for (let a = Math.max(p0.age, 45); a <= 75; a++) {
+    const r = [a, plan.people[1].retAge];
+    if (simulate(plan, { over: { retAge: r }, keepRows: false }).ok) return a;
+  }
+  return null;
+}
