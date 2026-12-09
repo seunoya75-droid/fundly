@@ -7,12 +7,15 @@ import {
   SectionLabel, Legend, TopNav, useQr, encodeB64, decodeB64,
 } from "./ui.jsx";
 import {
-  LIMITS, planDefaults, sanitizePlan, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, MAX_PEOPLE, NAME_MAX,
+  LIMITS, planDefaults, sanitizePlan, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX,
 } from "./retireEngine.js";
 import { computeOdds } from "./oddsWorker.js";
 import RetirementPrint from "./RetirementPrint.jsx";
 
 const BAR_PCT = Math.round(ODDS_BAR * 100);
+// Three odds tiers, shown to the user: 85%+ on track · 70–84% borderline · under 70% at risk.
+const RISK_BAR = 0.70;
+const TIERS_TXT = `Odds tiers: ${BAR_PCT}%+ on track · ${Math.round(RISK_BAR * 100)}–${BAR_PCT - 1}% borderline · under ${Math.round(RISK_BAR * 100)}% at risk.`;
 // Odds + solvers run in a worker; a stale run is cancelled by replacing the worker.
 function makeWorker() {
   try { return new Worker(new URL("./oddsWorker.js", import.meta.url), { type: "module" }); } catch { return null; }
@@ -52,9 +55,9 @@ const guideMultiple = (age) => {
 function Panel({ id, title, summary, summaryColor, open, onToggle, children }) {
   return (
     <div id={id} className="panel-card no-print" style={{ marginTop: 16, scrollMarginTop: 80, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: open ? "18px 22px 20px" : "16px 22px" }}>
-      <button onClick={onToggle} aria-expanded={open} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
-        <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink, textAlign: "left" }}>{title}</span>
-        <span style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "right", minWidth: 0 }}>
+      <button onClick={onToggle} aria-expanded={open} className="panel-head" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
+        <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink, textAlign: "left", whiteSpace: "nowrap" }}>{title}</span>
+        <span className="panel-sum" style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "right", minWidth: 0 }}>
           {!open && summary && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: summaryColor || C.sub }}>{summary}</span>}
           <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, transition: ".2s", transform: open ? "rotate(90deg)" : "none" }}>▸</span>
         </span>
@@ -187,6 +190,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
     return !enc || enc === DEFAULT_ENCODED ? base + "#retirement" : `${base}#r=${enc}`;
   }, [plan, real]);
   const qr = useQr(planUrl);
+  const isDefaultPlan = useMemo(() => encodePlan(plan, real) === DEFAULT_ENCODED, [plan, real]);
   useEffect(() => {
     let prev = document.title;
     const before = () => { prev = document.title; const d = new Date(); document.title = `Fundly Retirement Plan ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -316,7 +320,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
       ? { kind: "ok", color: C.jadeInk, label: "Lasts at a steady return", detail: `Lasts ${untilTxt}. Checking how it holds up in bad markets…` }
       : succ >= ODDS_BAR
       ? { kind: "ok", color: C.jadeInk, label: "On track", detail: `Lasts ${untilTxt}, and held up in ${succLabel} of 500 simulated markets.` }
-      : { kind: "warn", color: C.goldInk, label: "Works on paper, fragile in bad markets", detail: `Lasts ${untilTxt} at a steady return, but only ${succLabel} of 500 simulated markets did.` };
+      : succ >= RISK_BAR
+      ? { kind: "warn", color: C.goldInk, label: "Borderline", detail: `Lasts ${untilTxt} at a steady return, but only ${succLabel} of 500 simulated markets did, so a bad run of markets could fall short.` }
+      : { kind: "risk", color: C.roseInk, label: "At risk in bad markets", detail: `Lasts ${untilTxt} at a steady return, but only ${succLabel} of 500 simulated markets did.` };
   const verdictFill = verdict.kind === "ok" ? C.jade : verdict.kind === "warn" ? C.gold : C.rose;
   const verdictPlain = verdict.label;
   const p0Working = !isRetiredNow(people[0]);
@@ -513,12 +519,12 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
       assume: [["Return before/after", `${eff.rAcc}% / ${eff.rRet}%`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
         ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", `${eff.stateTax}% flat`],
         ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name], ["Chance it lasts", succLabel]],
-      notes: "Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modelled.",
+      notes: "Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modeled.",
     };
   }, [res, rows, eff, real, qr, heroValue, sustain, fundedPct, succLabel, chartData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const basisNote = real
-    ? `The same plan in today’s money — balances and income divided back by ${eff.infl}% inflation per year. Your savings rate, taxes and odds don’t change; only the amounts shrink to what they’re worth now.`
+    ? `Retirement opens in today’s money (the college planner opens in future dollars): balances and income divided back by ${eff.infl}% inflation per year. Your savings rate, taxes and odds don’t change; only the amounts shrink to what they’re worth now.`
     : "Nominal dollars: what statements and checks will actually say in each future year, before inflation. Switch to Today’s $ for what they’re worth now.";
 
   const personCard = (p, i) => {
@@ -552,7 +558,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
             options={[{ v: "work", l: "Still working" }, { v: "ret", l: "Already retired" }]} />
         </div>
         {!retiredNow && <Field who={who} label="Retire at" value={p.retAge} onChange={(v) => setP(i, { retAge: v })} min={Math.max(p.age, 40)} max={Math.max(75, p.age)} step={1} suffix=" yrs" accent={col} limits={[Math.max(p.age, 40), 80]}
-          warn={(v) => (v < 59.5 && v >= 55 ? "Under 59½, pre-tax withdrawals normally carry a 10% penalty; separating from work at 55 or later is modelled as exempt for the 401(k)." : v < 55 ? "Under 55, pre-tax withdrawals carry a 10% penalty in this model, so it draws taxable and Roth money first." : null)} />}
+          warn={(v) => (v < 59.5 && v >= 55 ? "Under 59½, pre-tax withdrawals normally carry a 10% penalty; separating from work at 55 or later is modeled as exempt for the 401(k)." : v < 55 ? "Under 55, pre-tax withdrawals carry a 10% penalty in this model, so it draws taxable and Roth money first." : null)} />}
         {(!retiredNow || p.ssMode === "est") && (
           <CurrencyInput who={who} label={retiredNow ? "Final salary" : "Salary today"} hint={retiredNow ? "only used to estimate Social Security" : "before tax, per year"} value={p.income} onChange={(v) => setP(i, { income: v })} base={250000} step={1000} accent={col} />
         )}
@@ -618,7 +624,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
     );
   };
 
-  const viewTabs = [{ v: "balance", l: "Savings" }, { v: "income", l: "Income" }, { v: "taxes", l: "Taxes" }, { v: "odds", l: "Market odds" }];
+  const viewTabs = [{ v: "balance", l: "Savings" }, { v: "income", l: "Income" }, { v: "taxes", l: "Taxes" }, { v: "odds", l: <><span className="hide-narrow">Market odds</span><span className="show-narrow">Odds</span></> }];
   const xDomain = [age0, age0 + res.T];
   const retLine = retired && fr.age > age0 ? <ReferenceLine x={fr.age} stroke={C.sub} strokeDasharray="4 4" strokeOpacity={0.7} label={{ value: "retire", position: "insideTopRight", fill: C.sub, fontSize: 11, fontFamily: F.sans }} /> : null;
   const barView = view === "income" || view === "taxes";
@@ -631,9 +637,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
       <div className="no-print" style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, transform: showBar ? "translateY(0)" : "translateY(-100%)", transition: "transform .28s cubic-bezier(.4,0,.2,1)", background: C.barBg, backdropFilter: "blur(14px)", borderBottom: `1px solid ${C.panelEdge}` }}>
         <div style={{ maxWidth: 1180, margin: "0 auto", padding: "11px clamp(16px,4vw,52px)", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", fontFamily: F.sans, fontSize: 13 }}>
           <span style={{ color: C.goldInk, fontWeight: 600 }}>◆</span>
-          <BarStat color={C.palette[3]} label={atToday && retired ? "Saved today" : "At retirement"} value={fmt(heroValue)} strong />
-          <BarStat color={verdict.kind === "ok" ? C.jade : verdict.kind === "short" ? C.rose : C.gold} ink={verdict.color} label="Lasts" value={res.ok ? `to ${eff.planTo}` : `to ${depletedAge}`} />
-          <BarStat color={C.steel} label="Odds" value={succLabel} />
+          <BarStat color={C.palette[3]} label={<span className="hide-narrow">{atToday && retired ? "Saved today" : "At retirement"}</span>} value={fmt(heroValue)} strong />
+          <BarStat color={verdictFill} ink={verdict.color} label="Lasts" value={res.ok ? `to ${eff.planTo}` : `to ${depletedAge}`} />
+          <span className="hide-narrow"><BarStat color={C.steel} label="Odds" value={succLabel} /></span>
           <a className="tap" href="#controls" style={{ marginLeft: "auto", color: C.sub, textDecoration: "none", border: `1px solid ${C.panelEdge}`, borderRadius: 8, padding: "5px 12px", fontSize: 12, whiteSpace: "nowrap" }}>Adjust</a>
         </div>
       </div>
@@ -645,7 +651,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
 
         <header id="calculator" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>
           <div>
-            <div style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".18em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Retirement Projection</div>
+            <div style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".18em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Long-Term Retirement Projection</div>
             <h1 style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(32px,5vw,52px)", margin: "8px 0 0", lineHeight: 1.05, letterSpacing: "-.02em" }}>
               Retirement, <span style={{ fontStyle: "italic", color: C.goldInk }}>funded</span> — and made to last.
             </h1>
@@ -679,7 +685,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
             <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>Who’s retiring?</div>
             <Seg label="Who is retiring" value={hh} onChange={setCount} options={[{ v: 1, l: "Just me" }, { v: 2, l: "Me + partner" }]} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginTop: 8 }}>
-              <span style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>Up to {MAX_PEOPLE} — a household plans together.</span>
+              <span style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>A couple plans as one household.</span>
               <button className="tap" onClick={resetAll} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0, whiteSpace: "nowrap" }}>↺ Reset</button>
             </div>
 
@@ -702,8 +708,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
           <main style={{ minWidth: 0 }}>
             <a href="#controls" className="mobile-only no-print" style={{ textDecoration: "none", marginBottom: 18, padding: "14px 16px", borderRadius: 12, border: `1.5px solid ${C.gold}`, background: GOLD_TINT, alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 15, fontWeight: 600 }}>Enter your own numbers</span>
-                <span style={{ color: C.sub, fontFamily: F.sans, fontSize: 12.5 }}>These are just example figures</span>
+                <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 15, fontWeight: 600 }}>{isDefaultPlan ? "Enter your own numbers" : "Adjust your numbers"}</span>
+                <span style={{ color: C.sub, fontFamily: F.sans, fontSize: 12.5 }}>{isDefaultPlan ? "These are just example figures" : "Jump to your inputs"}</span>
               </span>
               <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 24, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
@@ -734,7 +740,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
                   </span>
                 </div>
                 <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub, opacity: mcStale && res.ok ? 0.6 : 1, transition: "opacity .2s" }}>
-                  <span style={{ color: verdict.color, fontWeight: 700 }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "short" ? "! " : "≈ "}{verdict.label}.</span> {verdict.detail}
+                  <span style={{ color: verdict.color, fontWeight: 700 }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "warn" ? "≈ " : "! "}{verdict.label}.</span> {verdict.detail}
                 </div>
                 {retired && (
                   <div style={{ marginTop: 7, fontFamily: F.sans, fontSize: 13.5, color: C.sub, lineHeight: 1.55 }}>
@@ -750,7 +756,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
                   <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
                     <div style={{ height: "100%", width: `${Math.min(100, fundedPct)}%`, background: verdictFill, borderRadius: 999, transition: "width .3s" }} />
                   </div>
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 6 }}>Lifestyle spending is after tax and excludes healthcare{real ? ", in today’s dollars" : `, in ${retYear} dollars`}.{verdict.kind !== "ok" ? " The bar follows the verdict: bad markets can fall short even when a steady return covers it." : ""}</div>
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 6 }}>Lifestyle spending is after tax and excludes healthcare{real ? ", in today’s dollars" : `, in ${retYear} dollars`}. The bar follows the verdict. {TIERS_TXT}</div>
                 </div>
               </div>
 
@@ -826,7 +832,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
                 {view === "odds" && <><Legend color={C.palette[3]} label="typical (median)" /><span style={{ color: C.sub }}>shaded: the middle 80% of {mcSims} simulated markets</span></>}
               </div>
               {view === "income" && incomeData.some((d) => d.surplus > 1) && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>Required withdrawals from pre-tax accounts can be larger than what you spend; the extra is taxed, then reinvested in a taxable account.</div>}
-              {view === "odds" && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>Each year’s return is drawn at random around your {eff.rAcc}%/{eff.rRet}% with {eff.vol}% yearly swings. The lasts-to-{eff.planTo} odds are the share of those {mcSims} markets where the money never ran out.</div>}
+              {view === "odds" && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>Each year’s return is drawn at random around your {eff.rAcc}%/{eff.rRet}% with {eff.vol}% yearly swings. The odds are the share of those {mcSims} markets where the money never ran out. {TIERS_TXT}</div>}
               {n === 2 && (view === "balance" || view === "odds" || view === "income" || view === "taxes") && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, padding: "8px 10px 0" }}>Ages shown are {own === "your" ? "yours" : own}; {nm(1)} is {Math.abs(people[1].age - people[0].age) === 0 ? "the same age" : `${Math.abs(people[1].age - people[0].age)} year${Math.abs(people[1].age - people[0].age) === 1 ? "" : "s"} ${people[1].age < people[0].age ? "younger" : "older"}`}.</div>}
               {overflowYr > 1 && <div style={{ fontSize: 12, color: C.goldInk, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>{fmt(overflowYr)}/yr of your saving is over a contribution limit or the Roth IRA income limit, so it goes to a taxable account instead.</div>}
             </div>
@@ -934,7 +940,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
                   </div>
                   {retired && people[0].retAge < rmdAge && (
                     <div style={{ marginTop: 14, fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.55 }}>
-                      <strong style={{ color: C.ink }}>A planning window:</strong> between retiring and age {rmdAge} you may have unusually low taxable income. Many people use those years to move some pre-tax money to Roth (a “conversion”) at low rates. That isn’t modelled here, but the tax-smart order above captures part of the idea.
+                      <strong style={{ color: C.ink }}>A planning window:</strong> between retiring and age {rmdAge} you may have unusually low taxable income. Many people use those years to move some pre-tax money to Roth (a “conversion”) at low rates. That isn’t modeled here, but the tax-smart order above captures part of the idea.
                     </div>
                   )}
                 </>
@@ -1054,7 +1060,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
                 It uses the announced 2027 contribution limits, federal tax brackets, deductions (including the 2025–2028 senior deduction), capital-gains thresholds, Social Security formula and Uniform Lifetime Table, indexed for inflation. Accounts are pooled by type (pre-tax, Roth, taxable). Both partners are assumed to live to the plan age, and the state tax is a single flat rate.
               </p>
               <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
-                Not modelled: Medicare IRMAA surcharges, the net investment income tax, long-term care, survivor benefits, Roth conversions, home equity and part-time work.
+                Not modeled: Medicare IRMAA surcharges, the net investment income tax, long-term care, survivor benefits, Roth conversions, home equity and part-time work.
               </p>
               <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.65, paddingTop: 16, borderTop: `1px solid ${C.panelEdge}` }}>
                 Questions or feedback? Reach us at{" "}
@@ -1076,7 +1082,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
             </div>
           </div>
           <p className="no-print" style={{ margin: "28px 0 0", textAlign: "center", fontSize: 12, color: C.sub, fontFamily: F.sans, opacity: 0.85 }}>
-            Sources: IRS 2027 limits and tax-year parameters · SSA 2027 fact sheet · IRS Pub. 590-B · Fidelity retirement guidelines · Fundly is an educational tool, not financial advice.
+            Sources (as of Dec 2026):{" "}
+            <a href="https://www.irs.gov/newsroom/401k-limit-increases-to-25500-for-2027-ira-limit-remains-7500" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>IRS 2027 limits (Nov 2026)</a> ·{" "}
+            <a href="https://www.ssa.gov/news/en/cola/factsheets/2027.html" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>SSA 2027 fact sheet (Oct 2026)</a> ·{" "}
+            <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>IRS Pub. 590-B (RMDs)</a> ·{" "}
+            <a href="https://www.fidelity.com/viewpoints/retirement/how-much-do-i-need-to-retire" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>Fidelity savings guidelines</a> · Fundly is an educational tool, not financial advice.
           </p>
         </section>
       </div>

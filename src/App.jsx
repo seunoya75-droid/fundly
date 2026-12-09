@@ -28,7 +28,7 @@ function GoalPicker({ goal, onChange }) {
   return (
     <div className="no-print" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav} style={{ marginBottom: 30 }}>
       <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, letterSpacing: ".1em", textTransform: "uppercase", fontWeight: 600, marginBottom: 10 }}>I’m saving for</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, maxWidth: 640 }}>
+      <div className="goal-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, maxWidth: 640 }}>
         {GOALS.map((g) => {
           const active = goal === g.id;
           return (
@@ -36,15 +36,15 @@ function GoalPicker({ goal, onChange }) {
               style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", padding: "14px 16px", borderRadius: 14,
                 border: `1.5px solid ${active ? C.gold : C.panelEdge}`, background: active ? "rgba(229,181,103,.12)" : C.panel,
                 color: C.ink, fontFamily: F.sans, boxShadow: active ? "none" : "0 1px 2px rgba(0,0,0,.04)" }}>
-              <span style={{ width: 40, height: 40, borderRadius: 11, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+              <span className="goal-icon" style={{ width: 40, height: 40, borderRadius: 11, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
                 background: active ? C.goldInk : C.bg, color: active ? C.bg : C.sub, border: `1px solid ${active ? C.goldInk : C.panelEdge}` }}>
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{g.icon}</svg>
               </span>
               <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                <span style={{ fontFamily: F.serif, fontSize: 17, fontWeight: 600 }}>{g.title}</span>
-                <span style={{ fontSize: 12.5, color: C.sub, lineHeight: 1.35 }}>{g.sub}</span>
+                <span className="goal-title" style={{ fontFamily: F.serif, fontSize: 17, fontWeight: 600 }}>{g.title}</span>
+                <span className="goal-sub" style={{ fontSize: 12.5, color: C.sub, lineHeight: 1.35 }}>{g.sub}</span>
               </span>
-              <span aria-hidden="true" style={{ marginLeft: "auto", width: 18, height: 18, borderRadius: "50%", flexShrink: 0,
+              <span aria-hidden="true" className="goal-dot" style={{ marginLeft: "auto", width: 18, height: 18, borderRadius: "50%", flexShrink: 0,
                 border: `1.5px solid ${active ? C.goldInk : C.panelEdge}`, background: active ? C.goldInk : "transparent",
                 boxShadow: active ? `inset 0 0 0 3px ${C.panel}` : "none" }} />
             </button>

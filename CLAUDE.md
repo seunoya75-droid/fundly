@@ -132,6 +132,12 @@ when testing).
 - **Assumptions** hold state tax and `gainPct` (unrealized-gain share of today's taxable balance, default 25%).
 - **Keyboard:** radio groups and tab lists use `arrowNav` (ui.jsx) with roving `tabIndex`; `BasisToggle`
   sets `aria-pressed`.
+- **Odds tiers** (shown in the hero caption and Market odds note): 85%+ on track, 70–84% borderline, under 70%
+  at risk (`ODDS_BAR`, `RISK_BAR`); a plan that runs out at a steady return is "Short of the goal".
+- **Mobile (≤600px, shared CSS in `baseCss`):** compact two-up goal picker, `.hide-narrow` / `.show-narrow`
+  (sticky bar drops labels and Odds; "Market odds" tab reads "Odds"), panel summaries wrap under their titles.
+  The goal picker change affects both planners; college's own pixels are unchanged (diff hides the picker).
+- **About sources** are linked and dated; update them with the annual data refresh.
 - **State in the URL:** `#r=<base64 JSON {p: plan (people trimmed to hh), d: 1 if Today's $}>`;
   `sanitizePlan` clamps every field on load (keep it in the load path). Default plan keeps the URL clean.
 - **Print/CSV:** `RetirementPrint` must stay one Letter page for 1 and 2 people (check with a long-name

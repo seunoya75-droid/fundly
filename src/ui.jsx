@@ -384,6 +384,18 @@ export function baseCss() {
         input[type=range]:focus-visible { outline-offset: 6px; }
         .seg-btn:hover { color: ${C.ink} !important; }
         .goal-card { transition: border-color .15s, background .15s, transform .15s; }
+        .show-narrow { display: none; }
+        @media (max-width: 600px){
+          .goal-grid{ grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+          .goal-card{ padding: 10px 12px !important; gap: 10px !important; }
+          .goal-sub, .goal-dot{ display: none !important; }
+          .goal-icon{ width: 30px !important; height: 30px !important; border-radius: 9px !important; }
+          .goal-title{ font-size: 15px !important; }
+          .hide-narrow{ display: none !important; }
+          .show-narrow{ display: inline !important; }
+          .panel-head{ flex-wrap: wrap; row-gap: 6px !important; }
+          .panel-sum{ width: 100%; justify-content: space-between; text-align: left !important; }
+        }
         .goal-card:hover { transform: translateY(-1px); }
   `;
 }

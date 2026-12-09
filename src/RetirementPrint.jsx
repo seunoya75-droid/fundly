@@ -21,7 +21,7 @@ export default function RetirementPrint({ rep }) {
   const yMax = Math.max(1, ...chart.map((d) => d.P + d.R + d.X));
   const ticks = niceTicks(yMax);
   const tickTop = ticks.length ? ticks[ticks.length - 1] : yMax;
-  const vcol = verdict.kind === "ok" ? "#157D63" : verdict.kind === "short" ? "#B53F51" : P_GOLD;
+  const vcol = verdict.kind === "ok" ? "#157D63" : verdict.kind === "warn" ? P_GOLD : "#B53F51";
   return (
     <div className="print-report" style={{ fontFamily: sans, color: P_INK, fontSize: "9pt", lineHeight: 1.35 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", borderBottom: `2px solid ${P_INK}`, paddingBottom: 8 }}>
@@ -45,7 +45,7 @@ export default function RetirementPrint({ rep }) {
               <span>Steady return: {money(funded.supports)}/yr lifestyle vs. {money(funded.target)} target ({Math.round(funded.pct)}%)</span>
             </div>
             <div style={{ height: 7, background: "#e6e0d3", borderRadius: 4, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.min(100, funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "short" ? "#B53F51" : P_GOLD }} />
+              <div style={{ height: "100%", width: `${Math.min(100, funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "warn" ? P_GOLD : "#B53F51" }} />
             </div>
           </div>
         </div>
