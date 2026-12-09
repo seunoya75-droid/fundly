@@ -1,7 +1,7 @@
 {
-  "name": "Fundly — College Fund Visualizer",
+  "name": "Fundly — College & Retirement Planner",
   "short_name": "Fundly",
-  "description": "Visualize how your children's college funds grow with compound interest until age 18.",
+  "description": "Free, private planners for college savings and retirement.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

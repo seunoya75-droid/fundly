@@ -137,6 +137,7 @@ export const planDefaults = () => ({
   healthPremium: 1.5,  // health costs rise this much faster than inflation (%/yr)
   stateTax: 3,         // % on retirement income other than Social Security
   order: "conv",       // withdrawal order: conv | smart | prop
+  gainPct: 25,         // share of today's taxable balance that is unrealized gain (taxed as LTCG when sold)
 });
 
 export function sanitizePlan(o) {
@@ -184,6 +185,7 @@ export function sanitizePlan(o) {
     drift: num(o?.drift, -5, 5, d.drift), healthPremium: num(o?.healthPremium, 0, 10, d.healthPremium),
     stateTax: num(o?.stateTax, 0, 15, d.stateTax),
     order: ["conv", "smart", "prop"].includes(o?.order) ? o.order : d.order,
+    gainPct: num(o?.gainPct, 0, 100, d.gainPct),
   };
 }
 
@@ -245,7 +247,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
   let bP = P.reduce((s, p) => s + p.preTax, 0);
   let bR = P.reduce((s, p) => s + p.roth, 0);
   let bX = P.reduce((s, p) => s + p.taxable, 0);
-  let basis = bX; // starting taxable balance treated as basis (conservative: no embedded gains)
+  let basis = bX * (1 - (plan.gainPct ?? 0) / 100); // cost basis of today's taxable balance; the rest is unrealized gain
 
   const rows = [];
   let depletedT = null, lifetimeTax = 0, lifetimeNeed = 0, firstRet = null, shortfallTotal = 0;
@@ -535,13 +537,16 @@ export function deferralForOdds(plan, k, bar = ODDS_BAR, sims = 250) {
   while (hi - lo > 0.5) { const mid = (lo + hi) / 2; if (at(mid) >= bar) hi = mid; else lo = mid; }
   return Math.ceil(hi * 2) / 2;
 }
-// Earliest retirement age for person 1 (partner unchanged) that reaches the odds bar; null if not by 75.
-export function earliestForOdds(plan, bar = ODDS_BAR, sims = 250) {
-  const p0 = plan.people[0];
-  if (isRetiredNow(p0)) return null;
-  const start = Math.max(p0.age, 45, earliestRetirement(plan) ?? 76);
+// Earliest retirement age for person k (partner unchanged) that reaches the odds bar; null if not by 75.
+export function earliestForOdds(plan, bar = ODDS_BAR, sims = 250, k = 0) {
+  const pk = plan.people[k];
+  if (isRetiredNow(pk)) return null;
+  const retAt = (a) => plan.people.map((p, i) => (i === k ? a : p.retAge));
+  let start = Math.max(pk.age, 45);
+  // A steady-return pass first: nothing earlier than the break-even age can reach the bar.
+  while (start <= 75 && !simulate(plan, { over: { retAge: retAt(start) }, keepRows: false }).ok) start++;
   for (let a = start; a <= 75; a++) {
-    if (successRate(plan, sims, { retAge: [a, plan.people[1].retAge] }) >= bar) return a;
+    if (successRate(plan, sims, { retAge: retAt(a) }) >= bar) return a;
   }
   return null;
 }

@@ -48,7 +48,8 @@ when testing).
 - `public/` — manifest, `sw.js` service worker, icons, `og.png` (link preview, 1200×630),
   `thumbnail.png` (16:9) and `thumbnail-43.png` (4:3) for directory listings,
   `robots.txt`, `sitemap.xml`.
-- `index.html` — meta/OG tags, theme-flash script, service worker registration, analytics.
+- `index.html` — meta/OG tags (title/description/`og.png` cover both planners), theme-flash script, service
+  worker registration, analytics.
 - `/mnt/user-data/outputs/CollegeFundVisualizer.jsx` may exist as a synced copy of an old monolithic
   `App.jsx`; it is stale since the split. The repo is the source of truth.
 
@@ -119,6 +120,18 @@ when testing).
   means already collecting at that age's factor (`ssStartAge`); manual mode then asks for the check received now.
 - **Tax in retirement** (withdrawal-order cards, Taxes panel) counts retired years only, in the shown dollars;
   the "lowest tax" badge compares those same displayed numbers.
+- **Layout follows college's hero-first rule:** headline figures live in the hero (verdict line, then "saved
+  now · total outflow (lifestyle + healthcare + tax)"); there is no metric-card row. Solver answers live in the
+  collapsible "What would it take for 85% odds" panel; checkpoints in a "Readiness checkpoints" panel. The
+  funded bar takes the verdict's color (never green under a fragile verdict). The hero follows the Savings
+  chart's pointer, like college's scrub. Bands get direct labels; series that are all zero are not drawn.
+- **Words:** "lifestyle spending" = the user's target (after tax, excludes healthcare and tax); "total outflow"
+  = lifestyle + healthcare + tax. Couples: say whose age a figure uses (`untilTxt`, "{name}'s age").
+- **Checkpoints** (income replaced, paid from savings) are measured at the first year everyone is retired and
+  collecting Social Security, so bridge years don't fail early retirees; statuses compare rounded values.
+- **Assumptions** hold state tax and `gainPct` (unrealized-gain share of today's taxable balance, default 25%).
+- **Keyboard:** radio groups and tab lists use `arrowNav` (ui.jsx) with roving `tabIndex`; `BasisToggle`
+  sets `aria-pressed`.
 - **State in the URL:** `#r=<base64 JSON {p: plan (people trimmed to hh), d: 1 if Today's $}>`;
   `sanitizePlan` clamps every field on load (keep it in the load path). Default plan keeps the URL clean.
 - **Print/CSV:** `RetirementPrint` must stay one Letter page for 1 and 2 people (check with a long-name

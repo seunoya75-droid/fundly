@@ -42,10 +42,10 @@ export default function RetirementPrint({ rep }) {
           <div style={{ marginTop: 2 }}>{verdict.detail}</div>
           <div style={{ marginTop: 7 }}>
             <div style={{ display: "flex", justifyContent: "space-between", color: P_SUB, marginBottom: 3 }}>
-              <span>Plan supports {money(funded.supports)}/yr of spending vs. {money(funded.target)} target ({Math.round(funded.pct)}%)</span>
+              <span>Steady return: {money(funded.supports)}/yr lifestyle vs. {money(funded.target)} target ({Math.round(funded.pct)}%)</span>
             </div>
             <div style={{ height: 7, background: "#e6e0d3", borderRadius: 4, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.min(100, funded.pct)}%`, background: funded.pct >= 100 ? "#1F9C7D" : P_GOLD }} />
+              <div style={{ height: "100%", width: `${Math.min(100, funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "short" ? "#B53F51" : P_GOLD }} />
             </div>
           </div>
         </div>
@@ -76,7 +76,7 @@ export default function RetirementPrint({ rep }) {
           <thead>
             <tr>
               <th style={{ ...th, textAlign: "left" }}>Age{hh === 2 ? "s" : ""}</th><th style={th}>Year</th><th style={th}>Balance</th><th style={th}>Social Sec.</th>
-              <th style={th}>Pension</th><th style={th}>From savings</th><th style={th}>Taxes</th><th style={th}>Spending + health</th>
+              <th style={th}>Pension</th><th style={th}>From savings</th><th style={th}>Taxes</th><th style={th}>Lifestyle + health</th>
             </tr>
           </thead>
           <tbody>

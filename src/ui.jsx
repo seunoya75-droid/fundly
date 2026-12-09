@@ -220,9 +220,22 @@ export function MenuItem({ children, onClick, accent }) {
   );
 }
 
+// Arrow-key movement for radio groups and tab lists (WAI-ARIA pattern): attach to the group's onKeyDown and
+// give the selected item tabIndex 0, the rest -1. Moving also selects, as native radios do.
+export function arrowNav(e) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step && e.key !== "Home" && e.key !== "End") return;
+  const items = [...e.currentTarget.querySelectorAll('[role="radio"],[role="tab"]')].filter((b) => !b.disabled);
+  const i = items.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const j = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (i + step + items.length) % items.length;
+  items[j].focus(); items[j].click();
+}
+
 export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
   const opt = (label, sub, active, onClick) => (
-    <button className="basis-opt" onClick={onClick} style={{
+    <button className="basis-opt" onClick={onClick} aria-pressed={active} style={{
       padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer",
       background: active ? C.ink : "transparent", color: active ? C.bg : C.sub,
       fontFamily: F.sans, transition: ".15s", display: "flex", flexDirection: "column",

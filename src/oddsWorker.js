@@ -14,12 +14,12 @@ export function computeOdds(plan, post) {
     people: plan.people.map((p, k) => (k === lockK && needs[k] != null ? { ...p, defPct: needs[k] } : p)),
   };
   const mc = monteCarlo(eff, 500);
-  post({ mc, needs: needs.slice(), earliest: undefined, spend: undefined, partial: true });
+  post({ mc, needs: needs.slice(), earliest: people.map(() => undefined), spend: undefined, partial: true });
   people.forEach((p, k) => {
     if (k === lockK) return;
     needs[k] = isRetiredNow(p) ? null : deferralForOdds(eff, k, ODDS_BAR, 500);
   });
-  const earliest = earliestForOdds(eff, ODDS_BAR, 500);
+  const earliest = people.map((p, k) => (isRetiredNow(p) ? null : earliestForOdds(eff, ODDS_BAR, 500, k)));
   const spend = mc.success < ODDS_BAR ? spendForOdds(eff, ODDS_BAR, 500) : eff.spend;
   post({ mc, needs, earliest, spend, partial: false });
 }

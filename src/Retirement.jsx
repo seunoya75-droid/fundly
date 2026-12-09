@@ -1,9 +1,9 @@
 import React, { useState, useMemo, useEffect, useDeferredValue } from "react";
 import {
-  ComposedChart, Area, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
+  ComposedChart, Area, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot,
 } from "recharts";
 import {
-  C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, Metric, MenuItem, BasisToggle, BarStat, Step,
+  C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, MenuItem, arrowNav, BasisToggle, BarStat, Step,
   SectionLabel, Legend, TopNav, useQr, encodeB64, decodeB64,
 } from "./ui.jsx";
 import {
@@ -66,11 +66,11 @@ function Panel({ id, title, summary, summaryColor, open, onToggle, children }) {
 
 function Seg({ options, value, onChange, label, accent = C.gold, ink = C.goldInk, tint = GOLD_TINT }) {
   return (
-    <div role="radiogroup" aria-label={label} style={{ display: "flex", gap: 6 }}>
+    <div role="radiogroup" aria-label={label} onKeyDown={arrowNav} style={{ display: "flex", gap: 6 }}>
       {options.map((o) => {
         const active = value === o.v;
         return (
-          <button key={String(o.v)} role="radio" aria-checked={active} onClick={() => onChange(o.v)} className="seg-btn tap"
+          <button key={String(o.v)} role="radio" aria-checked={active} tabIndex={active ? 0 : -1} onClick={() => onChange(o.v)} className="seg-btn tap"
             style={{ flex: 1, padding: "9px 6px", borderRadius: 9, cursor: "pointer", transition: ".15s", lineHeight: 1.25, justifyContent: "center", textAlign: "center",
               border: `1px solid ${active ? accent : C.panelEdge}`, background: active ? tint : "transparent",
               color: active ? ink : C.sub, fontFamily: F.sans, fontSize: 12.5, fontWeight: active ? 600 : 400 }}>{o.l}</button>
@@ -110,6 +110,18 @@ function MTip({ active, payload }) {
   );
 }
 
+function WhatRow({ label, value, note, pending }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 14, padding: "10px 0", borderTop: `1px solid ${C.panelEdge}`, fontFamily: F.sans, flexWrap: "wrap" }}>
+      <span style={{ fontSize: 13.5, color: C.ink }}>{label}</span>
+      <span style={{ display: "flex", alignItems: "baseline", gap: 10, marginLeft: "auto", textAlign: "right" }}>
+        <span style={{ fontSize: 12, color: C.sub }}>{pending ? "checking…" : note}</span>
+        <span style={{ fontFamily: F.mono, fontSize: 14, fontWeight: 600, color: C.ink, minWidth: 92 }}>{pending ? "…" : value}</span>
+      </span>
+    </div>
+  );
+}
+
 function Check({ label, value, guide, status, detail }) {
   const col = status === "ok" ? C.jadeInk : status === "warn" ? C.goldInk : C.roseInk;
   const mark = status === "ok" ? "✓" : status === "warn" ? "≈" : "!";
@@ -132,6 +144,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
   const [plan, setPlan] = useState(() => boot?.plan ?? planDefaults());
   const [real, setReal] = useState(() => (boot ? boot.real : true));
   const [view, setView] = useState("balance");
+  const [scrub, setScrub] = useState(null); // age under the pointer on the Savings chart (the hero follows it)
   const [open, setOpen] = useState({});
   const [ssOpen, setSsOpen] = useState({});
   const [copied, setCopied] = useState(false);
@@ -234,7 +247,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
   const fresh = odds.for === dplan;
   const needs = dplan.people.slice(0, dplan.hh).map((_, k) => odds.needs?.[k]); // latest known, even while updating
   const solversPending = !fresh || odds.partial;
-  const earliest = fresh && !odds.partial ? odds.earliest : undefined;
+  const earliestAll = fresh && !odds.partial ? (odds.earliest || []) : []; // per person; undefined while solving
+  const earliest = earliestAll[0];
   const spend85 = fresh && !odds.partial ? odds.spend85 : undefined;
   const calc = useMemo(() => {
     const n = dplan.hh;
@@ -290,16 +304,22 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
   const depletedAge = res.depletedT != null ? age0 + res.depletedT : null;
   const succ = mc ? mc.success : null;
   const succLabel = succ == null ? "…" : succ > 0.995 ? ">99%" : succ < 0.005 ? "<1%" : `${Math.round(succ * 100)}%`;
+  // The plan ends when the younger person reaches the plan age; say whose age that is.
+  const yi = n === 2 && people[1].age < people[0].age ? 1 : 0;
+  const gap2 = n === 2 ? Math.abs(people[1].age - people[0].age) : 0;
+  const untilTxt = n === 2
+    ? (gap2 === 0 ? `until you’re both ${eff.planTo}` : `until ${nm(yi)} is ${eff.planTo} (${nm(1 - yi)} ${eff.planTo + gap2})`)
+    : `to age ${eff.planTo}`;
   const verdict = !res.ok
-    ? { kind: "short", color: C.roseInk, label: "Short of the goal", detail: `Savings run out around age ${depletedAge}${n === 2 ? ` (${own} age)` : ""} at ${fmt(target)}/yr of spending.` }
+    ? { kind: "short", color: C.roseInk, label: "Short of the goal", detail: `Savings run out around ${n === 2 ? `${own} age` : "age"} ${depletedAge}, at ${fmt(lensSpend(target))}/yr of lifestyle spending.` }
     : succ == null
-      ? { kind: "ok", color: C.jadeInk, label: "Lasts at a steady return", detail: `Lasts to age ${eff.planTo}. Checking how it holds up in bad markets…` }
+      ? { kind: "ok", color: C.jadeInk, label: "Lasts at a steady return", detail: `Lasts ${untilTxt}. Checking how it holds up in bad markets…` }
       : succ >= ODDS_BAR
-      ? { kind: "ok", color: C.jadeInk, label: "On track", detail: `Lasts to age ${eff.planTo}, and held up in ${succLabel} of 500 simulated markets.` }
-      : { kind: "warn", color: C.goldInk, label: "Works on paper, fragile in bad markets", detail: `Lasts to age ${eff.planTo} at a steady return, but only ${succLabel} of 500 simulated markets did.` };
+      ? { kind: "ok", color: C.jadeInk, label: "On track", detail: `Lasts ${untilTxt}, and held up in ${succLabel} of 500 simulated markets.` }
+      : { kind: "warn", color: C.goldInk, label: "Works on paper, fragile in bad markets", detail: `Lasts ${untilTxt} at a steady return, but only ${succLabel} of 500 simulated markets did.` };
+  const verdictFill = verdict.kind === "ok" ? C.jade : verdict.kind === "warn" ? C.gold : C.rose;
   const verdictPlain = verdict.label;
   const p0Working = !isRetiredNow(people[0]);
-  const allRetired = people.every(isRetiredNow);
   const atToday = fr.t === 0;
 
   // balance chart data
@@ -316,6 +336,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
     return { age: age0 + t, base: b.p10 * d, lo: (b.p50 - b.p10) * d, hi: (b.p90 - b.p50) * d, p50: b.p50 * d };
   }), [mc, real, infl, age0]);
 
+  const scrubRow = view === "balance" && scrub != null ? chartData.find((d) => d.age === scrub) : null;
+  const hasB = { P: chartData.some((d) => d.P > 0.5), R: chartData.some((d) => d.R > 0.5), X: chartData.some((d) => d.X > 0.5) };
+  const hasI = Object.fromEntries(["ss", "pension", "earn", "wP", "wR", "wX", "gap", "fed", "state", "pen"].map((k) => [k, incomeData.some((d) => d[k] > 0.5)]));
   const yMaxOf = (arr) => Math.max(1, ...arr);
   const balTop = niceTicks(yMaxOf(chartData.map((d) => d.P + d.R + d.X)));
   const incTop = niceTicks(yMaxOf(incomeData.map((d) => Math.max(d.ss + d.pension + d.earn + d.wP + d.wR + d.wX + d.gap, d.line))));
@@ -323,17 +346,42 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
   const mcTop = niceTicks(yMaxOf(mcData.map((d) => d.base + d.lo + d.hi)));
   const ticksFor = view === "balance" ? balTop : view === "income" ? incTop : view === "taxes" ? taxTop : mcTop;
   const yTop = ticksFor.length ? ticksFor[ticksFor.length - 1] : 1;
+  // Direct labels for the Savings bands (college labels its lines too): placed mid-band at the balance peak,
+  // kept away from the edges, and only where the band is tall enough to hold the text.
+  const bandLabels = (() => {
+    if (!chartData.length) return [];
+    // Pick a point in the widest part of the chart that isn't on the dashed "retire" line or an edge:
+    // the thickest total among ages 12–85% across, skipping a few years around retirement.
+    const lo = age0 + res.T * 0.12, hi = age0 + res.T * 0.85, gapYrs = Math.max(3, Math.round(res.T * 0.08));
+    const cands = chartData.filter((d) => d.age >= lo && d.age <= hi && !(retired && Math.abs(d.age - fr.age) < gapYrs));
+    const pk = (cands.length ? cands : chartData).reduce((a, d) => (d.P + d.R + d.X > a.P + a.R + a.X ? d : a), (cands.length ? cands : chartData)[0]);
+    const out = []; let base = 0;
+    [["X", "Taxable", bucket.X], ["R", "Roth", bucket.R], ["P", "Pre-tax", bucket.P]].forEach(([k, l, c]) => {
+      const v = pk[k];
+      if (v > yTop * 0.075) out.push({ x: pk.age, y: base + v / 2, l, c });
+      base += v;
+    });
+    return out;
+  })();
 
   // first retirement year facts
   // First year in which everyone has stopped working (== first retirement year for a single person).
   const ft = Math.min(res.T, Math.max(...people.map((p) => Math.max(0, p.retAge - p.age))));
   const fyRow = rows[ft];
   const d0 = (t) => Math.pow(1 + infl, -t);
-  const fyGross = fyRow ? fyRow.need + fyRow.tax : 0;
-  const fySavings = fyRow ? fyRow.wP + fyRow.wR + fyRow.wX : 0;
   const peakRow = rows[Math.max(0, fr.t - 1)];
-  const replace = retired && peakRow?.wages > 0 ? ((fyGross * d0(ft)) / (peakRow.wages * d0(peakRow.t))) * 100 : null;
-  const savingsShare = retired && fyGross > 0 ? (fySavings / fyGross) * 100 : null;
+  // Checkpoints use the first year everyone is retired AND collecting Social Security, so bridge years
+  // (retired, benefits not started yet) don't make every early retiree "fail".
+  const ssT = Math.min(res.T, Math.max(ft, ...people.map((p, i) => Math.max(0, res.ssStart[i] - p.age))));
+  const ckRow = rows[ssT];
+  const ckGross = ckRow ? ckRow.need + ckRow.tax : 0;
+  const ckSavings = ckRow ? ckRow.wP + ckRow.wR + ckRow.wX : 0;
+  const ckAge = ckRow ? ckRow.age : null;
+  const replace = retired && peakRow?.wages > 0 && ckRow ? ((ckGross * d0(ssT)) / (peakRow.wages * d0(peakRow.t))) * 100 : null;
+  const savingsShare = retired && ckGross > 0 ? (ckSavings / ckGross) * 100 : null;
+  const bridge = retired && ssT > ft ? { from: rows[ft]?.age, to: ckAge } : null;
+  // Total outflow = lifestyle spending + healthcare + tax (the dashed line in the Income view).
+  const outflow = fyRow ? (fyRow.need + fyRow.tax) * dfl(ft) : 0;
   const avgAge = Math.round(people.reduce((a, p) => a + p.age, 0) / n);
   const totalBal = people.reduce((a, p) => a + p.preTax + p.roth + p.taxable, 0);
   const multiple = totalIncome > 0 ? totalBal / totalIncome : null;
@@ -343,7 +391,34 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
   // Tax paid in retirement years only (working-year income tax doesn't depend on the withdrawal order), in the shown dollars.
   const lifeTax = (r) => r.rows.reduce((a, x) => a + (x.retired ? (x.tax || 0) * dfl(x.t) : 0), 0);
   const retYear = rows[Math.min(fr.t, rows.length - 1)]?.year;
-  const fyYear = fyRow?.year;
+  const rr = replace != null ? Math.round(replace) : null;
+  const checks = [
+    multiple != null && { label: "Saved so far", value: `${multiple.toFixed(1)}× pay`, status: multiple >= gMult * 0.95 ? "ok" : multiple >= gMult * 0.6 ? "warn" : "bad",
+      guide: `Guideline at age ${avgAge}: about ${gMult.toFixed(1)}× salary (1× at 30, 3× at 40, 6× at 50, 8× at 60, 10× at 67).` },
+    workingNow && saveRate != null && { label: "Savings rate", value: `${saveRate.toFixed(1)}%`, status: saveRate >= 15 ? "ok" : saveRate >= 10 ? "warn" : "bad",
+      guide: "Guideline: save about 15% of pay each year, counting your employer’s match." },
+    rr != null && { label: "Income replaced", value: `${rr}%`, status: rr >= 55 && rr <= 80 ? "ok" : "warn",
+      guide: `Guideline: plan on replacing roughly 55–80% of pre-retirement pay. Measured at ${own} age ${ckAge}, the first year everyone is retired and collecting Social Security.`,
+      detail: rr > 80 ? "Yours is above that range: you plan to spend more than most retirees do." : rr < 55 ? "Yours is below that range — fine for a lean or early retirement, if the spending target is realistic." : "" },
+    savingsShare != null && { label: "Paid from your savings", value: `${Math.round(savingsShare)}%`, status: Math.round(savingsShare) <= 55 ? "ok" : "warn",
+      guide: "Guideline: Fidelity suggests about 45% of retirement income should come from savings, the rest from Social Security and other sources.",
+      detail: `At ${own} age ${ckAge}, Social Security and pensions cover ${Math.round(100 - savingsShare)}%.${bridge ? ` Before that (${bridge.to - 1 > bridge.from ? `ages ${bridge.from}–${bridge.to - 1}` : `age ${bridge.from}`}), savings carry more of the load.` : ""}` },
+  ].filter(Boolean);
+  const checksSummary = `${checks.filter((c) => c.status === "ok").length} of ${checks.length} on track`;
+  const whatIfSummary = (() => {
+    const bits = [];
+    if (p0Working && needs[0] != null) bits.push(`${needs[0]}% saving`);
+    if (p0Working && earliest != null) bits.push(`retire at ${earliest}`);
+    if (spend85 > 0) bits.push(`${fmt(lensSpend(spend85))}/yr`);
+    return bits.join(" · ") || "see options";
+  })();
+  const chartSummary = view === "balance"
+    ? `Savings by ${own} age: ${fmt(heroValue)} ${atToday ? "today" : `at retirement (age ${fr.age})`}, ${fmt(res.endTotal * dfl(res.T))} left at the end of the plan at a steady return. ${verdict.label}.`
+    : view === "income"
+      ? `Retirement income by source in the first full retired year: Social Security ${fmt((ckRow?.ss || 0) * dfl(ssT))}, pension ${fmt((ckRow?.pension || 0) * dfl(ssT))}, from savings ${fmt(ckSavings * dfl(ssT))}, against a total outflow of ${fmt(ckGross * dfl(ssT))}.`
+      : view === "taxes"
+        ? `Taxes in retirement: ${fmt((fyRow?.tax || 0) * dfl(ft))} in the first retired year, ${fmt(lifeTax(res))} over all retirement years.`
+        : `Range of outcomes across ${mcSims} simulated markets: ${succLabel} last ${untilTxt}; the median leaves ${fmt((mc?.endMedian || 0) * dfl(res.T))}.`;
 
   // Insight line
   // One lesson, in priority order: a plan that runs out → the levers; a fragile plan → what reaches the odds bar;
@@ -354,11 +429,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
     const levers = (withSpend) => {
       const bits = [];
       if (p0Working && need0 != null && need0 > cur0) bits.push(<>put <strong>{need0}%</strong> of {n === 2 ? `${nm(0)}’s` : "your"} pay in the 401(k)</>);
-      if (p0Working && earliest != null && earliest > people[0].retAge) bits.push(<>retire at <strong>{earliest}</strong></>);
+      if (p0Working && earliest != null && earliest > people[0].retAge) bits.push(<>{n === 2 ? `${nm(0)} retires` : "retire"} at <strong>{earliest}</strong></>);
       if (withSpend) bits.push(withSpend);
       return bits;
     };
-    const spendBit = spend85 > 0 ? <>spend about <strong>{fmt(lensSpend(spend85))}</strong>/yr{real ? "" : " (first year)"}</> : spend85 === 0 ? null : <>spend less</>;
+    const spendBit = spend85 > 0 ? <>keep lifestyle spending to about <strong>{fmt(lensSpend(spend85))}</strong>/yr{real ? "" : " (first year)"}</> : spend85 === 0 ? null : <>spend less</>;
     if (!res.ok) {
       const bits = levers(spendBit);
       return <>Savings run out around age <strong>{depletedAge}</strong>{sustain > 0 ? <> — it would last at a steady return on about <strong>{fmt(lensSpend(sustain))}</strong>/yr</> : null}. {solversPending ? <span style={{ color: C.sub }}>Finding what reaches {BAR_PCT}% odds…</span> : bits.length ? <>For {BAR_PCT}% odds: {join(bits)}.</> : <>Even much lower spending doesn’t reach {BAR_PCT}% odds; consider working longer or adding income.</>}</>;
@@ -425,17 +500,18 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
         ...(isRetiredNow(p)
           ? [["Age", `${p.age} · retired`]]
           : [["Age → retires", `${p.age} / ${p.retAge}`], ["Salary", fmt(p.income)]]),
-        ["Saved (pre/Roth/tax)", `${fmtK(p.preTax)} / ${fmtK(p.roth)} / ${fmtK(p.taxable)}`],
+        ["Saved pre/Roth/tax", `${fmtK(p.preTax)}/${fmtK(p.roth)}/${fmtK(p.taxable)}`],
         ...(isRetiredNow(p) ? [] : [["401(k) · match", `${p.defPct}% · ${p.matchPct}%`]]),
         ["Social Security", `${fmt(res.pia[i] * claimFactor(res.ssStart[i]))}/mo ${p.claimAge <= p.age ? "now" : `@ ${res.ssStart[i]}`}`],
         ...(p.pension > 0 ? [["Pension", `${fmt(p.pension)}/mo @ ${p.pensionAge}`]] : []),
       ] })),
       hero: { value: heroValue, retAge: people[0].retAge, label: atToday && retired ? "savings today" : "projected savings at retirement", context: retired ? `${n === 2 ? own + " " : ""}age ${fr.age}, ${retYear}` : "end of plan" },
-      verdict: { kind: verdict.kind, label: verdictPlain, detail: verdict.detail },
+      // Compact wording for the one-page print (the screen version names both partners' ages).
+      verdict: { kind: verdict.kind, label: verdictPlain, detail: !res.ok ? `Savings run out around ${n === 2 ? `${own} age` : "age"} ${depletedAge}.` : succ == null ? `Lasts ${n === 2 ? "to the plan end" : `to age ${eff.planTo}`} at a steady return.` : `Lasts ${n === 2 ? "to the plan end" : `to age ${eff.planTo}`} at a steady return; ${succLabel} of 500 simulated markets did.` },
       funded: { supports: lensSpend(sustain), target: lensSpend(target), pct: fundedPct },
       chart: chartData, years: yrs,
       assume: [["Return before/after", `${eff.rAcc}% / ${eff.rRet}%`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
-        ["Spending (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", `${eff.stateTax}% flat`],
+        ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", `${eff.stateTax}% flat`],
         ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name], ["Chance it lasts", succLabel]],
       notes: "Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modelled.",
     };
@@ -612,10 +688,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
 
             <div style={{ marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${C.jade}`, borderRadius: 14, padding: "15px 16px 17px" }}>
               <div style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600, marginBottom: 14 }}>Life in retirement</div>
-              <CurrencyInput label="Spending per year, after tax" hint="today’s $, whole household" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} />
+              <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $, household" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} />
               <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, margin: "-8px 0 16px", lineHeight: 1.5 }}>
                 {totalIncome > 0 ? <>About {Math.round((plan.spend / totalIncome) * 100)}% of today’s pay. </> : null}
-                Housing, food, travel — <strong style={{ color: C.ink }}>not</strong> taxes or health insurance, which are added separately.
+                Housing, food, travel — <strong style={{ color: C.ink }}>not</strong> healthcare or taxes, which the plan adds on top.
               </div>
               <Field label="Plan to age" value={plan.planTo} onChange={(v) => setPl({ planTo: v })} min={80} max={105} step={1} suffix=" yrs" accent={C.jade} limits={[70, 110]}
                 warn={(v) => (v < 85 ? "Many people live past 85 — a short horizon makes any plan look safer than it is." : null)} />
@@ -652,58 +728,69 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: "22px 10px 14px" }}>
               <div style={{ padding: "0 10px 14px" }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 50px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(heroValue)}</span>
+                  <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 50px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
                   <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>
-                    {!retired ? "at the end of the plan" : atToday ? `saved today · ${n === 2 ? own + " " : ""}age ${fr.age}` : `at retirement · ${n === 2 ? own + " " : ""}age ${fr.age}, ${retYear}`}
+                    {scrubRow ? `saved at ${n === 2 ? own + " " : ""}age ${scrubRow.age}, ${scrubRow.year}` : !retired ? "at the end of the plan" : atToday ? `saved today · ${n === 2 ? own + " " : ""}age ${fr.age}` : `at retirement · ${n === 2 ? own + " " : ""}age ${fr.age}, ${retYear}`}
                   </span>
                 </div>
                 <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub, opacity: mcStale && res.ok ? 0.6 : 1, transition: "opacity .2s" }}>
                   <span style={{ color: verdict.color, fontWeight: 700 }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "short" ? "! " : "≈ "}{verdict.label}.</span> {verdict.detail}
                 </div>
+                {retired && (
+                  <div style={{ marginTop: 7, fontFamily: F.sans, fontSize: 13.5, color: C.sub, lineHeight: 1.55 }}>
+                    {workingNow && <><span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(savedYr / 12)}/mo</span> saved now{saveRate != null ? ` (${saveRate.toFixed(0)}% of pay, with match)` : ""} · </>}
+                    <span style={{ color: C.jadeInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(outflow)}/yr</span> total outflow {n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}
+                    {" "}<span style={{ whiteSpace: "nowrap" }}>({fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + {fmt((fyRow?.health || 0) * dfl(ft))} healthcare + {fmt((fyRow?.tax || 0) * dfl(ft))} tax)</span>
+                  </div>
+                )}
                 <div style={{ marginTop: 12, maxWidth: 520 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6, gap: 12 }}>
-                    <span>{fundedPct >= 100
-                      ? <span style={{ color: C.jadeInk, fontWeight: 600 }}>✓ supports {fmt(lensSpend(sustain))}/yr — {Math.round(fundedPct)}% of your {fmt(lensSpend(target))} target</span>
-                      : <>supports <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(lensSpend(sustain))}</strong>/yr — {Math.round(fundedPct)}% of your {fmt(lensSpend(target))} target</>}</span>
+                    <span>At a steady return it supports <strong style={{ color: verdict.kind === "ok" ? C.jadeInk : C.ink, fontFamily: F.mono }}>{fmt(lensSpend(sustain))}</strong>/yr of lifestyle spending — {Math.round(fundedPct)}% of your {fmt(lensSpend(target))} target</span>
                   </div>
                   <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
-                    <div style={{ height: "100%", width: `${Math.min(100, fundedPct)}%`, background: fundedPct >= 100 ? C.jade : C.gold, borderRadius: 999, transition: "width .3s" }} />
+                    <div style={{ height: "100%", width: `${Math.min(100, fundedPct)}%`, background: verdictFill, borderRadius: 999, transition: "width .3s" }} />
                   </div>
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 6 }}>Yearly spending, after tax{real ? ", in today’s dollars" : `, in ${retYear} dollars`}, the plan can sustain to age {eff.planTo}.</div>
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 6 }}>Lifestyle spending is after tax and excludes healthcare{real ? ", in today’s dollars" : `, in ${retYear} dollars`}.{verdict.kind !== "ok" ? " The bar follows the verdict: bad markets can fall short even when a steady return covers it." : ""}</div>
                 </div>
               </div>
 
-              <div className="chart-wrap" style={view === "odds" && mcStale ? { opacity: 0.5, transition: "opacity .2s" } : undefined} role="img" aria-label={`Chart of ${view === "balance" ? "savings balances by age" : view === "income" ? "retirement income by source" : view === "taxes" ? "taxes by year" : "range of market outcomes"}`}>
+              <div className="chart-wrap" style={view === "odds" && mcStale ? { opacity: 0.5, transition: "opacity .2s" } : undefined} role="img" aria-label={chartSummary}>
                 <ResponsiveContainer width="100%" height="100%">
                   {view === "balance" ? (
-                    <ComposedChart data={chartData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }}>
+                    <ComposedChart data={chartData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }}
+                      onMouseMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onMouseLeave={() => setScrub(null)}
+                      onTouchMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onTouchEnd={() => setScrub(null)}>
                       {xAxis}{yAxis}
                       <Tooltip content={<RTip total="Total" />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
-                      <Area type="monotone" dataKey="X" name="Taxable" stackId="a" stroke={bucket.X} strokeWidth={1.5} fill={bucket.X} fillOpacity={0.22} isAnimationActive={false} dot={false} />
-                      <Area type="monotone" dataKey="R" name="Roth" stackId="a" stroke={bucket.R} strokeWidth={1.5} fill={bucket.R} fillOpacity={0.28} isAnimationActive={false} dot={false} />
-                      <Area type="monotone" dataKey="P" name="Pre-tax" stackId="a" stroke={bucket.P} strokeWidth={1.5} fill={bucket.P} fillOpacity={0.3} isAnimationActive={false} dot={false} />
+                      {hasB.X && <Area type="monotone" dataKey="X" name="Taxable" stackId="a" stroke={bucket.X} strokeWidth={1.5} fill={bucket.X} fillOpacity={0.3} isAnimationActive={false} dot={false} />}
+                      {hasB.R && <Area type="monotone" dataKey="R" name="Roth" stackId="a" stroke={bucket.R} strokeWidth={1.5} fill={bucket.R} fillOpacity={0.28} isAnimationActive={false} dot={false} />}
+                      {hasB.P && <Area type="monotone" dataKey="P" name="Pre-tax" stackId="a" stroke={bucket.P} strokeWidth={1.5} fill={bucket.P} fillOpacity={0.3} isAnimationActive={false} dot={false} />}
                       {retLine}
+                      {bandLabels.map((b) => (
+                        <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
+                          label={{ value: b.l, position: "center", fill: C.ink, fontSize: 12, fontFamily: F.sans, fontWeight: 600 }} />
+                      ))}
                     </ComposedChart>
                   ) : view === "income" ? (
                     <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="12%">
                       {xAxis}{yAxis}
                       <Tooltip content={<RTip total="Total income" />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
-                      <Bar dataKey="ss" name="Social Security" stackId="i" fill={C.palette[0]} isAnimationActive={false} />
-                      <Bar dataKey="pension" name="Pension" stackId="i" fill={C.palette[2]} isAnimationActive={false} />
-                      <Bar dataKey="earn" name="Earnings" stackId="i" fill={C.sub} isAnimationActive={false} />
-                      <Bar dataKey="wP" name="Pre-tax savings" stackId="i" fill={C.palette[3]} isAnimationActive={false} />
-                      <Bar dataKey="wR" name="Roth savings" stackId="i" fill={C.palette[1]} isAnimationActive={false} />
-                      <Bar dataKey="wX" name="Taxable savings" stackId="i" fill={C.steel} isAnimationActive={false} />
-                      <Bar dataKey="gap" name="Unfunded gap" stackId="i" fill={C.rose} isAnimationActive={false} />
+                      {hasI.ss && <Bar dataKey="ss" name="Social Security" stackId="i" fill={C.palette[0]} isAnimationActive={false} />}
+                      {hasI.pension && <Bar dataKey="pension" name="Pension" stackId="i" fill={C.palette[2]} isAnimationActive={false} />}
+                      {hasI.earn && <Bar dataKey="earn" name="Earnings" stackId="i" fill={C.sub} isAnimationActive={false} />}
+                      {hasI.wP && <Bar dataKey="wP" name="Pre-tax savings" stackId="i" fill={C.palette[3]} isAnimationActive={false} />}
+                      {hasI.wR && <Bar dataKey="wR" name="Roth savings" stackId="i" fill={C.palette[1]} isAnimationActive={false} />}
+                      {hasI.wX && <Bar dataKey="wX" name="Taxable savings" stackId="i" fill={C.steel} isAnimationActive={false} />}
+                      {hasI.gap && <Bar dataKey="gap" name="Unfunded gap" stackId="i" fill={C.rose} isAnimationActive={false} />}
                       <Line type="monotone" dataKey="line" name="_need" stroke={C.ink} strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} />
                     </ComposedChart>
                   ) : view === "taxes" ? (
                     <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="12%">
                       {xAxis}{yAxis}
                       <Tooltip content={<RTip total="Total tax" />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
-                      <Bar dataKey="fed" name="Federal" stackId="t" fill={C.palette[3]} isAnimationActive={false} />
-                      <Bar dataKey="state" name="State" stackId="t" fill={C.palette[0]} isAnimationActive={false} />
-                      <Bar dataKey="pen" name="10% early penalty" stackId="t" fill={C.rose} isAnimationActive={false} />
+                      {hasI.fed && <Bar dataKey="fed" name="Federal" stackId="t" fill={C.palette[3]} isAnimationActive={false} />}
+                      {hasI.state && <Bar dataKey="state" name="State" stackId="t" fill={C.palette[0]} isAnimationActive={false} />}
+                      {hasI.pen && <Bar dataKey="pen" name="10% early penalty" stackId="t" fill={C.rose} isAnimationActive={false} />}
                     </ComposedChart>
                   ) : (
                     <ComposedChart data={mcData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }}>
@@ -721,11 +808,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
 
               <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 6px 2px", flexWrap: "wrap" }}>
                 <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, textTransform: "uppercase", letterSpacing: ".06em" }}>View</span>
-                <div role="tablist" aria-label="Chart view" style={{ display: "inline-flex", alignItems: "center", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: 3, flexWrap: "wrap" }}>
+                <div role="tablist" aria-label="Chart view" onKeyDown={arrowNav} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: 3, flexWrap: "wrap" }}>
                   {viewTabs.map((t) => {
                     const active = view === t.v;
                     return (
-                      <button key={t.v} role="tab" aria-selected={active} onClick={() => setView(t.v)} className="seg-btn"
+                      <button key={t.v} role="tab" aria-selected={active} tabIndex={active ? 0 : -1} onClick={() => setView(t.v)} className="seg-btn"
                         style={{ fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500, color: active ? C.ink : C.sub, background: active ? C.panel : "transparent",
                           border: `1px solid ${active ? C.panelEdge : "transparent"}`, boxShadow: active ? "0 1px 2px rgba(0,0,0,.07)" : "none", borderRadius: 999, padding: "6px 13px", cursor: "pointer", transition: "background .15s, color .15s" }}>{t.l}</button>
                     );
@@ -733,9 +820,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
                 </div>
               </div>
               <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
-                {view === "balance" && <><Legend color={bucket.P} label="pre-tax" /><Legend color={bucket.R} label="Roth" /><Legend color={bucket.X} label="taxable" /></>}
-                {view === "income" && <><Legend color={C.palette[0]} label="Social Security" />{people.some((p) => p.pension > 0) && <Legend color={C.palette[2]} label="pension" />}<Legend color={C.palette[3]} label="pre-tax" /><Legend color={C.palette[1]} label="Roth" /><Legend color={C.steel} label="taxable" /><Legend color={C.ink} label="spending + health + tax" dashed />{incomeData.some((d) => d.gap > 0) && <Legend color={C.rose} label="unfunded gap" />}</>}
-                {view === "taxes" && <><Legend color={C.palette[3]} label="federal" /><Legend color={C.palette[0]} label="state" />{incomeData.some((d) => d.pen > 0) && <Legend color={C.rose} label="10% penalty" />}</>}
+                {view === "balance" && <>{hasB.P && <Legend color={bucket.P} label="pre-tax" />}{hasB.R && <Legend color={bucket.R} label="Roth" />}{hasB.X && <Legend color={bucket.X} label="taxable" />}</>}
+                {view === "income" && <>{hasI.ss && <Legend color={C.palette[0]} label="Social Security" />}{hasI.pension && <Legend color={C.palette[2]} label="pension" />}{hasI.earn && <Legend color={C.sub} label="earnings" />}{hasI.wP && <Legend color={C.palette[3]} label="pre-tax" />}{hasI.wR && <Legend color={C.palette[1]} label="Roth" />}{hasI.wX && <Legend color={C.steel} label="taxable" />}<Legend color={C.ink} label="total outflow (lifestyle + healthcare + tax)" dashed />{hasI.gap && <Legend color={C.rose} label="unfunded gap" />}</>}
+                {view === "taxes" && <>{hasI.fed && <Legend color={C.palette[3]} label="federal" />}{hasI.state && <Legend color={C.palette[0]} label="state" />}{hasI.pen && <Legend color={C.rose} label="10% penalty" />}{!hasI.fed && !hasI.state && !hasI.pen && <span style={{ color: C.sub }}>No tax in any retired year.</span>}</>}
                 {view === "odds" && <><Legend color={C.palette[3]} label="typical (median)" /><span style={{ color: C.sub }}>shaded: the middle 80% of {mcSims} simulated markets</span></>}
               </div>
               {view === "income" && incomeData.some((d) => d.surplus > 1) && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>Required withdrawals from pre-tax accounts can be larger than what you spend; the extra is taxed, then reinvested in a taxable account.</div>}
@@ -744,53 +831,48 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
               {overflowYr > 1 && <div style={{ fontSize: 12, color: C.goldInk, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>{fmt(overflowYr)}/yr of your saving is over a contribution limit or the Roth IRA income limit, so it goes to a taxable account instead.</div>}
             </div>
 
-            <div style={{ display: "flex", gap: 16, marginTop: 20, flexWrap: "wrap" }}>
-              <Metric label="Saving now" value={workingNow ? `${fmt(savedYr / 12)}/mo` : "—"} accent={C.goldInk}
-                sub={workingNow ? `${saveRate.toFixed(1)}% of pay, including employer match` : "already retired"} />
-              <Metric label={n === 2 ? (real ? "Yearly spending, both retired" : `Spending in ${fyYear}`) : (real ? "Yearly spending, first year" : `Spending in ${fyYear}`)} value={fmt((fyRow?.need || 0) * dfl(ft))} accent={C.jadeInk}
-                sub={`incl. ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare · plus ${fmt((fyRow?.tax || 0) * dfl(ft))} tax`} />
-              <Metric label="Chance it lasts" value={succLabel} accent={succ == null ? C.sub : succ >= ODDS_BAR ? C.jadeInk : succ >= 0.6 ? C.goldInk : C.roseInk} sub={`${mcStale ? "updating… · " : ""}${mcSims} simulated markets, to age ${eff.planTo}${res.ok ? ` · ${fmt(res.endTotal * dfl(res.T))} left at a steady return` : ""}`} />
-            </div>
-
-            <div className="panel-card" style={{ marginTop: 16, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "18px 22px 8px" }}>
-              <div style={{ fontFamily: F.serif, fontSize: 16, color: C.ink, marginBottom: 2 }}>Readiness checkpoints</div>
-              <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, marginBottom: 6 }}>Rules of thumb (Fidelity’s guidelines) — a quick sanity check, not a verdict.</div>
-              {multiple != null && <Check label="Saved so far" value={`${multiple.toFixed(1)}× pay`} status={multiple >= gMult * 0.95 ? "ok" : multiple >= gMult * 0.6 ? "warn" : "bad"}
-                guide={`Guideline at age ${avgAge}: about ${gMult.toFixed(1)}× salary (1× at 30, 3× at 40, 6× at 50, 8× at 60, 10× at 67).`} />}
-              {workingNow && saveRate != null && <Check label="Savings rate" value={`${saveRate.toFixed(1)}%`} status={saveRate >= 15 ? "ok" : saveRate >= 10 ? "warn" : "bad"}
-                guide="Guideline: save about 15% of pay each year, counting your employer’s match." />}
-              {replace != null && <Check label="Income replaced" value={`${Math.round(replace)}%`} status={replace >= 55 && replace <= 80 ? "ok" : "warn"}
-                guide="Guideline: plan on replacing roughly 55–80% of pre-retirement pay." detail={replace > 80 ? "Yours is above that range — a comfortable, expensive retirement." : replace < 55 ? "Yours is below that range — lean spending or a short horizon." : ""} />}
-              {savingsShare != null && <Check label="Paid from your savings" value={`${Math.round(savingsShare)}%`} status={savingsShare <= 55 ? "ok" : "warn"}
-                guide="Guideline: Fidelity suggests about 45% of retirement income should come from savings, the rest from Social Security and other sources." detail={`Here, Social Security and pensions cover ${Math.round(100 - savingsShare)}% in the first year${n === 2 ? " both are retired" : ""}.`} />}
-              <div style={{ height: 6 }} />
-            </div>
-
-            {p0Working && (
-              <div style={{ display: "flex", gap: 16, marginTop: 16, flexWrap: "wrap" }}>
-                <Metric label={`Earliest retirement with ${BAR_PCT}% odds`} value={solversPending ? "…" : earliest != null ? `age ${earliest}` : "not by 75"} accent={C.goldInk}
-                  sub={solversPending ? "checking simulated markets…" : earliest == null ? "even with more years of saving" : `${earliest < people[0].retAge ? `${people[0].retAge - earliest} yr${people[0].retAge - earliest === 1 ? "" : "s"} before your plan` : earliest === people[0].retAge ? "matches your plan" : `${earliest - people[0].retAge} yr${earliest - people[0].retAge === 1 ? "" : "s"} later than your plan`}${n === 2 ? ` · ${nm(0)}` : ""}`} />
-                <Metric label={`401(k) saving for ${BAR_PCT}% odds`} value={needs[0] === undefined ? "…" : needs[0] === null ? "—" : `${needs[0]}%`} accent={C.jadeInk}
-                  sub={needs[0] === undefined ? "checking simulated markets…" : needs[0] === null ? "saving alone can’t get there" : `of ${n === 2 ? `${nm(0)}’s ` : ""}pay · you chose ${dplan.people[0].defPct}%`} />
-              </div>
-            )}
-
             <div style={{ marginTop: 14, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, padding: "0 2px" }}>
               A planning estimate — it indexes 2027 tax and Social Security rules for inflation and assumes a steady return, a flat state tax and no long-term-care costs. Educational, not financial or tax advice. <a href="#about" className="no-print" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a>
             </div>
+
+
+            <Panel id="whatif" title={`What would it take for ${BAR_PCT}% odds`} open={!!open.whatif} onToggle={() => tog("whatif")}
+              summary={solversPending ? "checking simulated markets…" : whatIfSummary} summaryColor={!solversPending && succ != null && succ < ODDS_BAR ? C.goldInk : undefined}>
+              <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 6 }}>
+                Each answer changes one thing and keeps the rest of your plan, checked against the same {mcSims} simulated markets. {succ != null && succ >= ODDS_BAR ? `Your plan is already at ${succLabel}.` : null}
+              </div>
+              {people.map((p, k) => (isRetiredNow(p) ? null : (
+                <React.Fragment key={k}>
+                  <WhatRow label={`${n === 2 ? `${nm(k)}’s ` : ""}401(k) saving`} pending={needs[k] === undefined}
+                    value={needs[k] == null ? "—" : `${needs[k]}% of pay`}
+                    note={needs[k] === null ? "saving alone can’t get there" : needs[k] === 0 ? "already there with no 401(k) saving" : `you chose ${dplan.people[k].defPct}% · lock it in ${n === 2 ? `${nm(k)}’s` : "your"} card`} />
+                  <WhatRow label={`${n === 2 ? `${nm(k)} retires` : "Retire"} at`} pending={earliestAll[k] === undefined}
+                    value={earliestAll[k] == null ? "not by 75" : `age ${earliestAll[k]}`}
+                    note={earliestAll[k] == null ? "even with more years of saving" : earliestAll[k] === p.retAge ? "matches your plan" : earliestAll[k] < p.retAge ? `${p.retAge - earliestAll[k]} yr${p.retAge - earliestAll[k] === 1 ? "" : "s"} earlier than planned` : `${earliestAll[k] - p.retAge} yr${earliestAll[k] - p.retAge === 1 ? "" : "s"} later than planned`} />
+                </React.Fragment>
+              )))}
+              <WhatRow label="Lifestyle spending" pending={spend85 === undefined}
+                value={spend85 == null ? "—" : spend85 === 0 ? "not reachable" : `${fmt(lensSpend(spend85))}/yr`}
+                note={spend85 === 0 ? "healthcare and taxes alone exceed what the savings support" : succ != null && succ >= ODDS_BAR ? `your ${fmt(lensSpend(target))} already gets there` : `you plan ${fmt(lensSpend(target))}`} />
+            </Panel>
+
+            <Panel id="readiness" title="Readiness checkpoints" open={!!open.ready} onToggle={() => tog("ready")} summary={checksSummary}>
+              <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, marginBottom: 6 }}>Rules of thumb (Fidelity’s guidelines) — a quick sanity check, not a verdict.</div>
+              {checks.map((c) => <Check key={c.label} {...c} />)}
+            </Panel>
 
             <Panel id="strategy" title="Withdrawal strategy" open={!!open.strategy} onToggle={() => tog("strategy")}
               summary={`${ORDERS.find((o) => o.id === eff.order)?.name} · ${fmt(lifeTax(res))} tax in retirement`}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 14 }}>
                 Which account you draw from first changes how much tax you pay over the years. All three cover the same spending; pick one to use it everywhere.
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+              <div role="radiogroup" aria-label="Withdrawal order" onKeyDown={arrowNav} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
                 {orders.map((o) => {
                   const active = eff.order === o.id;
                   const shown = (q) => Math.round(lifeTax(q.r));
                   const best = orders.every((q) => shown(o) <= shown(q)) && orders.some((q) => shown(q) > shown(o));
                   return (
-                    <button key={o.id} onClick={() => setPl({ order: o.id })} role="radio" aria-checked={active} className="goal-card"
+                    <button key={o.id} onClick={() => setPl({ order: o.id })} role="radio" aria-checked={active} tabIndex={active ? 0 : -1} className="goal-card"
                       style={{ textAlign: "left", cursor: "pointer", padding: "14px 15px", borderRadius: 12, border: `1.5px solid ${active ? C.gold : C.panelEdge}`, background: active ? GOLD_TINT : "transparent", color: C.ink, fontFamily: F.sans }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                         <span style={{ fontFamily: F.serif, fontSize: 15.5, fontWeight: 600 }}>{o.name}</span>
@@ -845,10 +927,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
                       </div>
                     ))}
                   </div>
-                  <div style={{ marginTop: 16, maxWidth: 360 }}>
-                    <Field label="State income tax" value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
-                      warn={(v) => (v > 10 ? "Higher than any US state’s top rate — treat as a what-if." : null)} />
-                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>Applied to pension and withdrawals, not Social Security. Nine states have no income tax (FL, TX, NV, WA, TN, SD, WY, AK, NH); many others exempt part of retirement income.</div>
+                  <div style={{ marginTop: 12, fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
+                    State tax: {eff.stateTax}% flat on wages, pensions and withdrawals (not Social Security).{" "}
+                    <button className="tap" onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }}
+                      style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline", padding: 0 }}>Change in Assumptions</button>
                   </div>
                   {retired && people[0].retAge < rmdAge && (
                     <div style={{ marginTop: 14, fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.55 }}>
@@ -874,7 +956,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
             </Panel>
 
             <Panel id="assumptions" title="Assumptions" open={!!open.assume} onToggle={() => tog("assume")}
-              summary={`${eff.rAcc}% / ${eff.rRet}% return · ${eff.infl}% inflation`}>
+              summary={`${eff.rAcc}% / ${eff.rRet}% return · ${eff.infl}% inflation · ${eff.stateTax}% state tax`}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
                 <div>
                   <Field label="Return before retirement" value={plan.rAcc} onChange={(v) => setPl({ rAcc: v })} min={1} max={12} step={0.5} suffix="%" accent={C.gold} limits={[-5, 30]}
@@ -899,6 +981,15 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
                   <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>Typical yearly standard deviation: ~10–12% for a balanced mix, ~16–18% for all stocks. Used only for the odds.</div>
                 </div>
                 <div>
+                  <Field label="State income tax" value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
+                    warn={(v) => (v > 10 ? "Higher than any US state’s top rate — treat as a what-if." : null)} />
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>One flat rate on wages, pensions and withdrawals, not Social Security. Many states exempt part of retirement income; some have no income tax.</div>
+                </div>
+                <div>
+                  <Field label="Gains in taxable accounts" value={plan.gainPct} onChange={(v) => setPl({ gainPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.steel} limits={[0, 100]} />
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>How much of today’s brokerage balance is growth you haven’t paid tax on yet; it’s taxed at capital-gains rates when sold. 25% is assumed if you don’t know.</div>
+                </div>
+                <div>
                   <Field label="Spending drift" value={plan.drift} onChange={(v) => setPl({ drift: v })} min={-3} max={3} step={0.5} suffix="% / yr" accent={C.jade} limits={[-5, 5]} />
                   <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>Change in real spending each retirement year. Studies find spending often drifts down about 1% a year, then healthcare rises.</div>
                 </div>
@@ -908,7 +999,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
             <Panel id="table" title="Year by year" open={!!open.table} onToggle={() => tog("table")} summary={`${rows.length - 1} years`}>
               <div tabIndex={0} role="region" aria-label="Year-by-year projection table" style={{ overflow: "auto", maxHeight: 420, border: `1px solid ${C.panelEdge}`, borderRadius: 10 }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: F.sans, fontSize: 12.5 }}>
-                  <thead><tr>{[n === 2 ? "Ages" : "Age", "Year", "Balance", "Saved", "Soc. Sec.", "Pension", "From savings", "Tax", "Spending + health"].map((h, k) => (
+                  <thead><tr>{[n === 2 ? "Ages" : "Age", "Year", "Balance", "Saved", "Soc. Sec.", "Pension", "From savings", "Tax", "Lifestyle + healthcare"].map((h, k) => (
                     <th key={h} style={{ position: "sticky", top: 0, background: C.panel, textAlign: k > 1 ? "right" : "left", fontWeight: 600, fontSize: 11, color: C.sub, padding: "8px 10px", borderBottom: `1px solid ${C.panelEdge}`, whiteSpace: "nowrap" }}>{h}</th>))}</tr></thead>
                   <tbody>{rows.map((r) => {
                     const d = dfl(r.t), td = { padding: "7px 10px", textAlign: "right", fontFamily: F.mono, fontVariantNumeric: "tabular-nums", borderBottom: `1px solid ${C.panelEdge}`, whiteSpace: "nowrap", color: C.ink };

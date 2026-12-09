@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
-import { C, F, LIGHT, DARK, setActiveTheme, baseCss } from "./ui.jsx";
+import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav } from "./ui.jsx";
 import CollegePlanner from "./College.jsx";
 // Loaded on demand so college visitors never download the retirement engine.
 const RetirementPlanner = lazy(() => import("./Retirement.jsx"));
@@ -26,13 +26,13 @@ const GOALS = [
 
 function GoalPicker({ goal, onChange }) {
   return (
-    <div className="no-print" role="radiogroup" aria-label="What are you saving for?" style={{ marginBottom: 30 }}>
+    <div className="no-print" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav} style={{ marginBottom: 30 }}>
       <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, letterSpacing: ".1em", textTransform: "uppercase", fontWeight: 600, marginBottom: 10 }}>I’m saving for</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, maxWidth: 640 }}>
         {GOALS.map((g) => {
           const active = goal === g.id;
           return (
-            <button key={g.id} role="radio" aria-checked={active} className="goal-card" onClick={() => onChange(g.id)}
+            <button key={g.id} role="radio" aria-checked={active} tabIndex={active ? 0 : -1} className="goal-card" onClick={() => onChange(g.id)}
               style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", padding: "14px 16px", borderRadius: 14,
                 border: `1.5px solid ${active ? C.gold : C.panelEdge}`, background: active ? "rgba(229,181,103,.12)" : C.panel,
                 color: C.ink, fontFamily: F.sans, boxShadow: active ? "none" : "0 1px 2px rgba(0,0,0,.04)" }}>

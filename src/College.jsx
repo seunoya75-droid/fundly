@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import {
   C, F, LIGHT, fmt, fmtK, niceTicks, numIn, P_INK, P_SUB, P_RULE, P_GOLD, P_TINT, P_COLORS, P_DASH,
-  Field, CurrencyInput, LockRow, Metric, ChartTip, MenuItem, BasisToggle, BarStat, Step, SectionLabel, Legend, Row,
+  Field, CurrencyInput, LockRow, Metric, ChartTip, MenuItem, BasisToggle, arrowNav, BarStat, Step, SectionLabel, Legend, Row,
   TopNav, useQr,
 } from "./ui.jsx";
 
@@ -1092,12 +1092,12 @@ export default function CollegePlanner({ theme, setTheme, goalPicker }) {
               {multi ? (
                 <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 6px 2px", flexWrap: "wrap" }}>
                   <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, textTransform: "uppercase", letterSpacing: ".06em" }}>View</span>
-                  <div role="tablist" aria-label="Chart view" style={{ display: "inline-flex", alignItems: "center", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: 3 }}>
+                  <div role="tablist" aria-label="Chart view" onKeyDown={arrowNav} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: 3 }}>
                     {[{ i: null, label: "Combined", color: null }, ...computed.map((c) => ({ i: c.i, label: c.displayName, color: c.color }))].map((opt) => {
                       const active = focus === opt.i;
                       return (
                         <button key={opt.i == null ? "all" : opt.i} onClick={() => setFocus(opt.i)}
-                          role="tab" aria-selected={active}
+                          role="tab" aria-selected={active} tabIndex={active ? 0 : -1}
                           onMouseEnter={(e) => { if (!active) e.currentTarget.style.color = C.ink; }}
                           onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = C.sub; }}
                           style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500,
