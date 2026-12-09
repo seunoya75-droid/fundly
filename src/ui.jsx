@@ -1,0 +1,376 @@
+import React, { useState, useEffect, useRef } from "react";
+
+// Shared design system for every Fundly planner: themes, type, money formatting and UI atoms.
+// Two themes. Series palettes are each validated colorblind-safe for their surface
+// (dark on #161B22, light on #FFFFFF): normal-vision ΔE≥16, CVD ΔE≥8, contrast ≥3:1.
+export const DARK = {
+  bg: "#0E1116", panel: "#161B22", panelEdge: "#222A35",
+  ink: "#F4F1EA", sub: "#9AA3B3",
+  gold: "#E5B567", jade: "#4FC2A3", steel: "#7C8698", rose: "#D98C96",
+  goldInk: "#E5B567", jadeInk: "#4FC2A3", steelInk: "#7C8698", roseInk: "#D98C96",
+  tipBg: "#0B0E12", barBg: "rgba(14,17,22,.82)",
+  palette: ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"],
+  palInk: ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"],
+  glow: "radial-gradient(1200px 500px at 80% -10%, rgba(229,181,103,.08), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(95,180,156,.07), transparent 60%)",
+};
+export const LIGHT = {
+  bg: "#F6F4EF", panel: "#FFFFFF", panelEdge: "#E7E2D7",
+  ink: "#1C1E24", sub: "#5F6672",
+  gold: "#B5801A", jade: "#17876B", steel: "#6B7483", rose: "#C65F6E",
+  // Text-safe (WCAG AA, 4.5:1 on the page bg) twins of the accents; fills/lines keep the brighter tokens.
+  goldInk: "#906615", jadeInk: "#157D63", steelInk: "#666F7D", roseInk: "#B53F51",
+  tipBg: "#FFFFFF", barBg: "rgba(246,244,239,.85)",
+  palette: ["#C0871E", "#1F9C7D", "#D14E3A", "#6A5AE0"],
+  palInk: ["#906617", "#197C63", "#C3412E", "#6A5AE0"],
+  glow: "radial-gradient(1200px 500px at 80% -10%, rgba(197,139,46,.07), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(31,156,125,.06), transparent 60%)",
+};
+// Reassigned at the top of <App> render from theme state; module-level so the
+// shared leaf components below read the active theme without prop/context plumbing.
+export let C = DARK;
+// Self-hosted via Fontsource (imported in main.jsx) — no third-party font request.
+export const F = {
+  serif: "'Fraunces Variable', 'Fraunces', serif",
+  sans: "'Geist Variable', system-ui, sans-serif",
+  mono: "'IBM Plex Mono', monospace",
+};
+export function setActiveTheme(name) { C = name === "light" ? LIGHT : DARK; }
+
+export const fmt = (n) => "$" + Math.round(n).toLocaleString("en-US");
+// Axis/compact money: millions get an M with one decimal only when needed ($2.2M, $1M),
+// thousands get a k, below that the bare dollars — so axes never read "$2200k".
+export const fmtK = (n) => {
+  const a = Math.abs(n);
+  if (a >= 1e6) {
+    const m = n / 1e6;
+    return "$" + (Math.round(m * 10) % 10 === 0 ? Math.round(m) : (Math.round(m * 10) / 10)) + "M";
+  }
+  if (a >= 1000) return "$" + Math.round(n / 1000) + "k";
+  return "$" + Math.round(n);
+};
+
+// Round "nice" axis ticks (1 / 2 / 2.5 / 5 × 10ⁿ) from 0 to a rounded-up max,
+// so gridlines land on readable values instead of the auto-scaler's odd steps.
+export function niceTicks(max, count = 4) {
+  if (!(max > 0)) return [0];
+  const rough = max / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+  const norm = rough / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+  const top = Math.ceil(max / step) * step;
+  const out = [];
+  for (let v = 0; v <= top + step / 2; v += step) out.push(Math.round(v));
+  return out;
+}
+
+export const numIn = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+
+// Print/PDF reports use fixed, theme-independent colors.
+export const P_INK = "#14110d", P_SUB = "#5d584f", P_RULE = "#d9d3c7", P_GOLD = "#a8741a", P_TINT = "#f6f2ea";
+export const P_COLORS = LIGHT.palette;
+export const P_DASH = [undefined, "7 3", "2 3", "11 3 2 3"];
+
+// ── UI atoms ────────────────────────────────────────────
+// ── UI atoms ────────────────────────────────────────────
+export function Field({ who, label, suffix, value, onChange, min, max, step, accent = C.gold, disabled, limits, warn }) {
+  // With `limits`, the value is directly editable and may go beyond the slider's range
+  // (the thumb simply pins at its end); the typed number is the source of truth.
+  const [draft, setDraft] = useState(null);
+  const commit = (raw) => {
+    const n = parseFloat(raw);
+    if (!Number.isFinite(n)) return;
+    const c = Math.min(limits[1], Math.max(limits[0], Math.round(n * 100) / 100));
+    onChange(c);
+    return c !== n ? String(c) : null; // typed past a limit -> show the value actually used
+  };
+  const note = warn ? warn(value) : null;
+  return (
+    <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
+        <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
+        {limits ? (
+          <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+            <input className="num-edit" type="text" inputMode="decimal" disabled={disabled}
+              aria-label={`${who ? who + " — " : ""}${label} (type a value)`}
+              value={draft ?? String(value)}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => { const v = e.target.value; if (/^-?\d{0,3}(\.\d{0,2})?$/.test(v)) { const snap = commit(v); setDraft(snap ?? v); } }}
+              onBlur={() => setDraft(null)}
+              onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+              style={{ width: `${Math.max(2, (draft ?? String(value)).length + 0.5)}ch` }} />{suffix}
+          </span>
+        ) : (
+          <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
+            {suffix === "$" ? "$" + value.toLocaleString() : value + (suffix || "")}
+          </span>
+        )}
+      </div>
+      <input type="range" min={min} max={max} step={step} value={value} disabled={disabled}
+        aria-label={who ? `${who} — ${label}` : label}
+        onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
+        style={{ width: "100%", accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
+      {note && <div role="status" style={{ fontSize: 11.5, color: C.goldInk, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>{note}</div>}
+    </div>
+  );
+}
+
+export function CurrencyInput({ who, label, hint, value, onChange, accent = C.gold, base, step, disabled }) {
+  const sliderMax = Math.max(base, Math.ceil((value || 1) / base) * base);
+  const ref = useRef(null);
+  const [draft, setDraft] = useState(null); // what the user is typing (keeps a trailing "." and cents)
+  // Accepts "1,200", "$99.50", "  12 " — whole dollars only count, cents are rounded; commas are
+  // re-inserted live, and the caret is preserved across the reformat (fixes the mobile cursor jump).
+  const handleType = (e) => {
+    const el = e.target;
+    const prevCaret = el.selectionStart ?? el.value.length;
+    const prevLen = el.value.length;
+    const raw = el.value.replace(/[^0-9.]/g, "");
+    const dot = raw.indexOf(".");
+    const intDigits = (dot === -1 ? raw : raw.slice(0, dot)).replace(/^0+(?=\d)/, "");
+    if (intDigits.length > 10) return; // cap at $9,999,999,999
+    const dec = dot === -1 ? "" : raw.slice(dot + 1).replace(/\./g, "").slice(0, 2);
+    const shown = (intDigits ? Number(intDigits).toLocaleString("en-US") : "") + (dot === -1 ? "" : "." + dec);
+    setDraft(shown);
+    onChange(Math.round(parseFloat((intDigits || "0") + (dec ? "." + dec : "")) || 0));
+    requestAnimationFrame(() => {
+      const node = ref.current;
+      if (!node) return;
+      const delta = node.value.length - prevLen;
+      const pos = Math.max(0, prevCaret + delta);
+      try { node.setSelectionRange(pos, pos); } catch {}
+    });
+  };
+  return (
+    <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
+      <div style={{ marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
+        {hint && <span style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, fontStyle: "italic" }}>{hint}</span>}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "9px 12px" }}>
+        <span style={{ color: C.sub, fontFamily: F.mono, fontSize: 15, marginRight: 4 }}>$</span>
+        <input
+          ref={ref} type="text" inputMode="decimal" disabled={disabled}
+          aria-label={who ? `${who} — ${label}` : label}
+          value={draft ?? (value ? value.toLocaleString("en-US") : "")} placeholder="0"
+          onChange={handleType} onBlur={() => setDraft(null)}
+          style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none",
+            color: C.ink, fontFamily: F.mono, fontSize: 15, fontVariantNumeric: "tabular-nums" }}
+        />
+      </div>
+      <input type="range" min={0} max={sliderMax} step={step} value={Math.min(value, sliderMax)} disabled={disabled}
+        aria-label={`${who ? who + " — " : ""}${label} (slider)`}
+        onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
+        style={{ width: "100%", marginTop: 10, accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
+    </div>
+  );
+}
+
+export function LockRow({ on, color, need, onClick, disabled }) {
+  const label = disabled
+    ? "no saving years left"
+    : on
+      ? `✓ locked — ${fmt(need)}/mo hits this goal`
+      : `lock to hit goal · needs ${fmt(need)}/mo`;
+  return (
+    <button onClick={onClick} disabled={disabled} style={{
+      marginTop: -4, marginBottom: 4, width: "100%", display: "flex", alignItems: "center", gap: 8,
+      background: "transparent", border: "none", cursor: disabled ? "not-allowed" : "pointer",
+      color: disabled ? C.sub : (on ? color : C.sub), fontFamily: F.sans, fontSize: 12.5,
+      padding: "2px 0", opacity: disabled ? 0.5 : 1, textAlign: "left",
+    }}>
+      <span style={{ width: 30, height: 16, borderRadius: 99, background: on ? color : C.panelEdge, position: "relative", transition: ".2s", flexShrink: 0 }}>
+        <span style={{ position: "absolute", top: 2, left: on ? 16 : 2, width: 12, height: 12, borderRadius: "50%", background: C.ink, transition: ".2s" }} />
+      </span>
+      {label}
+    </button>
+  );
+}
+
+export function Metric({ label, value, accent, sub }) {
+  return (
+    <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "20px 22px", flex: "1 1 200px", minWidth: 200 }}>
+      <div style={{ fontSize: 12, color: C.sub, marginBottom: 10, fontFamily: F.sans }}>{label}</div>
+      <div style={{ fontFamily: F.mono, fontWeight: 600, fontSize: "clamp(20px,5.4vw,25px)", color: accent, fontVariantNumeric: "tabular-nums", lineHeight: 1.05, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value}</div>
+      {sub && <div style={{ fontSize: 12, color: C.sub, marginTop: 8, fontFamily: F.sans }}>{sub}</div>}
+    </div>
+  );
+}
+
+export function ChartTip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div style={{ background: C.tipBg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 14px", fontFamily: F.sans, fontSize: 13, boxShadow: "0 8px 24px rgba(0,0,0,.18)" }}>
+      <div style={{ color: C.sub, marginBottom: 6 }}>Age {label}</div>
+      {payload.filter((p) => p.value != null).map((p) => (
+        <div key={p.dataKey} style={{ color: p.stroke, marginTop: 2, fontFamily: F.mono, fontVariantNumeric: "tabular-nums" }}>{p.name}: {fmt(p.value)}</div>
+      ))}
+    </div>
+  );
+}
+
+export function MenuItem({ children, onClick, accent }) {
+  return (
+    <button onClick={onClick} style={{
+      width: "100%", textAlign: "left", background: "transparent", border: "none",
+      color: accent || C.ink, cursor: "pointer", fontFamily: F.sans, fontSize: 13.5,
+      padding: "10px 12px", borderRadius: 8, whiteSpace: "nowrap",
+    }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)}
+      onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+    >{children}</button>
+  );
+}
+
+export function BasisToggle({ real, onChange }) {
+  const opt = (label, sub, active, onClick) => (
+    <button className="basis-opt" onClick={onClick} style={{
+      padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer",
+      background: active ? C.ink : "transparent", color: active ? C.bg : C.sub,
+      fontFamily: F.sans, transition: ".15s", display: "flex", flexDirection: "column",
+      alignItems: "center", gap: 1, lineHeight: 1.15,
+    }}>
+      <span style={{ fontSize: 13, fontWeight: active ? 600 : 500 }}>{label}</span>
+      <span style={{ fontSize: 10, opacity: active ? 0.85 : 1, fontWeight: 400 }}>{sub}</span>
+    </button>
+  );
+  return (
+    <div className="basis-toggle" style={{ display: "inline-flex", gap: 2, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: 3 }}>
+      {opt("Future $", "at age 18", !real, () => onChange(false))}
+      {opt("Today’s $", "in today’s money", real, () => onChange(true))}
+    </div>
+  );
+}
+
+export function BarStat({ color, ink = color, label, value, strong }) {
+  return (
+    <span style={{ display: "flex", alignItems: "baseline", gap: 7, minWidth: 0 }}>
+      <span style={{ width: 8, height: 8, borderRadius: 2, background: color, flexShrink: 0, alignSelf: "center" }} />
+      <span style={{ color: C.sub, fontSize: 12, fontFamily: F.sans }}>{label}</span>
+      <span style={{ color: strong ? C.ink : ink, fontWeight: strong ? 600 : 500, fontFamily: F.mono, fontVariantNumeric: "tabular-nums" }}>{value}</span>
+    </span>
+  );
+}
+
+export function Step({ n, color, title, children }) {
+  return (
+    <div className="panel-card" style={{ flex: 1, minWidth: 240, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "24px 24px 26px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+        <span style={{ width: 32, height: 32, borderRadius: "50%", border: `1.5px solid ${color}`, color, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.mono, fontSize: 14, fontWeight: 600, flexShrink: 0 }}>{n}</span>
+        <span style={{ fontFamily: F.serif, fontSize: 18, color: C.ink }}>{title}</span>
+      </div>
+      <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>{children}</p>
+    </div>
+  );
+}
+
+export function SectionLabel({ children, color }) {
+  return <div style={{ fontFamily: F.serif, fontSize: 16, color, marginBottom: 16 }}>{children}</div>;
+}
+
+export function Legend({ color, label, dashed }) {
+  return (
+    <span style={{ display: "flex", alignItems: "center", gap: 8, color: C.sub }}>
+      <span style={{ width: 14, height: 3, background: dashed ? "transparent" : color, borderTop: dashed ? `2px dashed ${color}` : "none", borderRadius: 2 }} />
+      {label}
+    </span>
+  );
+}
+
+export function Row({ label, value, color, bold }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", borderBottom: `1px solid ${C.panelEdge}` }}>
+      <span style={{ fontSize: 13, color: C.sub, fontFamily: F.sans }}>{label}</span>
+      <span style={{ fontFamily: F.mono, fontSize: 14, color, fontWeight: bold ? 600 : 400, fontVariantNumeric: "tabular-nums" }}>{value}</span>
+    </div>
+  );
+}
+
+// ── Shell pieces shared by every planner ─────────────────
+export function TopNav({ theme, setTheme }) {
+  return (
+    <nav className="no-print tapnav" style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 30, fontFamily: F.sans, fontSize: 13, flexWrap: "wrap" }}>
+      <a className="tap" href="/" aria-label="Fundly home" style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono, textDecoration: "none" }}>◆ FUNDLY</a>
+      <a className="tap" href="#calculator" style={{ color: C.sub, textDecoration: "none" }}>Calculator</a>
+      <a className="tap" href="#how" style={{ color: C.sub, textDecoration: "none" }}>How it works</a>
+      <a className="tap" href="#about" style={{ color: C.sub, textDecoration: "none" }}>About</a>
+      <button onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+        aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+        title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+        onMouseEnter={(e) => { e.currentTarget.style.background = C.bg; e.currentTarget.style.borderColor = C.gold; e.currentTarget.style.color = C.gold; }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = C.panel; e.currentTarget.style.borderColor = C.panelEdge; e.currentTarget.style.color = C.ink; }}
+        style={{ marginLeft: "auto", display: "flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 10, border: `1px solid ${C.panelEdge}`, background: C.panel, color: C.ink, cursor: "pointer", flexShrink: 0, boxShadow: "0 1px 2px rgba(0,0,0,.05)", transition: "background .15s, border-color .15s, color .15s" }}>
+        {theme === "light" ? (
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+        ) : (
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4.2" /><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
+        )}
+      </button>
+    </nav>
+  );
+}
+
+// QR code for the printed report: points at this exact plan. Library loads lazily (not in the main bundle).
+export function useQr(planUrl) {
+  const [qr, setQr] = useState(null);
+  useEffect(() => {
+    let dead = false;
+    const t = setTimeout(() => {
+      import("qrcode-generator").then((m) => {
+        const q = (m.default || m)(0, "L"); q.addData(planUrl); q.make();
+        const n = q.getModuleCount(); let d = "";
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c},${r}h1v1h-1z`;
+        if (!dead) setQr({ d, n });
+      }).catch(() => {});
+    }, 500);
+    return () => { dead = true; clearTimeout(t); };
+  }, [planUrl]);
+  return qr;
+}
+
+// Share links: plain-ASCII JSON → base64 (compact); anything else is URI-escaped first. The decoder
+// accepts both, so older links keep working.
+export function encodeB64(s) {
+  try {
+    const j = JSON.stringify(s);
+    if (/^[\x20-\x7e]*$/.test(j) && !j.includes("%")) return btoa(j);
+    return btoa(encodeURIComponent(j));
+  } catch { return ""; }
+}
+export function decodeB64(str) {
+  try { return JSON.parse(decodeURIComponent(atob(str))); } catch { return null; }
+}
+
+export function baseCss() {
+  return `
+        html { scroll-behavior: smooth; }
+        nav a { transition: color .15s; }
+        nav a:hover { color: ${C.ink} !important; }
+        a[href="#controls"]:hover { color: ${C.ink} !important; border-color: ${C.gold} !important; }
+        a[href^="mailto"]:hover { text-decoration: underline !important; }
+        input[type=range]{ -webkit-appearance:none; height:4px; background:${C.panelEdge}; border-radius:99px; }
+        input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
+        .chart-wrap { height: 468px; }
+        @media (pointer: coarse) { .tap { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; padding-right: 8px; box-sizing: border-box; } nav.tapnav { gap: 0 !important; } nav.tapnav .tap { padding-left: 6px; padding-right: 6px; } }
+        .num-edit{ font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed transparent; padding: 0 1px; margin: 0; text-align: right; outline: none; border-radius: 0; }
+        .num-edit:hover:not(:disabled){ border-bottom-color: currentColor; }
+        .num-edit:focus{ border-bottom: 1px solid #b07a1e; }
+        @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } .basis-toggle{ display: flex !important; width: 100%; } .basis-opt{ flex: 1; padding: 10px 8px !important; } .basis-lead{ width: 100%; } }
+        @media print {
+          @page { size: letter; margin: 0; } /* 0 margin hides the browser's own date/URL header+footer; spacing comes from .print-report padding */
+          html, body { background: #fff !important; }
+          .screen-view, .no-print { display: none !important; }
+          .app-root { background: #fff !important; background-image: none !important; padding: 0 !important; min-height: 0 !important; }
+          .print-report { display: block !important; padding: 12mm; box-sizing: border-box; }
+        }
+        .print-report { display: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .mobile-only { display: none; }
+        @media (max-width: 880px){ .mobile-only { display: flex; } }
+        @keyframes bob { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(4px); } }
+        .bob-arrow { animation: bob 1.3s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce){ .bob-arrow { animation: none; } .app-root *{ scroll-behavior: auto; } }
+        :focus-visible { outline: 2px solid ${C.gold}; outline-offset: 2px; border-radius: 6px; }
+        input[type=range]:focus-visible { outline-offset: 6px; }
+        .seg-btn:hover { color: ${C.ink} !important; }
+        .goal-card { transition: border-color .15s, background .15s, transform .15s; }
+        .goal-card:hover { transform: translateY(-1px); }
+  `;
+}
