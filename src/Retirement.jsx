@@ -230,21 +230,29 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
   const workerRef = React.useRef(null);
   const busyRef = React.useRef(false);
   const reqRef = React.useRef(0);
+  const noWorkerRef = React.useRef(false);
   useEffect(() => () => workerRef.current?.terminate(), []);
   useEffect(() => {
     const plan = dplan;
     const tid = setTimeout(() => {
       const id = ++reqRef.current;
       const onResult = (r) => { if (r.id !== id) return; if (!r.partial) busyRef.current = false; setOdds({ for: plan, mc: r.mc, needs: r.needs, earliest: r.earliest, spend85: r.spend, partial: r.partial }); };
+      const inPlace = () => computeOdds(plan, (r) => onResult({ id, ...r })); // no usable Worker: compute here
+      if (noWorkerRef.current) { inPlace(); return; }
       if (busyRef.current && workerRef.current) { workerRef.current.terminate(); workerRef.current = null; }
-      if (!workerRef.current) { workerRef.current = makeWorker(); if (workerRef.current) workerRef.current.onmessage = (e) => onResult(e.data); }
-      if (workerRef.current) {
-        workerRef.current.onmessage = (e) => onResult(e.data);
-        busyRef.current = true;
-        workerRef.current.postMessage({ id, plan });
-      } else {
-        computeOdds(plan, (r) => onResult({ id, ...r })); // no Worker support: compute in place
-      }
+      if (!workerRef.current) workerRef.current = makeWorker();
+      if (!workerRef.current) { noWorkerRef.current = true; inPlace(); return; }
+      workerRef.current.onmessage = (e) => onResult(e.data);
+      // A module worker that can't load fires "error" instead of throwing (e.g. Firefox before 114):
+      // stop using workers for this visit and answer this request in place, so odds never hang on "Checking…".
+      workerRef.current.onerror = (ev) => {
+        ev?.preventDefault?.();
+        try { workerRef.current?.terminate(); } catch { /* ignore */ }
+        workerRef.current = null; busyRef.current = false; noWorkerRef.current = true;
+        if (reqRef.current === id) inPlace();
+      };
+      busyRef.current = true;
+      workerRef.current.postMessage({ id, plan });
     }, 350);
     return () => clearTimeout(tid);
   }, [dplan]);
