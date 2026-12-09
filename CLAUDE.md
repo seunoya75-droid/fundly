@@ -17,6 +17,20 @@ Everything runs in the browser.
 - Before any push: `git fetch`, check for new commits on `origin/main` (the data-refresh
   task may have merged a PR), then fast-forward merge and `npm run build`.
 - Commit trailer: `Co-Authored-By: <model> <noreply@anthropic.com>` and the session link.
+- **Held by code, not just prose:** `.claude/hooks/guard_one_way_doors.py` (wired in `.claude/settings.json`) asks
+  for a click before `git push … main`, a bare `git push` while `main` is checked out, `gh pr merge` and a
+  production `wrangler deploy`. Only Bash is covered: the GitHub web UI, the Cloudflare dashboard and MCP tools
+  are not, so the rule still binds there. Never approve that prompt on the owner's behalf. After editing the
+  hook, run `python3 .claude/hooks/test_hooks.py`.
+
+## Agent skills and status (vendored, see `.claude/skills/README.md`)
+
+- Before asking to ship: apply `release-gate` (Fundly mapping: product branch = the feature branch with its
+  Cloudflare preview, production = `main`), `code-review`, and `static-audit` for a product's first release.
+  `independent-review` wants a fresh reviewer CLI (Codex/Grok); when none can run, say so in the go/no-go.
+- Tests: `npm test` (engine unit tests in `tests/`) — apply `test-harness` when adding or changing behavior.
+- Status that must survive compaction: `docs/agent/STATUS.md` (rewritten in place) and `docs/agent/LOG.md`
+  (append-only) — apply `flight-deck`; end a session with `/handover`.
 
 ## Stack
 
