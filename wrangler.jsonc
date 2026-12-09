@@ -1,0 +1,16 @@
+{
+  // Static site: Vite builds to dist/, served by Workers static assets.
+  // Production = top level (name "fundly"), deployed by `npx wrangler deploy` on pushes to main.
+  // QA = env.qa (Worker "fundly-qa"), deployed by `npx wrangler deploy --env qa` on any other branch.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fundly",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "env": {
+    "qa": {
+      // Gets its own URL: https://fundly-qa.<your-subdomain>.workers.dev (no DNS needed).
+      "workers_dev": true,
+      "assets": { "directory": "./dist" }
+    }
+  }
+}
