@@ -10,6 +10,7 @@ import {
 } from "./ui.jsx";
 
 const MAX_KIDS = 4;
+const NAME_MAX = 24;
 
 // All-in cost of attendance per year, 2026-27 (College Board Trends in College Pricing 2026:
 // average full-time undergraduate budget — tuition, fees, housing, food, books & transportation).

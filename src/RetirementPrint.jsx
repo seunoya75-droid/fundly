@@ -12,7 +12,7 @@ export default function RetirementPrint({ rep }) {
   const sans = F.sans, mono = F.mono, serif = F.serif;
   const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const th = { textAlign: "right", fontWeight: 600, fontSize: "7.5pt", color: P_SUB, padding: "5px 6px", borderBottom: `1.5px solid ${P_INK}`, textTransform: "uppercase", letterSpacing: ".04em", whiteSpace: "nowrap" };
-  const td = { textAlign: "right", padding: "5px 6px", borderBottom: `1px solid ${P_RULE}`, fontFamily: mono, fontSize: "8.5pt", whiteSpace: "nowrap" };
+  const td = { textAlign: "right", padding: "3px 6px", borderBottom: `1px solid ${P_RULE}`, fontFamily: mono, fontSize: "8.5pt", whiteSpace: "nowrap" };
   const Row = ({ k, v }) => (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "3.5px 0", borderBottom: `1px solid ${P_RULE}`, fontSize: "8.5pt" }}>
       <span style={{ color: P_SUB }}>{k}</span><span style={{ fontWeight: 600, textAlign: "right" }}>{v}</span>
@@ -32,7 +32,7 @@ export default function RetirementPrint({ rep }) {
         <div style={{ textAlign: "right", fontSize: "8.5pt", color: P_SUB }}>Prepared {dateStr}<br />fundlysavings.com</div>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 22, margin: "14px 0 12px", background: P_TINT, border: `1px solid ${P_RULE}`, borderRadius: 8, padding: "12px 16px", breakInside: "avoid" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 22, margin: "12px 0 10px", background: P_TINT, border: `1px solid ${P_RULE}`, borderRadius: 8, padding: "12px 16px", breakInside: "avoid" }}>
         <div>
           <div style={{ fontFamily: mono, fontSize: "26pt", fontWeight: 700, lineHeight: 1 }}>{money(hero.value)}</div>
           <div style={{ fontSize: "8pt", color: P_SUB, marginTop: 4 }}>projected savings at retirement ({hero.context}) · {real ? "today’s dollars" : "future dollars"}</div>
@@ -60,7 +60,7 @@ export default function RetirementPrint({ rep }) {
           ))}
           <span style={{ color: P_SUB }}>Account balances by age{hh === 2 ? ` of ${people[0].name}` : ""}; retirement at {hero.retAge}.</span>
         </div>
-        <ComposedChart width={700} height={210} data={chart} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
+        <ComposedChart width={700} height={150} data={chart} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
           <CartesianGrid stroke="#e4ded2" vertical={false} />
           <XAxis dataKey="age" type="number" domain={["dataMin", "dataMax"]} tick={{ fontSize: 10, fill: P_SUB }} tickLine={false} axisLine={{ stroke: P_SUB }} />
           <YAxis domain={[0, tickTop]} ticks={ticks} tickFormatter={short} tick={{ fontSize: 10, fill: P_SUB }} tickLine={false} axisLine={false} width={46} />
@@ -70,7 +70,7 @@ export default function RetirementPrint({ rep }) {
         </ComposedChart>
       </div>
 
-      <div style={{ breakInside: "avoid", marginBottom: 12 }}>
+      <div style={{ breakInside: "avoid", marginBottom: 9 }}>
         <div style={{ fontFamily: serif, fontSize: "11.5pt", fontWeight: 700, marginBottom: 4 }}>Key years</div>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
@@ -93,26 +93,23 @@ export default function RetirementPrint({ rep }) {
         <div style={{ fontSize: "7.5pt", color: P_SUB, marginTop: 4 }}>Balances are at the start of each year; flows are for that year. {real ? "All amounts are in today’s dollars." : "All amounts are future (nominal) dollars."}</div>
       </div>
 
-      <div style={{ breakInside: "avoid", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 26px", marginBottom: 12 }}>
-        <div>
-          <div style={{ fontFamily: serif, fontSize: "11.5pt", fontWeight: 700, marginBottom: 3 }}>{hh === 2 ? "You & partner" : "You"}</div>
-          {people.map((p, i) => (
-            <React.Fragment key={i}>
-              {hh === 2 && <div style={{ fontWeight: 700, fontSize: "8.5pt", marginTop: i ? 5 : 0 }}>{p.name}</div>}
-              {p.rows.map(([k, v]) => <Row key={k} k={k} v={v} />)}
-            </React.Fragment>
-          ))}
-        </div>
+      <div style={{ breakInside: "avoid", display: "grid", gridTemplateColumns: `repeat(${hh + 1}, 1fr)`, gap: "0 22px", marginBottom: 10 }}>
+        {people.map((p, i) => (
+          <div key={i}>
+            <div style={{ fontFamily: serif, fontSize: "11.5pt", fontWeight: 700, marginBottom: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{hh === 2 ? p.name : "You"}</div>
+            {p.rows.map(([k, v]) => <Row key={k} k={k} v={v} />)}
+          </div>
+        ))}
         <div>
           <div style={{ fontFamily: serif, fontSize: "11.5pt", fontWeight: 700, marginBottom: 3 }}>Assumptions</div>
           {assume.map(([k, v]) => <Row key={k} k={k} v={v} />)}
-          <div style={{ fontSize: "7.5pt", color: P_SUB, marginTop: 5 }}>{notes}</div>
         </div>
       </div>
+      <div style={{ fontSize: "7.5pt", color: P_SUB, marginBottom: 8 }}>{notes}</div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 14, borderTop: `1px solid ${P_RULE}`, paddingTop: 9, breakInside: "avoid" }}>
         {qr && (
-          <svg viewBox={`-2 -2 ${qr.n + 4} ${qr.n + 4}`} width={qr.n > 70 ? 120 : 92} height={qr.n > 70 ? 120 : 92} shapeRendering="crispEdges" style={{ flex: "none", background: "#fff" }}>
+          <svg viewBox={`-2 -2 ${qr.n + 4} ${qr.n + 4}`} width={qr.n > 70 ? 84 : 76} height={qr.n > 70 ? 84 : 76} shapeRendering="crispEdges" style={{ flex: "none", background: "#fff" }}>
             <path d={qr.d} fill="#000" />
           </svg>
         )}

@@ -1,8 +1,10 @@
 # Fundly — project context for Claude
 
-Fundly is a free, private college-savings calculator (live at https://fundlysavings.com).
-Parents model 1–4 children side by side and see how monthly contributions compound by
-age 18, with expected-aid and state-tax estimates. Everything runs in the browser.
+Fundly is a free, private savings calculator (live at https://fundlysavings.com) with two planners,
+chosen with a goal picker at the top: a **college 529 planner** (parents model 1–4 children side by side and
+see how monthly contributions compound by age 18, with expected-aid and state-tax estimates) and a
+**retirement planner** (1–2 people; saving, Social Security, withdrawals, taxes, healthcare, market odds).
+Everything runs in the browser.
 
 ## Standing rules (from the owner)
 
@@ -29,14 +31,24 @@ when testing).
 
 ## Layout
 
-- `src/App.jsx` — the whole app (~1,600 lines): constants and cost/tax data at the top,
-  projection math, state-in-URL sharing, components, print report, CSS.
+- `src/App.jsx` — thin shell: theme state, the **goal picker** ("I'm saving for": College / Retirement,
+  a radiogroup of two cards), and which planner is mounted. `RetirementPlanner` is `React.lazy` so college
+  visitors never download the retirement engine. Goal comes from the URL (`#p=` → college, `#r=` →
+  retirement, `#college` / `#retirement` pick a goal only), else `localStorage["fundly-goal"]`, else college.
+- `src/ui.jsx` — shared design system: `LIGHT`/`DARK` themes, live-binding `C` (set via `setActiveTheme`),
+  `F` fonts, formatters, `Field`/`CurrencyInput`/`LockRow`/`Metric`/`BasisToggle`/… atoms, `TopNav`,
+  `useQr`, `encodeB64/decodeB64`, and `baseCss()` (the one shared stylesheet).
+- `src/College.jsx` — the 529 planner (former `App.jsx` minus the shell). Behavior and pixels are identical
+  to the pre-split site (verified by screenshot diff with the picker hidden); keep it that way.
+- `src/Retirement.jsx` + `src/RetirementPrint.jsx` — the retirement planner UI and its one-page print report.
+- `src/retireEngine.js` — pure retirement engine (no React): tax/SS/RMD constants, `simulate`, `monteCarlo`,
+  solvers (`sustainableSpend`, `solveDeferral`, `earliestRetirement`), `sanitizePlan`.
 - `public/` — manifest, `sw.js` service worker, icons, `og.png` (link preview, 1200×630),
   `thumbnail.png` (16:9) and `thumbnail-43.png` (4:3) for directory listings,
   `robots.txt`, `sitemap.xml`.
 - `index.html` — meta/OG tags, theme-flash script, service worker registration, analytics.
-- `/mnt/user-data/outputs/CollegeFundVisualizer.jsx` may exist as a synced copy of
-  `App.jsx` from past sessions; the repo is the source of truth.
+- `/mnt/user-data/outputs/CollegeFundVisualizer.jsx` may exist as a synced copy of an old monolithic
+  `App.jsx`; it is stale since the split. The repo is the source of truth.
 
 ## Key behavior to preserve
 
@@ -72,7 +84,36 @@ when testing).
 - **PWA:** `sw.js` has a fetch handler (required for Chrome's `beforeinstallprompt`);
   navigations are network-first, same-origin static assets cache-first, cross-origin
   untouched. After a deploy, a first reload may still serve the old page.
-- **Accessibility:** every input/slider has an `aria-label`; keep that when adding fields.
+- **Accessibility:** every input/slider has an `aria-label`; keep that when adding fields. Scrollable table
+  wrappers need `tabIndex={0}` + `role="region"` + `aria-label` (axe `scrollable-region-focusable`).
+
+## Retirement planner — key behavior to preserve
+
+- **Engine model:** one canonical plan in **nominal** dollars, annual steps (monthly-compounding convention
+  `(1+r/12)^12`, mid-year contribution timing), pooled pre-tax / Roth / taxable buckets with taxable basis, up
+  to 2 people, timeline ends when the younger person reaches the plan age. Tax-year constants are the
+  announced **2027** figures (t=0 ↔ 2027) indexed at the plan's inflation. Includes SS (PIA bend points,
+  claim factors, spousal excess, start never before retirement if claiming < 67), pensions, healthcare,
+  RMDs (Uniform Lifetime Table; 73/75 by birth year), 10% early-withdrawal penalty (Rule-of-55 approx.),
+  federal tax with SS taxation + LTCG stacking + senior deduction (through 2028), flat state %, FICA, three
+  withdrawal orders (`conv` / `smart` / `prop`). Not modelled (documented in About): IRMAA, NIIT, LTC,
+  survivor benefits, Roth conversions.
+- **Dollar basis:** like college, Today's $ is a pure **display lens** (deflate by `(1+infl)^years`); it
+  never changes the plan. **Default is Today's $** (retirement spans decades). Spending input is always
+  today's dollars. Don't add a separate real-rate projection.
+- **Market odds:** `monteCarlo` (seeded, 500 sims, lognormal around the constant rate, ~250 ms) runs in a
+  debounced effect (350 ms after inputs settle) so slider drags stay smooth; the verdict shows a provisional
+  state until it lands. The deterministic projection and the odds can disagree — the UI says so.
+- **Solvers:** the 401(k) "lock" solves the *bare minimum deferral that lasts at a steady return*; only one
+  person's lock can be on at a time. Heavy derived values use `useDeferredValue(plan)`; iterate the deferred
+  person count (`eff.hh`), never the immediate `plan.hh`, in anything that reads deferred results.
+- **State in the URL:** `#r=<base64 JSON {p: plan (people trimmed to hh), d: 1 if Today's $}>`;
+  `sanitizePlan` clamps every field on load (keep it in the load path). Default plan keeps the URL clean.
+- **Print/CSV:** `RetirementPrint` must stay one Letter page for 1 and 2 people (check with a long-name
+  couple); CSV is RFC-4180 with BOM, CRLF, `#` metadata, formula guard on names (headers too).
+- **Data refresh:** the retirement constants (`LIMITS`, `BRACKETS`, `STD_DED`, `LTCG`, `SS`, ULT, FICA) are
+  hand-maintained like the college data; the annual task should refresh both. 2028 changes the senior
+  deduction (expires after 2028) — revisit.
 
 ## Gotchas when testing
 
