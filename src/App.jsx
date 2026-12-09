@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense, lazy } from "react";
 import { C, F, LIGHT, DARK, setActiveTheme, baseCss } from "./ui.jsx";
 import CollegePlanner from "./College.jsx";
-import RetirementPlanner from "./Retirement.jsx";
+// Loaded on demand so college visitors never download the retirement engine.
+const RetirementPlanner = lazy(() => import("./Retirement.jsx"));
 
 // Fundly shell: owns the theme and the savings-goal choice, and mounts the matching planner.
 // URL: #p=… is a college plan, #r=… a retirement plan, #college / #retirement just pick a goal.
@@ -98,7 +99,9 @@ export default function App() {
     }}>
       <style>{baseCss()}</style>
       {goal === "retirement"
-        ? <RetirementPlanner key="r" theme={theme} setTheme={setTheme} goalPicker={picker} />
+        ? <Suspense fallback={<div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>{picker}<div role="status" style={{ color: C.sub, fontFamily: F.sans, fontSize: 14, padding: "40px 0" }}>Loading the retirement planner…</div></div>}>
+            <RetirementPlanner key="r" theme={theme} setTheme={setTheme} goalPicker={picker} />
+          </Suspense>
         : <CollegePlanner key="c" theme={theme} setTheme={setTheme} goalPicker={picker} />}
     </div>
   );
