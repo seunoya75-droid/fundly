@@ -35,6 +35,8 @@ when testing).
   a radiogroup of two cards), and which planner is mounted. `RetirementPlanner` is `React.lazy` so college
   visitors never download the retirement engine. Goal comes from the URL (`#p=` → college, `#r=` →
   retirement, `#college` / `#retirement` pick a goal only), else `localStorage["fundly-goal"]`, else college.
+  Switching goals saves the current planner's hash and restores the other's (`sessionStorage["fundly-hashes"]`),
+  so typed inputs survive a round trip.
 - `src/ui.jsx` — shared design system: `LIGHT`/`DARK` themes, live-binding `C` (set via `setActiveTheme`),
   `F` fonts, formatters, `Field`/`CurrencyInput`/`LockRow`/`Metric`/`BasisToggle`/… atoms, `TopNav`,
   `useQr`, `encodeB64/decodeB64`, and `baseCss()` (the one shared stylesheet).
@@ -101,12 +103,22 @@ when testing).
 - **Dollar basis:** like college, Today's $ is a pure **display lens** (deflate by `(1+infl)^years`); it
   never changes the plan. **Default is Today's $** (retirement spans decades). Spending input is always
   today's dollars. Don't add a separate real-rate projection.
-- **Market odds:** `monteCarlo` (seeded, 500 sims, lognormal around the constant rate, ~250 ms) runs in a
-  debounced effect (350 ms after inputs settle) so slider drags stay smooth; the verdict shows a provisional
-  state until it lands. The deterministic projection and the odds can disagree — the UI says so.
-- **Solvers:** the 401(k) "lock" solves the *bare minimum deferral that lasts at a steady return*; only one
-  person's lock can be on at a time. Heavy derived values use `useDeferredValue(plan)`; iterate the deferred
-  person count (`eff.hh`), never the immediate `plan.hh`, in anything that reads deferred results.
+- **Market odds + solvers run in a Web Worker** (`src/oddsWorker.js`), 350 ms after inputs settle; a stale run
+  is cancelled by terminating the worker. It posts twice: odds first (`partial`), then the solvers. If `Worker`
+  is unavailable, `computeOdds` runs in place. All use the same seeded 500 paths, so a solver's answer and the
+  displayed odds agree exactly.
+- **Solvers target `ODDS_BAR` (85%)**, never break-even: the 401(k) lock (`deferralForOdds`), "earliest
+  retirement" (`earliestForOdds`, person 1) and the spending in the insight (`spendForOdds`). Only one
+  person's lock at a time. The hero's "supports $X/yr" is still the deterministic break-even. Heavy derived
+  values use `useDeferredValue(plan)`; iterate the deferred person count (`eff.hh`), never `plan.hh`.
+- **Insight priority:** runs out → levers for 85%; fragile (<85%) → what reaches 85%; only a robust plan gets
+  "retire earlier" or the claim-timing tip, and the claim tip skips anyone already collecting.
+- **Already retired / already collecting:** `retAge <= age` means retired now (`isRetiredNow`); the person card
+  has a Still working / Already retired switch and hides salary (unless estimating SS), saving and the lock;
+  the solver cards and "at retirement" wording switch off ("saved today"). A claim age at or below today's age
+  means already collecting at that age's factor (`ssStartAge`); manual mode then asks for the check received now.
+- **Tax in retirement** (withdrawal-order cards, Taxes panel) counts retired years only, in the shown dollars;
+  the "lowest tax" badge compares those same displayed numbers.
 - **State in the URL:** `#r=<base64 JSON {p: plan (people trimmed to hh), d: 1 if Today's $}>`;
   `sanitizePlan` clamps every field on load (keep it in the load path). Default plan keeps the URL clean.
 - **Print/CSV:** `RetirementPrint` must stay one Letter page for 1 and 2 people (check with a long-name

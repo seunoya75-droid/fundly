@@ -71,13 +71,23 @@ export default function App() {
   }, [theme]);
 
   const [goal, setGoal] = useState(initialGoal);
+  // Each planner keeps its plan in the URL hash. Remember the other goal's hash so switching away and back
+  // restores what was typed (for this tab's session).
+  const savedHash = React.useRef({});
   const pick = (g) => {
     if (g === goal) return;
     try { localStorage.setItem("fundly-goal", g); } catch { /* ignore */ }
-    try { history.replaceState(null, "", location.pathname + location.search); } catch { /* ignore */ } // the planner re-writes its own hash
+    try {
+      const h = location.hash;
+      if ((goal === "college" && h.startsWith("#p=")) || (goal === "retirement" && h.startsWith("#r="))) savedHash.current[goal] = h;
+      else delete savedHash.current[goal];
+      try { sessionStorage.setItem("fundly-hashes", JSON.stringify(savedHash.current)); } catch { /* ignore */ }
+      history.replaceState(null, "", location.pathname + location.search + (savedHash.current[g] || "")); // the planner reads it on mount
+    } catch { /* ignore */ }
     setGoal(g);
     window.scrollTo({ top: 0 });
   };
+  useEffect(() => { try { savedHash.current = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; } catch { /* ignore */ } }, []);
   useEffect(() => { try { localStorage.setItem("fundly-goal", goal); } catch { /* ignore */ } }, [goal]);
   // Back/forward and manual hash edits can switch goal too.
   useEffect(() => {

@@ -149,7 +149,12 @@ export function sanitizePlan(o) {
     return {
       name: typeof q.name === "string" ? q.name.slice(0, NAME_MAX) : "",
       age,
-      retAge: Math.round(num(q.retAge, Math.max(age, 40), 80, Math.max(age, pd.retAge))),
+      // Retirement age: today's age means already retired; a future retirement is 40–80.
+      retAge: (() => {
+        let ra = Math.round(num(q.retAge, 18, 85, Math.max(age, pd.retAge)));
+        if (ra <= age) return age;
+        return Math.min(Math.max(ra, 40, age), Math.max(80, age));
+      })(),
       income: Math.round(num(q.income, 0, 5e6, pd.income)),
       preTax: Math.round(num(q.preTax, 0, 1e9, pd.preTax)),
       roth: Math.round(num(q.roth, 0, 1e9, pd.roth)),
@@ -201,6 +206,17 @@ function solveUp(fn, lo, hi, tol = 0.5, maxIter = 40) {
   return (lo + hi) / 2;
 }
 
+// Effective Social Security start age.
+// - Claim age at or below today's age: already collecting, at that age's (reduced or raised) amount.
+// - Claiming before full retirement age while still working: the earnings test would withhold benefits,
+//   so the check starts when the person stops working.
+export function ssStartAge(p) {
+  if (p.claimAge <= p.age) return Math.min(70, Math.max(62, p.claimAge));
+  const a = p.claimAge < SS.fra ? Math.max(p.claimAge, p.retAge) : p.claimAge;
+  return Math.min(70, Math.max(62, a));
+}
+export const isRetiredNow = (p) => p.retAge <= p.age;
+
 // ── The simulation ───────────────────────────────────────
 // growth: optional array of per-year growth multipliers (Monte Carlo); default is the plan's constant rate.
 // over: optional overrides { spend, retAge:[...], defPct:[...] } used by the solvers.
@@ -220,10 +236,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
 
   const pia = P.map((p) => piaOf({ ...p }));
   // Effective Social Security start age: never before the person stops working (earnings test).
-  const ssStart = P.map((p) => {
-    const a = p.claimAge < SS.fra ? Math.max(p.claimAge, p.retAge) : p.claimAge;
-    return Math.min(70, Math.max(62, a));
-  });
+  const ssStart = P.map(ssStartAge);
   const firstRetT = Math.min(...P.map((p) => Math.max(0, p.retAge - p.age)));
   const oldest = P.reduce((a, b) => (a.age >= b.age ? a : b));
   const birthYearOldest = curYear - oldest.age;
@@ -408,7 +421,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       need, health, spendOnly: need - health, shortfall, surplus, rmd: rmdFloor, marginal: tx.marginal, netWork, fica,
     });
     rows.push(row);
-    if (!keepRows && depletedT != null && growth) { /* MC can stop early once depleted */ }
+    if (!keepRows && depletedT != null && growth) break; // success-only Monte Carlo: the outcome is decided
   }
   const last = rows[rows.length - 1];
   return {
@@ -487,4 +500,57 @@ export function earliestRetirement(plan) {
     if (simulate(plan, { over: { retAge: r }, keepRows: false }).ok) return a;
   }
   return null;
+}
+
+// ── Odds-based solvers (run in the worker) ─────────────────
+// Share of simulated markets in which the plan lasts. Uses the first `sims` paths of the same seeded
+// set as monteCarlo, so repeated calls are comparable (common random numbers) and solvers are stable.
+export function successRate(plan, sims = 250, over = null) {
+  const n = plan.hh, people = plan.people.slice(0, n);
+  const minAge = Math.min(...people.map((p) => p.age));
+  const T = Math.max(1, plan.planTo - minAge);
+  const z = normals(500, 90);
+  const sig = plan.vol / 100;
+  const ret = people.map((p, i) => over?.retAge?.[i] ?? p.retAge);
+  const firstRetT = Math.min(...people.map((p, i) => Math.max(0, ret[i] - p.age)));
+  const gA = Math.pow(1 + plan.rAcc / 100 / 12, 12), gR = Math.pow(1 + plan.rRet / 100 / 12, 12);
+  const sl = (g) => Math.sqrt(Math.log(1 + (sig / g) * (sig / g)));
+  const sA = sl(gA), sR = sl(gR), mA = Math.log(gA), mR = Math.log(gR);
+  const growth = new Array(T);
+  let ok = 0;
+  for (let s = 0; s < Math.min(sims, 500); s++) {
+    for (let t = 0; t < T; t++) { const r = t >= firstRetT; growth[t] = Math.exp((r ? mR : mA) + (r ? sR : sA) * z[s * 90 + t]); }
+    if (simulate(plan, { growth, over, keepRows: false }).ok) ok++;
+  }
+  return ok / Math.min(sims, 500);
+}
+export const ODDS_BAR = 0.85;
+// Smallest 401(k) deferral % for person k (others unchanged) that reaches the odds bar; null if 100% can't.
+export function deferralForOdds(plan, k, bar = ODDS_BAR, sims = 250) {
+  const d = plan.people.map((p) => p.defPct);
+  const at = (pct) => { const x = d.slice(); x[k] = pct; return successRate(plan, sims, { defPct: x }); };
+  if (at(0) >= bar) return 0;
+  if (at(100) < bar) return null;
+  let lo = 0, hi = 100;
+  while (hi - lo > 0.5) { const mid = (lo + hi) / 2; if (at(mid) >= bar) hi = mid; else lo = mid; }
+  return Math.ceil(hi * 2) / 2;
+}
+// Earliest retirement age for person 1 (partner unchanged) that reaches the odds bar; null if not by 75.
+export function earliestForOdds(plan, bar = ODDS_BAR, sims = 250) {
+  const p0 = plan.people[0];
+  if (isRetiredNow(p0)) return null;
+  const start = Math.max(p0.age, 45, earliestRetirement(plan) ?? 76);
+  for (let a = start; a <= 75; a++) {
+    if (successRate(plan, sims, { retAge: [a, plan.people[1].retAge] }) >= bar) return a;
+  }
+  return null;
+}
+// Highest yearly spending (today's $) that reaches the odds bar; 0 if even no spending doesn't.
+export function spendForOdds(plan, bar = ODDS_BAR, sims = 500) {
+  const at = (sp) => successRate(plan, sims, { spend: sp });
+  if (at(0) < bar) return 0;
+  let lo = 0, hi = Math.max(1000, plan.spend);
+  if (at(hi) >= bar) return hi;
+  while (hi - lo > Math.max(250, plan.spend * 0.005)) { const mid = (lo + hi) / 2; if (at(mid) >= bar) lo = mid; else hi = mid; }
+  return Math.floor(lo / 100) * 100;
 }

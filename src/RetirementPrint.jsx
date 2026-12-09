@@ -35,7 +35,7 @@ export default function RetirementPrint({ rep }) {
       <div style={{ display: "flex", alignItems: "center", gap: 22, margin: "12px 0 10px", background: P_TINT, border: `1px solid ${P_RULE}`, borderRadius: 8, padding: "12px 16px", breakInside: "avoid" }}>
         <div>
           <div style={{ fontFamily: mono, fontSize: "26pt", fontWeight: 700, lineHeight: 1 }}>{money(hero.value)}</div>
-          <div style={{ fontSize: "8pt", color: P_SUB, marginTop: 4 }}>projected savings at retirement ({hero.context}) · {real ? "today’s dollars" : "future dollars"}</div>
+          <div style={{ fontSize: "8pt", color: P_SUB, marginTop: 4 }}>{hero.label || "projected savings at retirement"} ({hero.context}) · {real ? "today’s dollars" : "future dollars"}</div>
         </div>
         <div style={{ flex: 1, fontSize: "8.5pt" }}>
           <div style={{ fontWeight: 700, color: vcol }}>{verdict.label}</div>
@@ -58,7 +58,7 @@ export default function RetirementPrint({ rep }) {
               <span style={{ width: 10, height: 10, background: c, borderRadius: 2 }} />{l}
             </span>
           ))}
-          <span style={{ color: P_SUB }}>Account balances by age{hh === 2 ? ` of ${people[0].name}` : ""}; retirement at {hero.retAge}.</span>
+          <span style={{ color: P_SUB }}>Account balances by age{hh === 2 ? ` of ${people[0].name}` : ""}; {hero.label === "savings today" ? "already retired" : `retirement at ${hero.retAge}`}.</span>
         </div>
         <ComposedChart width={700} height={150} data={chart} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
           <CartesianGrid stroke="#e4ded2" vertical={false} />
