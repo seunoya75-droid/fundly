@@ -31,8 +31,10 @@ stylesheet (`baseCss()` in `ui.jsx`). Hosted on Cloudflare Workers static assets
 Commands: `npm run dev`, `npm run build`, `npm run preview` (use `--port 4789 --strictPort`
 when testing). `npm test` = retirement engine and cross-checks (`node:test`, `tests/*.test.mjs`; `crosscheck.test.mjs` compares
 against independent arithmetic and published tables) + Vitest (`tests/college/`, `tests/ui/`: unit tests of
-`collegeMath.js` and React Testing Library tests of both planners). `npm run e2e` checks the college
-chart's y-scale in a real browser against a running preview.
+`collegeMath.js` and React Testing Library tests of both planners). `npm run e2e` runs two real-browser checks against a
+running preview: the college chart's y-scale (`college-chart.e2e.mjs`) and the app shell / retirement controls
+(`shell.e2e.mjs`: focus on goal switch with a slow chunk, pasted plan links, nav on one row at 390px, lock clearing,
+Apply hidden when on track, the Saved column).
 
 ## Layout
 
@@ -123,7 +125,14 @@ chart's y-scale in a real browser against a running preview.
   keeps the larger SS check (the smaller stops, no spousal top-up), pension and healthcare of the deceased stop,
   and the household files as single (`jointY`). It is a what-if, not a probability; the hero shows a banner while
   it's on and the print/CSV say so. Controls use the live `plan` (`pn()`), never the deferred `nm()`, because the
-  deferred plan can lag a render behind `plan.hh`.
+  deferred plan can lag a render behind `plan.hh`. The death age can never be before that person's age (`setP`, the
+  Who-dies picker and `sanitizePlan` all clamp). A person who dies before their retirement age only worked until then
+  (their PIA, and so the survivor's check, stop there) and never counts as the first retiree; one who dies before
+  claiming leaves the survivor their PIA with no early-claiming cut and no delayed credits. IRMAA's two-year lookback
+  uses the filing status of the year it looks back to (`row.joint`). `earliestForOdds` stops at the death age.
+- **Market-return regime:** `simulate` accepts `growth` as an array or a function `(t, retired) => multiplier`;
+  `monteCarlo` and `successRate` pass the function so a path's returns switch from accumulation to retirement exactly
+  when `simulate` does (a zero-volatility run matches `simulate`). Don't go back to a precomputed array keyed on retAge.
 - **Dollar basis:** like college, Today's $ is a pure **display lens** (deflate by `(1+infl)^years`); it
   never changes the plan. **Default is Today's $** (retirement spans decades). Spending input is always
   today's dollars. Don't add a separate real-rate projection.

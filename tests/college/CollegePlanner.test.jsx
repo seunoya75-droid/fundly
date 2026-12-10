@@ -165,3 +165,33 @@ describe("Keyboard and ARIA", () => {
     await waitFor(() => expect(live.textContent).toMatch(/^Projected at 18: \$[\d,]+, \d+% of the goal\.$/), { timeout: 2000 });
   });
 });
+
+describe("Numbers on screen follow first principles", () => {
+  // Child 1 defaults: age 4, $450/mo; in-state public $32,030/yr today (College Board figure in COLLEGE); 5%/yr cost inflation.
+  const plan = { c: [childDefaults(0)], s: "In-state public", r: 8, i: 2.5, d: false, a: 30, ts: "OH", tj: true };
+  const fourYr = 32030 * Math.pow(1.05, 14) * (Math.pow(1.05, 4) - 1) / 0.05; // years 14…17 from now
+  const goalFuture = 0.7 * fourYr;                                              // 30% expected aid
+  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const load = () => { history.replaceState(null, "", "/#p=" + encodeState(plan)); renderPlanner(); };
+
+  it("the goal is the inflated four-year cost net of expected aid", () => {
+    load();
+    expect(document.body.textContent).toContain(money(goalFuture));
+  });
+  it("Today's $ divides the goal back by inflation without changing the plan", () => {
+    load();
+    fireEvent.click(screen.getByRole("button", { name: /Today/ }));
+    expect(document.body.textContent).toContain(money(goalFuture / Math.pow(1.025, 14)));
+  });
+  it("the balance at 18 is the monthly-compounded future value, and Today's $ deflates it by inflation", () => {
+    load();
+    const i = 0.08 / 12, g = Math.pow(1 + i, 168), fv = 2000 * g + (450 * (g - 1)) / i; // $2,000 + $450/mo for 14 years at 8%
+    expect(document.body.textContent).toContain(money(fv));
+    fireEvent.click(screen.getByRole("button", { name: /Today/ }));
+    expect(document.body.textContent).toContain(money(fv / Math.pow(1.025, 14)));
+  });
+  it("the lifetime state tax benefit adds up each year of contributions (Ohio: $4,000 × 2.75% × 14 years)", () => {
+    load();
+    expect(document.body.textContent).toContain("roughly " + money(4000 * 0.0275 * 14));
+  });
+});

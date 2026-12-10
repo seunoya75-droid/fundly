@@ -10,7 +10,7 @@
     "test": "node --test \"tests/**/*.test.mjs\" && vitest run",
     "gate": "npm run build && npm test",
     "test:unit": "vitest run",
-    "e2e": "node tests/e2e/college-chart.e2e.mjs"
+    "e2e": "node tests/e2e/college-chart.e2e.mjs && node tests/e2e/shell.e2e.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",

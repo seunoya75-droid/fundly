@@ -129,7 +129,7 @@ export default function App() {
     if (!kbdFocus.current) return undefined;
     let tries = 0;
     const id = setInterval(() => {
-      const el = document.querySelector('.goal-grid [role="radio"][aria-checked="true"]');
+      const el = [...document.querySelectorAll('.goal-grid [role="radio"][aria-checked="true"]')].find((x) => !x.closest("[data-fallback]")); // not the loading placeholder's copy
       const a = document.activeElement;
       if (a && a !== document.body && !a.closest?.(".goal-grid")) { kbdFocus.current = false; clearInterval(id); return; } // the person moved on
       if (el) { el.focus(); if (document.activeElement === el) { kbdFocus.current = false; clearInterval(id); return; } }
@@ -164,7 +164,7 @@ export default function App() {
     }}>
       <style>{baseCss()}</style>
       {goal === "retirement"
-        ? <ChunkBoundary key="rb" picker={picker}><Suspense fallback={<div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>{picker}<div role="status" style={{ color: C.sub, fontFamily: F.sans, fontSize: 14, padding: "40px 0" }}>Loading the retirement planner…</div></div>}>
+        ? <ChunkBoundary key="rb" picker={picker}><Suspense fallback={<div className="screen-view" data-fallback="" style={{ maxWidth: 1180, margin: "0 auto" }}>{picker}<div role="status" style={{ color: C.sub, fontFamily: F.sans, fontSize: 14, padding: "40px 0" }}>Loading the retirement planner…</div></div>}>
             <RetirementPlanner key={`r${rev}`} theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberRetirement} />
           </Suspense></ChunkBoundary>
         : <CollegePlanner key={`c${rev}`} theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberCollege} />}

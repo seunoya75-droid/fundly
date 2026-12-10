@@ -368,6 +368,7 @@ export function baseCss() {
         input[type=range]{ -webkit-appearance:none; height:4px; background:${C.panelEdge}; border-radius:99px; }
         input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
         .chart-wrap { height: 468px; }
+        @media (max-width: 600px) { nav.tapnav { gap: 12px !important; } }
         @media (pointer: coarse) { .tap { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; padding-right: 8px; box-sizing: border-box; } nav.tapnav { gap: 0 !important; } nav.tapnav .tap { padding-left: 6px; padding-right: 6px; } }
         .num-edit{ font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed transparent; padding: 0 1px; margin: 0; text-align: right; outline: none; border-radius: 0; }
         .num-edit:hover:not(:disabled){ border-bottom-color: currentColor; }

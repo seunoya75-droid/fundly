@@ -245,7 +245,7 @@ export function ssStartAge(p) {
 export const isRetiredNow = (p) => p.retAge <= p.age;
 
 // ── The simulation ───────────────────────────────────────
-// growth: optional array of per-year growth multipliers (Monte Carlo); default is the plan's constant rate.
+// growth: optional per-year growth multipliers (Monte Carlo) as an array, or a function (t, retired) => multiplier; default is the plan's constant rate.
 // over: optional overrides { spend, retAge:[...], defPct:[...] } used by the solvers.
 export function simulate(plan, { growth = null, over = null, keepRows = true } = {}) {
   const n = plan.hh;
@@ -263,10 +263,12 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
   const T = Math.max(1, plan.planTo - minAge); // years simulated; ends when the younger person reaches planTo
   const curYear = new Date().getFullYear();
 
-  const pia = P.map((p) => piaOf({ ...p }));
+  // Someone who dies before their retirement age only worked until then (their record, and so the survivor's benefit, stops there).
+  const diesBeforeRet = (i) => !!st && st.who === i && st.age < P[i].retAge;
+  const pia = P.map((p, i) => piaOf(diesBeforeRet(i) ? { ...p, retAge: st.age } : { ...p }));
   // Effective Social Security start age: never before the person stops working (earnings test).
   const ssStart = P.map(ssStartAge);
-  const firstRetT = Math.min(...P.map((p) => Math.max(0, p.retAge - p.age)));
+  const firstRetT = Math.min(...P.map((p, i) => (diesBeforeRet(i) ? Infinity : Math.max(0, p.retAge - p.age)))); // a person who dies first never retires
   const oldest = P.reduce((a, b) => (a.age >= b.age ? a : b));
   const birthYearOldest = curYear - oldest.age;
   const rmdAge = rmdAgeForBirthYear(birthYearOldest);
@@ -291,7 +293,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const jointY = joint && !widowed;
     const working = P.map((p, i) => alive[i] && ages[i] < p.retAge);
     const anyRet = P.some((p, i) => alive[i] && !working[i]);
-    const row = { t, year, age: ages[0], age2: n === 2 ? ages[1] : null, P: bP, R: bR, X: bX, total: bP + bR + bX, retired: anyRet };
+    const row = { t, year, age: ages[0], age2: n === 2 ? ages[1] : null, P: bP, R: bR, X: bX, total: bP + bR + bX, retired: anyRet, joint: jointY };
     if (t === T) { rows.push(row); break; }
     if (anyRet && firstRet == null) firstRet = { t, total: bP + bR + bX, age: ages[0], P: bP, R: bR, X: bX };
 
@@ -344,7 +346,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
 
     // ---- income streams
     let ssGross = 0, pensionGross = 0;
-    const own = P.map((p, i) => pia[i] * 12 * claimFactor(ssStart[i]) * f);
+    // Someone who dies before claiming leaves the survivor their PIA (no early-claiming cut, and no delayed credits they never earned).
+    const own = P.map((p, i) => pia[i] * 12 * claimFactor(st && st.who === i && st.age < ssStart[i] ? Math.max(SS.fra, Math.min(ssStart[i], st.age)) : ssStart[i]) * f);
     P.forEach((p, i) => {
       if (alive[i] && ages[i] >= ssStart[i]) {
         // A surviving spouse keeps the larger of the two checks (the smaller one stops).
@@ -386,7 +389,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       need = spendToday * f * Math.pow(1 + (plan.drift / 100), yrsRet) * (widowed ? plan.survivorSpend / 100 : 1);
       // Medicare IRMAA uses income from two years earlier; until then, a pre-withdrawal estimate stands in.
       const priorMagi = t >= 2 ? rows[t - 2].magi : workOrd + pensionGross + rmdFloor + 0.85 * ssGross;
-      const irmaaPerPerson = irmaaMonthly(priorMagi, jointY, f) * 12 * f * Math.pow(1 + hp, t);
+      const priorJoint = t >= 2 ? rows[t - 2].joint : jointY; // the lookback return was filed with that year's status
+      const irmaaPerPerson = irmaaMonthly(priorMagi, priorJoint, f) * 12 * f * Math.pow(1 + hp, t);
       P.forEach((p, i) => {
         if (alive[i] && !working[i]) {
           health += (ages[i] >= 65 ? plan.healthMed : plan.healthPre) * f * Math.pow(1 + hp, t);
@@ -461,7 +465,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     // grow the year
     const rAnn = anyRet ? plan.rRet : plan.rAcc;
     const gDet = Math.pow(1 + rAnn / 100 / 12, 12);
-    const g = growth ? growth[t] * 1 : gDet;
+    const g = growth ? (typeof growth === "function" ? growth(t, anyRet) : growth[t]) : gDet; // a function gets (year, anyRet) so market returns follow the same accumulation/retirement regime as the plan
     const rm = Math.pow(g, 1 / 12) - 1;
     const fv = Math.abs(rm) < 1e-12 ? 1 : (g - 1) / (12 * rm);
     bP = bP * g + cPre * fv; bR = bR * g + cRoth * fv; bX = bX * g + cTaxAll * fv;
@@ -504,19 +508,14 @@ export function monteCarlo(plan, sims = 500) {
   const T = Math.max(1, plan.planTo - minAge);
   const z = normals(sims, Z_YEARS);
   const sig = plan.vol / 100;
-  const firstRetT = Math.min(...plan.people.slice(0, n).map((p) => Math.max(0, p.retAge - p.age)));
   const gDetAcc = Math.pow(1 + plan.rAcc / 100 / 12, 12), gDetRet = Math.pow(1 + plan.rRet / 100 / 12, 12);
   const sl = (g) => Math.sqrt(Math.log(1 + (sig / g) * (sig / g)));
   const sAcc = sl(gDetAcc), sRet = sl(gDetRet), mAcc = Math.log(gDetAcc), mRet = Math.log(gDetRet);
   let ok = 0;
   const totals = Array.from({ length: T + 1 }, () => new Float64Array(sims));
   const ends = new Float64Array(sims);
-  const growth = new Array(T);
   for (let s = 0; s < sims; s++) {
-    for (let t = 0; t < T; t++) {
-      const ret = t >= firstRetT;
-      growth[t] = Math.exp((ret ? mRet : mAcc) + (ret ? sRet : sAcc) * z[s * Z_YEARS + t]);
-    }
+    const growth = (t, ret) => Math.exp((ret ? mRet : mAcc) + (ret ? sRet : sAcc) * z[s * Z_YEARS + t]);
     const r = simulate(plan, { growth });
     if (r.ok) ok++;
     r.rows.forEach((row, t) => { totals[t][s] = row.total; });
@@ -565,15 +564,12 @@ export function successRate(plan, sims = 250, over = null) {
   const T = Math.max(1, plan.planTo - minAge);
   const z = normals(500, Z_YEARS);
   const sig = plan.vol / 100;
-  const ret = people.map((p, i) => over?.retAge?.[i] ?? p.retAge);
-  const firstRetT = Math.min(...people.map((p, i) => Math.max(0, ret[i] - p.age)));
   const gA = Math.pow(1 + plan.rAcc / 100 / 12, 12), gR = Math.pow(1 + plan.rRet / 100 / 12, 12);
   const sl = (g) => Math.sqrt(Math.log(1 + (sig / g) * (sig / g)));
   const sA = sl(gA), sR = sl(gR), mA = Math.log(gA), mR = Math.log(gR);
-  const growth = new Array(T);
   let ok = 0;
   for (let s = 0; s < Math.min(sims, 500); s++) {
-    for (let t = 0; t < T; t++) { const r = t >= firstRetT; growth[t] = Math.exp((r ? mR : mA) + (r ? sR : sA) * z[s * Z_YEARS + t]); }
+    const growth = (t, r) => Math.exp((r ? mR : mA) + (r ? sR : sA) * z[s * Z_YEARS + t]);
     if (simulate(plan, { growth, over, keepRows: false }).ok) ok++;
   }
   return ok / Math.min(sims, 500);
@@ -596,10 +592,14 @@ export function deferralForOdds(plan, k, bar = ODDS_BAR, sims = 250) {
 export const MAX_DEFER_PCT = 40;
 export function splitSaving(p, annual) {
   const catchUp = p.age >= 60 && p.age <= 63 ? LIMITS.superCatchUp : p.age >= 50 ? LIMITS.catchUp : 0;
-  const defAnnual = Math.max(0, Math.min(annual, LIMITS.deferral + catchUp, (p.income * MAX_DEFER_PCT) / 100));
-  const defPct = p.income > 0 ? Math.floor((defAnnual / p.income) * 1000 + 1e-9) / 10 : 0;
+  const defCap = Math.max(0, Math.min(LIMITS.deferral + catchUp, (p.income * MAX_DEFER_PCT) / 100));
+  if (!(p.income > 0)) return { defPct: 0, otherMo: Math.max(0, Math.round(annual / 12)) };
+  // Under the 401(k) limit it all goes there, to the nearest tenth of a percent of pay (no stray dollars of "other saving").
+  // Above it, round down so the 401(k) never passes its limit and the rest goes to other saving.
+  const capPct = Math.floor((defCap / p.income) * 1000 + 1e-9) / 10;
+  const defPct = annual <= defCap ? Math.min(capPct, Math.round((annual / p.income) * 1000) / 10) : capPct;
   const defActual = (defPct / 100) * p.income;
-  return { defPct, otherMo: Math.max(0, Math.round((annual - defActual) / 12)) };
+  return { defPct, otherMo: annual <= defCap ? 0 : Math.max(0, Math.round((annual - defActual) / 12)) };
 }
 // What the person saves from pay today (401(k) deferral + other saving), per month.
 export const ownMonthly = (p) => (p.defPct / 100 / 12) * p.income + p.otherMo;
@@ -611,7 +611,11 @@ export function savingForOdds(plan, k, bar = ODDS_BAR, sims = 250) {
   const p = plan.people[k];
   if (!(p.income > 0)) return null;
   const STEP = 10;
-  const build = (m) => { const annual = m * STEP * 12; return { annual, monthly: m * STEP, ...splitSaving(p, annual) }; };
+  const build = (m) => {
+    const sp = splitSaving(p, m * STEP * 12);
+    const annual = (sp.defPct / 100) * p.income + sp.otherMo * 12; // what the rounded pair really saves
+    return { annual, monthly: Math.round(annual / 12), ...sp };
+  };
   const at = (m) => {
     const b = build(m);
     const d = plan.people.map((q) => q.defPct), o = plan.people.map((q) => q.otherMo);
@@ -639,9 +643,11 @@ export function earliestForOdds(plan, bar = ODDS_BAR, sims = 250, k = 0) {
   if (isRetiredNow(pk)) return null;
   const retAt = (a) => plan.people.map((p, i) => (i === k ? a : p.retAge));
   let start = Math.max(pk.age, 45);
+  // Under the surviving-spouse test a retirement age after that person's death means nothing, so the search stops at it.
+  const last = plan.hh === 2 && plan.stress && plan.stress.who === k ? Math.min(75, plan.stress.age) : 75;
   // A steady-return pass first: nothing earlier than the break-even age can reach the bar.
-  while (start <= 75 && !simulate(plan, { over: { retAge: retAt(start) }, keepRows: false }).ok) start++;
-  for (let a = start; a <= 75; a++) {
+  while (start <= last && !simulate(plan, { over: { retAge: retAt(start) }, keepRows: false }).ok) start++;
+  for (let a = start; a <= last; a++) {
     if (successRate(plan, sims, { retAge: retAt(a) }) >= bar) return a;
   }
   return null;

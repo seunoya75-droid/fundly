@@ -98,7 +98,7 @@ npm run preview    # serve the build (e.g. --port 4789 --strictPort)
 ```bash
 npm test           # engine + cross-checks (node:test) + college/retirement unit and UI tests (Vitest)
 npm run gate       # build, then all tests
-npm run e2e        # real-browser check of the college chart's scale (needs `npm run preview` running)
+npm run e2e        # real-browser checks: college chart scale + app shell (needs `npx vite preview --port 4789 --strictPort` running)
 ```
 
 ## Deploy
@@ -131,7 +131,7 @@ fundly/
 │   ├── crosscheck.test.mjs          # independent-arithmetic and published-table checks, stale-data guard
 │   ├── college/                     # collegeMath unit tests + College UI tests (Vitest/RTL)
 │   ├── ui/                          # retirement smoke test, out-of-date notice (Vitest/RTL)
-│   └── e2e/college-chart.e2e.mjs    # browser check (Playwright)
+│   └── e2e/                          # browser checks (Playwright): college-chart, shell
 └── docs/                    # audits, release notes, validation (cross-check), user-test script, external-review guide (docs/review/)
 ```
 

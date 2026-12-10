@@ -10,13 +10,13 @@ const near = (a, b, rel = 1e-9) => assert.ok(Math.abs(a - b) <= Math.max(1e-6, M
 
 // ── Social Security (SSA's published formulas) ───────────────
 test("PIA: 90% / 32% / 15% of AIME around the two bend points", () => {
-  const [b1, b2] = E.SS.bend;
+  const [b1, b2] = [1340, 8077]; // SSA 2027 (typed here, not read from the engine)
   const pia = (aime) => 0.9 * Math.min(aime, b1) + 0.32 * Math.max(0, Math.min(aime, b2) - b1) + 0.15 * Math.max(0, aime - b2);
   // $60,000 a year for a full 35-year career → AIME $5,000
   near(E.estimatePIA(60000, 57), pia(5000));
   near(pia(5000), 0.9 * b1 + 0.32 * (5000 - b1));
   // very high earner is capped by the wage base
-  near(E.estimatePIA(1e6, 57), pia(E.SS.wageBase / 12));
+  near(E.estimatePIA(1e6, 57), pia(192300 / 12)); // SSA 2027 wage base
 });
 test("Claiming-age factors match SSA's table for full retirement age 67", () => {
   const ssa = { 62: 0.70, 63: 0.75, 64: 0.80, 65: 13 / 15, 66: 14 / 15, 67: 1, 68: 1.08, 69: 1.16, 70: 1.24 };
@@ -231,4 +231,55 @@ test("Saving solver: finds a working saving even when saving everything does sli
     { age: 66, retAge: 66, income: 0, preTax: 532275, roth: 5e4, taxable: 1e5 }] });
   const r = E.savingForOdds(plan, 0, 0.345, 500);
   assert.ok(r && r.monthly > 0, "not 'can't get there'");
+});
+
+// ── Findings from the second external review (2026-12-10) ─────
+test("IRMAA after a death uses the filing status of the return it looks back to", () => {
+  // Joint MAGI of ~$145k is under the $224k joint threshold; it must not be tested against the $112k single one in the two years after a death.
+  const plan = E.sanitizePlan({ hh: 2, spend: 130000, infl: 0, healthPremium: 0, stateTax: 0, people: [
+    { age: 68, retAge: 68, income: 0, preTax: 2500000, roth: 0, taxable: 0, ssMode: "manual", ssPia: 3000, claimAge: 67 },
+    { age: 68, retAge: 68, income: 0, preTax: 500000, roth: 0, taxable: 0, ssMode: "manual", ssPia: 2000, claimAge: 67 }], stress: { who: 1, age: 70 } });
+  const rows = E.simulate(plan).rows;
+  assert.ok(rows[3].widowed && rows[1].joint && rows[1].magi < 224000);
+  assert.equal(rows[3].irmaa, 0);
+  assert.equal(rows[4].irmaa, 0);
+});
+test("Monte Carlo follows the same accumulation/retirement regime as the plan, including when someone dies before retiring", () => {
+  const plan = E.sanitizePlan({ hh: 2, spend: 66000, vol: 0, people: [
+    { age: 40, retAge: 55, income: 90000, preTax: 200000, roth: 0, taxable: 0, defPct: 10, otherMo: 0, matchPct: 4 },
+    { age: 38, retAge: 67, income: 70000, preTax: 100000, roth: 0, taxable: 0, defPct: 10, otherMo: 0, matchPct: 3 }], stress: { who: 0, age: 50 } });
+  const sim = E.simulate(plan), mc = E.monteCarlo(plan, 10);
+  near(mc.endMedian, sim.rows[sim.rows.length - 1].total, 1e-9);
+  near(mc.success, sim.ok ? 1 : 0);
+});
+test("Zero-volatility Monte Carlo matches simulate for an ordinary couple too", () => {
+  const plan = E.sanitizePlan({ hh: 2, vol: 0, people: [{ age: 40, retAge: 62 }, { age: 38, retAge: 67 }] });
+  const sim = E.simulate(plan), mc = E.monteCarlo(plan, 10);
+  near(mc.endMedian, sim.rows[sim.rows.length - 1].total, 1e-9);
+});
+test("Earliest-retirement search stops at the person's death age under the survivor test", () => {
+  const plan = E.sanitizePlan({ hh: 2, spend: 80000, people: [
+    { age: 40, retAge: 60, income: 90000, preTax: 120000, roth: 20000, taxable: 15000, defPct: 10, otherMo: 300, matchPct: 4 },
+    { age: 38, retAge: 67, income: 70000, preTax: 60000, roth: 10000, taxable: 5000, defPct: 8, otherMo: 0, matchPct: 3 }], stress: { who: 0, age: 55 } });
+  const a = E.earliestForOdds(plan, 0.85, 250, 0);
+  assert.ok(a == null || a <= 55, `${a}`);
+});
+test("Someone who dies before claiming leaves the survivor their PIA, not delayed credits they never earned", () => {
+  const plan = E.sanitizePlan({ hh: 2, spend: 66000, infl: 0, people: [
+    { age: 55, retAge: 67, income: 150000, claimAge: 70, ssMode: "manual", ssPia: 4000 },
+    { age: 55, retAge: 67, income: 50000, claimAge: 67, ssMode: "manual", ssPia: 1000 }], stress: { who: 0, age: 60 } });
+  const r = E.simulate(plan).rows.find((x) => x.age === 70);
+  near(r.ss, 4000 * 12); // 100% of PIA, not 124%
+});
+test("Saving split: below the 401(k) limit everything goes to the 401(k); no stray dollars of other saving", () => {
+  const r = E.savingForOdds(E.planDefaults(), 0, E.ODDS_BAR, 250);
+  assert.equal(r.otherMo, 0);
+  const s = E.splitSaving({ age: 40, income: 90000 }, 17760);
+  assert.equal(s.otherMo, 0); near(s.defPct, 19.7);
+});
+test("The PIA bend points and wage base are the published 2027 figures (typed here, not read from the engine)", () => {
+  assert.deepEqual(E.SS.bend, [1340, 8077]); // SSA notice, Federal Register Oct 26 2026
+  assert.equal(E.SS.wageBase, 192300);       // SSA 2027 fact sheet
+  const pia = (aime) => 0.9 * Math.min(aime, 1340) + 0.32 * Math.max(0, Math.min(aime, 8077) - 1340) + 0.15 * Math.max(0, aime - 8077);
+  near(E.estimatePIA(60000, 57), pia(5000));
 });

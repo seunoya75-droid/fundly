@@ -469,8 +469,6 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       goal: Math.round(toDisp(goalNom)), goalNom, need, effMonthly, series, end,
       displayName: c.name.trim() || `Child ${i + 1}` };
   }), [children, realDollars, infl, rate, schoolType, annualToday, theme, aidPct]);
-  // What this plan asks of the monthly budget (the shell shows it next to the retirement plan's).
-
   const merged = useMemo(() => {
     const ages = new Set([0, 18]);
     computed.forEach((c) => c.series.forEach((p) => ages.add(p.age)));
