@@ -38,3 +38,13 @@ describe("Retirement hero and setup stay uncluttered", () => {
     expect(screen.getAllByLabelText(/Employer match/).length).toBeGreaterThan(0);
   });
 });
+
+describe("Other-saving destination", () => {
+  it("only appears once there is other saving to place", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    fireEvent.click(screen.getAllByRole("button", { name: /More saving options/ })[0]);
+    expect(screen.getAllByRole("radiogroup", { name: /where other saving goes/ }).length).toBeGreaterThan(0); // default plan saves $300/mo
+    fireEvent.change(screen.getAllByLabelText(/Other saving, per month/)[0], { target: { value: "0" } });
+    expect(screen.queryByRole("radiogroup", { name: /where other saving goes/ })).toBeNull();
+  });
+});
