@@ -294,7 +294,7 @@ function ChildCard({ name, color, textColor = color, age, end, goal }) {
   );
 }
 
-export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash }) {
+export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash, onSummary }) {
   const boot = useMemo(parseHash, []);
   const [children, setChildren] = useState(() =>
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
@@ -467,6 +467,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       displayName: c.name.trim() || `Child ${i + 1}` };
   }), [children, realDollars, infl, rate, schoolType, annualToday, theme, aidPct]);
   // What this plan asks of the monthly budget (the shell shows it next to the retirement plan's).
+  const monthlyTotal = Math.round(computed.reduce((s, c) => s + c.effMonthly, 0));
+  useEffect(() => { onSummary?.({ monthly: monthlyTotal }); }, [monthlyTotal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const merged = useMemo(() => {
     const ages = new Set([0, 18]);

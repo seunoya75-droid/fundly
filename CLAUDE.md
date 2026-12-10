@@ -156,6 +156,8 @@ chart's y-scale in a real browser against a running preview.
   (sticky bar drops labels and Odds; "Market odds" tab reads "Odds"), panel summaries wrap under their titles.
   The goal picker change affects both planners; college's own pixels are unchanged (diff hides the picker).
 - **About sources** are linked and dated; update them with the annual data refresh.
+- **Both goals:** each planner also reports `onSummary({ monthly })` (out-of-pocket saving); once both were
+  opened this session the goal picker shows the combined monthly total (sessionStorage `fundly-sums`).
 - **Sticky controls:** `aside#controls` sits below the summary bar when it shows (`top` 72 vs 20,
   `--aside-top`) and scrolls on its own on desktop (`baseCss`).
 - **Goal switching:** each planner reports its plan hash through `onPlanHash`; the shell stores it and restores

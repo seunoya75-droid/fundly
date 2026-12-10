@@ -54,7 +54,8 @@ Live: https://fundlysavings.com
   is stored on a server. Shared links are validated and clamped on load.
 - **Print / Save PDF**: a dedicated one-page report with a QR code back to the plan.
 - **CSV export** (RFC 4180, BOM, formula-injection guard).
-- **Switching goals** keeps what you typed in each planner.
+- **Switching goals** keeps what you typed in each planner. Once both are filled in, the goal picker shows
+  the combined monthly budget.
 - **Light and dark themes**, mobile layouts, keyboard and screen-reader support (WCAG AA colors, labeled
   controls, live announcements).
 - **Installable (PWA)** with offline support.
