@@ -27,4 +27,15 @@ describe("Retirement planner smoke", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Assumptions/ }));
     expect(screen.queryByRole("radiogroup", { name: "Who dies first in the test" })).toBeNull();
   }, 20000);
+
+  it("answers 'what do I need to save' in dollars per month, locks to it, and unlocks", async () => {
+    renderPlanner();
+    const lock = await screen.findByRole("switch", { name: /lock to the saving that reaches 85% odds · \$[\d,]+\/mo \(\d+% of pay\)/ }, { timeout: 25000 });
+    fireEvent.click(lock);
+    await waitFor(() => expect(screen.getByRole("switch", { name: /locked at \$[\d,]+\/mo/ })).toBeInTheDocument(), { timeout: 25000 });
+    // the 401(k) and other-saving inputs are locked while it's on
+    expect(screen.getByRole("slider", { name: /401\(k\) \/ 403\(b\) deferral/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("switch", { name: /locked at/ }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: /lock to the saving/ })).toBeInTheDocument(), { timeout: 25000 });
+  }, 90000);
 });

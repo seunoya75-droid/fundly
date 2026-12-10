@@ -164,3 +164,34 @@ test("Filing status: joint in the year of death, single from the next year", () 
   near(res.rows[0].fedTax, taxOf(0, true, 2));
   near(res.rows[1].fedTax, taxOf(1, false, 1));
 });
+
+// ── "How much do I need to save?" solver ─────────────────────
+test("Saving solver: the answer reaches 85% on the displayed paths and $10/month less does not", () => {
+  const plan = E.sanitizePlan({});
+  const r = E.savingForOdds(plan, 0, E.ODDS_BAR, 500);
+  assert.ok(r && r.monthly > 0);
+  const at = (s) => E.monteCarlo({ ...plan, people: plan.people.map((q, i) => (i ? q : E.withSaving(q, s))) }, 500).success;
+  assert.ok(at(r) >= E.ODDS_BAR, "answer reaches the bar");
+  assert.ok(at({ ...E.splitSaving(plan.people[0], (r.monthly - 10) * 12) }) < E.ODDS_BAR, "$10 less does not");
+});
+test("Saving split: 401(k) first up to its limit, the rest as other saving; the pieces add back up", () => {
+  const p = { age: 40, income: 200000 };
+  const a = E.splitSaving(p, 20000); // under the 2027 limit
+  near(a.defPct, 10); assert.equal(a.otherMo, 0);
+  const b = E.splitSaving(p, 40000); // 25,500 to the 401(k), the rest elsewhere
+  near(b.defPct, 12.8, 1e-9); // 25,500 / 200,000 = 12.75%, rounded to a tenth
+  near((b.defPct / 100) * 200000 / 12 + b.otherMo, 40000 / 12, 2e-3);
+  assert.equal(E.splitSaving({ age: 55, income: 200000 }, 60000).defPct, 17); // 25,500 + 8,500 catch-up = 34,000
+  assert.equal(E.splitSaving({ age: 40, income: 50000 }, 40000).defPct, 40); // never more than 40% of pay in the 401(k)
+});
+test("Saving solver: unreachable returns null, retirees and no-pay people are skipped", () => {
+  const poor = E.sanitizePlan({ people: [{ age: 55, retAge: 58, income: 40000, preTax: 0, roth: 0, taxable: 0 }], spend: 150000 });
+  assert.equal(E.savingForOdds(poor, 0, E.ODDS_BAR, 250), null);
+  const none = E.sanitizePlan({ people: [{ income: 0 }] });
+  assert.equal(E.savingForOdds(none, 0, E.ODDS_BAR, 250), null);
+});
+test("Saving solver: a plan that already reaches the bar needs $0 more", () => {
+  const rich = E.sanitizePlan({ people: [{ preTax: 3e6 }], spend: 40000 });
+  const r = E.savingForOdds(rich, 0, E.ODDS_BAR, 250);
+  assert.equal(r.monthly, 0);
+});

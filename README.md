@@ -44,8 +44,10 @@ Live: https://fundlysavings.com
   shows what that does to the odds. Not modelled: long-term care, Roth conversions, state-specific rules.
 - **Verdict and odds.** A steady-return projection plus 500 simulated markets (in a Web Worker). 85%+ is on
   track, 70–84% borderline, under 70% at risk.
-- **What would it take for 85% odds.** Solvers for the 401(k) rate, the earliest retirement age and the
-  spending that reach 85%, each with an **Apply** button.
+- **What would it take for 85% odds.** Solvers for the monthly saving you need (shown in dollars and as a
+  share of pay, split into 401(k) first and then other saving), the earliest retirement age and the spending
+  that reach 85%, each with an **Apply** button. **Lock to goal** keeps your saving at the answer as you
+  change other inputs.
 - **Views:** Savings by account, Income sources, Taxes (with a note when tax jumps, and why) and Market
   odds bands. Plus panels for readiness checkpoints (Fidelity's guidelines), withdrawal strategy (with the
   lowest-tax order marked), Social Security timing (one-click claim ages) and a year-by-year table.

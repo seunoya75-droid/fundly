@@ -8,7 +8,7 @@ import {
 } from "./ui.jsx";
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
 import {
-  LIMITS, planDefaults, sanitizePlan, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX,
+  LIMITS, planDefaults, sanitizePlan, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX, ownMonthly, withSaving,
 } from "./retireEngine.js";
 import { computeOdds } from "./oddsWorker.js";
 import RetirementPrint from "./RetirementPrint.jsx";
@@ -285,7 +285,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     return () => clearTimeout(tid);
   }, [dplan]);
   const fresh = odds.for === dplan;
-  const needs = dplan.people.slice(0, dplan.hh).map((_, k) => odds.needs?.[k]); // latest known, even while updating
+  const needs = dplan.people.slice(0, dplan.hh).map((_, k) => odds.needs?.[k]); // latest known, even while updating; { monthly, annual, defPct, otherMo, pctPay } | null | undefined
+  const needsKey = JSON.stringify(needs);
   const solversPending = !fresh || odds.partial;
   const earliestAll = fresh && !odds.partial ? (odds.earliest || []) : []; // per person; undefined while solving
   const earliest = earliestAll[0];
@@ -294,13 +295,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const n = dplan.hh;
     const eff = {
       ...dplan,
-      people: dplan.people.map((p, k) => (k < n && p.lock && needs[k] != null ? { ...p, defPct: needs[k] } : p)),
+      people: dplan.people.map((p, k) => (k < n && p.lock && needs[k] != null ? withSaving(p, needs[k]) : p)),
     };
     const res = simulate(eff);
     const sustain = sustainableSpend(eff);
     const orders = ORDERS.map((o) => ({ ...o, r: simulate({ ...eff, order: o.id }) }));
     return { eff, res, sustain, orders };
-  }, [dplan, needs.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dplan, needsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const { eff, res, sustain, orders } = calc;
   const mc = odds.mc, mcStale = !fresh;
   const mcSims = mc?.sims ?? 500;
@@ -485,7 +486,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const checksSummary = `${checks.filter((c) => c.status === "ok").length} of ${checks.length} on track`;
   const whatIfSummary = (() => {
     const bits = [];
-    if (p0Working && needs[0] != null) bits.push(`${needs[0]}% saving`);
+    if (p0Working && needs[0] != null) bits.push(`${fmt(needs[0].monthly)}/mo saving`);
     if (p0Working && earliest != null) bits.push(`retire at ${earliest}`);
     if (spend85 > 0) bits.push(`${fmt(lensSpend(spend85))}/yr`);
     return bits.join(" · ") || "see options";
@@ -503,10 +504,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   // only a robust plan gets "you could retire earlier" or the claim-timing tip. Solver results come from the worker.
   const insight = useMemo(() => {
     const join = (bits) => bits.reduce((acc, b, i) => acc.concat(i ? [i === bits.length - 1 ? (bits.length > 2 ? ", or " : " or ") : ", ", b] : [b]), []);
-    const need0 = needs[0], cur0 = people[0].defPct;
+    const need0 = needs[0], cur0 = ownMonthly(people[0]);
     const levers = (withSpend) => {
       const bits = [];
-      if (p0Working && need0 != null && need0 > cur0) bits.push(<>put <strong>{need0}%</strong> of {n === 2 ? `${nm(0)}’s` : "your"} pay in the 401(k)</>);
+      if (p0Working && need0 != null && need0.monthly > cur0 + 5) bits.push(<>save <strong>{fmt(need0.monthly)}/mo</strong> ({Math.round(need0.pctPay)}% of {n === 2 ? `${nm(0)}’s` : "your"} pay) instead of {fmt(cur0)}</>);
       if (p0Working && earliest != null && earliest > people[0].retAge) bits.push(<>{n === 2 ? `${nm(0)} retires` : "retire"} at <strong>{earliest}</strong></>);
       if (withSpend) bits.push(withSpend);
       return bits;
@@ -533,7 +534,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       return <>Waiting from <strong>{res.ssStart[p]}</strong> to <strong>70</strong> to claim Social Security raises {n === 2 ? `${nm(p)}’s` : "the"} monthly check by about <strong>{Math.round(gain)}%</strong>, for life. <span style={{ color: C.sub }}>Open “Social Security timing” below to see what it does to your plan.</span></>;
     }
     return null; // nothing to add beyond the hero's verdict
-  }, [res, sustain, earliest, spend85, needs.join("|"), depletedAge, real, eff, fr.t, succ, solversPending]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [res, sustain, earliest, spend85, needsKey, depletedAge, real, eff, fr.t, succ, solversPending]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Export: CSV ──
   function exportCSV() {
@@ -608,14 +609,16 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const retiredNow = isRetiredNow(p);
     const need = needs[i]; // undefined while the worker is solving
     const lockedOn = p.lock && need != null;
-    const shownDef = lockedOn ? need : p.defPct;
+    const shownDef = lockedOn ? need.defPct : p.defPct;
+    const shownOther = lockedOn ? need.otherMo : p.otherMo;
     const ssMonthly = res.pia[i] * claimFactor(res.ssStart[i]);
     const collecting = p.claimAge <= p.age;
     const ssKey = `ss${i}`;
+    const needAmt = need ? `${fmt(need.monthly)}/mo (${Math.round(need.pctPay)}% of pay)` : "";
     const needTxt = need === undefined ? `finding the saving that reaches ${BAR_PCT}% odds…`
-      : need === null ? `401(k) saving alone can’t reach ${BAR_PCT}% odds — try the other levers`
-        : need === 0 ? `already reaches ${BAR_PCT}% odds with no 401(k) saving`
-          : lockedOn ? `✓ locked at ${need}% — reaches ${BAR_PCT}% odds` : `lock to the saving that reaches ${BAR_PCT}% odds · ${need}%`;
+      : need === null ? `Saving alone can’t reach ${BAR_PCT}% odds — try the other levers`
+        : need.monthly === 0 ? `already reaches ${BAR_PCT}% odds with no new saving`
+          : lockedOn ? `✓ locked at ${needAmt} — reaches ${BAR_PCT}% odds` : `lock to the saving that reaches ${BAR_PCT}% odds · ${needAmt}`;
     return (
       <div key={i} style={{ marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${col}`, borderRadius: 14, padding: "15px 16px 17px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 15 }}>
@@ -650,10 +653,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           warn={() => (defAnnual > cap ? `That’s ${fmt(defAnnual)}/yr — over the ${fmt(cap)} 2027 limit for your age. The excess is still saved, in a taxable account.` : null)} />
         {need === null
           ? <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 8 }}>{needTxt}.</div>
-          : <LockRow on={lockedOn} color={pink(i)} need={need ?? 0} onClick={() => setP(i, { lock: !p.lock })} disabled={(need === 0 || need === undefined) && !p.lock} text={needTxt} />}
+          : <LockRow on={lockedOn} color={pink(i)} need={need?.monthly ?? 0} onClick={() => setP(i, { lock: !p.lock })} disabled={(need?.monthly === 0 || need === undefined) && !p.lock} text={needTxt} />}
         <Field who={who} label="Employer match" value={p.matchPct} onChange={(v) => setP(i, { matchPct: v })} min={0} max={10} step={0.5} suffix="% of pay" accent={col} limits={[0, 30]} />
         <Field who={who} label="Roth share of deferral" value={p.rothShare} onChange={(v) => setP(i, { rothShare: v })} min={0} max={100} step={10} suffix="%" accent={C.palette[1]} limits={[0, 100]} />
-        <CurrencyInput who={who} label="Other saving, per month" hint="IRA or brokerage" value={p.otherMo} onChange={(v) => setP(i, { otherMo: v })} base={2000} step={25} accent={col} />
+        <CurrencyInput who={who} label="Other saving, per month" hint="IRA or brokerage" value={shownOther} onChange={(v) => setP(i, { otherMo: v })} base={2000} step={25} accent={col} disabled={lockedOn} />
         <Seg label={`${who} — where other saving goes`} value={p.otherDest} onChange={(v) => setP(i, { otherDest: v })} accent={col} ink={C.ink} tint="rgba(120,130,150,.12)"
           options={[{ v: "roth", l: "Roth IRA" }, { v: "trad", l: "Trad. IRA" }, { v: "taxable", l: "Taxable" }]} />
         </>}
@@ -973,11 +976,19 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               </div>
               {people.map((p, k) => (isRetiredNow(p) ? null : (
                 <React.Fragment key={k}>
-                  <WhatRow label={`${n === 2 ? `${nm(k)}’s ` : ""}401(k) saving`} pending={needs[k] === undefined}
-                    value={needs[k] == null ? "—" : `${needs[k]}% of pay`}
-                    note={needs[k] === null ? "saving alone can’t get there" : needs[k] === 0 ? "already there with no 401(k) saving" : `you chose ${dplan.people[k].defPct}% (401(k) only)`}
-                    onApply={!solversPending && needs[k] != null && needs[k] > 0 && needs[k] <= 40 && needs[k] !== dplan.people[k].defPct ? () => setP(k, { defPct: needs[k], lock: false }) : null}
-                    applyLabel={`Apply: set ${poss(k)} 401(k) saving to ${needs[k]}% of pay`} />
+                  {(() => {
+                    const nd = needs[k], have = ownMonthly(dplan.people[k]);
+                    const canApply = !solversPending && nd != null && nd.monthly > have + 5;
+                    return (
+                      <WhatRow label={n === 2 ? `${nm(k)}’s saving needed` : "Saving needed"} pending={nd === undefined}
+                        value={nd == null ? "—" : `${fmt(nd.monthly)}/mo`}
+                        note={nd == null ? (nd === null ? "saving alone can’t get there" : "")
+                          : nd.monthly === 0 ? "already there with no new saving"
+                            : `${fmt(nd.annual)}/yr · ${Math.round(nd.pctPay)}% of pay · you save ${fmt(have)}/mo${nd.otherMo > 0 ? ` · ${fmt((nd.defPct / 100 / 12) * dplan.people[k].income)} 401(k) + ${fmt(nd.otherMo)} other` : ""}`}
+                        onApply={canApply ? () => setP(k, { defPct: nd.defPct, otherMo: nd.otherMo, lock: false }) : null}
+                        applyLabel={`Apply: save ${fmt(nd?.monthly || 0)} a month (${poss(k)} 401(k) ${nd?.defPct}%, other saving ${fmt(nd?.otherMo || 0)})`} />
+                    );
+                  })()}
                   <WhatRow label={`${n === 2 ? `${nm(k)} retires` : "Retire"} at`} pending={earliestAll[k] === undefined}
                     value={earliestAll[k] == null ? "not by 75" : `age ${earliestAll[k]}`}
                     note={earliestAll[k] == null ? "even with more years of saving" : earliestAll[k] === p.retAge ? "matches your plan" : earliestAll[k] < p.retAge ? `${p.retAge - earliestAll[k]} yr${p.retAge - earliestAll[k] === 1 ? "" : "s"} earlier than planned` : `${earliestAll[k] - p.retAge} yr${earliestAll[k] - p.retAge === 1 ? "" : "s"} later than planned`}

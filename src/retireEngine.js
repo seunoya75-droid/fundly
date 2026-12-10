@@ -251,6 +251,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     ...p,
     retAge: over?.retAge?.[i] ?? p.retAge,
     defPct: over?.defPct?.[i] ?? p.defPct,
+    otherMo: over?.otherMo?.[i] ?? p.otherMo,
   }));
   const joint = n === 2;
   const st = joint && plan.stress && (plan.stress.who === 0 || plan.stress.who === 1) ? plan.stress : null; // surviving-spouse test
@@ -585,6 +586,43 @@ export function deferralForOdds(plan, k, bar = ODDS_BAR, sims = 250) {
   let lo = 0, hi = 100;
   while (hi - lo > 0.5) { const mid = (lo + hi) / 2; if (at(mid) >= bar) hi = mid; else lo = mid; }
   return Math.ceil(hi * 2) / 2;
+}
+// ── "How much do I need to save?" ────────────────────────
+// A person's own saving (what comes out of pay, employer match excluded) in today's annual dollars, split the way
+// a saver would: the 401(k) first (up to its limit and at most MAX_DEFER_PCT of pay), the rest as "other saving"
+// (the simulation sends it to an IRA up to its limit and any overflow to a taxable account).
+export const MAX_DEFER_PCT = 40;
+export function splitSaving(p, annual) {
+  const catchUp = p.age >= 60 && p.age <= 63 ? LIMITS.superCatchUp : p.age >= 50 ? LIMITS.catchUp : 0;
+  const defAnnual = Math.max(0, Math.min(annual, LIMITS.deferral + catchUp, (p.income * MAX_DEFER_PCT) / 100));
+  const defPct = p.income > 0 ? Math.round((defAnnual / p.income) * 1000) / 10 : 0;
+  const defActual = (defPct / 100) * p.income;
+  return { defPct, otherMo: Math.max(0, Math.round((annual - defActual) / 12)) };
+}
+// What the person saves from pay today (401(k) deferral + other saving), per month.
+export const ownMonthly = (p) => (p.defPct / 100 / 12) * p.income + p.otherMo;
+// Apply a solved saving to a person (used for the lock and the Apply buttons).
+export const withSaving = (p, s) => ({ ...p, defPct: s.defPct, otherMo: s.otherMo });
+// Smallest monthly saving for person k (others unchanged) that reaches the odds bar, in $10 steps, split by
+// splitSaving. Returns { monthly, annual, defPct, otherMo, pctPay }; null if saving all of pay can't get there.
+export function savingForOdds(plan, k, bar = ODDS_BAR, sims = 250) {
+  const p = plan.people[k];
+  if (!(p.income > 0)) return null;
+  const STEP = 10;
+  const build = (m) => { const annual = m * STEP * 12; return { annual, monthly: m * STEP, ...splitSaving(p, annual) }; };
+  const at = (m) => {
+    const b = build(m);
+    const d = plan.people.map((q) => q.defPct), o = plan.people.map((q) => q.otherMo);
+    d[k] = b.defPct; o[k] = b.otherMo;
+    return successRate(plan, sims, { defPct: d, otherMo: o });
+  };
+  const top = Math.ceil(p.income / 12 / STEP);
+  let lo = 0, hi = top;
+  if (at(0) >= bar) hi = 0;
+  else if (at(top) < bar) return null;
+  else while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (at(mid) >= bar) hi = mid; else lo = mid; }
+  const b = build(hi);
+  return { ...b, pctPay: (b.annual / p.income) * 100 };
 }
 // Earliest retirement age for person k (partner unchanged) that reaches the odds bar; null if not by 75.
 export function earliestForOdds(plan, bar = ODDS_BAR, sims = 250, k = 0) {

@@ -131,9 +131,16 @@ chart's y-scale in a real browser against a running preview.
   is cancelled by terminating the worker. It posts twice: odds first (`partial`), then the solvers. If `Worker`
   is unavailable, `computeOdds` runs in place. All use the same seeded 500 paths, so a solver's answer and the
   displayed odds agree exactly.
-- **Solvers target `ODDS_BAR` (85%)**, never break-even: the 401(k) lock (`deferralForOdds`), "earliest
+- **Solvers target `ODDS_BAR` (85%)**, never break-even: "saving needed" (`savingForOdds`), "earliest
   retirement" (`earliestForOdds`, person 1) and the spending in the insight (`spendForOdds`). Only one
-  person's lock at a time. The hero's "supports $X/yr" is still the deterministic break-even. Heavy derived
+  person's lock at a time. **Saving needed** is a person's own monthly saving (match excluded) in $10 steps,
+  split by `splitSaving`: 401(k) first (up to the limit incl. catch-up, at most `MAX_DEFER_PCT` 40% of pay), the
+  rest as "other saving" (the sim sends it to an IRA up to its limit, the overflow to taxable). `needs[k]` from
+  the worker is `{ monthly, annual, defPct, otherMo, pctPay }`, `null` if even saving all of pay can't get there,
+  `undefined` while solving. The lock (`withSaving`) overrides both `defPct` and `otherMo` (both inputs disable);
+  the panel's Apply sets both and only shows when the answer is above what the person saves now. `deferralForOdds`
+  (401(k) % only) is kept for tests but is no longer used by the UI. Memo keys use `needsKey` (JSON), never
+  `needs.join`. The hero's "supports $X/yr" is still the deterministic break-even. Heavy derived
   values use `useDeferredValue(plan)`; iterate the deferred person count (`eff.hh`), never `plan.hh`.
 - **Insight priority:** runs out → levers for 85%; fragile (<85%) → what reaches 85%; only a robust plan gets
   "retire earlier" or the claim-timing tip, and the claim tip skips anyone already collecting.
