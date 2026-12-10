@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import {
   C, F, LIGHT, fmt, fmtK, niceTicks, numIn, P_INK, P_SUB, P_RULE, P_GOLD, P_TINT, P_COLORS, P_DASH,
-  Field, CurrencyInput, LockRow, MenuItem, menuKeys, BasisToggle, arrowNav, BarStat, Step, SectionLabel, Legend, Row,
+  Field, CurrencyInput, LockRow, MenuItem, menuKeys, Chevron, BasisToggle, arrowNav, BarStat, Step, SectionLabel, Legend, Row,
   TopNav, useQr,
 } from "./ui.jsx";
 
@@ -115,7 +115,7 @@ function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, tota
   const yMax = Math.max(1, ...computed.map((c) => c.end.balance));
   const ticks = niceTicks(yMax);
   const tickTop = ticks.length ? ticks[ticks.length - 1] : yMax;
-  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const money = (n) => fmt(n);
   const short = (n) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${n}`);
   const Row = ({ k, v }) => (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "3.5px 0", borderBottom: `1px solid ${P_RULE}`, fontSize: "8.5pt" }}>
@@ -140,7 +140,9 @@ function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, tota
           <div style={{ fontSize: "8pt", color: P_SUB, marginTop: 4 }}>projected {computed.length > 1 ? "combined " : ""}balance, each child at age 18 · {realDollars ? "today’s dollars" : "future dollars"}</div>
         </div>
         <div style={{ flex: 1, fontSize: "8.5pt" }}>
-          <div><b style={{ fontFamily: mono }}>{money(totalPrincipal)}</b> invested · <b style={{ fontFamily: mono, color: P_GOLD }}>{money(totalInterest)}</b> compound growth ({totalWealth ? Math.round((totalInterest / totalWealth) * 100) : 0}%)</div>
+          <div><b style={{ fontFamily: mono }}>{money(totalPrincipal)}</b> invested · {totalInterest >= 0
+            ? <><b style={{ fontFamily: mono, color: P_GOLD }}>{money(totalInterest)}</b> compound growth ({totalWealth ? Math.round((totalInterest / totalWealth) * 100) : 0}%)</>
+            : <><b style={{ fontFamily: mono }}>{money(-totalInterest)}</b> market loss</>}</div>
           {goalPct != null && (
             <div style={{ marginTop: 7 }}>
               <div style={{ display: "flex", justifyContent: "space-between", color: P_SUB, marginBottom: 3 }}>
@@ -267,7 +269,9 @@ function ChildCard({ name, color, textColor = color, age, end, goal }) {
       </div>
       <Row label="Balance at 18" value={fmt(end.balance)} bold color={C.ink} />
       <Row label="You invested" value={fmt(end.principal)} color={C.sub} />
-      <Row label="Compounded gains" value={`${fmt(end.interest)} · ${share.toFixed(0)}%`} color={textColor} />
+      {end.interest >= 0
+        ? <Row label="Compounded gains" value={`${fmt(end.interest)} · ${share.toFixed(0)}%`} color={textColor} />
+        : <Row label="Market loss" value={fmt(-end.interest)} color={C.roseInk} />}
       {goal > 0 && (
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.panelEdge}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontFamily: F.sans, marginBottom: 8 }}>
@@ -290,11 +294,11 @@ function ChildCard({ name, color, textColor = color, age, end, goal }) {
   );
 }
 
-export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash }) {
+export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash, onSummary }) {
   const boot = useMemo(parseHash, []);
   const [children, setChildren] = useState(() =>
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
-  const [schoolType, setSchoolType] = useState(() => COLLEGE[boot?.s] ? boot.s : "In-state public");
+  const [schoolType, setSchoolType] = useState(() => boot?.s && Object.prototype.hasOwnProperty.call(COLLEGE, boot.s) ? boot.s : "In-state public");
   const [rate, setRate] = useState(() => (typeof boot?.r === "number" && isFinite(boot.r) ? Math.min(30, Math.max(-5, boot.r)) : 8));
   const [inflation, setInflation] = useState(() => (typeof boot?.i === "number" && isFinite(boot.i) ? Math.min(20, Math.max(0, boot.i)) : 2.5));
   const [realDollars, setRealDollars] = useState(() => !!boot?.d);
@@ -462,6 +466,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       goal: Math.round(toDisp(goalNom)), goalNom, need, effMonthly, series, end,
       displayName: c.name.trim() || `Child ${i + 1}` };
   }), [children, realDollars, infl, rate, schoolType, annualToday, theme, aidPct]);
+  // What this plan asks of the monthly budget (the shell shows it next to the retirement plan's).
+  const monthlyTotal = Math.round(computed.reduce((s, c) => s + c.effMonthly, 0));
+  useEffect(() => { onSummary?.({ monthly: monthlyTotal }); }, [monthlyTotal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const merged = useMemo(() => {
     const ages = new Set([0, 18]);
@@ -500,7 +507,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const lossView = singleView && shown[0].series.some((p) => p.interest < -0.5);
   // Y domain top + round scale labels from the largest shown balance, so a focused
   // curve fills the frame and the faint y-scale reads in round numbers.
-  const yTickVals = niceTicks(chartPeak(shown.map((c) => c.series)));
+  const yTickVals = niceTicks(chartPeak(shown.map((c) => c.series), shown.length === 1));
   const yTop = yTickVals.slice(-1)[0];
   const anyGoalVisible = shown.some((c) => c.goal > 0 && c.goal <= yTop);
   // Where each shown child's curve crosses its own goal line — the "you hit it here" moment.
@@ -554,9 +561,10 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const endPct = heroGoalNom > 0 ? shown.reduce((s, c) => s + c.end.balance * (realDollars ? Math.pow(1 + infl, c.yrs) : 1), 0) / heroGoalNom * 100 : null;
   const liveSummary = `${singleView ? "Projected" : "Combined projected"} at 18: ${fmt(endTotal)}${endPct != null ? `, ${Math.round(endPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}.`;
   const [liveText, setLiveText] = useState("");
-  const liveFirst = useRef(true);
+  const liveLast = useRef(liveSummary); // announce changes only (also safe under StrictMode's double effects)
   useEffect(() => {
-    if (liveFirst.current) { liveFirst.current = false; return; }
+    if (liveSummary === liveLast.current) return;
+    liveLast.current = liveSummary;
     const t = setTimeout(() => setLiveText(liveSummary), 900);
     return () => clearTimeout(t);
   }, [liveSummary]);
@@ -688,13 +696,13 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             </div>
             <div style={{ width: "100%", display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 2 }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.sub} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-              Your numbers never leave your browser. Share links include any names you enter.
+              Your numbers stay in your browser — nothing is stored on a server. A share link carries your whole plan (numbers and any names) inside the link itself.
             </div>
           </div>
         </header>
 
         <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 24, alignItems: "start" }} className="grid">
-          <aside id="controls" className="no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: 26, position: "sticky", top: 20, scrollMarginTop: 16 }}>
+          <aside id="controls" className="no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: 26, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
             {/* Setup */}
             <SectionLabel color={C.goldInk}>Setup</SectionLabel>
             <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>How many children?</div>
@@ -778,7 +786,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                     <span style={{ width: 9, height: 9, borderRadius: "50%", background: c.color, flexShrink: 0 }} />
                     <span style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600 }}>{c.displayName}</span>
                     {collapsible && !expanded && <span className="kid-collapse-meta" style={{ marginLeft: "auto", fontFamily: F.sans, fontSize: 12, color: C.sub, whiteSpace: "nowrap" }}><span style={{ fontFamily: F.mono, color: C.ink }}>{fmt(monthlyShown)}</span>/mo · <span style={{ fontFamily: F.mono }}>{fmt(c.goal)}</span></span>}
-                    {collapsible && <span className="kid-collapse-meta" style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, flexShrink: 0, marginLeft: expanded ? "auto" : 10, transition: ".2s", transform: expanded ? "rotate(90deg)" : "none" }}>▸</span>}
+                    {collapsible && <span className="kid-collapse-meta" style={{ display: "inline-flex", flexShrink: 0, marginLeft: expanded ? "auto" : 10 }}><Chevron open={expanded} /></span>}
                   </HeaderTag>
                   <div className="kid-body" style={{ display: expanded ? "block" : "none" }}>
                   <input type="text" value={c.name} maxLength={NAME_MAX} aria-label={`Child ${c.i + 1} name`} placeholder={`Child ${c.i + 1}’s name (optional)`}
@@ -885,7 +893,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
                   <span style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · {heroInterest >= 0
                     ? <><span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)</>
-                    : <><span style={{ color: C.roseInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> market loss</>}
+                    : <><span style={{ color: C.roseInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(Math.abs(heroInterest))}</span> market loss</>}
                 </div>
                 {heroGoalPct != null && (
                   <div style={{ marginTop: 12, maxWidth: 440 }}>
@@ -923,9 +931,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 aria-valuetext={`Age ${scrub ?? 18}: ${fmt(heroTotal)}${heroGoalPct != null ? `, ${Math.round(heroGoalPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}`}
                 onKeyDown={chartKeys} onBlur={() => setScrub(null)}><ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={merged} margin={{ top: 10, right: 74, left: 0, bottom: 6 }}
-                  onMouseMove={(s) => { if (s && s.activeLabel != null) setScrub(Number(s.activeLabel)); }}
+                  onMouseMove={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}
                   onMouseLeave={() => setScrub(null)}
-                  onTouchMove={(s) => { if (s && s.activeLabel != null) setScrub(Number(s.activeLabel)); }}
+                  onTouchMove={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}
                   onTouchEnd={() => setScrub(null)}>
                   <defs>
                     {computed.map((c) => (
@@ -1078,7 +1086,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink }}>Assumptions</span>
                 <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   {!showAdvanced && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>{rate}% return · {inflation}% inflation</span>}
-                  <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, transition: ".2s", transform: showAdvanced ? "rotate(90deg)" : "none" }}>▸</span>
+                  <Chevron open={showAdvanced} />
                 </span>
               </button>
               {showAdvanced && (
@@ -1110,7 +1118,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                   {!taxOpen && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: taxState && taxSavingYr > 0 ? C.jade : C.sub, fontWeight: taxState && taxSavingYr > 0 ? 600 : 400 }}>
                     {taxState && taxSavingYr > 0 ? `≈ ${fmt(taxSavingYr)}/yr` : "estimate your state deduction"}
                   </span>}
-                  <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, transition: ".2s", transform: taxOpen ? "rotate(90deg)" : "none" }}>▸</span>
+                  <Chevron open={taxOpen} />
                 </span>
               </button>
               {taxOpen && (

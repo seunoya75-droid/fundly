@@ -23,3 +23,27 @@ Each item was checked against the current code.
 
 Mutation check: reverting each fix (reset focus, reset tax, rate clamp, tax in links, chart peak, menu focus,
 switch ARIA, minus sign, CSV guard) makes at least one test fail.
+
+## Round 2–4 (retirement planner and shared UI)
+
+| Item | Verdict | Action |
+| --- | --- | --- |
+| Full bar under a "Borderline" verdict | Real | Bar is now the market odds with an 85% tick; steady-return support shown as text |
+| First-year tax hides the later jump | Real ($2,424 → ~$9,400) | Hero/panel show average tax when well above year one; Taxes chart marks the first jump and explains why |
+| College and retirement siloed | Real | Combined monthly budget line in the goal picker once both plans exist, with the retirement-first rule of thumb |
+| Sticky bar covers the sidebar | Real | Sidebar offsets below the bar |
+| Hero too dense | Partly | Fine print moved under the chart |
+| Unify default dollar basis | Not adopted: college goals are real future bills; retirement spans decades | Shortened the basis note instead |
+| One-click levers | Real | Apply buttons in "What would it take" |
+| Uneven age ticks | Real | Round decades (5s on short spans) plus ends |
+| Low-affordance chevrons | Real | 16px chevron icon in both planners |
+| "Tax-smart" costs the most in the default plan | Real (verified: $281.5k vs $273.4k conv vs $250.0k prop); filling to 12% instead is still worse than proportional | Renamed "Pre-tax first (to 22%)"; copy points to the "lowest tax" badge |
+| Year-by-year table buried | Real | Retirement-years/All toggle (retirement first) and a scroll fade |
+| SS timing lacks current-row indicator | Real | "✓ current" row and "Use" buttons; inline note on why the earliest start is later than 62 |
+| Dark-mode radio ring invisible | Real | Ring uses the sub-text token (≥ 3:1) |
+| Dark-mode taxable band faint | Real | Stronger stroke/fill in dark |
+| Sidebar can't scroll | Retirement already scrolled; college didn't, and the new offset needed accounting | Shared rule in `baseCss`, border-box, below the bar |
+| Privacy copy understates share links | Real | Says the link carries the whole plan |
+| 18% vs 10% confusion | Real | Hero splits "you + employer match"; lever says "(401(k) only)" |
+| Fidelity 45% misframed | Real (Fidelity: savings replace ~45% of pre-tax, pre-retirement pay) | Checkpoint renamed "Savings replace", measured against pre-retirement pay, pensions included |
+| Baseline/compare | Real (P3) | "Pin this plan as a baseline" with deltas (value, odds, supported spending); no ghost line |

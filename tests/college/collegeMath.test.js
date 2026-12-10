@@ -4,6 +4,7 @@ import {
   encodeState, parseHash, sanitizeBoot, csvCell, chartPeak, childDefaults, NAME_MAX,
 } from "../../src/collegeMath.js";
 import { COLLEGE, COLLEGE_INFL, STATE_TAX } from "../../src/College.jsx";
+import { fmt } from "../../src/ui.jsx";
 
 const isState = (c) => Object.prototype.hasOwnProperty.call(STATE_TAX, c);
 const finite = (x) => typeof x === "number" && Number.isFinite(x);
@@ -147,8 +148,9 @@ describe("share links", () => {
 });
 
 describe("CSV", () => {
-  it.each([["=SUM(A1)", "'=SUM(A1)"], ["+1", "'+1"], ["-1", "'-1"], ["@cmd", "'@cmd"], ["\tx", "'\tx"]])(
+  it.each([["=SUM(A1)", "'=SUM(A1)"], ["-1+cmd|' /C calc'!A0", "'-1+cmd|' /C calc'!A0"], ["+A1", "'+A1"], ["@cmd", "'@cmd"], ["\tx", "'\tx"]])(
     "neutralizes formula prefix %j", (input, out) => expect(csvCell(input)).toBe(out));
+  it.each([[-12345, "-12345"], ["-5", "-5"], ["+1.5", "+1.5"], [0, "0"]])("keeps plain number %j numeric", (v, out) => expect(csvCell(v)).toBe(out));
   it("quotes commas, quotes and newlines (RFC 4180)", () => {
     expect(csvCell('A, "B"')).toBe('"A, ""B"""');
     expect(csvCell("=1,2")).toBe("\"'=1,2\"");
@@ -163,5 +165,13 @@ describe("chart scale", () => {
     expect(chartPeak([s])).toBeCloseTo(Math.max(...s.map((p) => Math.max(p.balance, p.principal))), 6);
     expect(chartPeak([s])).toBeGreaterThan(s[s.length - 1].balance);
     expect(chartPeak([[]])).toBe(1);
+    // Combined view (contributions not drawn): only balances set the scale.
+    expect(chartPeak([s], false)).toBeCloseTo(Math.max(...s.map((p) => p.balance)), 6);
+  });
+
+  it("fmt writes negatives with a leading minus sign", () => {
+    expect(fmt(-99845.4)).toBe("−$99,845");
+    expect(fmt(1234)).toBe("$1,234");
+    expect(fmt(-0.2)).toBe("$0");
   });
 });

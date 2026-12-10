@@ -73,7 +73,29 @@ describe("Negative return", () => {
     expect(screen.getAllByText(/market loss/).length).toBeGreaterThan(0);
     fireEvent.click(viewTab("Child 1"));
     expect(screen.getAllByText(/market loss/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/−\$/).length).toBeGreaterThan(0); // a real minus sign, not "$-99,845"
+    expect(document.body.textContent).not.toMatch(/\$-\d/); // never "$-99,845"
+  });
+});
+
+describe("Hardening", () => {
+  it("a crafted school name like 'toString' falls back to In-state", () => {
+    history.replaceState(null, "", "/#p=" + btoa(JSON.stringify({ c: [childDefaults(0)], s: "toString", r: 8, i: 2.5, d: false, a: 0 })));
+    renderPlanner();
+    expect(screen.getByRole("button", { name: "In-state public" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.body.textContent).not.toMatch(/NaN/);
+  });
+
+  it("a slider grabbed by pointer (no focus, as in Safari) still re-fits after typing a bigger value", () => {
+    renderPlanner();
+    const slider = screen.getAllByRole("slider", { name: /Monthly.*\(slider\)/ })[0];
+    const box = screen.getAllByRole("textbox", { name: /Monthly/ })[0];
+    const max0 = Number(slider.getAttribute("max"));
+    fireEvent.pointerDown(slider);
+    fireEvent.change(slider, { target: { value: String(Math.round(max0 / 2)) } });
+    expect(Number(slider.getAttribute("max"))).toBe(max0); // frozen while dragging
+    fireEvent.pointerUp(slider);
+    fireEvent.change(box, { target: { value: String(max0 * 3) } });
+    expect(Number(slider.getAttribute("max"))).toBeGreaterThanOrEqual(max0 * 3);
   });
 });
 

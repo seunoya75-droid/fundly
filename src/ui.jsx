@@ -133,6 +133,7 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
     const dec = dot === -1 ? "" : raw.slice(dot + 1).replace(/\./g, "").slice(0, 2);
     const shown = (intDigits ? Number(intDigits).toLocaleString("en-US") : "") + (dot === -1 ? "" : "." + dec);
     setDraft(shown);
+    setFrozenMax(null); // typing a value re-fits the slider's range
     onChange(Math.round(parseFloat((intDigits || "0") + (dec ? "." + dec : "")) || 0));
     requestAnimationFrame(() => {
       const node = ref.current;
@@ -162,7 +163,8 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
       <input type="range" min={0} max={sliderMax} step={step} value={Math.min(value, sliderMax)} disabled={disabled}
         aria-label={`${who ? who + " — " : ""}${label} (slider)`}
         onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
-        onPointerDown={() => setFrozenMax(sliderMax)} onFocus={() => setFrozenMax(sliderMax)} onBlur={() => setFrozenMax(null)}
+        onPointerDown={() => setFrozenMax(sliderMax)} onPointerUp={() => setFrozenMax(null)} onPointerCancel={() => setFrozenMax(null)}
+        onFocus={() => setFrozenMax(sliderMax)} onBlur={() => setFrozenMax(null)}
         style={{ width: "100%", marginTop: 10, accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
     </div>
   );
@@ -214,6 +216,14 @@ export function menuKeys(e, close) {
     : e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : null;
   if (j == null || !items.length) return;
   e.preventDefault(); items[j].focus();
+}
+
+// Disclosure chevron for collapsible panels: points down when closed, up when open.
+export function Chevron({ open }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+      style={{ color: C.sub, flexShrink: 0, transition: "transform .2s", transform: open ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>
+  );
 }
 
 export function arrowNav(e) {
@@ -373,6 +383,8 @@ export function baseCss() {
         .print-report { display: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .mobile-only { display: none; }
         @media (max-width: 880px){ .mobile-only { display: flex; } }
+        /* Desktop: the sticky controls column scrolls on its own, below the summary bar when it shows. */
+        @media (min-width: 881px){ aside#controls { box-sizing: border-box; max-height: calc(100vh - var(--aside-top, 20px) - 20px); overflow-y: auto; overscroll-behavior: contain; } }
         @keyframes bob { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(4px); } }
         .bob-arrow { animation: bob 1.3s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce){ .bob-arrow { animation: none; } .app-root *{ scroll-behavior: auto; } }

@@ -93,9 +93,10 @@ export function goalCrossAge(series, goal) {
 
 // Highest value the chart must show: every point's balance and contributions (with a
 // negative return the start can be the peak, and contributions can sit above the balance).
-export function chartPeak(seriesList) {
+// Contributions count only where they are drawn (withPrincipal: the single-child view).
+export function chartPeak(seriesList, withPrincipal = true) {
   let m = 1;
-  for (const s of seriesList) for (const p of s) m = Math.max(m, p.balance, p.principal);
+  for (const s of seriesList) for (const p of s) m = Math.max(m, p.balance, withPrincipal ? p.principal : 0);
   return m;
 }
 
@@ -140,7 +141,7 @@ export function sanitizeBoot(o, isState = () => false) {
         goalOverride: go != null && go > 0 ? Math.round(go) : null,
       };
     }),
-    s: typeof o.s === "string" ? o.s : undefined,
+    s: typeof o.s === "string" ? o.s : undefined, // the planner checks it against its own COLLEGE table
     r: num(o.r, -5, 30, 8),
     i: num(o.i, 0, 20, 2.5),
     d: !!o.d,
@@ -163,9 +164,9 @@ export function parseHash(hash, isState) {
 }
 
 // One CSV cell: RFC-4180 quoting, and text starting with = + - @ (or tab/CR) is prefixed with '
-// so Excel/Sheets don't run it as a formula.
+// so Excel/Sheets don't run it as a formula. Plain numbers (e.g. -5) stay numbers.
 export function csvCell(v) {
   let t = String(v ?? "");
-  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+  if (!/^[-+]?\d+(\.\d+)?$/.test(t) && /^[=+\-@\t\r]/.test(t)) t = "'" + t;
   return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
