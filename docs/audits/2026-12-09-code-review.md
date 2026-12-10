@@ -79,3 +79,7 @@ All five round-2 fixes confirmed correct, nothing introduced. Three Low gaps on 
 ## Independent review, round 4 (new fresh read-only session, scoped to a4a356d)
 
 No findings introduced. Two pre-existing Lows: (1) the "benefit at 67" box wrote uncapped values → capped at 12,000 (one line); (2) reloading after a nav anchor (#about, #controls) starts from the default plan → accepted: same on production `main` for college; fixing it would change college behaviour and anchor scrolling.
+
+## Independent review, round 5 (scoped to 67ddc44)
+
+Cap confirmed correct; nothing introduced. One accepted Low: a focused currency box shows the typed digits until blur (shared `CurrencyInput`, also used by College; changing it would touch college behaviour). Review loop closed: no open High/Medium findings.
