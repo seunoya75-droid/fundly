@@ -723,7 +723,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               })}
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-              <span style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>Up to {MAX_KIDS} — keeps the chart readable.</span>
+              <span />
               <button className="tap" onClick={resetAll} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0, whiteSpace: "nowrap" }}>↺ Reset</button>
             </div>
 

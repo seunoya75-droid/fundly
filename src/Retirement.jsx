@@ -493,14 +493,14 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const rr = replace != null ? Math.round(replace) : null;
   const checks = [
     multiple != null && { label: "Saved so far", value: `${multiple.toFixed(1)}× pay`, status: multiple >= gMult * 0.95 ? "ok" : multiple >= gMult * 0.6 ? "warn" : "bad",
-      guide: `Guideline at age ${avgAge}: about ${gMult.toFixed(1)}× salary (1× at 30, 3× at 40, 6× at 50, 8× at 60, 10× at 67).` },
+      guide: `Guideline at age ${avgAge}: about ${gMult.toFixed(1)}× salary (10× by 67).` },
     workingNow && saveRate != null && { label: "Savings rate", value: `${saveRate.toFixed(1)}%`, status: saveRate >= 15 ? "ok" : saveRate >= 10 ? "warn" : "bad",
       guide: "Guideline: save about 15% of pay each year, counting your employer’s match." },
     rr != null && { label: "Income replaced", value: `${rr}%`, status: rr >= 55 && rr <= 80 ? "ok" : "warn",
-      guide: `Guideline: plan on replacing roughly 55–80% of pre-retirement pay. Measured at ${own} age ${ckAge}, the first year everyone is retired and collecting Social Security.`,
+      guide: `Guideline: roughly 55–80% of pre-retirement pay, measured at ${own} age ${ckAge} (first year everyone is retired and collecting).`,
       detail: rr > 80 ? "Yours is above that range: you plan to spend more than most retirees do." : rr < 55 ? "Yours is below that range — fine for a lean or early retirement, if the spending target is realistic." : "" },
     savingsReplace != null && { label: "Savings replace", value: `${Math.round(savingsReplace)}% of pay`, status: Math.round(savingsReplace) <= 55 ? "ok" : "warn",
-      guide: "Guideline: Fidelity plans on savings (pensions included) replacing about 45% of pre-tax, pre-retirement pay, with Social Security covering the rest.",
+      guide: "Guideline: savings (pensions included) replace about 45% of pre-retirement pay; Social Security covers the rest.",
       detail: `Measured at ${own} age ${ckAge}.${Math.round(savingsReplace) > 55 ? " Yours leans on savings more than that, which takes a bigger nest egg and leaves the plan more exposed to markets." : ""}${bridge ? ` Before that (${bridge.to - 1 > bridge.from ? `ages ${bridge.from}–${bridge.to - 1}` : `age ${bridge.from}`}), savings carry more of the load.` : ""}` },
   ].filter(Boolean);
   const checksSummary = `${checks.filter((c) => c.status === "ok").length} of ${checks.length} on track`;
@@ -704,12 +704,12 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               ? (collecting
                 ? <CurrencyInput who={who} label="Your monthly check now" hint="total, incl. any spousal part" value={Math.round(p.ssPia * claimFactor(Math.min(70, Math.max(62, p.claimAge))))} onChange={(v) => setP(i, { ssPia: Math.min(12000, v / claimFactor(Math.min(70, Math.max(62, p.claimAge)))) })} base={6000} step={25} accent={col} />
                 : <CurrencyInput who={who} label="Monthly benefit at age 67" hint="from ssa.gov, today’s $" value={p.ssPia} onChange={(v) => setP(i, { ssPia: Math.min(12000, v) })} base={5000} step={25} accent={col} />)
-              : <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, marginBottom: 14 }}>Estimated benefit at 67: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(res.pia[i])}/mo</strong> in today’s dollars, from your salary and years of work. Your <em>my Social Security</em> statement at ssa.gov is more exact — switch above to enter it.</div>}
+              : <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, marginBottom: 14 }}>Estimated benefit at 67: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(res.pia[i])}/mo</strong> in today’s $, from your pay. Have a statement from ssa.gov? Switch above to use it.</div>}
             <Field who={who} label={collecting ? "Started Social Security at" : "Claim Social Security at"} value={p.claimAge} onChange={(v) => setP(i, { claimAge: v })} min={62} max={70} step={1} suffix=" yrs" accent={col} limits={[62, 70]} />
             <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, margin: "-8px 0 16px" }}>
               {collecting
                 ? <>Already collecting since {res.ssStart[i]}: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(ssMonthly)}/mo</strong> today’s $ — {Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount, rising with inflation.</>
-                : <>Starts at {res.ssStart[i]}{res.ssStart[i] !== p.claimAge ? ` (not before you stop working)` : ""}: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(ssMonthly)}/mo</strong> today’s $ — {Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount.{p.age >= 62 ? ` Already collecting? Set the age you started.` : ""}</>}
+                : <>Starts at {res.ssStart[i]}{res.ssStart[i] !== p.claimAge ? ` (not before you stop working)` : ""}: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(ssMonthly)}/mo</strong> today’s ${claimFactor(res.ssStart[i]) !== 1 ? <> — {Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount</> : null}.{p.age >= 62 ? ` Already collecting? Set the age you started.` : ""}</>}
             </div>
             <CurrencyInput who={who} label="Pension, per month" hint="today’s $, optional" value={p.pension} onChange={(v) => setP(i, { pension: v })} base={5000} step={50} accent={col} />
             {p.pension > 0 && (
@@ -811,7 +811,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               </div>
               <Field label="Plan to age" value={plan.planTo} onChange={(v) => setPl({ planTo: v })} min={80} max={105} step={1} suffix=" yrs" accent={C.jade} limits={[70, 110]}
                 warn={(v) => (v < 85 ? "Many people live past 85 — a short horizon makes any plan look safer than it is." : null)} />
-              <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>The plan runs until {hh === 2 ? "the younger partner reaches" : "you reach"} this age.</div>
+              
             </div>
           </aside>
 
@@ -1047,7 +1047,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <Panel id="strategy" title="Withdrawal strategy" open={!!open.strategy} onToggle={() => tog("strategy")}
               summary={ORDERS.find((o) => o.id === eff.order)?.name}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 14 }}>
-                Which account you draw from first changes how much tax you pay over the years. All three cover the same spending, and the one marked “lowest tax” is cheapest for your plan; pick one to use it everywhere.
+                Which account you draw from first changes the tax you pay. All three cover the same spending; pick one to use it everywhere.
               </div>
               <div role="radiogroup" aria-label="Withdrawal order" onKeyDown={arrowNav} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
                 {orders.map((o) => {
@@ -1130,7 +1130,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   </div>
                   {retired && people[0].retAge < rmdAge && (
                     <div style={{ marginTop: 14, fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.55 }}>
-                      <strong style={{ color: C.ink }}>A planning window:</strong> between retiring and age {rmdAge} you may have unusually low taxable income. Many people use those years to move some pre-tax money to Roth (a “conversion”) at low rates. That isn’t modeled here; drawing pre-tax money first in those years captures part of the idea.
+                      <strong style={{ color: C.ink }}>A planning window:</strong> from retiring to age {rmdAge} your taxable income may be unusually low, a common time to convert pre-tax money to Roth. Conversions aren’t modeled; drawing pre-tax first captures part of the idea.
                     </div>
                   )}
                 </>
@@ -1147,7 +1147,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 <Field label="Healthcare inflation above general" value={plan.healthPremium} onChange={(v) => setPl({ healthPremium: v })} min={0} max={5} step={0.5} suffix="% / yr" accent={C.rose} limits={[0, 10]} />
               </div>
               <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginTop: -6 }}>
-                Counts only once a person has retired, and includes Medicare’s income-related surcharges (IRMAA) when income is high. Medicare Part B alone is about $209 a month in 2027; add Part D, supplemental coverage and out-of-pocket costs. Fidelity estimates a 65-year-old retiree needs about $172,500 for healthcare in retirement ($345,000 for a couple), not counting long-term care — your plan spends {fmt((rows.reduce((a, r) => a + (r.health || 0) * dfl(r.t), 0)))} {real ? "in today’s dollars" : "in future dollars"}.
+                Counts once a person retires, including Medicare surcharges (IRMAA) at high income. Part B alone is about $209/mo in 2027, before Part D and out-of-pocket costs. Fidelity’s estimate for a 65-year-old is about $172,500 ($345,000 a couple), excluding long-term care. Your plan spends {fmt((rows.reduce((a, r) => a + (r.health || 0) * dfl(r.t), 0)))} {real ? "in today’s dollars" : "in future dollars"}.
               </div>
             </Panel>
 
@@ -1158,24 +1158,24 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 <div>
                   <Field label="Return before retirement" value={plan.rAcc} onChange={(v) => setPl({ rAcc: v })} min={1} max={12} step={0.5} suffix="%" accent={C.gold} limits={[-5, 30]}
                     warn={(v) => (v > 10 ? "Above long-run market history — treat as a what-if." : v < 0 ? "Negative: the account loses value each year." : null)} />
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>6–8% a year is a common planning range for a stock-heavy mix. Real markets swing far more than that from year to year.</div>
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>6–8% is a common planning range for a stock-heavy mix.</div>
                 </div>
                 <div>
                   <Field label="Return in retirement" value={plan.rRet} onChange={(v) => setPl({ rRet: v })} min={1} max={10} step={0.5} suffix="%" accent={C.jade} limits={[-5, 30]}
                     warn={(v) => (v > 8 ? "A retiree’s mix is usually more conservative — treat as a what-if." : null)} />
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>Lower, because most people shift toward bonds as they near and enter retirement.</div>
+
                 </div>
                 <div>
                   <Field label="Inflation" value={plan.infl} onChange={(v) => setPl({ infl: v })} min={0} max={6} step={0.5} suffix="%" accent={C.steel} limits={[0, 20]}
                     warn={(v) => (v > 6 ? "Well above recent history — treat as a what-if." : null)} />
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>Grows your spending, Social Security checks and tax brackets, and sets the Today’s $ view.</div>
+
                 </div>
                 <div>
                   <Field label="Pay raises" value={plan.wage} onChange={(v) => setPl({ wage: v })} min={0} max={8} step={0.5} suffix="% / yr" accent={C.steel} limits={[-5, 20]} />
                 </div>
                 <div>
                   <Field label="Market swings (volatility)" value={plan.vol} onChange={(v) => setPl({ vol: v })} min={0} max={25} step={1} suffix="%" accent={C.palette[3]} limits={[0, 40]} />
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>Typical yearly standard deviation: ~10–12% for a balanced mix, ~16–18% for all stocks. Used only for the odds.</div>
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>~10–12% for a balanced mix, ~16–18% for all stocks. Used only for the odds.</div>
                 </div>
                 <div>
                   <Field label="State income tax" value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
@@ -1184,7 +1184,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 </div>
                 <div>
                   <Field label="Gains in taxable accounts" value={plan.gainPct} onChange={(v) => setPl({ gainPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.steel} limits={[0, 100]} />
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>How much of today’s brokerage balance is growth you haven’t paid tax on yet; it’s taxed at capital-gains rates when sold. 25% is assumed if you don’t know.</div>
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>Share of today’s brokerage balance that is untaxed growth. 25% if you’re unsure.</div>
                 </div>
                 <div>
                   <Field label="Spending drift" value={plan.drift} onChange={(v) => setPl({ drift: v })} min={-3} max={3} step={0.5} suffix="% / yr" accent={C.jade} limits={[-5, 5]} />

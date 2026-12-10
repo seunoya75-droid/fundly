@@ -170,6 +170,7 @@ Apply hidden when on track, the Saved column).
   jump and why. Withdrawal order id `smart` is labelled "Pre-tax first (to 22%)" (not always cheapest; the
   "lowest tax" badge decides). Fine print (lifestyle definition, odds tiers) lives under the chart. The hero follows the Savings
   chart's pointer, like college's scrub. Bands get direct labels; series that are all zero are not drawn.
+- **Helper text is sparse:** a field gets a hint line only when the label can't carry it (return before retirement, volatility, state tax, gains share). Don't re-add hints for Inflation or Return in retirement, "plan runs until", or the Roth-vs-IRA destination when other saving is $0.
 - **Words:** "lifestyle spending" = the user's target (after tax, excludes healthcare and tax); "total outflow"
   = lifestyle + healthcare + tax. Couples: say whose age a figure uses (`untilTxt`, "{name}'s age").
 - **Checkpoints** (income replaced, savings replace — Fidelity's 45% of pre-retirement pay) are measured at the first year everyone is retired and
