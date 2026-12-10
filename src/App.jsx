@@ -43,36 +43,26 @@ function initialGoal() {
 }
 
 const GOALS = [
-  { id: "college", title: "College savings", sub: "Kids’ 529s, compounding to age 18",
+  { id: "college", title: "College savings", short: "College", sub: "Kids’ 529s, compounding to age 18",
     icon: <path d="M2 9.5 12 5l10 4.5-10 4.5L2 9.5zM6 12v4.5c0 1.2 2.7 2.5 6 2.5s6-1.3 6-2.5V12M22 9.5V15" /> },
-  { id: "retirement", title: "Retirement savings", sub: "Save, claim Social Security, make it last",
+  { id: "retirement", title: "Retirement savings", short: "Retirement", sub: "Save, claim Social Security, make it last",
     // A beach: tilted umbrella, sand, and a small sun.
     icon: <><path d="M3.5 11.5 15.8 6.4a6.6 6.6 0 0 0-12.3 5.1z" /><path d="M9.6 9 13 18.5" /><path d="M2.5 20.5c3.2-1.4 6.3-1.4 9.5 0s6.3 1.4 9.5 0" /><circle cx="19.8" cy="9.6" r="1.7" /></> },
 ];
 
 function GoalPicker({ goal, onChange }) {
+  // A mode switch, not a decision: one compact segmented control. The selected segment is filled; arrow keys move between them.
   return (
-    <div className="no-print goal-wrap" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav} style={{ marginBottom: 30 }}>
-      <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, letterSpacing: ".1em", textTransform: "uppercase", fontWeight: 600, marginBottom: 10 }}>I’m saving for</div>
-      <div className="goal-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, maxWidth: 640 }}>
+    <div className="no-print goal-wrap" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav} style={{ marginBottom: 26 }}>
+      <div className="goal-grid" style={{ display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: C.panel, border: `1px solid ${C.panelEdge}`, boxShadow: "0 1px 2px rgba(0,0,0,.04)" }}>
         {GOALS.map((g) => {
           const active = goal === g.id;
           return (
-            <button key={g.id} role="radio" aria-checked={active} tabIndex={active ? 0 : -1} className="goal-card" onClick={() => onChange(g.id)}
-              style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", padding: "14px 16px", borderRadius: 14,
-                border: `1.5px solid ${active ? C.gold : C.panelEdge}`, background: active ? "rgba(229,181,103,.12)" : C.panel,
-                color: C.ink, fontFamily: F.sans, boxShadow: active ? "none" : "0 1px 2px rgba(0,0,0,.04)" }}>
-              <span className="goal-icon" style={{ width: 40, height: 40, borderRadius: 11, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                background: active ? C.goldInk : C.bg, color: active ? C.bg : C.sub, border: `1px solid ${active ? C.goldInk : C.panelEdge}` }}>
-                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{g.icon}</svg>
-              </span>
-              <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                <span className="goal-title" style={{ fontFamily: F.serif, fontSize: 17, fontWeight: 600 }}>{g.title}</span>
-                <span className="goal-sub" style={{ fontSize: 12.5, color: C.sub, lineHeight: 1.35 }}>{g.sub}</span>
-              </span>
-              <span aria-hidden="true" className="goal-dot" style={{ marginLeft: "auto", width: 18, height: 18, borderRadius: "50%", flexShrink: 0,
-                border: `1.5px solid ${active ? C.goldInk : C.sub}`, background: active ? C.goldInk : "transparent", // ring ≥ 3:1 against the card
-                boxShadow: active ? `inset 0 0 0 3px ${C.panel}` : "none" }} />
+            <button key={g.id} role="radio" aria-checked={active} aria-label={`${g.title}: ${g.sub}`} title={g.sub} tabIndex={active ? 0 : -1} className="goal-card tap" onClick={() => onChange(g.id)}
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "9px 18px 9px 14px", borderRadius: 999, border: "none",
+                background: active ? C.goldInk : "transparent", color: active ? C.bg : C.sub, fontFamily: F.sans, fontSize: 14.5, fontWeight: 600, whiteSpace: "nowrap" }}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{g.icon}</svg>
+              {g.short}
             </button>
           );
         })}

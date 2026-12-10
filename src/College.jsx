@@ -843,16 +843,12 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
               <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
               <BasisToggle real={realDollars} onChange={setRealDollars} />
-              <span className="hide-narrow" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4, flex: "1 1 240px", minWidth: 0 }}>
-                {realDollars
-                  ? `The same plan in today’s money — balances and goals divided back by ${inflation}% inflation. Your deposit and funding % don’t change; only the amounts shrink to what they’re worth now.`
-                  : `The dollar amount the account will actually show in each child’s college years. Switch to Today’s $ for what that’s worth now.`}
-              </span>
+              
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
               <span>Assuming</span>
-              <strong style={{ color: C.ink, fontWeight: 600 }}>{rate}% return</strong><span>·</span>
-              <strong style={{ color: C.ink, fontWeight: 600 }}>{inflation}% inflation</strong><span className="hide-narrow">·</span>
+              <strong style={{ color: C.ink, fontWeight: 600 }}>{rate}% return</strong><span className="hide-narrow">·</span>
+              <span className="hide-narrow"><strong style={{ color: C.ink, fontWeight: 600 }}>{inflation}% inflation</strong></span><span className="hide-narrow">·</span>
               <strong className="hide-narrow" style={{ color: C.ink, fontWeight: 600 }}>{schoolType} plan</strong>
               <button onClick={openAssumptions} className="no-print tap" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
             </div>

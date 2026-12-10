@@ -1,0 +1,40 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { render, screen, fireEvent, within } from "@testing-library/react";
+import App from "../../src/App.jsx";
+import RetirementPlanner from "../../src/Retirement.jsx";
+import { setActiveTheme } from "../../src/ui.jsx";
+
+beforeEach(() => { setActiveTheme("light"); history.replaceState(null, "", "/"); sessionStorage.clear(); localStorage.clear(); });
+
+describe("Goal picker", () => {
+  it("is one compact segmented control (two radios, one checked) and clicking switches the planner", async () => {
+    render(<App />);
+    const group = screen.getByRole("radiogroup", { name: "What are you saving for?" });
+    const radios = within(group).getAllByRole("radio");
+    expect(radios).toHaveLength(2);
+    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+    expect(radios[0].textContent.trim()).toBe("College"); // short label; the long description is the accessible name
+    expect(radios[1].getAttribute("aria-label")).toMatch(/^Retirement savings:/);
+    fireEvent.click(radios[1]);
+    expect(await screen.findByRole("heading", { level: 1, name: /Retirement/ })).toBeTruthy();
+  });
+});
+
+describe("Retirement hero and setup stay uncluttered", () => {
+  it("keeps the hero to the number, a verdict, three stats and the odds bar; the long fine print sits in a disclosure", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    expect(document.querySelectorAll(".stat-row > div").length).toBeGreaterThanOrEqual(2);
+    const how = document.querySelector("details.how-to-read");
+    expect(how).toBeTruthy();
+    expect(how.open).toBe(false);
+    expect(how.textContent).toMatch(/steady return your plan supports/);
+    expect(document.body.textContent).not.toMatch(/steady return supports/); // the old second metric beside the bar is gone
+  });
+
+  it("hides the secondary saving fields until asked", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    expect(screen.queryByLabelText(/Employer match/)).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: /More saving options/ })[0]);
+    expect(screen.getAllByLabelText(/Employer match/).length).toBeGreaterThan(0);
+  });
+});

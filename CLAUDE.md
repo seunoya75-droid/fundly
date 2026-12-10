@@ -38,8 +38,8 @@ Apply hidden when on track, the Saved column).
 
 ## Layout
 
-- `src/App.jsx` — thin shell: theme state, the **goal picker** ("I'm saving for": College / Retirement,
-  a radiogroup of two cards), and which planner is mounted. `RetirementPlanner` is `React.lazy` so college
+- `src/App.jsx` — thin shell: theme state, the **goal picker** (one compact segmented control, College | Retirement,
+  a radiogroup of two pills; the long description is the accessible name), and which planner is mounted. `RetirementPlanner` is `React.lazy` so college
   visitors never download the retirement engine. Goal comes from the URL (`#p=` → college, `#r=` →
   retirement, `#college` / `#retirement` pick a goal only), else `localStorage["fundly-goal"]`, else college.
   Switching goals saves the current planner's hash and restores the other's (`sessionStorage["fundly-hashes"]`),
@@ -162,8 +162,7 @@ Apply hidden when on track, the Saved column).
   the "lowest tax" badge compares those same displayed numbers.
 - **Insight card** (above the hero) only carries the way out ("To reach 85% odds: …", "retire as early as…", the
   claim tip). It is hidden when it would only repeat the hero's verdict.
-- **Layout follows college's hero-first rule:** headline figures live in the hero (verdict line, then "saved
-  now · total outflow (lifestyle + healthcare + tax)"); there is no metric-card row. Solver answers live in the
+- **Layout follows college's hero-first rule and its restraint:** the hero is the number, one verdict line, a 3-tile stat row (`Stat`: saving now, outflow, avg tax; breakdown in the tile's tooltip) and the odds bar. The steady-return "supports $X/yr" and the long fine print live in the "How to read this" `<details>` under the chart. The insight card carries a "See options" button that opens the 85% panel. Panels are grouped under three small labels (Improve your odds / Go deeper / Inputs and data) with one metric in each summary; secondary saving fields (match, Roth share, other saving) sit under "More saving options". There is no basis sentence beside the Today's $ toggle in either planner. Solver answers live in the
   collapsible "What would it take for 85% odds" panel (each answer has an Apply button); checkpoints in a
   "Readiness checkpoints" panel. The hero bar is the market odds with a tick at 85% (verdict color), with the
   steady-return "supports $X/yr (N% of target)" beside it. "Pin this plan as a baseline" shows deltas.

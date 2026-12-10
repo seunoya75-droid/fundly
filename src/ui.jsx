@@ -392,29 +392,29 @@ export function baseCss() {
         :focus-visible { outline: 2px solid ${C.gold}; outline-offset: 2px; border-radius: 6px; }
         input[type=range]:focus-visible { outline-offset: 6px; }
         .seg-btn:hover { color: ${C.ink} !important; }
-        .goal-card { transition: border-color .15s, background .15s, transform .15s; }
+        .goal-card { transition: background .15s, color .15s; }
+        .goal-card:not([aria-checked=true]):hover { color: ${C.ink} !important; }
         .show-narrow { display: none; }
         @media (max-width: 600px){
-          .goal-grid{ grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
-          .goal-card{ padding: 10px 12px !important; gap: 10px !important; }
-          .goal-sub, .goal-dot{ display: none !important; }
-          .goal-icon{ width: 30px !important; height: 30px !important; border-radius: 9px !important; }
-          .goal-title{ font-size: 15px !important; }
+          .goal-grid{ display: flex !important; width: 100%; }
+          .goal-card{ flex: 1; justify-content: center; padding: 9px 10px !important; }
           .hide-narrow{ display: none !important; }
           /* First screen on a phone: get to the hero number without scrolling past a wall of explanation. */
           nav.tapnav{ margin-bottom: 14px !important; }
           .goal-wrap{ margin-bottom: 16px !important; }
-          .goal-wrap > div:first-child{ margin-bottom: 8px !important; }
           .m-head{ margin-bottom: 14px !important; gap: 10px !important; }
           .m-title{ font-size: 27px !important; line-height: 1.12 !important; margin-top: 0 !important; }
           .m-banner{ margin-bottom: 10px !important; padding: 10px 14px !important; }
           .m-basis{ margin-bottom: 8px !important; }
           .m-head > div:last-child{ margin-top: 0 !important; }
+          .stat-row{ grid-template-columns: 1fr 1fr 1fr !important; gap: 6px !important; }
+          .stat-row > div{ padding: 8px 9px !important; }
+          .stat-row .stat-sub{ display: none; }
+          .stat-row > div > div:nth-child(2){ font-size: 14px !important; }
           .show-narrow{ display: inline !important; }
           .panel-head{ flex-wrap: wrap; row-gap: 6px !important; }
           .panel-sum{ width: 100%; justify-content: space-between; text-align: left !important; }
         }
-        .goal-card:hover { transform: translateY(-1px); }
   `;
 }
 

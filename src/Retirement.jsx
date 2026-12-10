@@ -53,6 +53,16 @@ const guideMultiple = (age) => {
   return 10;
 };
 
+function Stat({ label, value, sub, color, title }) {
+  return (
+    <div title={title} style={{ padding: "10px 12px", borderRadius: 12, background: C.bg, border: `1px solid ${C.panelEdge}`, minWidth: 0 }}>
+      <div style={{ fontFamily: F.sans, fontSize: 11, letterSpacing: ".08em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>{label}</div>
+      <div style={{ fontFamily: F.mono, fontSize: 17, fontWeight: 600, color, marginTop: 3, whiteSpace: "nowrap" }}>{value}</div>
+      {sub && <div className="stat-sub" style={{ fontFamily: F.sans, fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>{sub}</div>}
+    </div>
+  );
+}
+
 function Panel({ id, title, summary, summaryColor, open, onToggle, children }) {
   return (
     <div id={id} className="panel-card no-print" style={{ marginTop: 16, scrollMarginTop: 80, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: open ? "18px 22px 20px" : "16px 22px" }}>
@@ -499,7 +509,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     if (p0Working && needs[0] != null) bits.push(`${fmt(needs[0].monthly)}/mo saving`);
     if (p0Working && earliest != null) bits.push(`retire at ${earliest}`);
     if (spend85 > 0) bits.push(`${fmt(lensSpend(spend85))}/yr`);
-    return bits.join(" · ") || "see options";
+    return bits[0] || "see options";
   })();
   const chartSummary = view === "balance"
     ? `Savings by ${own} age: ${fmt(heroValue)} ${atToday ? "today" : `at retirement (age ${fr.age})`}, ${fmt(res.endTotal * dfl(res.T))} left at the end of the plan at a steady return. ${verdict.label}.`
@@ -608,10 +618,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     };
   }, [res, rows, eff, real, qr, heroValue, sustain, fundedPct, succLabel, chartData]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const basisNote = real
-    ? `Today’s money: amounts are divided back by ${eff.infl}% inflation a year, so they read like today’s prices. The plan and its odds don’t change.`
-    : "Nominal dollars: what statements and checks will actually say in each future year, before inflation. Switch to Today’s $ for what they’re worth now.";
-
   const personCard = (p, i) => {
     const who = nm(i), col = pcol(i);
     const defAnnual = ((p.lock && needs[i] != null ? needs[i].defPct : p.defPct) / 100) * p.income;
@@ -664,11 +670,18 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         {need === null
           ? <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 8 }}>{needTxt}.</div>
           : <LockRow on={lockedOn} color={pink(i)} need={need?.monthly ?? 0} onClick={() => setP(i, { lock: !p.lock })} disabled={(need?.monthly === 0 || need === undefined) && !p.lock} text={needTxt} />}
+        <button onClick={() => setSsOpen((o) => ({ ...o, [ssKey + "more"]: !o[ssKey + "more"] }))} aria-expanded={!!ssOpen[ssKey + "more"]} className="tap"
+          style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: "transparent", border: "none", cursor: "pointer", padding: "4px 0 8px", textAlign: "left", fontFamily: F.sans, fontSize: 13, color: C.goldInk, fontWeight: 600 }}>
+          <span>More saving options</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 8, color: C.sub, fontWeight: 400, fontSize: 12 }}>{!ssOpen[ssKey + "more"] && `match ${p.matchPct}% · Roth ${p.rothShare}% · other ${fmt(shownOther)}/mo`}<Chevron open={!!ssOpen[ssKey + "more"]} /></span>
+        </button>
+        {ssOpen[ssKey + "more"] && <div>
         <Field who={who} label="Employer match" value={p.matchPct} onChange={(v) => setP(i, { matchPct: v })} min={0} max={10} step={0.5} suffix="% of pay" accent={col} limits={[0, 30]} />
         <Field who={who} label="Roth share of deferral" value={p.rothShare} onChange={(v) => setP(i, { rothShare: v })} min={0} max={100} step={10} suffix="%" accent={C.palette[1]} limits={[0, 100]} />
         <CurrencyInput who={who} label="Other saving, per month" hint="IRA or brokerage" value={shownOther} onChange={(v) => setP(i, { otherMo: v })} base={2000} step={25} accent={col} disabled={lockedOn} />
         <Seg label={`${who} — where other saving goes`} value={p.otherDest} onChange={(v) => setP(i, { otherDest: v })} accent={col} ink={C.ink} tint="rgba(120,130,150,.12)"
           options={[{ v: "roth", l: "Roth IRA" }, { v: "trad", l: "Trad. IRA" }, { v: "taxable", l: "Taxable" }]} />
+        </div>}
         </>}
 
         <div style={{ height: 1, background: C.panelEdge, margin: "20px 0 14px" }} />
@@ -811,12 +824,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
               <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
               <BasisToggle real={real} onChange={setReal} futureSub="nominal, each year" />
-              <span className="hide-narrow" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4, flex: "1 1 240px", minWidth: 0 }}>{basisNote}</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
               <span>Assuming</span>
-              <strong style={{ color: C.ink, fontWeight: 600 }}>{eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}</strong><span>·</span>
-              <strong style={{ color: C.ink, fontWeight: 600 }}>{eff.infl}% inflation</strong><span className="hide-narrow">·</span>
+              <strong style={{ color: C.ink, fontWeight: 600 }}>{eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}</strong><span className="hide-narrow">·</span>
+              <span className="hide-narrow"><strong style={{ color: C.ink, fontWeight: 600 }}>{eff.infl}% inflation</strong></span><span className="hide-narrow">·</span>
               <strong className="hide-narrow" style={{ color: C.ink, fontWeight: 600 }}>to age {eff.planTo}</strong>
               <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
             </div>
@@ -824,7 +836,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             {insight && (
               <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "14px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
                 <span style={{ color: C.goldInk, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
-                <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.6 }}>{insight}</p>
+                <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.6, flex: 1 }}>{insight}</p>
+                {(!res.ok || (succ != null && succ < ODDS_BAR)) && !solversPending && (
+                  <button className="no-print tap" onClick={() => { setOpen((o) => ({ ...o, whatif: true })); requestAnimationFrame(() => document.getElementById("whatif")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
+                    style={{ flexShrink: 0, background: "transparent", border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "5px 12px", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap" }}>See options</button>
+                )}
               </div>
             )}
 
@@ -847,19 +863,19 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   </div>
                 )}
                 {retired && (
-                  <div style={{ marginTop: 7, fontFamily: F.sans, fontSize: 13.5, color: C.sub, lineHeight: 1.55 }}>
-                    {workingNow && <div><span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(savedYr / 12)}/mo</span> saved now{saveRate != null ? ` (${saveRate.toFixed(0)}% of pay: ${(saveRate - matchRate).toFixed(0)}% from you + ${matchRate.toFixed(0)}% employer match)` : ""}</div>}
-                    <div><span style={{ color: C.jadeInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(outflow)}/yr</span> total outflow {n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}
-                    {" "}<span style={{ whiteSpace: "nowrap" }}>({fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + {fmt((fyRow?.health || 0) * dfl(ft))} healthcare + {fmt((fyRow?.tax || 0) * dfl(ft))} tax)</span>
-</div>
-                    {taxLater && <div>Tax averages <strong style={{ color: C.ink, fontFamily: F.mono, fontWeight: 600 }}>{fmt(avgTax)}</strong>/yr over retirement</div>}
+                  <div className="stat-row" style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, maxWidth: 620 }}>
+                    {workingNow && <Stat label="Saving now" value={`${fmt(savedYr / 12)}/mo`} color={C.goldInk}
+                      sub={saveRate != null ? `${saveRate.toFixed(0)}% of pay incl. ${matchRate.toFixed(0)}% match` : undefined} />}
+                    <Stat label="Outflow" value={`${fmt(outflow)}/yr`} color={C.jadeInk}
+                      sub={`lifestyle + healthcare + tax${n === 2 && ft > fr.t ? ", once both retire" : ""}`}
+                      title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax, ${n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}`} />
+                    {taxLater && <Stat label="Avg tax" value={`${fmt(avgTax)}/yr`} color={C.ink} sub="over retirement" />}
                   </div>
                 )}
                 {/* The bar is the market odds (what the verdict is based on), with a tick at the on-track bar. */}
-                <div style={{ marginTop: 12, maxWidth: 520 }}>
+                <div style={{ marginTop: 14, maxWidth: 520 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6, gap: 12, flexWrap: "wrap" }}>
                     <span>Market odds <strong style={{ color: verdict.color, fontFamily: F.mono }}>{succLabel}</strong> · on track at {BAR_PCT}%</span>
-                    <span>steady return supports <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(lensSpend(sustain))}</strong>/yr ({Math.round(fundedPct)}% of target)</span>
                   </div>
                   <div style={{ position: "relative", opacity: mcStale ? 0.6 : 1, transition: "opacity .2s" }}
                     role="img" aria-label={succ == null ? "Market odds: checking" : `Market odds ${succLabel}; ${BAR_PCT}% or more is on track.`}>
@@ -974,12 +990,17 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               {overflowYr > 1 && <div style={{ fontSize: 12, color: C.goldInk, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>{fmt(overflowYr)}/yr of your saving is over a contribution limit or the Roth IRA income limit, so it goes to a taxable account instead.</div>}
             </div>
 
-            <div style={{ marginTop: 14, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, padding: "0 2px" }}>
-              Lifestyle spending is after tax and excludes healthcare, which includes Medicare’s income-related surcharges (IRMAA){real ? ", in today’s dollars" : `, in ${retYear} dollars`}. {TIERS_TXT}{" "}
-              A planning estimate — it indexes 2027 tax and Social Security rules for inflation and assumes a steady return, a flat state tax and no long-term-care costs. Educational, not financial or tax advice. <a href="#about" className="no-print" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a>
-            </div>
+            <details className="how-to-read no-print" style={{ marginTop: 12, fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, padding: "0 2px" }}>
+              <summary style={{ cursor: "pointer", color: C.goldInk, display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600 }}><span aria-hidden="true">ⓘ</span> How to read this</summary>
+              <div style={{ marginTop: 8, maxWidth: 760 }}>
+                <p style={{ margin: "0 0 8px" }}>At a steady return your plan supports <strong style={{ color: C.ink }}>{fmt(lensSpend(sustain))}/yr</strong> of lifestyle spending ({Math.round(fundedPct)}% of your target). The odds above test it against {mcSims} randomly drawn markets instead.</p>
+                <p style={{ margin: "0 0 8px" }}>Lifestyle spending is after tax and excludes healthcare, which includes Medicare’s income-related surcharges (IRMAA){real ? ", in today’s dollars" : `, in ${retYear} dollars`}. {TIERS_TXT}</p>
+                <p style={{ margin: 0 }}>A planning estimate — it indexes 2027 tax and Social Security rules for inflation and assumes a steady return, a flat state tax and no long-term-care costs. Educational, not financial or tax advice. <a href="#about" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a></p>
+              </div>
+            </details>
 
 
+            <div className="no-print group-label" style={{ marginTop: 28, marginBottom: -4, fontFamily: F.sans, fontSize: 11.5, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>Improve your odds</div>
             <Panel id="whatif" title={`What would it take for ${BAR_PCT}% odds`} open={!!open.whatif} onToggle={() => tog("whatif")}
               summary={solversPending ? "checking simulated markets…" : whatIfSummary} summaryColor={!solversPending && succ != null && succ < ODDS_BAR ? C.goldInk : undefined}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 6 }}>
@@ -1020,8 +1041,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               {checks.map((c) => <Check key={c.label} {...c} />)}
             </Panel>
 
+            <div className="no-print group-label" style={{ marginTop: 28, marginBottom: -4, fontFamily: F.sans, fontSize: 11.5, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>Go deeper</div>
             <Panel id="strategy" title="Withdrawal strategy" open={!!open.strategy} onToggle={() => tog("strategy")}
-              summary={`${ORDERS.find((o) => o.id === eff.order)?.name} · ${fmt(lifeTax(res))} tax in retirement`}>
+              summary={ORDERS.find((o) => o.id === eff.order)?.name}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 14 }}>
                 Which account you draw from first changes how much tax you pay over the years. All three cover the same spending, and the one marked “lowest tax” is cheapest for your plan; pick one to use it everywhere.
               </div>
@@ -1048,7 +1070,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </Panel>
 
             <Panel id="sstiming" title="Social Security timing" open={!!ssOpen.on} onToggle={() => setSsOpen((o) => ({ ...o, on: !o.on }))}
-              summary={`${people.map((p, i) => `${res.ssStart[i]}`).join(" & ")} start · ${fmt(res.pia[0] * claimFactor(res.ssStart[0]))}/mo`}>
+              summary={`start at ${people.map((p, i) => `${res.ssStart[i]}`).join(" & ")}`}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 14 }}>
                 Each year you wait past 62 raises the check for life — about 8% a year from 67 to 70 — but you collect fewer checks. Here is what claiming {n === 2 ? "both at once " : ""}at each age does to the spending your plan can sustain.{ssCompare?.delayed != null && <> This model starts benefits no earlier than {n === 2 ? (youI(ssCompare[0].who) ? "you stop" : `${nm(ssCompare[0].who)} stops`) : "you stop"} working, so claiming before 67 starts benefits at <strong style={{ color: C.ink }}>{ssCompare.delayed}</strong>.</>}
               </div>
@@ -1085,7 +1107,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </Panel>
 
             <Panel id="taxes" title="Taxes in retirement" open={!!open.taxes} onToggle={() => tog("taxes")}
-              summary={retired ? `${Math.round(fyRow.marginal * 100)}% bracket · first year ${fmt((fyRow.tax || 0) * dfl(ft))}${taxLater ? ` · avg ${fmt(avgTax)}/yr` : ""}` : undefined}>
+              summary={retired ? `${Math.round(fyRow.marginal * 100)}% bracket` : undefined}>
               {retired && fyRow ? (
                 <>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0 28px" }}>
@@ -1114,7 +1136,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </Panel>
 
             <Panel id="health" title="Healthcare costs" open={!!open.health} onToggle={() => tog("health")}
-              summary={`${fmt(plan.healthPre)} before 65 · ${fmt(plan.healthMed)} after`}>
+              summary={`${fmt(plan.healthPre)}/yr before 65`}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
                 <CurrencyInput label="Before Medicare (under 65)" hint="per person, per year, today’s $" value={plan.healthPre} onChange={(v) => setPl({ healthPre: v })} base={30000} step={250} accent={C.rose} />
                 <CurrencyInput label="On Medicare (65 and over)" hint="per person, per year, today’s $" value={plan.healthMed} onChange={(v) => setPl({ healthMed: v })} base={20000} step={250} accent={C.rose} />
@@ -1127,8 +1149,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               </div>
             </Panel>
 
+            <div className="no-print group-label" style={{ marginTop: 28, marginBottom: -4, fontFamily: F.sans, fontSize: 11.5, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>Inputs and data</div>
             <Panel id="assumptions" title="Assumptions" open={!!open.assume} onToggle={() => tog("assume")}
-              summary={`${eff.rAcc}% / ${eff.rRet}% return · ${eff.infl}% inflation · ${eff.stateTax}% state tax`}>
+              summary={`${eff.rAcc}% / ${eff.rRet}% return`}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
                 <div>
                   <Field label="Return before retirement" value={plan.rAcc} onChange={(v) => setPl({ rAcc: v })} min={1} max={12} step={0.5} suffix="%" accent={C.gold} limits={[-5, 30]}
