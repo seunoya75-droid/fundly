@@ -15,3 +15,7 @@
   sanitizers as share links).
 - 2026-12-09 — release-gate: NO-GO pending an independent reviewer (none installed here) and a Cloudflare
   domain-settings check. Not substituting the builder's own review for the independent one.
+
+## 2026-12-09 — independent review loop closed
+- Five fresh read-only reviewer rounds (headless CLI not signed in → fresh Plan-agent sessions). Round 1: 9 findings (7 fixed, 1 owner check, 1 accepted). Rounds 2–5 on each fix commit; last round clean of High/Medium.
+- Gate re-run: tests 32/32, build, axe, college pixel diff vs main, one-page print.

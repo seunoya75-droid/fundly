@@ -31,3 +31,7 @@
 
 ## STANDING RULES
 - Never push or merge to `main` without the owner's "ship it" in chat (CLAUDE.md; held by the hook for Bash).
+
+## Update 2026-12-09 (late)
+- Independent review: done (5 rounds, clean). Release verdict: GO pending owner.
+- Waiting on owner: Cloudflare domain check for the `fundly` Worker, then "ship it". Nothing is on `main`.
