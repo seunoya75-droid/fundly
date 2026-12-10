@@ -41,3 +41,20 @@ last solved deferral until the worker answers (~0.3–2 s); the UI marks it "upd
 - Well built: one sanitizer on every load path; solver and displayed odds share the same seeded paths (tested);
   engine is pure and covered by `npm test`.
 - Limits: static review plus targeted browser runs; not a fresh reviewer.
+
+## Independent review, round 1 (fresh read-only Claude session; headless CLI unavailable — not signed in)
+
+Reviewer read the whole range, diffed College against `main` (clean), ran `npm test` (28/28). Nine findings,
+triaged by the builder against the code:
+
+| # | Finding | Triage | Action |
+| --- | --- | --- | --- |
+| 1 | Goal switch loses a typed plan after any nav anchor (#about, #controls) overwrote the hash | Real, common (the mobile "Adjust" CTA is an anchor) | Fixed: planners report their hash via `onPlanHash`; verified in browser |
+| 2 | Typed "check now" changes when "Started at" moves | Real, wrong income | Fixed: check held constant; verified |
+| 3 | Lazy retirement chunk failure blanks the page | Real after a deploy for long-lived tabs | Fixed: `ChunkBoundary` with Reload; verified (service workers blocked) |
+| 4 | First production deploy reads `wrangler.jsonc`; domain not stated in file | Unresolved, owner check | Kept as release precondition; CLAUDE.md stack lines corrected. `previews: {}` is required by `wrangler preview` (build log), not an error |
+| 5 | Senior deduction phased out once for a couple instead of per person | Real, tax understated up to ~$1.4k/yr for 65+ couples at $150–250k | Fixed + regression tests (fail on old engine) |
+| 6 | Spousal excess added on top of a typed total check | Real, income overstated | Fixed: typed check is the whole benefit; test |
+| 7 | Claim-timing tip computed from claim age, not actual start age | Real, overstated gain (77% vs ~24%) | Fixed: uses `ssStart` |
+| 8 | No-Worker fallback computes on the main thread (~0.2–2 s per settled edit) | Low: needs a browser without module workers (Firefox < 114) | Accepted, documented limit |
+| 9 | Timelines over 90 years read past the random draws | Low: needs a hand-made link (age 18, plan age 110); odds shift < 1 point | Fixed (`Z_YEARS = 100`); test guards finiteness only |

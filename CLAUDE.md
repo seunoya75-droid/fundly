@@ -22,9 +22,11 @@ Everything runs in the browser.
 
 React 18 + Vite 6, Recharts 2 for charts, `qrcode-generator` (lazy-loaded for the print
 QR), self-hosted Fontsource fonts (Fraunces headings, Geist body, IBM Plex Mono numbers).
-Static site: no backend, no database, no framework CSS. Styling is inline plus one embedded
-stylesheet in `App.jsx`. Hosted on Cloudflare (auto-deploy from GitHub `main`, static
-`dist/`, no wrangler/CI files) with cookieless Cloudflare Web Analytics.
+Static site: no backend, no database, no framework CSS. Styling is inline plus one shared
+stylesheet (`baseCss()` in `ui.jsx`). Hosted on Cloudflare Workers static assets: `wrangler.jsonc` (Worker
+`fundly`, assets `./dist`, `previews: {}`) is read by every build; pushes to `main` deploy production with
+`npx wrangler deploy`, other branches get a Preview via `npx wrangler preview`
+(`https://<branch>-fundly.seunoya75.workers.dev`). Cookieless Cloudflare Web Analytics.
 
 Commands: `npm run dev`, `npm run build`, `npm run preview` (use `--port 4789 --strictPort`
 when testing).
@@ -138,6 +140,11 @@ when testing).
   (sticky bar drops labels and Odds; "Market odds" tab reads "Odds"), panel summaries wrap under their titles.
   The goal picker change affects both planners; college's own pixels are unchanged (diff hides the picker).
 - **About sources** are linked and dated; update them with the annual data refresh.
+- **Goal switching:** each planner reports its plan hash through `onPlanHash`; the shell stores it and restores
+  it on switch. Never read the plan back from `location.hash` at switch time (nav anchors overwrite it).
+  `ChunkBoundary` shows a Reload message if the lazy retirement chunk fails to load.
+- **Already collecting + typed check:** the typed check is the whole benefit (no spousal top-up added) and stays
+  fixed when the start age changes. Senior deduction: $6,000 per person, each phased out by 6% over the threshold.
 - **State in the URL:** `#r=<base64 JSON {p: plan (people trimmed to hh), d: 1 if Today's $}>`;
   `sanitizePlan` clamps every field on load (keep it in the load path). Default plan keeps the URL clean.
 - **Print/CSV:** `RetirementPrint` must stay one Letter page for 1 and 2 people (check with a long-name

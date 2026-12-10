@@ -91,7 +91,8 @@ export function federalTax({ ordinary, ltcg = 0, ssGross = 0, joint, f, year, nS
   let ded = STD_DED[k] * f;
   ded += (joint ? EXTRA_STD_65.jointEach : EXTRA_STD_65.single) * nSeniors * f;
   if (year <= SENIOR_DED.through && nSeniors > 0) {
-    ded += Math.max(0, SENIOR_DED.amount * nSeniors - 0.06 * Math.max(0, agi - SENIOR_DED.phaseStart[k]));
+    // $6,000 per eligible person, each reduced by 6% of income over the threshold (gone at $175k single / $250k joint).
+    ded += Math.max(0, SENIOR_DED.amount - 0.06 * Math.max(0, agi - SENIOR_DED.phaseStart[k])) * nSeniors;
   }
   const ordInc = agi - ltcg;
   const ordTaxable = Math.max(0, ordInc - ded);
@@ -314,7 +315,9 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     let ssGross = 0, pensionGross = 0;
     P.forEach((p, i) => {
       if (ages[i] >= ssStart[i]) ssGross += pia[i] * 12 * claimFactor(ssStart[i]) * f;
-      if (joint && ages[i] >= ssStart[i]) {
+      // A typed "check now" from someone already collecting is the whole check, spousal part included.
+      const typedTotal = p.ssMode === "manual" && p.claimAge <= p.age;
+      if (joint && !typedTotal && ages[i] >= ssStart[i]) {
         const o = 1 - i;
         if (ages[o] >= ssStart[o]) {
           const excess = Math.max(0, 0.5 * pia[o] - pia[i]);
@@ -436,6 +439,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
 // ── Monte Carlo ──────────────────────────────────────────
 function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const Z_CACHE = { sims: 0, years: 0, z: null };
+// Random draws per simulated path: enough for the longest timeline sanitizePlan allows (age 18 → plan age 110).
+const Z_YEARS = 100;
 function normals(sims, years) {
   if (Z_CACHE.z && Z_CACHE.sims === sims && Z_CACHE.years >= years) return Z_CACHE.z;
   const rnd = mulberry32(20270101);
@@ -450,7 +455,7 @@ function normals(sims, years) {
 export function monteCarlo(plan, sims = 500) {
   const n = plan.hh, minAge = Math.min(...plan.people.slice(0, n).map((p) => p.age));
   const T = Math.max(1, plan.planTo - minAge);
-  const z = normals(sims, 90);
+  const z = normals(sims, Z_YEARS);
   const sig = plan.vol / 100;
   const firstRetT = Math.min(...plan.people.slice(0, n).map((p) => Math.max(0, p.retAge - p.age)));
   const gDetAcc = Math.pow(1 + plan.rAcc / 100 / 12, 12), gDetRet = Math.pow(1 + plan.rRet / 100 / 12, 12);
@@ -463,7 +468,7 @@ export function monteCarlo(plan, sims = 500) {
   for (let s = 0; s < sims; s++) {
     for (let t = 0; t < T; t++) {
       const ret = t >= firstRetT;
-      growth[t] = Math.exp((ret ? mRet : mAcc) + (ret ? sRet : sAcc) * z[s * 90 + t]);
+      growth[t] = Math.exp((ret ? mRet : mAcc) + (ret ? sRet : sAcc) * z[s * Z_YEARS + t]);
     }
     const r = simulate(plan, { growth });
     if (r.ok) ok++;
@@ -511,7 +516,7 @@ export function successRate(plan, sims = 250, over = null) {
   const n = plan.hh, people = plan.people.slice(0, n);
   const minAge = Math.min(...people.map((p) => p.age));
   const T = Math.max(1, plan.planTo - minAge);
-  const z = normals(500, 90);
+  const z = normals(500, Z_YEARS);
   const sig = plan.vol / 100;
   const ret = people.map((p, i) => over?.retAge?.[i] ?? p.retAge);
   const firstRetT = Math.min(...people.map((p, i) => Math.max(0, ret[i] - p.age)));
@@ -521,7 +526,7 @@ export function successRate(plan, sims = 250, over = null) {
   const growth = new Array(T);
   let ok = 0;
   for (let s = 0; s < Math.min(sims, 500); s++) {
-    for (let t = 0; t < T; t++) { const r = t >= firstRetT; growth[t] = Math.exp((r ? mR : mA) + (r ? sR : sA) * z[s * 90 + t]); }
+    for (let t = 0; t < T; t++) { const r = t >= firstRetT; growth[t] = Math.exp((r ? mR : mA) + (r ? sR : sA) * z[s * Z_YEARS + t]); }
     if (simulate(plan, { growth, over, keepRows: false }).ok) ok++;
   }
   return ok / Math.min(sims, 500);
