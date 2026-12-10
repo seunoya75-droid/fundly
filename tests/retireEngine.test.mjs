@@ -92,3 +92,26 @@ T("success-only Monte Carlo agrees with the full Monte Carlo on the same paths",
   const p = E.sanitizePlan({});
   return E.successRate(p, 500) === E.monteCarlo(p, 500).success;
 })());
+
+// ── Regressions for the independent review (2026-12-09) ──
+T("senior deduction phases out per person: a 65+ couple at $250k AGI gets none (law: gone at $250k joint)", (() => {
+  const a = E.federalTax({ ordinary: 250000, joint: true, f: 1, year: 2027, nSeniors: 2 }).fed;
+  const b = E.federalTax({ ordinary: 250000, joint: true, f: 1, year: 2030, nSeniors: 2 }).fed; // after the deduction expires
+  return approx(a, b, 1);
+})(), "couple at the joint phase-out end");
+T("senior deduction at $200k joint: $3,000 each ($6,000 total), not $9,000", (() => {
+  const withDed = E.federalTax({ ordinary: 200000, joint: true, f: 1, year: 2027, nSeniors: 2 }).fed;
+  const without = E.federalTax({ ordinary: 200000, joint: true, f: 1, year: 2030, nSeniors: 2 }).fed;
+  return approx(without - withDed, 6000 * 0.22, 1);
+})());
+T("a typed check from someone already collecting is the whole check: no spousal top-up on top", (() => {
+  const p = E.sanitizePlan({ hh: 2, spend: 60000, people: [
+    { age: 70, retAge: 70, income: 0, ssMode: "manual", ssPia: 1200 / E.claimFactor(66), claimAge: 66 },
+    { age: 70, retAge: 70, income: 0, ssMode: "manual", ssPia: 3000, claimAge: 67 } ] });
+  return approx(E.simulate(p).rows[0].ss, (1200 + 3000) * 12, 10); // ssPia is stored in whole dollars
+})());
+T("a timeline longer than 90 years still gives finite odds (no reading past the random draws)", (() => {
+  const p = E.sanitizePlan({ planTo: 110, people: [{ age: 18, retAge: 67, income: 40000, defPct: 10 }] });
+  const mc = E.monteCarlo(p, 500);
+  return Number.isFinite(mc.success) && mc.bands.every((b) => Number.isFinite(b.p50));
+})());

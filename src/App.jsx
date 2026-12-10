@@ -1,6 +1,31 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
 import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav } from "./ui.jsx";
 import CollegePlanner from "./College.jsx";
+// If the retirement chunk can't load (an old tab after a deploy replaced the hashed files, or offline), show a
+// way back instead of letting React unmount the whole page.
+class ChunkBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { failed: false, chunk: false }; }
+  static getDerivedStateFromError(e) {
+    // Only a failed download gets the "site was updated" message; any other crash offers a fresh start.
+    return { failed: true, chunk: /dynamically imported module|Importing a module script failed|Loading chunk/i.test(String(e?.message || e)) };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>
+        {this.props.picker}
+        <div role="alert" style={{ fontFamily: F.sans, fontSize: 15, color: C.ink, padding: "32px 0", lineHeight: 1.6 }}>
+          {this.state.chunk
+            ? "The retirement planner couldn’t load — the site may have just been updated, or you’re offline. "
+            : "Something went wrong in the retirement planner. Reload to try again, or start a fresh plan. "}
+          <button className="tap" onClick={() => location.reload()} style={{ background: C.goldInk, color: C.bg, border: "none", borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, fontWeight: 600 }}>Reload</button>
+          {!this.state.chunk && <>{" "}<button className="tap" onClick={() => { try { const s = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; s.retirement = ""; sessionStorage.setItem("fundly-hashes", JSON.stringify(s)); } catch { /* ignore */ } location.hash = "#retirement"; location.reload(); }} style={{ background: "none", color: C.ink, border: `1px solid ${C.line}`, borderRadius: 10, padding: "8px 15px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, fontWeight: 600 }}>Start a fresh plan</button></>}
+        </div>
+      </div>
+    );
+  }
+}
+
 // Loaded on demand so college visitors never download the retirement engine.
 const RetirementPlanner = lazy(() => import("./Retirement.jsx"));
 
@@ -73,28 +98,37 @@ export default function App() {
   const [goal, setGoal] = useState(initialGoal);
   // Each planner keeps its plan in the URL hash. Remember the other goal's hash so switching away and back
   // restores what was typed (for this tab's session).
-  const savedHash = React.useRef({});
+  // Each planner reports its own plan hash whenever the plan changes, so the shell never has to read it back from
+  // the URL (which nav anchors like #about or #controls overwrite). Kept for this tab's session.
+  const [initialHashes] = useState(() => { try { const o = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}"); const out = {};
+    if (o && typeof o === "object" && !Array.isArray(o)) for (const g of ["college", "retirement"]) if (typeof o[g] === "string" && /^(#[pr]=[A-Za-z0-9+/=%_-]*)?$/.test(o[g])) out[g] = o[g];
+    // A full load of a bare #college / #retirement (Back without page cache) restores that goal's remembered plan.
+    const h = location.hash; if ((h === "#college" || h === "#retirement") && out[h.slice(1)]) { try { history.replaceState(null, "", location.pathname + location.search + out[h.slice(1)]); } catch { /* ignore */ } }
+    return out; } catch { return {}; } });
+  const savedHash = React.useRef(initialHashes);
+  const remember = (g) => (h) => {
+    savedHash.current[g] = h;
+    try { sessionStorage.setItem("fundly-hashes", JSON.stringify(savedHash.current)); } catch { /* ignore */ }
+  };
+  const rememberCollege = React.useMemo(() => remember("college"), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const rememberRetirement = React.useMemo(() => remember("retirement"), []); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (g) => {
     if (g === goal) return;
     try { localStorage.setItem("fundly-goal", g); } catch { /* ignore */ }
-    try {
-      const h = location.hash;
-      if ((goal === "college" && h.startsWith("#p=")) || (goal === "retirement" && h.startsWith("#r="))) savedHash.current[goal] = h;
-      else delete savedHash.current[goal];
-      try { sessionStorage.setItem("fundly-hashes", JSON.stringify(savedHash.current)); } catch { /* ignore */ }
-      history.replaceState(null, "", location.pathname + location.search + (savedHash.current[g] || "")); // the planner reads it on mount
-    } catch { /* ignore */ }
+    try { history.replaceState(null, "", location.pathname + location.search + (savedHash.current[g] || "")); } catch { /* ignore */ } // the planner reads it on mount
     setGoal(g);
     window.scrollTo({ top: 0 });
   };
-  useEffect(() => { try { savedHash.current = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; } catch { /* ignore */ } }, []);
   useEffect(() => { try { localStorage.setItem("fundly-goal", goal); } catch { /* ignore */ } }, [goal]);
   // Back/forward and manual hash edits can switch goal too.
   useEffect(() => {
     const onHash = () => {
       const h = location.hash;
-      if ((h.startsWith("#r=") || h === "#retirement") && goal !== "retirement") setGoal("retirement");
-      else if ((h.startsWith("#p=") || h === "#college") && goal !== "college") setGoal("college");
+      const to = h.startsWith("#r=") || h === "#retirement" ? "retirement" : h.startsWith("#p=") || h === "#college" ? "college" : null;
+      if (!to || to === goal) return;
+      // A bare #retirement / #college restores that goal's remembered plan, like the picker does.
+      if (h === "#" + to && savedHash.current[to]) { try { history.replaceState(null, "", location.pathname + location.search + savedHash.current[to]); } catch { /* ignore */ } }
+      setGoal(to);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -109,10 +143,10 @@ export default function App() {
     }}>
       <style>{baseCss()}</style>
       {goal === "retirement"
-        ? <Suspense fallback={<div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>{picker}<div role="status" style={{ color: C.sub, fontFamily: F.sans, fontSize: 14, padding: "40px 0" }}>Loading the retirement planner…</div></div>}>
-            <RetirementPlanner key="r" theme={theme} setTheme={setTheme} goalPicker={picker} />
-          </Suspense>
-        : <CollegePlanner key="c" theme={theme} setTheme={setTheme} goalPicker={picker} />}
+        ? <ChunkBoundary key="rb" picker={picker}><Suspense fallback={<div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>{picker}<div role="status" style={{ color: C.sub, fontFamily: F.sans, fontSize: 14, padding: "40px 0" }}>Loading the retirement planner…</div></div>}>
+            <RetirementPlanner key="r" theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberRetirement} />
+          </Suspense></ChunkBoundary>
+        : <CollegePlanner key="c" theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberCollege} />}
     </div>
   );
 }

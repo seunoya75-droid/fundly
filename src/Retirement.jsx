@@ -142,7 +142,7 @@ function Check({ label, value, guide, status, detail }) {
   );
 }
 
-export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
+export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
   const [plan, setPlan] = useState(() => boot?.plan ?? planDefaults());
   const [real, setReal] = useState(() => (boot ? boot.real : true));
@@ -162,6 +162,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
       if (j === i) {
         const np = { ...p, ...patch };
         const wasRetired = isRetiredNow(p);
+        // Already collecting with a typed check: the check is the fact, so keep it fixed when the start age moves.
+        if ("claimAge" in patch && !("ssPia" in patch) && p.ssMode === "manual" && p.claimAge <= p.age && np.claimAge <= np.age) {
+          const cf = (a) => claimFactor(Math.min(70, Math.max(62, a)));
+          np.ssPia = Math.min(12000, (p.ssPia * cf(p.claimAge)) / cf(np.claimAge)); // sanitizePlan's cap
+        }
         if ("age" in patch && wasRetired && !("retAge" in patch)) np.retAge = np.age;
         else if (!("retAge" in patch && patch.retAge === np.age) && np.retAge <= np.age) np.retAge = Math.min(Math.max(np.age + 1, 40), Math.max(80, np.age));
         if (isRetiredNow(np)) np.lock = false;
@@ -183,7 +188,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
       if (!enc || enc === DEFAULT_ENCODED) history.replaceState(null, "", location.pathname + location.search);
       else history.replaceState(null, "", `#r=${enc}`);
     } catch { /* ignore */ }
-  }, [plan, real]);
+    onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#r=${enc}`); // the shell restores it after a goal switch
+  }, [plan, real]); // eslint-disable-line react-hooks/exhaustive-deps
   const planUrl = useMemo(() => {
     const enc = encodePlan(plan, real);
     const base = typeof window !== "undefined" ? window.location.origin + "/" : "https://fundlysavings.com/";
@@ -278,7 +284,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
   const mcSims = mc?.sims ?? 500;
   const ssCompare = useMemo(() => {
     if (!ssOpen.on) return null;
-    const q = eff.people.slice(0, eff.hh).findIndex((p) => p.claimAge > p.age); // first person still deciding
+    // First person still deciding, preferring one whose benefit can still start before 70 (same pick as the claim tip).
+    const deciding = eff.people.slice(0, eff.hh).map((p, k) => p.claimAge > p.age ? k : -1).filter((k) => k >= 0);
+    const q = deciding.find((k) => res.ssStart[k] < 70) ?? (deciding.length ? deciding[0] : -1);
     if (q < 0) return [];
     const out = [62, 65, 67, 70].filter((a) => a > eff.people[q].age || a === 70).map((a) => {
       const pl = { ...eff, people: eff.people.map((p, k) => (k < eff.hh && p.claimAge > p.age ? { ...p, claimAge: Math.max(a, Math.min(70, p.age + 1)) } : p)) };
@@ -288,7 +296,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
     // Claiming before you stop working just starts the check at retirement: show each effective start once.
     const starts = [...new Set(out.map((r) => r.start))];
     return starts.map((st) => out.find((r) => r.start === st && r.age === st) || out.find((r) => r.start === st));
-  }, [ssOpen.on, eff]);
+  }, [ssOpen.on, eff, res]);
 
   // ── Derived display values ──
   const n = eff.hh;
@@ -462,10 +470,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
     if (p0Working && earliest != null && earliest < people[0].retAge) {
       return <>You could stop work as early as <strong>{earliest}</strong> — {people[0].retAge - earliest} year{people[0].retAge - earliest === 1 ? "" : "s"} sooner — and keep at least {BAR_PCT}% odds of reaching {eff.planTo}. <span style={{ color: C.sub }}>Retiring earlier means fewer years of saving and more years to fund.</span></>;
     }
-    const p = people.findIndex((q) => q.claimAge > q.age && q.claimAge < 70);
+    const p = people.findIndex((q, k) => q.claimAge > q.age && res.ssStart[k] < 70);
     if (p >= 0) {
-      const gain = (claimFactor(70) / claimFactor(Math.max(people[p].claimAge, 62)) - 1) * 100;
-      return <>Waiting from <strong>{people[p].claimAge}</strong> to <strong>70</strong> to claim Social Security raises {n === 2 ? `${nm(p)}’s` : "the"} monthly check by about <strong>{Math.round(gain)}%</strong>, for life. <span style={{ color: C.sub }}>Open “Social Security timing” below to see what it does to your plan.</span></>;
+      const gain = (claimFactor(70) / claimFactor(res.ssStart[p]) - 1) * 100; // from when benefits actually start
+      return <>Waiting from <strong>{res.ssStart[p]}</strong> to <strong>70</strong> to claim Social Security raises {n === 2 ? `${nm(p)}’s` : "the"} monthly check by about <strong>{Math.round(gain)}%</strong>, for life. <span style={{ color: C.sub }}>Open “Social Security timing” below to see what it does to your plan.</span></>;
     }
     return <>Your plan covers its spending to <strong>{eff.planTo}</strong>, and held up in <strong>{succLabel}</strong> of simulated markets.</>;
   }, [res, sustain, earliest, spend85, needs.join("|"), depletedAge, real, eff, fr.t, succ, solversPending]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -608,8 +616,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker }) {
             <div style={{ height: 14 }} />
             {p.ssMode === "manual"
               ? (collecting
-                ? <CurrencyInput who={who} label="Your monthly check now" hint="before Medicare premiums" value={Math.round(p.ssPia * claimFactor(Math.min(70, Math.max(62, p.claimAge))))} onChange={(v) => setP(i, { ssPia: v / claimFactor(Math.min(70, Math.max(62, p.claimAge))) })} base={6000} step={25} accent={col} />
-                : <CurrencyInput who={who} label="Monthly benefit at age 67" hint="from ssa.gov, today’s $" value={p.ssPia} onChange={(v) => setP(i, { ssPia: v })} base={5000} step={25} accent={col} />)
+                ? <CurrencyInput who={who} label="Your monthly check now" hint="total, incl. any spousal part" value={Math.round(p.ssPia * claimFactor(Math.min(70, Math.max(62, p.claimAge))))} onChange={(v) => setP(i, { ssPia: Math.min(12000, v / claimFactor(Math.min(70, Math.max(62, p.claimAge)))) })} base={6000} step={25} accent={col} />
+                : <CurrencyInput who={who} label="Monthly benefit at age 67" hint="from ssa.gov, today’s $" value={p.ssPia} onChange={(v) => setP(i, { ssPia: Math.min(12000, v) })} base={5000} step={25} accent={col} />)
               : <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, marginBottom: 14 }}>Estimated benefit at 67: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(res.pia[i])}/mo</strong> in today’s dollars, from your salary and years of work. Your <em>my Social Security</em> statement at ssa.gov is more exact — switch above to enter it.</div>}
             <Field who={who} label={collecting ? "Started Social Security at" : "Claim Social Security at"} value={p.claimAge} onChange={(v) => setP(i, { claimAge: v })} min={62} max={70} step={1} suffix=" yrs" accent={col} limits={[62, 70]} />
             <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, margin: "-8px 0 16px" }}>

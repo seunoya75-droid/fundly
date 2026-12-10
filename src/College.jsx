@@ -399,7 +399,7 @@ function ChildCard({ name, color, textColor = color, age, end, goal }) {
   );
 }
 
-export default function CollegePlanner({ theme, setTheme, goalPicker }) {
+export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
   const [children, setChildren] = useState(() =>
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
@@ -448,7 +448,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker }) {
       if (!enc || enc === DEFAULT_ENCODED) history.replaceState(null, "", location.pathname + location.search);
       else history.replaceState(null, "", `#p=${enc}`);
     } catch { /* ignore */ }
-  }, [children, schoolType, rate, inflation, realDollars, aidPct]);
+    onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`); // the shell restores it after a goal switch
+  }, [children, schoolType, rate, inflation, realDollars, aidPct]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Name the saved PDF sensibly ("Save as PDF" uses the page title), then restore it.
   useEffect(() => {

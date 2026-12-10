@@ -41,3 +41,14 @@ owner's "ship it" in chat; the push asks through `.claude/hooks/guard_one_way_do
 
 **NO-GO today** — only because of the missing independent review and the unchecked domain settings. Everything
 the builder can verify passed.
+
+## Update: independent review completed
+
+Five rounds by fresh read-only reviewer sessions (no builder context): round 1 on the full range (9 findings, 7 fixed, 1 owner check, 1 accepted),
+rounds 2–5 each on the previous fix commit until no High/Medium remained. Details in `docs/audits/2026-12-09-code-review.md`.
+Gate re-run after the last fix: 32/32 unit tests, build OK, axe 0 violations (retirement light/dark/mobile, college light/dark),
+college screenshots pixel-identical to `main` (5 scenarios), couple print report one Letter page, no console errors.
+
+**Verdict: GO pending owner** — two items only the owner can do:
+1. Confirm in the Cloudflare dashboard that the `fundly` Worker serves fundlysavings.com (first production deploy that reads `wrangler.jsonc`).
+2. Say "ship it" (CLAUDE.md: never push or merge to `main` without explicit approval).
