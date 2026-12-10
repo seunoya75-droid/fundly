@@ -165,7 +165,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         // Already collecting with a typed check: the check is the fact, so keep it fixed when the start age moves.
         if ("claimAge" in patch && !("ssPia" in patch) && p.ssMode === "manual" && p.claimAge <= p.age && np.claimAge <= np.age) {
           const cf = (a) => claimFactor(Math.min(70, Math.max(62, a)));
-          np.ssPia = (p.ssPia * cf(p.claimAge)) / cf(np.claimAge);
+          np.ssPia = Math.min(12000, (p.ssPia * cf(p.claimAge)) / cf(np.claimAge)); // sanitizePlan's cap
         }
         if ("age" in patch && wasRetired && !("retAge" in patch)) np.retAge = np.age;
         else if (!("retAge" in patch && patch.retAge === np.age) && np.retAge <= np.age) np.retAge = Math.min(Math.max(np.age + 1, 40), Math.max(80, np.age));
@@ -284,7 +284,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const mcSims = mc?.sims ?? 500;
   const ssCompare = useMemo(() => {
     if (!ssOpen.on) return null;
-    const q = eff.people.slice(0, eff.hh).findIndex((p) => p.claimAge > p.age); // first person still deciding
+    // First person still deciding, preferring one whose benefit can still start before 70 (same pick as the claim tip).
+    const deciding = eff.people.slice(0, eff.hh).map((p, k) => p.claimAge > p.age ? k : -1).filter((k) => k >= 0);
+    const q = deciding.find((k) => res.ssStart[k] < 70) ?? (deciding.length ? deciding[0] : -1);
     if (q < 0) return [];
     const out = [62, 65, 67, 70].filter((a) => a > eff.people[q].age || a === 70).map((a) => {
       const pl = { ...eff, people: eff.people.map((p, k) => (k < eff.hh && p.claimAge > p.age ? { ...p, claimAge: Math.max(a, Math.min(70, p.age + 1)) } : p)) };
@@ -294,7 +296,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     // Claiming before you stop working just starts the check at retirement: show each effective start once.
     const starts = [...new Set(out.map((r) => r.start))];
     return starts.map((st) => out.find((r) => r.start === st && r.age === st) || out.find((r) => r.start === st));
-  }, [ssOpen.on, eff]);
+  }, [ssOpen.on, eff, res]);
 
   // ── Derived display values ──
   const n = eff.hh;

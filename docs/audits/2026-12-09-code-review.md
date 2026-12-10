@@ -58,3 +58,13 @@ triaged by the builder against the code:
 | 7 | Claim-timing tip computed from claim age, not actual start age | Real, overstated gain (77% vs ~24%) | Fixed: uses `ssStart` |
 | 8 | No-Worker fallback computes on the main thread (~0.2–2 s per settled edit) | Low: needs a browser without module workers (Firefox < 114) | Accepted, documented limit |
 | 9 | Timelines over 90 years read past the random draws | Low: needs a hand-made link (age 18, plan age 110); odds shift < 1 point | Fixed (`Z_YEARS = 100`); test guards finiteness only |
+
+## Independent review, round 2 (new fresh read-only session, scoped to 2ce133d)
+
+No High or Medium findings; all seven round-1 fixes confirmed correct. Six Low items:
+1. Back/forward to a bare `#retirement`/`#college` let the mounting planner overwrite the remembered plan → fixed (hashchange restores the saved hash first); verified in browser.
+2. Rescaled typed check could exceed `sanitizePlan`'s 12,000 cap → fixed (capped).
+3. ChunkBoundary called every crash "site updated" → fixed: chunk-load errors keep that message, other crashes offer Reload or "Start a fresh plan".
+4. Rescale uses own-benefit factor on a total that may include a spousal part → accepted (small drift; typed check is documented as the total).
+5. Claim tip and the Social Security timing panel could pick different people → fixed (panel uses the tip's rule).
+6. Malformed `sessionStorage["fundly-hashes"]` could crash → fixed (object guard); verified.

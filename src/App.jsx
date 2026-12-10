@@ -4,16 +4,22 @@ import CollegePlanner from "./College.jsx";
 // If the retirement chunk can't load (an old tab after a deploy replaced the hashed files, or offline), show a
 // way back instead of letting React unmount the whole page.
 class ChunkBoundary extends React.Component {
-  constructor(props) { super(props); this.state = { failed: false }; }
-  static getDerivedStateFromError() { return { failed: true }; }
+  constructor(props) { super(props); this.state = { failed: false, chunk: false }; }
+  static getDerivedStateFromError(e) {
+    // Only a failed download gets the "site was updated" message; any other crash offers a fresh start.
+    return { failed: true, chunk: /dynamically imported module|Importing a module script failed|Loading chunk/i.test(String(e?.message || e)) };
+  }
   render() {
     if (!this.state.failed) return this.props.children;
     return (
       <div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>
         {this.props.picker}
         <div role="alert" style={{ fontFamily: F.sans, fontSize: 15, color: C.ink, padding: "32px 0", lineHeight: 1.6 }}>
-          The retirement planner couldn’t load — the site may have just been updated, or you’re offline.{" "}
+          {this.state.chunk
+            ? "The retirement planner couldn’t load — the site may have just been updated, or you’re offline. "
+            : "Something went wrong in the retirement planner. Reload to try again, or start a fresh plan. "}
           <button className="tap" onClick={() => location.reload()} style={{ background: C.goldInk, color: C.bg, border: "none", borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, fontWeight: 600 }}>Reload</button>
+          {!this.state.chunk && <>{" "}<button className="tap" onClick={() => { location.hash = "#retirement"; location.reload(); }} style={{ background: "none", color: C.ink, border: `1px solid ${C.line}`, borderRadius: 10, padding: "8px 15px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, fontWeight: 600 }}>Start a fresh plan</button></>}
         </div>
       </div>
     );
@@ -94,7 +100,7 @@ export default function App() {
   // restores what was typed (for this tab's session).
   // Each planner reports its own plan hash whenever the plan changes, so the shell never has to read it back from
   // the URL (which nav anchors like #about or #controls overwrite). Kept for this tab's session.
-  const savedHash = React.useRef((() => { try { return JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; } catch { return {}; } })());
+  const savedHash = React.useRef((() => { try { const o = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch { return {}; } })());
   const remember = (g) => (h) => {
     savedHash.current[g] = h;
     try { sessionStorage.setItem("fundly-hashes", JSON.stringify(savedHash.current)); } catch { /* ignore */ }
@@ -113,8 +119,11 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const h = location.hash;
-      if ((h.startsWith("#r=") || h === "#retirement") && goal !== "retirement") setGoal("retirement");
-      else if ((h.startsWith("#p=") || h === "#college") && goal !== "college") setGoal("college");
+      const to = h.startsWith("#r=") || h === "#retirement" ? "retirement" : h.startsWith("#p=") || h === "#college" ? "college" : null;
+      if (!to || to === goal) return;
+      // A bare #retirement / #college restores that goal's remembered plan, like the picker does.
+      if (h === "#" + to && savedHash.current[to]) { try { history.replaceState(null, "", location.pathname + location.search + savedHash.current[to]); } catch { /* ignore */ } }
+      setGoal(to);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
