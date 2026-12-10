@@ -136,8 +136,12 @@ chart's y-scale in a real browser against a running preview.
   the "lowest tax" badge compares those same displayed numbers.
 - **Layout follows college's hero-first rule:** headline figures live in the hero (verdict line, then "saved
   now · total outflow (lifestyle + healthcare + tax)"); there is no metric-card row. Solver answers live in the
-  collapsible "What would it take for 85% odds" panel; checkpoints in a "Readiness checkpoints" panel. The
-  funded bar takes the verdict's color (never green under a fragile verdict). The hero follows the Savings
+  collapsible "What would it take for 85% odds" panel (each answer has an Apply button); checkpoints in a
+  "Readiness checkpoints" panel. The hero bar is the market odds with a tick at 85% (verdict color), with the
+  steady-return "supports $X/yr (N% of target)" beside it. "Pin this plan as a baseline" shows deltas.
+  Tax: the hero adds "tax averages $X/yr" when it is well above year one; the Taxes chart notes the first big
+  jump and why. Withdrawal order id `smart` is labelled "Pre-tax first (to 22%)" (not always cheapest; the
+  "lowest tax" badge decides). Fine print (lifestyle definition, odds tiers) lives under the chart. The hero follows the Savings
   chart's pointer, like college's scrub. Bands get direct labels; series that are all zero are not drawn.
 - **Words:** "lifestyle spending" = the user's target (after tax, excludes healthcare and tax); "total outflow"
   = lifestyle + healthcare + tax. Couples: say whose age a figure uses (`untilTxt`, "{name}'s age").
@@ -152,6 +156,10 @@ chart's y-scale in a real browser against a running preview.
   (sticky bar drops labels and Odds; "Market odds" tab reads "Odds"), panel summaries wrap under their titles.
   The goal picker change affects both planners; college's own pixels are unchanged (diff hides the picker).
 - **About sources** are linked and dated; update them with the annual data refresh.
+- **Both goals:** each planner also reports `onSummary({ monthly })` (out-of-pocket saving); once both were
+  opened this session the goal picker shows the combined monthly total (sessionStorage `fundly-sums`).
+- **Sticky controls:** `aside#controls` sits below the summary bar when it shows (`top` 72 vs 20,
+  `--aside-top`) and scrolls on its own on desktop (`baseCss`).
 - **Goal switching:** each planner reports its plan hash through `onPlanHash`; the shell stores it and restores
   it on switch. Never read the plan back from `location.hash` at switch time (nav anchors overwrite it).
   `ChunkBoundary` shows a Reload message if the lazy retirement chunk fails to load.
