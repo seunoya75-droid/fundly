@@ -617,7 +617,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             {p.ssMode === "manual"
               ? (collecting
                 ? <CurrencyInput who={who} label="Your monthly check now" hint="total, incl. any spousal part" value={Math.round(p.ssPia * claimFactor(Math.min(70, Math.max(62, p.claimAge))))} onChange={(v) => setP(i, { ssPia: Math.min(12000, v / claimFactor(Math.min(70, Math.max(62, p.claimAge)))) })} base={6000} step={25} accent={col} />
-                : <CurrencyInput who={who} label="Monthly benefit at age 67" hint="from ssa.gov, today’s $" value={p.ssPia} onChange={(v) => setP(i, { ssPia: v })} base={5000} step={25} accent={col} />)
+                : <CurrencyInput who={who} label="Monthly benefit at age 67" hint="from ssa.gov, today’s $" value={p.ssPia} onChange={(v) => setP(i, { ssPia: Math.min(12000, v) })} base={5000} step={25} accent={col} />)
               : <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, marginBottom: 14 }}>Estimated benefit at 67: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(res.pia[i])}/mo</strong> in today’s dollars, from your salary and years of work. Your <em>my Social Security</em> statement at ssa.gov is more exact — switch above to enter it.</div>}
             <Field who={who} label={collecting ? "Started Social Security at" : "Claim Social Security at"} value={p.claimAge} onChange={(v) => setP(i, { claimAge: v })} min={62} max={70} step={1} suffix=" yrs" accent={col} limits={[62, 70]} />
             <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, margin: "-8px 0 16px" }}>
