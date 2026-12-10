@@ -1,0 +1,167 @@
+import { describe, it, expect } from "vitest";
+import {
+  realRate, fourYrFuture, project, finalBalance, solveMonthly, stateTaxSaving, clampTaxRate,
+  encodeState, parseHash, sanitizeBoot, csvCell, chartPeak, childDefaults, NAME_MAX,
+} from "../../src/collegeMath.js";
+import { COLLEGE, COLLEGE_INFL, STATE_TAX } from "../../src/College.jsx";
+
+const isState = (c) => Object.prototype.hasOwnProperty.call(STATE_TAX, c);
+const finite = (x) => typeof x === "number" && Number.isFinite(x);
+
+describe("compounding and the solver", () => {
+  it("0% return: no NaN/Infinity, balance is start + deposits", () => {
+    const s = project(10, 1000, 100, 0);
+    expect(s.every((p) => finite(p.balance) && finite(p.interest))).toBe(true);
+    expect(finalBalance(10, 1000, 100, 0)).toBe(1000 + 100 * 96);
+    expect(solveMonthly(10, 1000, 0, 1000 + 100 * 96)).toBeCloseTo(100, 6);
+  });
+
+  it("negative return (−5%) loses money and the solver still answers", () => {
+    const end = finalBalance(5, 200000, 0, -5);
+    expect(end).toBeLessThan(200000);
+    expect(end).toBeCloseTo(200000 * Math.pow(1 - 0.05 / 12, 156), 4);
+    const s = project(5, 200000, 100, -5);
+    expect(s[s.length - 1].interest).toBeLessThan(0);
+    const need = solveMonthly(5, 1000, -5, 50000);
+    expect(need).toBeGreaterThan(0);
+    expect(finalBalance(5, 1000, need, -5)).toBeCloseTo(50000, 4);
+  });
+
+  it("age 17 is a one-year (12-month) horizon", () => {
+    const s = project(17, 0, 100, 6);
+    expect(s.map((p) => p.age)).toEqual([17, 18]);
+    const need = solveMonthly(17, 0, 6, 10000);
+    expect(finalBalance(17, 0, need, 6)).toBeCloseTo(10000, 6);
+  });
+
+  it("start balance already at/above the goal needs $0/mo, never negative", () => {
+    expect(solveMonthly(4, 500000, 7, 100000)).toBe(0);
+    expect(solveMonthly(4, 100000, 0, 100000)).toBe(0);
+  });
+
+  it("no saving months left → null, not a division by zero", () => {
+    expect(solveMonthly(18, 0, 7, 1000)).toBeNull();
+  });
+
+  it("realRate matches the Fisher formula", () => {
+    expect(realRate(8, 2.5)).toBeCloseTo((1.08 / 1.025 - 1) * 100, 10);
+    expect(realRate(8, 2.5)).toBeCloseTo(5.3659, 3);
+    expect(realRate(3, 3)).toBeCloseTo(0, 12);
+  });
+
+  it.each(Object.entries(COLLEGE))("fourYrFuture = sum of the 4 inflated years (%s)", (_tier, annual) => {
+    for (const yrs of [0, 1, 10, 17]) {
+      let hand = 0;
+      for (let k = 0; k < 4; k++) hand += annual * Math.pow(1 + COLLEGE_INFL, yrs + k);
+      expect(fourYrFuture(annual, yrs, COLLEGE_INFL)).toBeCloseTo(hand, 6);
+    }
+    expect(fourYrFuture(annual, 5, 0)).toBe(annual * 4); // no division by zero at g = 0
+  });
+});
+
+describe("state 529 tax benefit", () => {
+  it("perReturn deductions cap the household total (MN, NY)", () => {
+    expect(stateTaxSaving(STATE_TAX.MN, [2000, 2000], true)).toBeCloseTo(3000 * 0.068, 6);
+    expect(stateTaxSaving(STATE_TAX.MN, [2000, 2000], false)).toBeCloseTo(1500 * 0.068, 6);
+    expect(stateTaxSaving(STATE_TAX.NY, [8000, 8000], true)).toBeCloseTo(10000 * 0.0685, 6);
+  });
+
+  it("per-beneficiary caps apply to each child (GA deduction; UT, VT credits)", () => {
+    expect(stateTaxSaving(STATE_TAX.GA, [10000, 2000], true)).toBeCloseTo((8000 + 2000) * 0.0519, 6);
+    expect(stateTaxSaving(STATE_TAX.UT, [6000, 6000], true)).toBeCloseTo(2 * 227.84, 6);
+    expect(stateTaxSaving(STATE_TAX.VT, [3000, 1000], true)).toBeCloseTo(300 + 100, 6);
+  });
+
+  it("household credits (IN, OR)", () => {
+    expect(stateTaxSaving(STATE_TAX.IN, [5000, 5000], true)).toBe(1500);
+    expect(stateTaxSaving(STATE_TAX.IN, [1000], true)).toBeCloseTo(200, 6);
+    expect(stateTaxSaving(STATE_TAX.OR, [3000], true)).toBeCloseTo(150, 6);
+    expect(stateTaxSaving(STATE_TAX.OR, [30000], true)).toBe(360);
+  });
+
+  it("uncapped (BIG) states deduct everything; 'none' states give nothing", () => {
+    expect(stateTaxSaving(STATE_TAX.NM, [50000], true)).toBeCloseTo(50000 * 0.049, 6);
+    expect(stateTaxSaving(STATE_TAX.TX, [5000], true)).toBe(0);
+    expect(stateTaxSaving(STATE_TAX.CA, [5000], true)).toBe(0);
+    expect(stateTaxSaving(STATE_TAX.MN, [0, 0], true)).toBe(0);
+  });
+
+  it("rate override is clamped to 0…15%", () => {
+    expect(stateTaxSaving(STATE_TAX.NY, [5000], true, 0.05)).toBeCloseTo(250, 6);
+    expect(stateTaxSaving(STATE_TAX.NY, [5000], true, -0.2)).toBe(0);
+    expect(stateTaxSaving(STATE_TAX.NY, [5000], true, 5)).toBeCloseTo(5000 * 0.15, 6); // "500%"
+  });
+
+  it("clampTaxRate handles blanks, junk and out-of-range typing", () => {
+    expect(clampTaxRate("")).toBeNull();
+    expect(clampTaxRate("abc")).toBeNull();
+    expect(clampTaxRate("7.5")).toBe(7.5);
+    expect(clampTaxRate(500)).toBe(15);
+    expect(clampTaxRate(-20)).toBe(0);
+  });
+});
+
+describe("share links", () => {
+  const legacy = { c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 8, i: 2.5, d: false, a: 0 };
+
+  it("a plan with no state encodes exactly as before (old links and the clean default URL are unchanged)", () => {
+    expect(encodeState({ ...legacy, ts: "", tj: true, tr: null })).toBe(btoa(JSON.stringify(legacy)));
+  });
+
+  it("round-trips state tax, custom goals and special-character names", () => {
+    const plan = {
+      c: [{ name: "Zoë \"Z\" O'Neil, 100%", age: 3, start: 1500, monthly: 250, lock: true, goalOverride: 123456 },
+          { name: "🎓 Kai", age: 12, start: 0, monthly: 900, lock: false, goalOverride: null }],
+      s: "Private", r: 6.5, i: 3, d: true, a: 25, ts: "MN", tj: false, tr: 7.85,
+    };
+    const back = parseHash("#p=" + encodeState(plan), isState);
+    expect(back.c).toEqual(plan.c);
+    expect([back.s, back.r, back.i, back.d, back.a]).toEqual(["Private", 6.5, 3, true, 25]);
+    expect([back.ts, back.tj, back.tr]).toEqual(["MN", false, 7.85]);
+  });
+
+  it("old URI-escaped links still decode", () => {
+    const o = { ...legacy, c: [{ ...childDefaults(0), name: "Zoë" }] };
+    const back = parseHash("#p=" + btoa(encodeURIComponent(JSON.stringify(o))), isState);
+    expect(back.c[0].name).toBe("Zoë");
+  });
+
+  it("tampered values are clamped, never thrown", () => {
+    const bad = {
+      c: [{ name: "x".repeat(100), age: 99, start: -5, monthly: 1e12, lock: "yes", goalOverride: -1 }, "junk"],
+      s: "Hogwarts", r: 999, i: -4, d: 1, a: 500, ts: "ZZ", tj: false, tr: 500,
+    };
+    const b = parseHash("#p=" + btoa(JSON.stringify(bad)), isState);
+    expect(b.c[0]).toEqual({ name: "x".repeat(NAME_MAX), age: 17, start: 0, monthly: 1e9, lock: true, goalOverride: null });
+    expect(b.c[1]).toEqual(childDefaults(1));
+    expect([b.r, b.i, b.a]).toEqual([30, 0, 80]);
+    expect([b.ts, b.tj, b.tr]).toEqual(["", true, null]); // unknown state drops the tax fields
+    expect(sanitizeBoot({ c: [{}], ts: "NY", tr: 500 }, isState).tr).toBe(15);
+    expect(sanitizeBoot({ c: [{}], ts: "NY", tr: "abc" }, isState).tr).toBeNull();
+  });
+
+  it.each(["#p=!!!", "#p=" + btoa("null"), "#p=" + btoa('{"c":[]}'), "#p=" + btoa(JSON.stringify({ c: [{}, {}, {}, {}, {}] })),
+    "#p=" + btoa("[1,2]"), "#r=abc", "", null])("malformed hash %s → null", (h) => {
+    expect(parseHash(h, isState)).toBeNull();
+  });
+});
+
+describe("CSV", () => {
+  it.each([["=SUM(A1)", "'=SUM(A1)"], ["+1", "'+1"], ["-1", "'-1"], ["@cmd", "'@cmd"], ["\tx", "'\tx"]])(
+    "neutralizes formula prefix %j", (input, out) => expect(csvCell(input)).toBe(out));
+  it("quotes commas, quotes and newlines (RFC 4180)", () => {
+    expect(csvCell('A, "B"')).toBe('"A, ""B"""');
+    expect(csvCell("=1,2")).toBe("\"'=1,2\"");
+    expect(csvCell("Ava")).toBe("Ava");
+    expect(csvCell(null)).toBe("");
+  });
+});
+
+describe("chart scale", () => {
+  it("covers the peak, not just the age-18 balance (negative return)", () => {
+    const s = project(5, 200000, 100, -5);
+    expect(chartPeak([s])).toBeCloseTo(Math.max(...s.map((p) => Math.max(p.balance, p.principal))), 6);
+    expect(chartPeak([s])).toBeGreaterThan(s[s.length - 1].balance);
+    expect(chartPeak([[]])).toBe(1);
+  });
+});

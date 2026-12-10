@@ -1,0 +1,130 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { render, screen, within, fireEvent, waitFor, act } from "@testing-library/react";
+import CollegePlanner from "../../src/College.jsx";
+import { setActiveTheme } from "../../src/ui.jsx";
+import { encodeState, childDefaults } from "../../src/collegeMath.js";
+
+const renderPlanner = () => render(<CollegePlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+const taxToggle = () => screen.getAllByRole("button", { name: /State tax benefit/ }).find((b) => b.hasAttribute("aria-expanded"));
+const viewTab = (name) => within(screen.getByRole("tablist", { name: "Chart view" })).getByRole("tab", { name });
+
+beforeEach(() => { setActiveTheme("light"); history.replaceState(null, "", "/"); });
+
+describe("Reset", () => {
+  it("clears focus, state tax and the rate override; re-adding a 3rd child starts on Combined", () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("button", { name: "3 children" }));
+    fireEvent.click(viewTab("Child 3"));
+    expect(viewTab("Child 3")).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(taxToggle());
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "NY" } });
+    fireEvent.change(screen.getByLabelText("State marginal tax rate (percent)"), { target: { value: "9" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /Reset/ }));
+    expect(screen.getByRole("button", { name: "2 children" })).toHaveAttribute("aria-pressed", "true");
+    expect(taxToggle()).toHaveAttribute("aria-expanded", "false");
+    expect(location.hash).toBe(""); // back to the default plan, clean URL
+
+    fireEvent.click(screen.getByRole("button", { name: "3 children" }));
+    expect(viewTab("Combined")).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(taxToggle());
+    expect(screen.getByRole("combobox")).toHaveValue("");
+    expect(screen.queryByLabelText("State marginal tax rate (percent)")).toBeNull();
+  });
+});
+
+describe("State tax in share links", () => {
+  it("restores state, filing and rate override from the link, and clamps a typed 500%", () => {
+    const plan = { c: [childDefaults(0)], s: "In-state public", r: 8, i: 2.5, d: false, a: 0, ts: "NY", tj: false, tr: 6 };
+    history.replaceState(null, "", "/#p=" + encodeState(plan));
+    renderPlanner();
+    expect(taxToggle()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("combobox")).toHaveValue("NY");
+    expect(screen.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "true");
+    const rate = screen.getByLabelText("State marginal tax rate (percent)");
+    expect(rate).toHaveValue(6);
+    fireEvent.change(rate, { target: { value: "500" } });
+    expect(rate).toHaveValue(15);
+    expect(location.hash).toContain("#p="); // the URL now carries the tax settings
+    expect(JSON.parse(atob(location.hash.slice(3)))).toMatchObject({ ts: "NY", tj: false, tr: 15 });
+  });
+});
+
+describe("Lock to goal", () => {
+  it("reaches 100% of the goal in Future $ and in Today's $", () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("button", { name: "1 child" }));
+    const sw = screen.getAllByRole("switch")[0];
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(sw);
+    expect(sw).toHaveAttribute("aria-checked", "true");
+    expect(screen.getAllByText(/goal reached/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: /Today’s \$/ }));
+    expect(screen.getAllByText(/goal reached/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("Negative return", () => {
+  it("renders single- and multi-child views without crashing and says 'market loss'", () => {
+    const kid = (o) => ({ ...childDefaults(0), start: 200000, monthly: 100, ...o });
+    history.replaceState(null, "", "/#p=" + encodeState({ c: [kid({ age: 5 }), kid({ age: 10, start: 5000 })], s: "In-state public", r: -5, i: 2.5, d: false, a: 0 }));
+    renderPlanner();
+    expect(screen.getAllByText(/market loss/).length).toBeGreaterThan(0);
+    fireEvent.click(viewTab("Child 1"));
+    expect(screen.getAllByText(/market loss/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/−\$/).length).toBeGreaterThan(0); // a real minus sign, not "$-99,845"
+  });
+});
+
+describe("Keyboard and ARIA", () => {
+  it("Export menu: focus moves in, arrows move, Escape closes and returns focus", async () => {
+    renderPlanner();
+    const btn = screen.getByRole("button", { name: /Export/ });
+    fireEvent.click(btn);
+    const menu = screen.getByRole("menu");
+    const items = within(menu).getAllByRole("menuitem");
+    await waitFor(() => expect(document.activeElement).toBe(items[0]));
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(items[1]);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(btn);
+  });
+
+  it("segmented controls, switches and drawers expose their state", () => {
+    renderPlanner();
+    expect(screen.getByRole("button", { name: "2 children" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "1 child" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "In-state public" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Private" }));
+    expect(screen.getByRole("button", { name: "Private" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /Future \$/ })).toHaveAttribute("aria-pressed", "true");
+    for (const sw of screen.getAllByRole("switch")) expect(sw).toHaveAttribute("aria-checked");
+    const adv = screen.getByRole("button", { name: /Assumptions/ });
+    expect(adv).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(adv);
+    expect(adv).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("the chart is a keyboard slider over age", () => {
+    renderPlanner();
+    const chart = screen.getByRole("slider", { name: /Fund growth by age/ });
+    expect(chart).toHaveAttribute("aria-valuenow", "18");
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(chart).toHaveAttribute("aria-valuenow", "17");
+    expect(chart.getAttribute("aria-valuetext")).toMatch(/^Age 17: \$/);
+    fireEvent.keyDown(chart, { key: "Home" });
+    expect(chart).toHaveAttribute("aria-valuenow", "4"); // youngest default child
+    fireEvent.keyDown(chart, { key: "End" });
+    expect(chart).toHaveAttribute("aria-valuenow", "18");
+  });
+
+  it("announces plan changes in a polite live region", async () => {
+    renderPlanner();
+    const live = document.querySelector('[aria-live="polite"]');
+    expect(live.textContent).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "1 child" }));
+    await waitFor(() => expect(live.textContent).toMatch(/^Projected at 18: \$[\d,]+, \d+% of the goal\.$/), { timeout: 2000 });
+  });
+});

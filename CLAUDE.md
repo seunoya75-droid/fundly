@@ -29,7 +29,9 @@ stylesheet (`baseCss()` in `ui.jsx`). Hosted on Cloudflare Workers static assets
 (`https://<branch>-fundly.seunoya75.workers.dev`). Cookieless Cloudflare Web Analytics.
 
 Commands: `npm run dev`, `npm run build`, `npm run preview` (use `--port 4789 --strictPort`
-when testing).
+when testing). `npm test` = retirement engine (`node:test`, `tests/*.test.mjs`) + Vitest (`tests/college/`: unit
+tests of `collegeMath.js` and React Testing Library tests of the college UI). `npm run e2e` checks the college
+chart's y-scale in a real browser against a running preview.
 
 ## Layout
 
@@ -42,8 +44,11 @@ when testing).
 - `src/ui.jsx` — shared design system: `LIGHT`/`DARK` themes, live-binding `C` (set via `setActiveTheme`),
   `F` fonts, formatters, `Field`/`CurrencyInput`/`LockRow`/`Metric`/`BasisToggle`/… atoms, `TopNav`,
   `useQr`, `encodeB64/decodeB64`, and `baseCss()` (the one shared stylesheet).
-- `src/College.jsx` — the 529 planner (former `App.jsx` minus the shell). Behavior and pixels are identical
-  to the pre-split site (verified by screenshot diff with the picker hidden); keep it that way.
+- `src/College.jsx` — the 529 planner UI and its data tables (`COLLEGE`, `STATE_TAX`). Since the Dec 2026
+  review fixes it intentionally differs from the old site (negative-return chart, tax in links, a11y); the
+  default plan's hero and chart are unchanged.
+- `src/collegeMath.js` — pure college math and share-link encoding (`project`, `solveMonthly`, `fourYrFuture`,
+  `stateTaxSaving`, `clampTaxRate`, `encodeState`/`parseHash`/`sanitizeBoot`, `csvCell`, `chartPeak`). Unit-tested.
 - `src/Retirement.jsx` + `src/RetirementPrint.jsx` — the retirement planner UI and its one-page print report.
 - `src/retireEngine.js` — pure retirement engine (no React): tax/SS/RMD constants, `simulate`, `monteCarlo`,
   solvers (`sustainableSpend`, `solveDeferral`, `earliestRetirement`), `sanitizePlan`.
@@ -68,12 +73,19 @@ when testing).
   total mixes years; the UI says so.
 - **Theme:** module-level mutable theme object `C` (LIGHT/DARK). The print report uses
   fixed colors (`P_*`), independent of the theme.
-- **State in the URL:** the plan lives in `#p=<base64 JSON>` (keys c/s/r/i/d/a). New links
+- **State in the URL:** the plan lives in `#p=<base64 JSON>` (keys c/s/r/i/d/a, plus ts/tj/tr — state tax
+  code, joint filing, rate override — only when a state is chosen, so plans without one encode as before). New links
   are compact (plain-ASCII JSON → base64); old URI-escaped links must keep decoding. Shared
   rates are clamped on load (return −5…30%, inflation 0…20%).
 - **Shared-link sanitizing:** `sanitizeBoot` clamps everything decoded from the hash (age 0–17, money 0–1e9, aid 0–80, names ≤ `NAME_MAX` 24, goal override > 0). Keep it in the load path.
 - **Currency inputs** accept decimals (rounded to whole dollars) via a local `draft` string; don't revert to digit-only parsing.
-- **Funding %** (hero and print) is computed on the nominal basis so it is identical in Future $ and Today's $.
+- **Funding %** (hero and print) is computed on the nominal basis so it is identical in Future $ and Today's $;
+  with 2+ children in Today's $ a one-line note says why the totals don't divide to it.
+- **Chart y-scale** covers every point's balance and contributions (`chartPeak`); with a loss in a single-child
+  view, contributions are a dashed line over the balance (no stacked growth band) and the hero says "market loss".
+- **College a11y:** segmented buttons use `aria-pressed`; `LockRow` is a `switch`; drawers have `aria-expanded`;
+  the Export menu (both planners) is a `menu` with arrow keys and Escape back to the button; the chart is a
+  keyboard `slider` over age; plan changes are announced in a polite live region.
 - **Text colors:** light-mode text uses the AA-contrast `…Ink` tokens (`goldInk`, `jadeInk`, `steelInk`, `roseInk`, `palInk`); base accents are for fills/marks only. Re-run axe after color changes.
 - **Touch targets:** `.tap` gives 44px on `pointer: coarse` (nav uses `.tapnav` to stay on one line); add it to new small links/buttons.
 - **Assumption inputs** accept typed values beyond the slider range (slider pins at its
@@ -87,8 +99,8 @@ when testing).
 - **Kid cards:** with more than 2 children they collapse (`display:none`, kept in the DOM
   so print still works).
 - **PWA:** `sw.js` has a fetch handler (required for Chrome's `beforeinstallprompt`);
-  navigations are network-first, same-origin static assets cache-first, cross-origin
-  untouched. After a deploy, a first reload may still serve the old page.
+  navigations are network-first, hashed `/assets/*` cache-first, other same-origin files
+  stale-while-revalidate, cross-origin untouched. Bump `CACHE` when the strategy changes. After a deploy, a first reload may still serve the old page.
 - **Accessibility:** every input/slider has an `aria-label`; keep that when adding fields. Scrollable table
   wrappers need `tabIndex={0}` + `role="region"` + `aria-label` (axe `scrollable-region-focusable`).
 

@@ -35,7 +35,7 @@ export const F = {
 };
 export function setActiveTheme(name) { C = name === "light" ? LIGHT : DARK; }
 
-export const fmt = (n) => "$" + Math.round(n).toLocaleString("en-US");
+export const fmt = (n) => { const r = Math.round(n); return (r < 0 ? "−$" : "$") + Math.abs(r).toLocaleString("en-US"); };
 // Axis/compact money: millions get an M with one decimal only when needed ($2.2M, $1M),
 // thousands get a k, below that the bare dollars — so axes never read "$2200k".
 export const fmtK = (n) => {
@@ -114,7 +114,10 @@ export function Field({ who, label, suffix, value, onChange, min, max, step, acc
 }
 
 export function CurrencyInput({ who, label, hint, value, onChange, accent = C.gold, base, step, disabled }) {
-  const sliderMax = Math.max(base, Math.ceil((value || 1) / base) * base);
+  // The slider's range grows in steps of `base` to fit the value; while the slider is in use the range is
+  // frozen, so dragging down past a step doesn't shrink it and jump the thumb under the finger.
+  const [frozenMax, setFrozenMax] = useState(null);
+  const sliderMax = frozenMax ?? Math.max(base, Math.ceil((value || 1) / base) * base);
   const ref = useRef(null);
   const [draft, setDraft] = useState(null); // what the user is typing (keeps a trailing "." and cents)
   // Accepts "1,200", "$99.50", "  12 " — whole dollars only count, cents are rounded; commas are
@@ -159,6 +162,7 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
       <input type="range" min={0} max={sliderMax} step={step} value={Math.min(value, sliderMax)} disabled={disabled}
         aria-label={`${who ? who + " — " : ""}${label} (slider)`}
         onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
+        onPointerDown={() => setFrozenMax(sliderMax)} onFocus={() => setFrozenMax(sliderMax)} onBlur={() => setFrozenMax(null)}
         style={{ width: "100%", marginTop: 10, accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
     </div>
   );
@@ -171,7 +175,7 @@ export function LockRow({ on, color, need, onClick, disabled, text }) {
       ? `✓ locked — ${fmt(need)}/mo hits this goal`
       : `lock to hit goal · needs ${fmt(need)}/mo`;
   return (
-    <button onClick={onClick} disabled={disabled} style={{
+    <button onClick={onClick} disabled={disabled} role="switch" aria-checked={!!on} style={{
       marginTop: -4, marginBottom: 4, width: "100%", display: "flex", alignItems: "center", gap: 8,
       background: "transparent", border: "none", cursor: disabled ? "not-allowed" : "pointer",
       color: disabled ? C.sub : (on ? color : C.sub), fontFamily: F.sans, fontSize: 12.5,
@@ -185,31 +189,9 @@ export function LockRow({ on, color, need, onClick, disabled, text }) {
   );
 }
 
-export function Metric({ label, value, accent, sub }) {
-  return (
-    <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "20px 22px", flex: "1 1 200px", minWidth: 200 }}>
-      <div style={{ fontSize: 12, color: C.sub, marginBottom: 10, fontFamily: F.sans }}>{label}</div>
-      <div style={{ fontFamily: F.mono, fontWeight: 600, fontSize: "clamp(20px,5.4vw,25px)", color: accent, fontVariantNumeric: "tabular-nums", lineHeight: 1.05, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value}</div>
-      {sub && <div style={{ fontSize: 12, color: C.sub, marginTop: 8, fontFamily: F.sans }}>{sub}</div>}
-    </div>
-  );
-}
-
-export function ChartTip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div style={{ background: C.tipBg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 14px", fontFamily: F.sans, fontSize: 13, boxShadow: "0 8px 24px rgba(0,0,0,.18)" }}>
-      <div style={{ color: C.sub, marginBottom: 6 }}>Age {label}</div>
-      {payload.filter((p) => p.value != null).map((p) => (
-        <div key={p.dataKey} style={{ color: p.stroke, marginTop: 2, fontFamily: F.mono, fontVariantNumeric: "tabular-nums" }}>{p.name}: {fmt(p.value)}</div>
-      ))}
-    </div>
-  );
-}
-
 export function MenuItem({ children, onClick, accent }) {
   return (
-    <button onClick={onClick} style={{
+    <button role="menuitem" tabIndex={-1} onClick={onClick} style={{
       width: "100%", textAlign: "left", background: "transparent", border: "none",
       color: accent || C.ink, cursor: "pointer", fontFamily: F.sans, fontSize: 13.5,
       padding: "10px 12px", borderRadius: 8, whiteSpace: "nowrap",
@@ -222,6 +204,18 @@ export function MenuItem({ children, onClick, accent }) {
 
 // Arrow-key movement for radio groups and tab lists (WAI-ARIA pattern): attach to the group's onKeyDown and
 // give the selected item tabIndex 0, the rest -1. Moving also selects, as native radios do.
+// Export menu keyboard: arrows/Home/End move between items, Tab closes it. (Escape is handled by the planner,
+// which also returns focus to the menu button.)
+export function menuKeys(e, close) {
+  const items = [...e.currentTarget.querySelectorAll('[role="menuitem"]')];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === "Tab") { close(); return; }
+  const j = e.key === "ArrowDown" ? (i + 1) % items.length : e.key === "ArrowUp" ? (i - 1 + items.length) % items.length
+    : e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : null;
+  if (j == null || !items.length) return;
+  e.preventDefault(); items[j].focus();
+}
+
 export function arrowNav(e) {
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (!step && e.key !== "Home" && e.key !== "End") return;
@@ -355,6 +349,8 @@ export function decodeB64(str) {
 export function baseCss() {
   return `
         html { scroll-behavior: smooth; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+        .chart-wrap:focus-visible { outline: 2px solid ${C.goldInk}; outline-offset: 4px; border-radius: 8px; }
         nav a { transition: color .15s; }
         nav a:hover { color: ${C.ink} !important; }
         a[href="#controls"]:hover { color: ${C.ink} !important; border-color: ${C.gold} !important; }

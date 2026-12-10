@@ -3,10 +3,11 @@
    requires a fetch handler), and as a bonus gives offline support + fast repeat
    loads. Strategy:
      - navigations  -> network-first, fall back to cached shell when offline
-     - same-origin static assets (hashed, immutable) -> cache-first
+     - /assets/* (Vite content-hashed, immutable) -> cache-first
+     - other same-origin files (manifest, icons, og image) -> stale-while-revalidate
      - cross-origin (analytics, etc.) -> untouched
 */
-const CACHE = "fundly-v1";
+const CACHE = "fundly-v2";
 const CORE = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon.svg"];
 
 self.addEventListener("install", (e) => {
@@ -48,17 +49,22 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Static assets: cache-first (filenames are content-hashed, so safe to keep).
-  e.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && res.ok && res.type === "basic") {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      });
-    })
-  );
+  const save = (res) => {
+    if (res && res.ok && res.type === "basic") {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+    }
+    return res;
+  };
+
+  // Hashed build assets never change under the same name: cache-first is safe.
+  if (url.pathname.startsWith("/assets/")) {
+    e.respondWith(caches.match(req).then((cached) => cached || fetch(req).then(save)));
+    return;
+  }
+
+  // Unhashed files (manifest, icons, og.png…): answer from cache if present, refresh in the background.
+  const net = fetch(req).then(save);
+  e.waitUntil(net.then(() => {}, () => {})); // keep the worker alive for the background refresh
+  e.respondWith(caches.match(req).then((cached) => cached || net));
 });

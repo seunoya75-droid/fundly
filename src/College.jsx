@@ -5,17 +5,21 @@ import {
 } from "recharts";
 import {
   C, F, LIGHT, fmt, fmtK, niceTicks, numIn, P_INK, P_SUB, P_RULE, P_GOLD, P_TINT, P_COLORS, P_DASH,
-  Field, CurrencyInput, LockRow, Metric, ChartTip, MenuItem, BasisToggle, arrowNav, BarStat, Step, SectionLabel, Legend, Row,
+  Field, CurrencyInput, LockRow, MenuItem, menuKeys, BasisToggle, arrowNav, BarStat, Step, SectionLabel, Legend, Row,
   TopNav, useQr,
 } from "./ui.jsx";
 
-const MAX_KIDS = 4;
-const NAME_MAX = 24;
+import {
+  MAX_KIDS, NAME_MAX, TAX_RATE_MAX, realRate, fourYrFuture as fourYr, project, solveMonthly, clampTaxRate, stateTaxSaving, goalCrossAge,
+  chartPeak, childDefaults, encodeState, parseHash as parseHashStr, csvCell,
+} from "./collegeMath.js";
+const isState = (code) => Object.prototype.hasOwnProperty.call(STATE_TAX, code);
+const parseHash = () => (typeof location !== "undefined" ? parseHashStr(location.hash, isState) : null);
 
 // All-in cost of attendance per year, 2026-27 (College Board Trends in College Pricing 2026:
 // average full-time undergraduate budget — tuition, fees, housing, food, books & transportation).
-const COLLEGE = { "In-state public": 32030, "Out-of-state public": 52470, "Private": 67610 };
-const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumption
+export const COLLEGE = { "In-state public": 32030, "Out-of-state public": 52470, "Private": 67610 };
+export const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumption
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State 529 income-tax benefits. ESTIMATES for planning only — rules, caps and
@@ -30,14 +34,14 @@ const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumpt
 //   parity:     deduction applies to any state's plan (else in-state plan only).
 //   note:       extra condition surfaced in the UI.
 // ─────────────────────────────────────────────────────────────────────────────
-const BIG = 1e9;
+export const BIG = 1e9;
 // perReturn:true => one household cap regardless of number of children (per-taxpayer);
 // otherwise the cap is per beneficiary (each child has its own). Caps are MFJ/single
 // annual contribution deductible. rate = representative marginal rate for a middle/
 // upper-middle household (~$150k); flat-tax states are exact; the user can edit it.
 // Verified Nov 2026 against Tax Foundation (2026 rates) and savingforcollege.com
 // (benefit type, caps, per-taxpayer-vs-beneficiary). Still estimates — maintained yearly.
-const STATE_TAX = {
+export const STATE_TAX = {
   AL: { name: "Alabama", type: "deduction", capS: 5000, capJ: 10000, rate: 0.05, perReturn: true },
   AK: { name: "Alaska", type: "none", note: "no state income tax" },
   AZ: { name: "Arizona", type: "deduction", capS: 2000, capJ: 4000, rate: 0.025, parity: true, perReturn: true },
@@ -91,121 +95,8 @@ const STATE_TAX = {
   WY: { name: "Wyoming", type: "none", note: "no state income tax" },
 };
 
-// Estimated annual state tax saving from the household's 529 contributions.
-// childrenAnnual = each child's yearly contribution. Caps apply per return when
-// perReturn is set, otherwise per beneficiary — for both deductions and credits.
-function stateTaxSaving(info, childrenAnnual, joint, rateOverride) {
-  const total = childrenAnnual.reduce((a, b) => a + b, 0);
-  if (!info || info.type === "none" || total <= 0) return 0;
-  if (info.type === "credit") {
-    const max = joint ? info.maxJ : info.maxS;
-    return info.perReturn === false
-      ? childrenAnnual.reduce((s, a) => s + Math.min(a * info.pct, max), 0)
-      : Math.min(total * info.pct, max);
-  }
-  const cap = joint ? info.capJ : info.capS;
-  const rate = rateOverride != null ? rateOverride : info.rate;
-  const deductible = info.perReturn
-    ? Math.min(total, cap)
-    : childrenAnnual.reduce((s, a) => s + Math.min(a, cap), 0);
-  return deductible * rate;
-}
 
-// Age at which a balance series first reaches a goal (linear-interpolated between
-// yearly points); null if it never does or already starts at/above the goal.
-function goalCrossAge(series, goal) {
-  if (!(goal > 0) || series.length < 2 || series[0].balance >= goal) return null;
-  for (let i = 1; i < series.length; i++) {
-    if (series[i].balance >= goal && series[i - 1].balance < goal) {
-      const { age: a0, balance: b0 } = series[i - 1];
-      const { age: a1, balance: b1 } = series[i];
-      return b1 === b0 ? a1 : a0 + ((goal - b0) / (b1 - b0)) * (a1 - a0);
-    }
-  }
-  return null;
-}
 
-function realRate(nominalPct, inflationPct) {
-  return ((1 + nominalPct / 100) / (1 + inflationPct / 100) - 1) * 100;
-}
-
-function project(currentAge, startBalance, monthly, ratePct) {
-  const months = Math.max(0, (18 - currentAge) * 12);
-  const r = ratePct / 100 / 12;
-  const out = [];
-  let bal = startBalance, principal = startBalance;
-  for (let m = 0; m <= months; m++) {
-    if (m > 0) { bal = bal * (1 + r) + monthly; principal += monthly; }
-    if (m % 12 === 0) {
-      out.push({ age: currentAge + m / 12, balance: bal, principal, interest: bal - principal });
-    }
-  }
-  return out;
-}
-
-function finalBalance(currentAge, startBalance, monthly, ratePct) {
-  const months = Math.max(0, (18 - currentAge) * 12);
-  const r = ratePct / 100 / 12;
-  let bal = startBalance;
-  for (let m = 1; m <= months; m++) bal = bal * (1 + r) + monthly;
-  return bal;
-}
-
-function solveMonthly(currentAge, startBalance, ratePct, goal) {
-  const months = Math.max(0, (18 - currentAge) * 12);
-  if (months === 0) return null;
-  const base = finalBalance(currentAge, startBalance, 0, ratePct);
-  const perDollar = finalBalance(currentAge, startBalance, 1, ratePct) - base;
-  if (perDollar <= 0) return null;
-  return Math.max(0, (goal - base) / perDollar);
-}
-
-const DEFAULT_AGES = [4, 9, 6, 12];
-const DEFAULT_START = [2000, 5000, 1000, 3000];
-const DEFAULT_MONTHLY = [450, 400, 350, 350];
-const childDefaults = (i) => ({
-  name: "", age: DEFAULT_AGES[i] ?? 8, start: DEFAULT_START[i] ?? 1000,
-  monthly: DEFAULT_MONTHLY[i] ?? 300, lock: false, goalOverride: null,
-});
-
-// Share a scenario via the URL hash (static-host friendly; no backend).
-function encodeState(s) {
-  try {
-    const j = JSON.stringify(s);
-    // Plain printable-ASCII JSON without "%" round-trips through the existing decoder
-    // (decodeURIComponent is the identity on it) and is ~3x shorter than the URI-escaped form.
-    if (/^[\x20-\x7e]*$/.test(j) && !j.includes("%")) return btoa(j);
-    return btoa(encodeURIComponent(j));
-  } catch { return ""; }
-}
-// Shared/hand-edited links are untrusted: coerce every field into its valid range.
-function sanitizeBoot(o) {
-  return {
-    ...o,
-    c: o.c.map((c, i) => {
-      const d = childDefaults(i), k = c && typeof c === "object" ? c : {};
-      const go = k.goalOverride == null ? null : numIn(k.goalOverride, 0, 1e10, null);
-      return {
-        name: typeof k.name === "string" ? k.name.slice(0, NAME_MAX) : "",
-        age: Math.round(numIn(k.age, 0, 17, d.age)),
-        start: Math.round(numIn(k.start, 0, 1e9, d.start)),
-        monthly: Math.round(numIn(k.monthly, 0, 1e9, d.monthly)),
-        lock: !!k.lock,
-        goalOverride: go != null && go > 0 ? Math.round(go) : null,
-      };
-    }),
-    a: numIn(o.a, 0, 80, 0),
-  };
-}
-function parseHash() {
-  try {
-    if (typeof location !== "undefined" && location.hash.startsWith("#p=")) {
-      const o = JSON.parse(decodeURIComponent(atob(location.hash.slice(3))));
-      if (o && Array.isArray(o.c) && o.c.length >= 1 && o.c.length <= MAX_KIDS) return sanitizeBoot(o);
-    }
-  } catch { /* ignore malformed links */ }
-  return null;
-}
 // Encoding of the default scenario — when state matches this, keep the URL clean.
 const DEFAULT_ENCODED = encodeState({
   c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 8, i: 2.5, d: false, a: 0,
@@ -409,16 +300,17 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const [realDollars, setRealDollars] = useState(() => !!boot?.d);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [aidPct, setAidPct] = useState(() => (typeof boot?.a === "number" ? boot.a : 0)); // expected aid, % of cost
-  const [taxOpen, setTaxOpen] = useState(false);
-  const [taxState, setTaxState] = useState("");  // state code, "" = not chosen
-  const [taxJoint, setTaxJoint] = useState(true); // married filing jointly
-  const [taxRate, setTaxRate] = useState(null);   // user override of marginal rate (%)
+  const [taxOpen, setTaxOpen] = useState(() => !!boot?.ts); // a shared link with a state opens the panel
+  const [taxState, setTaxState] = useState(() => boot?.ts || "");  // state code, "" = not chosen
+  const [taxJoint, setTaxJoint] = useState(() => boot?.tj ?? true); // married filing jointly
+  const [taxRate, setTaxRate] = useState(() => boot?.tr ?? null);   // user override of marginal rate (%), 0…TAX_RATE_MAX
   const [showBar, setShowBar] = useState(false);
   const [editGoal, setEditGoal] = useState({});
   const [openKids, setOpenKids] = useState({}); // per-child expand override; default collapses extras at 3+
   const [installPrompt, setInstallPrompt] = useState(null);
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuBtnRef = useRef(null);
   const [scrub, setScrub] = useState(null); // age the user is scrubbing to, or null (= project to 18)
   const [focus, setFocus] = useState(null); // child index to focus, or null = all/combined
 
@@ -426,7 +318,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   useEffect(() => {
     if (!menuOpen) return;
     const onClick = (e) => { if (!e.target.closest("[data-menu]")) setMenuOpen(false); };
-    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") { setMenuOpen(false); menuBtnRef.current?.focus(); } };
+    // Keyboard users land on the first item.
+    requestAnimationFrame(() => document.querySelector('[data-menu] [role="menuitem"]')?.focus());
     document.addEventListener("click", onClick);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); };
@@ -437,19 +331,21 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     setSchoolType("In-state public");
     setRate(8); setInflation(2.5); setRealDollars(false); setAidPct(0);
     setEditGoal({}); setOpenKids({});
+    setFocus(null); setScrub(null); setShowAdvanced(false);
+    setTaxOpen(false); setTaxState(""); setTaxJoint(true); setTaxRate(null);
     // URL is cleaned automatically by the sync effect once state matches defaults.
   };
 
   // Keep the URL hash in sync so the current scenario is always shareable.
   useEffect(() => {
-    const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct });
+    const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
     // Keep the URL clean for the default scenario; only add a hash once customized.
     try {
       if (!enc || enc === DEFAULT_ENCODED) history.replaceState(null, "", location.pathname + location.search);
       else history.replaceState(null, "", `#p=${enc}`);
     } catch { /* ignore */ }
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`); // the shell restores it after a goal switch
-  }, [children, schoolType, rate, inflation, realDollars, aidPct]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [children, schoolType, rate, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Name the saved PDF sensibly ("Save as PDF" uses the page title), then restore it.
   useEffect(() => {
@@ -466,10 +362,10 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
   // QR code for the printed report: points at this exact plan. Library loads lazily (not in the main bundle).
   const planUrl = useMemo(() => {
-    const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct });
+    const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
     const base = typeof window !== "undefined" ? window.location.origin + "/" : "https://fundlysavings.com/";
     return !enc || enc === DEFAULT_ENCODED ? base : `${base}#p=${enc}`;
-  }, [children, schoolType, rate, inflation, realDollars, aidPct]);
+  }, [children, schoolType, rate, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]);
   const qr = useQr(planUrl);
 
   async function shareScenario() {
@@ -535,7 +431,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const g = COLLEGE_INFL;
   const currentYear = new Date().getFullYear();
   const annualToday = COLLEGE[schoolType];
-  const fourYrFuture = (yrs) => annualToday * Math.pow(1 + g, yrs) * (Math.pow(1 + g, 4) - 1) / g;
+  const fourYrFuture = (yrs) => fourYr(annualToday, yrs, g);
 
   // One canonical plan, always in nominal (future) dollars: the full inflated 4-year
   // sticker cost, nominal growth, and a flat nominal monthly deposit. "Today's $" is a
@@ -600,9 +496,11 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const focusedC = focus != null ? computed.find((c) => c.i === focus) : null;
   const shown = focusedC ? [focusedC] : computed;
   const singleView = shown.length === 1;
+  // A negative return can leave the balance under what was put in: no growth band to stack.
+  const lossView = singleView && shown[0].series.some((p) => p.interest < -0.5);
   // Y domain top + round scale labels from the largest shown balance, so a focused
   // curve fills the frame and the faint y-scale reads in round numbers.
-  const yTickVals = niceTicks(Math.max(1, ...shown.map((c) => c.end.balance)));
+  const yTickVals = niceTicks(chartPeak(shown.map((c) => c.series)));
   const yTop = yTickVals.slice(-1)[0];
   const anyGoalVisible = shown.some((c) => c.goal > 0 && c.goal <= yTop);
   // Where each shown child's curve crosses its own goal line — the "you hit it here" moment.
@@ -639,8 +537,29 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const heroGoalMet = heroGoalNom > 0 && heroNomBal >= heroGoalNom - Math.max(1, heroGoalNom * 0.001);
   const combinedLabel = singleView ? "projected at age 18" : "combined, each at age 18";
   const heroContext = scrub == null ? combinedLabel : `when ${singleView ? "age" : "each is"} ${Math.round(scrub)}`;
+  // Keyboard scrub over the chart (ages are whole years from the youngest shown child to 18).
+  const minShownAge = Math.min(...shown.map((c) => c.age));
+  const chartKeys = (e) => {
+    const cur = scrub ?? 18;
+    const next = { ArrowLeft: cur - 1, ArrowDown: cur - 1, ArrowRight: cur + 1, ArrowUp: cur + 1, Home: minShownAge, End: 18, Escape: 18 }[e.key];
+    if (next == null) return;
+    e.preventDefault();
+    const a = Math.min(18, Math.max(minShownAge, next));
+    setScrub(a === 18 ? null : a);
+  };
   // Plain-language summary for assistive tech (the chart itself is now visual-first).
   const chartSummary = `Projected college fund growth to age 18. ${shown.map((c) => `${c.displayName}: ${fmt(c.end.principal)} contributed growing to ${fmt(c.end.balance)}${c.goal > 0 ? ` against a ${fmt(c.goal)} goal` : ""}`).join("; ")}.${!singleView ? ` Combined ${fmt(totalWealth)}, of which ${fmt(totalInterest)} is compound growth.` : ""}`;
+  // Announce plan changes (not scrubbing) to screen readers, once inputs settle.
+  const endTotal = shown.reduce((s, c) => s + c.end.balance, 0);
+  const endPct = heroGoalNom > 0 ? shown.reduce((s, c) => s + c.end.balance * (realDollars ? Math.pow(1 + infl, c.yrs) : 1), 0) / heroGoalNom * 100 : null;
+  const liveSummary = `${singleView ? "Projected" : "Combined projected"} at 18: ${fmt(endTotal)}${endPct != null ? `, ${Math.round(endPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}.`;
+  const [liveText, setLiveText] = useState("");
+  const liveFirst = useRef(true);
+  useEffect(() => {
+    if (liveFirst.current) { liveFirst.current = false; return; }
+    const t = setTimeout(() => setLiveText(liveSummary), 900);
+    return () => clearTimeout(t);
+  }, [liveSummary]);
 
   // State 529 tax benefit (estimate). Deductions valued at the chosen marginal rate.
   const taxInfo = taxState ? STATE_TAX[taxState] : null;
@@ -686,11 +605,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
   function exportCSV() {
     // Excel/Sheets run text starting with = + - @ as a formula; neutralize user-typed names.
-    const cell = (v) => {
-      let t = String(v ?? "");
-      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
-      return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-    };
+    const cell = csvCell;
     const money = (n) => Math.round(n);
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; // local date
@@ -702,6 +617,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       `Inflation %,${inflation}`,
       `College plan,${schoolType}`,
       `Expected financial aid %,${aidPct}`,
+      ...(taxInfo ? [`State tax benefit,${taxInfo.name} ${taxJoint ? "joint" : "single"}: about ${Math.round(taxSavingYr)}/yr`] : []),
       "Note,Long-run estimate: constant return; no fees or market volatility. Educational use only.",
     ].map((l) => "# " + l.split(",").map(cell).join(","));
     const perChild = computed.map((c) =>
@@ -761,9 +677,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <button onClick={shareScenario} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
             {/* Everything else folds into one menu */}
             <div data-menu style={{ position: "relative" }}>
-              <button onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="true" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Export ▾</button>
+              <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Export ▾</button>
               {menuOpen && (
-                <div style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 190, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
+                <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 190, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
                   <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
                   <MenuItem onClick={() => { setMenuOpen(false); exportCSV(); }}>↓&nbsp;&nbsp;Download CSV</MenuItem>
                   {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jade}>⬇&nbsp;&nbsp;Install app</MenuItem>}
@@ -782,11 +698,11 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             {/* Setup */}
             <SectionLabel color={C.goldInk}>Setup</SectionLabel>
             <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>How many children?</div>
-            <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+            <div role="group" aria-label="How many children?" style={{ display: "flex", gap: 8, marginBottom: 6 }}>
               {[1, 2, 3, 4].map((n) => {
                 const active = children.length === n;
                 return (
-                  <button key={n} onClick={() => setCount(n)} style={{
+                  <button key={n} onClick={() => setCount(n)} aria-pressed={active} aria-label={`${n} ${n === 1 ? "child" : "children"}`} style={{
                     flex: 1, padding: "10px 0", borderRadius: 10,
                     border: `1px solid ${active ? C.gold : C.panelEdge}`,
                     background: active ? "rgba(229,181,103,.12)" : "transparent",
@@ -805,12 +721,12 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <div style={{ height: 1, background: C.panelEdge, margin: "22px 0" }} />
             <SectionLabel color={C.roseInk}>College plan</SectionLabel>
             <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>What are you planning for?</div>
-            <div style={{ display: "flex", gap: 6 }}>
+            <div role="group" aria-label="College plan" style={{ display: "flex", gap: 6 }}>
               {Object.keys(COLLEGE).map((type) => {
                 const active = schoolType === type;
                 const short = type.replace(" public", "");
                 return (
-                  <button key={type} onClick={() => setSchoolType(type)} style={{
+                  <button key={type} onClick={() => setSchoolType(type)} aria-pressed={active} aria-label={type} style={{
                     flex: 1, padding: "9px 4px", borderRadius: 9, cursor: "pointer", transition: ".15s",
                     border: `1px solid ${active ? C.rose : C.panelEdge}`,
                     background: active ? "rgba(217,140,150,.14)" : "transparent",
@@ -872,7 +788,6 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                   <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Starting balance" hint="one-time, saved already" value={c.start} onChange={(v) => updateChild(c.i, { start: v })} base={50000} step={500} accent={c.color} />
                   <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Monthly contribution" hint="every month" value={c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly} onChange={(v) => updateChild(c.i, { monthly: v })} base={2000} step={25} accent={c.color} disabled={c.lock} />
                   {c.need != null && <LockRow on={c.lock} color={c.textColor} need={c.need} onClick={() => updateChild(c.i, { lock: !c.lock })} disabled={false} />}
-                  {c.need == null && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 4 }}>Already 18 — no saving years left.</div>}
 
                   {/* Per-child goal: auto from the plan, overridable */}
                   <div style={{ marginTop: 10, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "11px 13px" }}>
@@ -968,7 +883,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                   <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>{heroContext}</span>
                 </div>
                 <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
-                  <span style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · <span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)
+                  <span style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · {heroInterest >= 0
+                    ? <><span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)</>
+                    : <><span style={{ color: C.roseInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> market loss</>}
                 </div>
                 {heroGoalPct != null && (
                   <div style={{ marginTop: 12, maxWidth: 440 }}>
@@ -981,6 +898,11 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                     <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${Math.min(100, heroGoalPct)}%`, background: heroGoalMet ? C.jade : C.gold, borderRadius: 999, transition: "width .2s ease" }} />
                     </div>
+                    {!singleView && realDollars && (
+                      <div style={{ marginTop: 6, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
+                        Same % as Future $ — each child is measured against their own goal, so the totals here don’t divide exactly.
+                      </div>
+                    )}
                     {!heroGoalMet && (
                       <div style={{ marginTop: 8, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
                         {aidPct > 0
@@ -993,7 +915,13 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                   </div>
                 )}
               </div>
-              <div className="chart-wrap" role="img" aria-label={chartSummary}><ResponsiveContainer width="100%" height="100%">
+              <p id="college-chart-summary" className="sr-only">{chartSummary}</p>
+              <div className="sr-only" aria-live="polite">{liveText}</div>
+              {/* Keyboard: the chart is a slider over age — arrows step the scrub, the hero follows. */}
+              <div className="chart-wrap" tabIndex={0} role="slider" aria-label="Fund growth by age. Use the arrow keys to step through ages."
+                aria-describedby="college-chart-summary" aria-valuemin={minShownAge} aria-valuemax={18} aria-valuenow={scrub ?? 18}
+                aria-valuetext={`Age ${scrub ?? 18}: ${fmt(heroTotal)}${heroGoalPct != null ? `, ${Math.round(heroGoalPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}`}
+                onKeyDown={chartKeys} onBlur={() => setScrub(null)}><ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={merged} margin={{ top: 10, right: 74, left: 0, bottom: 6 }}
                   onMouseMove={(s) => { if (s && s.activeLabel != null) setScrub(Number(s.activeLabel)); }}
                   onMouseLeave={() => setScrub(null)}
@@ -1023,7 +951,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                   <YAxis domain={[0, yTop]} ticks={yTickVals} tickFormatter={fmtK} axisLine={false} tickLine={false}
                     tick={{ fill: C.sub, fontSize: 11, fontFamily: F.mono, opacity: 0.65 }} width={46} />
                   <Tooltip content={() => null} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
-                  {singleView ? (
+                  {singleView && !lossView ? (
                     // Focused child: stacked contributions (steel) + compound growth (gold band),
                     // so the shaded area literally reads as "money you never paid in."
                     [
@@ -1042,7 +970,12 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                         }} />
                       </Area>,
                     ]
-                  ) : shown.map((c) => (
+                  ) : [lossView ? (
+                    // Losing money: contributions sit above the balance, so they can't be a stacked base —
+                    // draw them as a dashed line over the balance curve instead.
+                    <Area key="lossp" type="monotone" dataKey={`p${shown[0].i}`} connectNulls stroke={C.steel} strokeWidth={1.5}
+                      strokeDasharray="5 4" fill="none" isAnimationActive={false} dot={false} activeDot={false} />
+                  ) : null, ...shown.map((c) => (
                     <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.5} fill={`url(#g${c.i})`} connectNulls
                       dot={(p) => (p.index === merged.length - 1 && p.value != null)
                         ? <circle key={`end${c.i}`} cx={p.cx} cy={p.cy} r={4} fill={c.color} stroke={C.panel} strokeWidth={2} />
@@ -1055,7 +988,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                         );
                       }} />
                     </Area>
-                  ))}
+                  ))]}
                   {/* Goal targets — a subtle dashed line at each shown child's goal (the one
                       dotted reference). Only drawn when in view, so the curve is never squashed. */}
                   {shown.map((c) => (
@@ -1111,12 +1044,13 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                       );
                     })}
                   </div>
+                  {lossView && <Legend color={C.steel} label="contributed" dashed />}
                   {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
                 </div>
               ) : (
                 <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
-                  <Legend color={C.steel} label="contributed" />
-                  <Legend color={computed[0]?.color || C.gold} label="compound growth" />
+                  <Legend color={C.steel} label="contributed" dashed={lossView} />
+                  <Legend color={computed[0]?.color || C.gold} label={lossView ? "balance" : "compound growth"} />
                   {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
                 </div>
               )}
@@ -1140,7 +1074,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             {/* Assumptions (return + inflation) — the plan-wide knobs, placed under the
                 results they drive. Collapsed by default; opens inline here. */}
             <div className="panel-card no-print" style={{ marginTop: 16, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: showAdvanced ? "18px 22px 20px" : "16px 22px" }}>
-              <button id="assumptions" onClick={() => setShowAdvanced((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0, scrollMarginTop: 16 }}>
+              <button id="assumptions" onClick={() => setShowAdvanced((v) => !v)} aria-expanded={showAdvanced} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0, scrollMarginTop: 16 }}>
                 <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink }}>Assumptions</span>
                 <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   {!showAdvanced && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>{rate}% return · {inflation}% inflation</span>}
@@ -1170,7 +1104,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             {/* State tax benefit (optional) — estimated state income-tax saving from
                 529 contributions. Collapsed by default to keep the core UI clean. */}
             <div id="tax" className="panel-card no-print" style={{ marginTop: 16, scrollMarginTop: 80, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: taxOpen ? "18px 22px 20px" : "16px 22px" }}>
-              <button onClick={() => setTaxOpen((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
+              <button onClick={() => setTaxOpen((v) => !v)} aria-expanded={taxOpen} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
                 <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink, whiteSpace: "nowrap", textAlign: "left" }}>State tax benefit</span>
                 <span style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "right", minWidth: 0 }}>
                   {!taxOpen && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: taxState && taxSavingYr > 0 ? C.jade : C.sub, fontWeight: taxState && taxSavingYr > 0 ? 600 : 400 }}>
@@ -1194,9 +1128,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                     </label>
                     <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
                       Filing
-                      <div style={{ display: "inline-flex", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 9, padding: 3 }}>
+                      <div role="group" aria-label="Filing status" style={{ display: "inline-flex", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 9, padding: 3 }}>
                         {[{ j: false, l: "Single" }, { j: true, l: "Married" }].map((o) => (
-                          <button key={o.l} onClick={() => setTaxJoint(o.j)}
+                          <button key={o.l} onClick={() => setTaxJoint(o.j)} aria-pressed={taxJoint === o.j}
                             style={{ fontFamily: F.sans, fontSize: 13, fontWeight: taxJoint === o.j ? 600 : 500, color: taxJoint === o.j ? C.ink : C.sub,
                               background: taxJoint === o.j ? C.panel : "transparent", border: `1px solid ${taxJoint === o.j ? C.panelEdge : "transparent"}`,
                               borderRadius: 7, padding: "7px 13px", cursor: "pointer" }}>{o.l}</button>
@@ -1220,9 +1154,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                         {taxInfo.type === "deduction" && (
                           <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: C.sub, fontFamily: F.sans, flexWrap: "wrap" }}>
                             <span>Assuming a</span>
-                            <input type="number" min={0} max={13} step={0.1} aria-label="State marginal tax rate (percent)"
+                            <input type="number" min={0} max={TAX_RATE_MAX} step={0.1} aria-label="State marginal tax rate (percent)"
                               value={taxRate != null ? taxRate : +(taxInfo.rate * 100).toFixed(2)}
-                              onChange={(e) => setTaxRate(e.target.value === "" ? null : Number(e.target.value))}
+                              onChange={(e) => setTaxRate(clampTaxRate(e.target.value))}
                               style={{ width: 62, fontFamily: F.mono, fontSize: 13, color: C.ink, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 7, padding: "5px 8px", textAlign: "right" }} />
                             <span>% state marginal rate — edit to your bracket.</span>
                           </div>
@@ -1248,7 +1182,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
           <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
             <Step n="1" color={C.gold} title="Set each child up">
               Pick how many children, name them, and enter each one’s age, what’s saved already (a one-time
-              starting balance), and how much you’ll add every month. Funds grow until age 18.
+              starting balance), and how much you’ll add every month. Funds grow until age 18; the goal is the full four-year cost saved by then (growth during the college years isn’t counted, so it errs on the safe side).
             </Step>
             <Step n="2" color={C.rose} title="Choose a college plan">
               Pick a school type once. Each child gets their <em>own</em> goal — their projected 4-year cost at the

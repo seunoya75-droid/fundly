@@ -3,7 +3,7 @@ import {
   ComposedChart, Area, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot,
 } from "recharts";
 import {
-  C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, MenuItem, arrowNav, BasisToggle, BarStat, Step,
+  C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, MenuItem, menuKeys, arrowNav, BasisToggle, BarStat, Step,
   SectionLabel, Legend, TopNav, useQr, encodeB64, decodeB64,
 } from "./ui.jsx";
 import {
@@ -152,6 +152,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const [ssOpen, setSsOpen] = useState({});
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuBtnRef = React.useRef(null);
   const [showBar, setShowBar] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const tog = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
@@ -207,7 +208,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   useEffect(() => {
     if (!menuOpen) return;
     const onClick = (e) => { if (!e.target.closest("[data-menu]")) setMenuOpen(false); };
-    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") { setMenuOpen(false); menuBtnRef.current?.focus(); } };
+    // Keyboard users land on the first item.
+    requestAnimationFrame(() => document.querySelector('[data-menu] [role="menuitem"]')?.focus());
     document.addEventListener("click", onClick); document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); };
   }, [menuOpen]);
@@ -679,9 +682,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }} className="no-print">
             <button onClick={sharePlan} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
             <div data-menu style={{ position: "relative" }}>
-              <button onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="true" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Export ▾</button>
+              <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Export ▾</button>
               {menuOpen && (
-                <div style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 190, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
+                <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 190, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
                   <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
                   <MenuItem onClick={() => { setMenuOpen(false); exportCSV(); }}>↓&nbsp;&nbsp;Download CSV</MenuItem>
                   {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jade}>⬇&nbsp;&nbsp;Install app</MenuItem>}
