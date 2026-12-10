@@ -318,7 +318,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const starts = [...new Set(out.map((r) => r.start))].sort((x, y) => x - y);
     const matches = (r) => r.starts.every((s, k) => s === res.ssStart[k]); // the scenario the plan already has
     const rowsOut = starts.map((st) => out.find((r) => r.start === st && r.age === eff.people[q].claimAge && matches(r)) || out.find((r) => r.start === st && r.age === st && matches(r)) || out.find((r) => r.start === st && matches(r)) || out.find((r) => r.start === st && r.age === st) || out.find((r) => r.start === st));
-    rowsOut.delayed = out.some((r) => r.start > r.nom && r.start === eff.people[q].retAge) ? eff.people[q].retAge : null;
+    const pushed = Math.min(70, eff.people[q].retAge); // claims before 67 start at retirement (never after 70)
+    rowsOut.delayed = out.some((r) => r.start > r.nom && r.start === pushed) ? pushed : null;
     return rowsOut;
   }, [ssOpen.on, eff, res]);
 
@@ -1012,7 +1013,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <Panel id="sstiming" title="Social Security timing" open={!!ssOpen.on} onToggle={() => setSsOpen((o) => ({ ...o, on: !o.on }))}
               summary={`${people.map((p, i) => `${res.ssStart[i]}`).join(" & ")} start · ${fmt(res.pia[0] * claimFactor(res.ssStart[0]))}/mo`}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 14 }}>
-                Each year you wait past 62 raises the check for life — about 8% a year from 67 to 70 — but you collect fewer checks. Here is what claiming {n === 2 ? "both at once " : ""}at each age does to the spending your plan can sustain.{ssCompare?.delayed != null && <> This model starts benefits no earlier than {n === 2 ? `${nm(ssCompare[0].who)} stops` : "you stop"} working, so earlier claim ages start at <strong style={{ color: C.ink }}>{ssCompare.delayed}</strong> and share that row.</>}
+                Each year you wait past 62 raises the check for life — about 8% a year from 67 to 70 — but you collect fewer checks. Here is what claiming {n === 2 ? "both at once " : ""}at each age does to the spending your plan can sustain.{ssCompare?.delayed != null && <> This model starts benefits no earlier than {n === 2 ? `${nm(ssCompare[0].who)} stops` : "you stop"} working, so claiming before 67 starts benefits at <strong style={{ color: C.ink }}>{ssCompare.delayed}</strong>.</>}
               </div>
               {ssCompare && ssCompare.length === 0 && <div style={{ fontSize: 13, color: C.ink, fontFamily: F.sans }}>{n === 2 ? "Both of you are" : "You’re"} already collecting Social Security, so there’s no claim age left to compare.</div>}
               {ssCompare && ssCompare.length > 0 && (

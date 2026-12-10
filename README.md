@@ -1,109 +1,145 @@
-# Fundly — College Fund Growth Visualizer
+# Fundly — free, private savings planner
 
-A fast, private, visual compound-interest planner for parents saving toward college.
-Model **1–4 children side by side**, each with their own age, contributions, and goal,
-and watch how compound growth fills each fund by age 18.
+Fundly is a fast, visual savings calculator that runs entirely in your browser. A goal picker at the top
+("I'm saving for") switches between two planners:
 
-Live demo: https://fundlysavings.com
+- **College** — a 529 planner for 1–4 children side by side, each compounding toward their own college bill
+  by age 18.
+- **Retirement** — a planner for one person or a couple: saving, Social Security, withdrawals, taxes,
+  healthcare and market odds.
 
-> Educational tool, not financial advice. Projections assume a steady annual return and
-> rough national cost estimates — treat them as a long-run guide, not a guarantee.
+Live: https://fundlysavings.com
 
-## What it does
+> Educational tool, not financial or tax advice. Projections use steady returns (plus simulated markets for
+> retirement odds) and published national averages and tax rules. Treat them as a long-run guide, not a
+> guarantee.
 
-- **1–4 children, compared** — each child gets a name, current age, a one-time starting
-  balance, and a monthly contribution, plotted together on one overlapping growth chart.
-- **Per-child goals from one choice** — pick a college plan (in-state public,
-  out-of-state public, or private) once, and each child's goal is set to *their own*
-  projected 4-year cost at the year *they* turn 18 (inflated ~5%/yr). Any child's goal
-  can be overridden manually.
-- **Live "lock to hit goal"** — flip a lock on any child and the app solves, in real time,
-  for the exact monthly contribution that lands on that child's goal at 18.
-- **Future $ vs. Today's $** — switch between future dollars and inflation-adjusted
-  present-day purchasing power, using the true real rate `(1 + return) ÷ (1 + inflation) − 1`.
-- **Clear breakdown** — headline metrics for principal invested vs. wealth from compounding,
-  plus per-child cards showing balance, contributions, compound gains, and goal progress.
-- **Export & share** — one-click CSV of the full year-by-year projection, and a
-  print-to-PDF summary styled for paper.
-- **Installable (PWA)** — add to a phone home screen for a full-screen, app-like experience.
+## College planner
+
+- **1–4 children, compared.** Each child gets a name, age, starting balance and monthly contribution, drawn
+  on one chart. With more than two children the cards collapse to keep the page short.
+- **Per-child goals from one choice.** Pick in-state public, out-of-state public or private once. Each
+  child's goal is their own full four-year cost in the years they attend (College Board 2026–27 all-in
+  costs, grown ~5% a year), net of any expected aid you set. Any goal can be edited.
+- **Lock to goal.** A switch on each child solves, live and in closed form, for the monthly amount that
+  reaches that child's goal at 18.
+- **Future $ vs Today's $.** A display lens: Today's $ divides each balance and goal back by inflation. The
+  plan, the monthly deposit and the funding % never change between views.
+- **State tax benefit.** An estimate of your state's 529 deduction or credit (all 50 states and DC), with
+  caps, per-child vs per-return rules and an editable marginal rate.
+- **Scrub the chart** with a mouse, finger or the arrow keys; the headline follows. Negative returns are
+  shown honestly (balance under contributions, "market loss").
+
+## Retirement planner
+
+- **One person or a couple**, each with salary, balances (pre-tax, Roth, taxable), 401(k) deferral, match,
+  other saving, retirement age, Social Security (estimated from salary or typed from ssa.gov) and pensions.
+  People who are already retired or already collecting are supported.
+- **The engine** models 2027 tax rules indexed for inflation: federal brackets, standard and senior
+  deductions, taxation of Social Security, capital gains stacking, a flat state rate, FICA, contribution
+  limits, RMDs, the 10% early-withdrawal penalty, healthcare costs and three withdrawal orders.
+- **Verdict and odds.** A steady-return projection plus 500 simulated markets (in a Web Worker). 85%+ is on
+  track, 70–84% borderline, under 70% at risk.
+- **What would it take for 85% odds.** Solvers for the 401(k) rate, the earliest retirement age and the
+  spending that reach 85%, each with an **Apply** button.
+- **Views:** Savings by account, Income sources, Taxes (with a note when tax jumps, and why) and Market
+  odds bands. Plus panels for readiness checkpoints (Fidelity's guidelines), withdrawal strategy (with the
+  lowest-tax order marked), Social Security timing (one-click claim ages) and a year-by-year table.
+- **Pin a baseline** to see what each change does to savings, odds and sustainable spending.
+- **Today's $ by default** (retirement spans decades); Future $ is a display lens, as in college.
+
+## Both planners
+
+- **Share a plan** with a link. The whole plan (numbers and any names) is encoded in the URL hash; nothing
+  is stored on a server. Shared links are validated and clamped on load.
+- **Print / Save PDF**: a dedicated one-page report with a QR code back to the plan.
+- **CSV export** (RFC 4180, BOM, formula-injection guard).
+- **Switching goals** keeps what you typed in each planner. Once both are filled in, the goal picker shows
+  the combined monthly budget.
+- **Light and dark themes**, mobile layouts, keyboard and screen-reader support (WCAG AA colors, labeled
+  controls, live announcements).
+- **Installable (PWA)** with offline support.
 
 ## Privacy
 
-Fundly runs **entirely in the visitor's browser**. There is no backend, no database, and
-no account. No numbers are sent anywhere, stored, or logged — not even to the author.
-Fonts are self-hosted (bundled into the build), so there are no third-party requests either.
+Everything runs in the browser: no backend, no database, no accounts. Your numbers are never sent anywhere.
+Fonts are self-hosted. The only third-party request is cookieless Cloudflare Web Analytics, which counts
+visits and never sees what you enter.
 
 ## Tech stack
 
-- **React 18** + **Vite** (static single-page app, no server)
-- **Recharts** for the growth chart
-- **Fontsource** self-hosted fonts: Fraunces (display), Geist (UI), IBM Plex Mono (figures)
-- All styling is inline / injected — no CSS framework
+- React 18 + Vite 6 (static single-page app)
+- Recharts 2 for charts; `qrcode-generator` (lazy-loaded) for the print QR code
+- Fontsource self-hosted fonts: Fraunces (headings), Geist (UI), IBM Plex Mono (figures)
+- Inline styles plus one shared stylesheet (`baseCss()` in `src/ui.jsx`); no CSS framework
+- Vitest + React Testing Library and `node:test` for tests; Playwright for a browser check
+- Hosted on Cloudflare Workers (static assets)
 
 ## Run it locally
 
-Requires [Node.js](https://nodejs.org) (LTS is fine).
+Requires Node.js (LTS).
 
 ```bash
-npm install      # install dependencies (first time only)
-npm run dev      # start the dev server
+npm install
+npm run dev        # dev server with hot reload
+npm run build      # static build into dist/
+npm run preview    # serve the build (e.g. --port 4789 --strictPort)
 ```
 
-Open the URL it prints (usually http://localhost:5173). Edits to `src/App.jsx` hot-reload
-instantly.
-
-## Build & preview
+## Tests
 
 ```bash
-npm run build    # outputs static files into dist/
-npm run preview  # serve the production build locally to check it
+npm test           # retirement engine (node:test) + college unit and UI tests (Vitest)
+npm run gate       # build, then all tests
+npm run e2e        # real-browser check of the college chart's scale (needs `npm run preview` running)
 ```
 
 ## Deploy
 
-This repo is set up for **continuous deploy on Netlify**: pushing to `main` triggers a
-build (`npm run build`) that publishes the `dist/` folder.
-
-- **Build command:** `npm run build`
-- **Publish directory:** `dist`
-
-To deploy manually instead, run `npm run build` and drag the `dist/` folder onto
-https://app.netlify.com/drop. Other static hosts (Vercel, GitHub Pages, Cloudflare Pages)
-work too; for GitHub Pages set `base` in `vite.config.js`.
-
-### Put it on a phone
-
-Open the site and use **Add to Home Screen** (iPhone: Share menu; Android: ⋮ menu). The
-icon, name, and full-screen behavior come from `public/manifest.webmanifest` and the meta
-tags in `index.html`.
+`wrangler.jsonc` configures a Cloudflare Worker named `fundly` that serves `./dist`. A push to `main` builds
+and deploys production (`npx wrangler deploy`). Other branches get a preview build (`npx wrangler preview`)
+at `https://<branch>-fundly.<account>.workers.dev`.
 
 ## Project structure
 
 ```
 fundly/
-├── index.html              # page shell + PWA/install meta tags (icon, manifest, theme)
-├── package.json            # dependencies + scripts
-├── vite.config.js
-├── public/                 # copied to the site root at build
-│   ├── icon.svg                # vector app icon
-│   ├── icon-192.png            # PWA icon
-│   ├── icon-512.png            # PWA icon
-│   ├── apple-touch-icon.png    # iOS home-screen icon (180×180)
-│   ├── favicon-32.png
-│   └── manifest.webmanifest    # app name, colors, icons for install
-└── src/
-    ├── App.jsx             # the entire app (UI, projection math, chart)
-    └── main.jsx            # mounts App; imports the self-hosted fonts
+├── index.html               # meta/OG tags, theme-flash script, service worker registration, analytics
+├── wrangler.jsonc           # Cloudflare Worker + static assets config
+├── vite.config.js / vitest.config.js
+├── public/                  # manifest, sw.js, icons, og.png, thumbnails, robots.txt, sitemap.xml
+├── src/
+│   ├── main.jsx             # mounts the app, imports fonts
+│   ├── App.jsx              # shell: theme, goal picker, which planner is shown, plan memory across goals
+│   ├── ui.jsx               # shared design system: themes, formatters, inputs, menus, baseCss()
+│   ├── College.jsx          # college planner UI + data (College Board costs, state 529 tax rules)
+│   ├── collegeMath.js       # pure college math, share-link encoding, CSV cell guard
+│   ├── Retirement.jsx       # retirement planner UI
+│   ├── RetirementPrint.jsx  # one-page retirement print report
+│   ├── retireEngine.js      # pure retirement engine: tax/SS/RMD rules, simulate, Monte Carlo, solvers
+│   └── oddsWorker.js        # runs market odds and solvers off the main thread
+├── tests/
+│   ├── retireEngine.test.mjs        # engine tests (node:test)
+│   ├── college/                     # collegeMath unit tests + College UI tests (Vitest/RTL)
+│   └── e2e/college-chart.e2e.mjs    # browser check (Playwright)
+└── docs/                    # audits and release notes
 ```
 
-## How the projection works
+## How the math works
 
-Each fund compounds monthly: every month the balance earns `return / 12`, then the monthly
-contribution is added. "Principal" is the sum of the starting balance plus all contributions;
-"compound gains" is whatever the balance exceeds that principal. In Today's-$ mode the whole
-projection is driven by the real (inflation-adjusted) return instead of the nominal one, so
-balances read in present-day purchasing power. The goal solver uses the fact that the final
-balance is linear in the monthly contribution, so it finds the exact amount in closed form.
+**College.** Each fund compounds monthly at a constant rate: every month the balance grows by
+`return / 12`, then the contribution is added. Contributions plus the starting balance are "invested";
+the rest is compound growth (or a market loss with a negative return). Goals are the full inflated
+four-year cost in nominal dollars, saved by age 18 (growth during the college years isn't counted, which
+errs on the safe side). Because the balance at 18 is linear in the monthly deposit, the goal solver is
+closed-form.
 
-Cost figures are 2026–27 all-in national averages (tuition, fees, housing, food, books &
-living) from the College Board's *Trends in College Pricing*, inflated at ~5%/yr.
+**Retirement.** One canonical plan in nominal dollars, stepped yearly until the younger person reaches the
+plan age. Each year it adds contributions (within limits) while people work, then covers lifestyle
+spending, healthcare and tax from Social Security, pensions and withdrawals in the chosen order, with RMDs
+taken first. Market odds rerun the same plan over 500 seeded random return paths. Every solver is checked
+against those same paths, so the solver answers and the odds shown agree.
+
+**Data.** College costs come from the College Board's *Trends in College Pricing 2026*. State 529 rules and
+the 2027 federal tax and Social Security figures are hand-maintained and refreshed yearly. Sources are
+listed in each planner's About section.

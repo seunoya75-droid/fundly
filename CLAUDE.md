@@ -42,7 +42,7 @@ chart's y-scale in a real browser against a running preview.
   Switching goals saves the current planner's hash and restores the other's (`sessionStorage["fundly-hashes"]`),
   so typed inputs survive a round trip.
 - `src/ui.jsx` — shared design system: `LIGHT`/`DARK` themes, live-binding `C` (set via `setActiveTheme`),
-  `F` fonts, formatters, `Field`/`CurrencyInput`/`LockRow`/`Metric`/`BasisToggle`/… atoms, `TopNav`,
+  `F` fonts, formatters (`fmt` writes negatives as "−$"), `Field`/`CurrencyInput`/`LockRow`/`BasisToggle`/`Chevron`/`menuKeys`/… atoms, `TopNav`,
   `useQr`, `encodeB64/decodeB64`, and `baseCss()` (the one shared stylesheet).
 - `src/College.jsx` — the 529 planner UI and its data tables (`COLLEGE`, `STATE_TAX`). Since the Dec 2026
   review fixes it intentionally differs from the old site (negative-return chart, tax in links, a11y); the
@@ -145,7 +145,7 @@ chart's y-scale in a real browser against a running preview.
   chart's pointer, like college's scrub. Bands get direct labels; series that are all zero are not drawn.
 - **Words:** "lifestyle spending" = the user's target (after tax, excludes healthcare and tax); "total outflow"
   = lifestyle + healthcare + tax. Couples: say whose age a figure uses (`untilTxt`, "{name}'s age").
-- **Checkpoints** (income replaced, paid from savings) are measured at the first year everyone is retired and
+- **Checkpoints** (income replaced, savings replace — Fidelity's 45% of pre-retirement pay) are measured at the first year everyone is retired and
   collecting Social Security, so bridge years don't fail early retirees; statuses compare rounded values.
 - **Assumptions** hold state tax and `gainPct` (unrealized-gain share of today's taxable balance, default 25%).
 - **Keyboard:** radio groups and tab lists use `arrowNav` (ui.jsx) with roving `tabIndex`; `BasisToggle`
@@ -184,7 +184,7 @@ chart's y-scale in a real browser against a running preview.
 ## Data refresh
 
 College-cost figures (College Board) and state 529 tax rules are hand-maintained
-constants in `App.jsx`. A scheduled annual task opens a PR to update them; review the diff
+constants in `College.jsx` (`COLLEGE`, `STATE_TAX`); the retirement constants live in `retireEngine.js`. A scheduled annual task opens a PR to update them; review the diff
 and merge only on the owner's approval, like any other change.
 
 ## Roadmap notes
