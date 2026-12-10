@@ -27,13 +27,13 @@ const SENIOR_DED = { amount: 6000, phaseStart: { single: 75000, joint: 150000 },
 const LTCG = { single: [51050, 563200], joint: [102100, 633600] }; // 0% up to [0]; 15% up to [1]; 20% above
 const SS_TAX = { single: [25000, 34000], joint: [32000, 44000] }; // provisional-income thresholds: NOT indexed
 export const SS = {
-  wageBase: 192300, bend: [1286, 7749], fra: 67,
+  wageBase: 192300, bend: [1340, 8077], fra: 67,
 };
 // Net investment income tax: 3.8% of the lesser of investment income and MAGI over the (unindexed) threshold.
 const NIIT = { rate: 0.038, threshold: { single: 200000, joint: 250000 } };
 // Medicare IRMAA (CMS 2027 fact sheet, based on 2025 MAGI): MAGI above each lower bound adds a monthly Part B and
 // Part D surcharge per person. Bounds are indexed forward with inflation; the dollar surcharges grow with healthcare costs.
-const IRMAA = {
+export const IRMAA = {
   single: [112000, 141000, 177000, 212000, 500000],
   joint: [224000, 282000, 354000, 424000, 750000],
   partB: [83.7, 209.4, 335.0, 460.6, 502.4],
@@ -194,6 +194,8 @@ export function sanitizePlan(o) {
       lock: !!q.lock,
     };
   });
+  // Only one person's lock at a time (a hand-edited link could set both).
+  if (people[0].lock && people[1].lock) people[1].lock = false;
   return {
     hh, people,
     spend: Math.round(num(o?.spend, 0, 5e7, d.spend)),
@@ -206,8 +208,8 @@ export function sanitizePlan(o) {
     stateTax: num(o?.stateTax, 0, 15, d.stateTax),
     order: ["conv", "smart", "prop"].includes(o?.order) ? o.order : d.order,
     gainPct: num(o?.gainPct, 0, 100, d.gainPct),
-    stress: hh === 2 && o?.stress && [0, 1].includes(Number(o.stress.who))
-      ? { who: Number(o.stress.who), age: Math.round(num(o.stress.age, 50, 100, 80)) } : null,
+    stress: hh === 2 && o?.stress && [0, 1, "0", "1"].includes(o.stress.who)
+      ? { who: Number(o.stress.who), age: Math.max(people[Number(o.stress.who)].age, Math.round(num(o.stress.age ?? 80, 50, 100, 80))) } : null,
     survivorSpend: num(o?.survivorSpend, 40, 100, d.survivorSpend),
   };
 }
@@ -384,7 +386,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       need = spendToday * f * Math.pow(1 + (plan.drift / 100), yrsRet) * (widowed ? plan.survivorSpend / 100 : 1);
       // Medicare IRMAA uses income from two years earlier; until then, a pre-withdrawal estimate stands in.
       const priorMagi = t >= 2 ? rows[t - 2].magi : workOrd + pensionGross + rmdFloor + 0.85 * ssGross;
-      const irmaaPerPerson = irmaaMonthly(priorMagi, jointY, f) * 12 * Math.pow(1 + hp, t);
+      const irmaaPerPerson = irmaaMonthly(priorMagi, jointY, f) * 12 * f * Math.pow(1 + hp, t);
       P.forEach((p, i) => {
         if (alive[i] && !working[i]) {
           health += (ages[i] >= 65 ? plan.healthMed : plan.healthPre) * f * Math.pow(1 + hp, t);
@@ -595,7 +597,7 @@ export const MAX_DEFER_PCT = 40;
 export function splitSaving(p, annual) {
   const catchUp = p.age >= 60 && p.age <= 63 ? LIMITS.superCatchUp : p.age >= 50 ? LIMITS.catchUp : 0;
   const defAnnual = Math.max(0, Math.min(annual, LIMITS.deferral + catchUp, (p.income * MAX_DEFER_PCT) / 100));
-  const defPct = p.income > 0 ? Math.round((defAnnual / p.income) * 1000) / 10 : 0;
+  const defPct = p.income > 0 ? Math.floor((defAnnual / p.income) * 1000 + 1e-9) / 10 : 0;
   const defActual = (defPct / 100) * p.income;
   return { defPct, otherMo: Math.max(0, Math.round((annual - defActual) / 12)) };
 }
@@ -619,8 +621,15 @@ export function savingForOdds(plan, k, bar = ODDS_BAR, sims = 250) {
   const top = Math.ceil(p.income / 12 / STEP);
   let lo = 0, hi = top;
   if (at(0) >= bar) hi = 0;
-  else if (at(top) < bar) return null;
-  else while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (at(mid) >= bar) hi = mid; else lo = mid; }
+  else if (at(top) < bar) {
+    // Success is not always rising in saving (a retired partner's draws, tax friction), so before giving up
+    // look at a coarse grid and bisect below the first point that works.
+    const G = 48; let first = -1;
+    for (let g = 1; g < G; g++) { const m = Math.round((top * g) / G); if (m > lo && at(m) >= bar) { first = m; break; } }
+    if (first < 0) return null;
+    hi = first;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (at(mid) >= bar) hi = mid; else lo = mid; }
+  } else while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (at(mid) >= bar) hi = mid; else lo = mid; }
   const b = build(hi);
   return { ...b, pctPay: (b.annual / p.income) * 100 };
 }

@@ -138,6 +138,16 @@ test("IRMAA only appears for people 65+ and only with high income", () => {
   assert.ok(E.simulate(E.planDefaults()).rows.every((r) => !(r.irmaa > 0)), "the default plan has none");
 });
 
+test("IRMAA surcharge dollars grow with inflation and health premiums, like the brackets that set them", () => {
+  const rich = E.planDefaults(); rich.people[0].preTax = 6e6; rich.spend = 300000;
+  const res = E.simulate(rich);
+  const base = [0, ...E.IRMAA.partB.map((b, i) => (b + E.IRMAA.partD[i]) * 12)]; // CMS 2027 annual surcharge per person by tier
+  const t = res.rows.findIndex((r) => r.irmaa > 0 && r.age >= 75);
+  assert.ok(t > 0);
+  const grow = Math.pow(1 + rich.infl / 100, t) * Math.pow(1 + rich.healthPremium / 100, t);
+  assert.ok(base.some((b) => b > 0 && Math.abs(res.rows[t].irmaa / grow - b) < 0.01 * b), `row ${t}: ${res.rows[t].irmaa}`);
+});
+
 // ── Data freshness ───────────────────────────────────────────
 test("Stale-data rules", () => {
   assert.equal(retirementStale(new Date(RETIREMENT_DATA_YEAR, 11, 31)), false);
@@ -179,7 +189,7 @@ test("Saving split: 401(k) first up to its limit, the rest as other saving; the 
   const a = E.splitSaving(p, 20000); // under the 2027 limit
   near(a.defPct, 10); assert.equal(a.otherMo, 0);
   const b = E.splitSaving(p, 40000); // 25,500 to the 401(k), the rest elsewhere
-  near(b.defPct, 12.8, 1e-9); // 25,500 / 200,000 = 12.75%, rounded to a tenth
+  near(b.defPct, 12.7, 1e-9); // 25,500 / 200,000 = 12.75%, rounded down to a tenth so the 401(k) never exceeds the limit
   near((b.defPct / 100) * 200000 / 12 + b.otherMo, 40000 / 12, 2e-3);
   assert.equal(E.splitSaving({ age: 55, income: 200000 }, 60000).defPct, 17); // 25,500 + 8,500 catch-up = 34,000
   assert.equal(E.splitSaving({ age: 40, income: 50000 }, 40000).defPct, 40); // never more than 40% of pay in the 401(k)
@@ -194,4 +204,27 @@ test("Saving solver: a plan that already reaches the bar needs $0 more", () => {
   const rich = E.sanitizePlan({ people: [{ preTax: 3e6 }], spend: 40000 });
   const r = E.savingForOdds(rich, 0, E.ODDS_BAR, 250);
   assert.equal(r.monthly, 0);
+});
+
+test("Shared links: only one lock, stress needs a real person and an age that is not already past", () => {
+  const two = E.sanitizePlan({ hh: 2, people: [{ lock: true }, { lock: true }] });
+  assert.deepEqual(two.people.map((p) => p.lock), [true, false]);
+  assert.equal(E.sanitizePlan({ hh: 2, stress: { who: null, age: 70 } }).stress, null);
+  assert.equal(E.sanitizePlan({ hh: 2, stress: { who: true, age: 70 } }).stress, null);
+  const s = E.sanitizePlan({ hh: 2, people: [{ age: 70 }, { age: 68 }], stress: { who: 0, age: 60 } }).stress;
+  assert.equal(s.age, 70);
+  assert.equal(E.sanitizePlan({ hh: 2, stress: { who: 1, age: null } }).stress.age, 80);
+});
+test("Saving solver: the locked monthly figure never exceeds the plan it describes", () => {
+  const r = E.savingForOdds(E.planDefaults(), 0, E.ODDS_BAR, 250);
+  const p = E.planDefaults().people[0];
+  const actual = (r.defPct / 100 / 12) * p.income + r.otherMo;
+  assert.ok(actual <= r.monthly + 5, `${actual} vs ${r.monthly}`);
+});
+test("Saving solver: finds a working saving even when saving everything does slightly worse (retired partner drawing)", () => {
+  const plan = E.sanitizePlan({ hh: 2, spend: 130821, people: [
+    { age: 37, retAge: 51, income: 216927, preTax: 761738, taxable: 245534, defPct: 5, otherMo: 100, otherDest: "trad" },
+    { age: 66, retAge: 66, income: 0, preTax: 532275, roth: 5e4, taxable: 1e5 }] });
+  const r = E.savingForOdds(plan, 0, 0.345, 500);
+  assert.ok(r && r.monthly > 0, "not 'can't get there'");
 });
