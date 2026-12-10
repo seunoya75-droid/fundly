@@ -131,7 +131,8 @@ fundly/
 │   ├── crosscheck.test.mjs          # independent-arithmetic and published-table checks, stale-data guard
 │   ├── college/                     # collegeMath unit tests + College UI tests (Vitest/RTL)
 │   ├── ui/                          # retirement smoke test, out-of-date notice (Vitest/RTL)
-│   └── e2e/                          # browser checks (Playwright): college-chart, shell
+│   ├── pwa/                         # service worker caching tests (Vitest)
+│   └── e2e/                         # browser checks (Playwright): college-chart, shell
 └── docs/                    # audits, release notes, validation (cross-check), user-test script, external-review guide (docs/review/)
 ```
 

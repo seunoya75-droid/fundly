@@ -53,8 +53,8 @@ Apply hidden when on track, the Saved column).
 - `src/collegeMath.js` — pure college math and share-link encoding (`project`, `solveMonthly`, `fourYrFuture`,
   `stateTaxSaving`, `clampTaxRate`, `encodeState`/`parseHash`/`sanitizeBoot`, `csvCell`, `chartPeak`). Unit-tested.
 - `src/Retirement.jsx` + `src/RetirementPrint.jsx` — the retirement planner UI and its one-page print report.
-- `src/retireEngine.js` — pure retirement engine (no React): tax/SS/RMD constants, `simulate`, `monteCarlo`,
-  solvers (`sustainableSpend`, `solveDeferral`, `earliestRetirement`), `sanitizePlan`.
+- `src/retireEngine.js` — pure retirement engine (no React): tax/SS/RMD/IRMAA/NIIT constants, `simulate`, `monteCarlo`,
+  solvers (`sustainableSpend`, `savingForOdds`, `earliestForOdds`, `spendForOdds`), `sanitizePlan`.
 - `public/` — manifest, `sw.js` service worker, icons, `og.png` (link preview, 1200×630),
   `thumbnail.png` (16:9) and `thumbnail-43.png` (4:3) for directory listings,
   `robots.txt`, `sitemap.xml`.

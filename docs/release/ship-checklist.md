@@ -5,6 +5,7 @@ Everything the sandbox can verify has been verified on the `retirement-planner` 
 ## 1. Cloudflare domain (2 minutes)
 1. Cloudflare dashboard → Workers & Pages → the `fundly` Worker → Settings → Domains & Routes.
 2. Confirm `fundlysavings.com` is attached to this Worker (not an older Pages project).
+   **2026-12-10 (verified via Cloudflare API/MCP):** `fundlysavings.com` is bound as an enabled production Worker Custom Domain directly on the `fundly` Worker, with no Pages projects on the account.
 3. Open the branch preview `https://retirement-planner-fundly.seunoya75.workers.dev` and confirm both planners load.
 
 ## 2. Analytics and URL hashes (5 minutes) — decides whether the privacy wording is exactly true
