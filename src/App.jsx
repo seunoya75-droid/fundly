@@ -46,7 +46,8 @@ const GOALS = [
   { id: "college", title: "College savings", sub: "Kids’ 529s, compounding to age 18",
     icon: <path d="M2 9.5 12 5l10 4.5-10 4.5L2 9.5zM6 12v4.5c0 1.2 2.7 2.5 6 2.5s6-1.3 6-2.5V12M22 9.5V15" /> },
   { id: "retirement", title: "Retirement savings", sub: "Save, claim Social Security, make it last",
-    icon: <><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.3M12 19.2v2.3M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6" /></> },
+    // A beach: tilted umbrella, sand, and a small sun.
+    icon: <><path d="M3.5 11.5 15.8 6.4a6.6 6.6 0 0 0-12.3 5.1z" /><path d="M9.6 9 13 18.5" /><path d="M2.5 20.5c3.2-1.4 6.3-1.4 9.5 0s6.3 1.4 9.5 0" /><circle cx="19.8" cy="9.6" r="1.7" /></> },
 ];
 
 function GoalPicker({ goal, onChange }) {
