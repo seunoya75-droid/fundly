@@ -62,3 +62,4 @@ No High. Fixed all 3 Medium and 8 Low:
 - Pinning is disabled while the odds are stale, and the pinned spending keeps its own year's dollars.
 - The odds bar reads "checking" to screen readers while loading.
 - Re-review of db02762: one Low (SS note shown for fixed claim-age steps, not working) and one pre-existing nit (no "current" row after merged rows). Both fixed: rows carry their nominal start; single-person "current" matches the actual start. Browser-verified for retired-at-65, working-to-69 and retire-66/claim-65 cases.
+- Final narrow review of 32cb820: the note's condition missed retire-at-65/67 and could name the wrong earliest start; rows weren't ordered; couples could lose the current row. Rebuilt: rows sorted by start, note from all scenarios, merged rows keep the one matching the plan (the plan's own claim age first), current = all benefit starts match. Verified in 7 browser cases.
