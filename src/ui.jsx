@@ -401,6 +401,15 @@ export function baseCss() {
           .goal-icon{ width: 30px !important; height: 30px !important; border-radius: 9px !important; }
           .goal-title{ font-size: 15px !important; }
           .hide-narrow{ display: none !important; }
+          /* First screen on a phone: get to the hero number without scrolling past a wall of explanation. */
+          nav.tapnav{ margin-bottom: 14px !important; }
+          .goal-wrap{ margin-bottom: 16px !important; }
+          .goal-wrap > div:first-child{ margin-bottom: 8px !important; }
+          .m-head{ margin-bottom: 14px !important; gap: 10px !important; }
+          .m-title{ font-size: 27px !important; line-height: 1.12 !important; margin-top: 0 !important; }
+          .m-banner{ margin-bottom: 10px !important; padding: 10px 14px !important; }
+          .m-basis{ margin-bottom: 8px !important; }
+          .m-head > div:last-child{ margin-top: 0 !important; }
           .show-narrow{ display: inline !important; }
           .panel-head{ flex-wrap: wrap; row-gap: 6px !important; }
           .panel-sum{ width: 100%; justify-content: space-between; text-align: left !important; }

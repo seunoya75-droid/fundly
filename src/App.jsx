@@ -52,7 +52,7 @@ const GOALS = [
 
 function GoalPicker({ goal, onChange }) {
   return (
-    <div className="no-print" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav} style={{ marginBottom: 30 }}>
+    <div className="no-print goal-wrap" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav} style={{ marginBottom: 30 }}>
       <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, letterSpacing: ".1em", textTransform: "uppercase", fontWeight: 600, marginBottom: 10 }}>I’m saving for</div>
       <div className="goal-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, maxWidth: 640 }}>
         {GOALS.map((g) => {

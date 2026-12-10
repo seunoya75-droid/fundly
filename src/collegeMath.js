@@ -142,7 +142,7 @@ export function sanitizeBoot(o, isState = () => false) {
       };
     }),
     s: typeof o.s === "string" ? o.s : undefined, // the planner checks it against its own COLLEGE table
-    r: num(o.r, -5, 30, 8),
+    r: num(o.r, -5, 30, 7),
     i: num(o.i, 0, 20, 2.5),
     d: !!o.d,
     a: num(o.a, 0, 80, 0),

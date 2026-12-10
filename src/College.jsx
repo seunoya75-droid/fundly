@@ -101,7 +101,7 @@ export const STATE_TAX = {
 
 // Encoding of the default scenario — when state matches this, keep the URL clean.
 const DEFAULT_ENCODED = encodeState({
-  c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 8, i: 2.5, d: false, a: 0,
+  c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 7, i: 2.5, d: false, a: 0,
 });
 
 
@@ -301,7 +301,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const [children, setChildren] = useState(() =>
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
   const [schoolType, setSchoolType] = useState(() => boot?.s && Object.prototype.hasOwnProperty.call(COLLEGE, boot.s) ? boot.s : "In-state public");
-  const [rate, setRate] = useState(() => (typeof boot?.r === "number" && isFinite(boot.r) ? Math.min(30, Math.max(-5, boot.r)) : 8));
+  const [rate, setRate] = useState(() => (typeof boot?.r === "number" && isFinite(boot.r) ? Math.min(30, Math.max(-5, boot.r)) : 7));
   const [inflation, setInflation] = useState(() => (typeof boot?.i === "number" && isFinite(boot.i) ? Math.min(20, Math.max(0, boot.i)) : 2.5));
   const [realDollars, setRealDollars] = useState(() => !!boot?.d);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -336,7 +336,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const resetAll = () => {
     setChildren([childDefaults(0), childDefaults(1)]);
     setSchoolType("In-state public");
-    setRate(8); setInflation(2.5); setRealDollars(false); setAidPct(0);
+    setRate(7); setInflation(2.5); setRealDollars(false); setAidPct(0);
     setEditGoal({}); setOpenKids({});
     setFocus(null); setScrub(null); setShowAdvanced(false);
     setTaxOpen(false); setTaxState(""); setTaxJoint(true); setTaxRate(null);
@@ -669,13 +669,13 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
         {goalPicker}
         <StaleNote stale={collegeStale()} what="college costs and state 529 rules" year={`${COLLEGE_DATA_YEAR}–${String(COLLEGE_DATA_YEAR + 1).slice(2)}`} />
 
-        <header id="calculator" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>
+        <header id="calculator" className="m-head" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>
           <div>
-            <div style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".18em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Long-Term Growth Projection</div>
-            <h1 style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(32px,5vw,52px)", margin: "8px 0 0", lineHeight: 1.05, letterSpacing: "-.02em" }}>
+            <div className="hide-narrow" style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".18em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Long-Term Growth Projection</div>
+            <h1 className="m-title" style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(32px,5vw,52px)", margin: "8px 0 0", lineHeight: 1.05, letterSpacing: "-.02em" }}>
               The College Fund, <span style={{ fontStyle: "italic", color: C.goldInk }}>compounding</span>.
             </h1>
-            <p style={{ color: C.sub, marginTop: 12, maxWidth: 580, fontSize: 15, lineHeight: 1.55 }}>
+            <p className="hide-narrow" style={{ color: C.sub, marginTop: 12, maxWidth: 580, fontSize: 15, lineHeight: 1.55 }}>
               Each child’s fund growing until they turn 18 — pick a college plan to set each child’s
               own goal, see how much of the balance is compound growth, and switch between future and today’s dollars.
             </p>
@@ -696,7 +696,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             </div>
             <div style={{ width: "100%", display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 2 }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.sub} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-              Your numbers stay in your browser — nothing is stored on a server. A share link carries your whole plan (numbers and any names) inside the link itself.
+              <span className="hide-narrow">Your numbers stay in your browser — nothing is stored on a server. A share link carries your whole plan (numbers and any names) inside the link itself.</span>
+              <span className="show-narrow">Nothing is stored on a server.</span>
             </div>
           </div>
         </header>
@@ -827,21 +828,21 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
           </aside>
 
           <main style={{ minWidth: 0 }}>
-            <a href="#controls" className="mobile-only no-print" style={{
+            <a href="#controls" className="mobile-only no-print m-banner" style={{
               textDecoration: "none", marginBottom: 18, padding: "14px 16px", borderRadius: 12,
               border: `1.5px solid ${C.gold}`, background: "rgba(229,181,103,.12)",
               alignItems: "center", justifyContent: "space-between", gap: 12,
             }}>
               <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                 <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 15, fontWeight: 600 }}>Enter your own numbers</span>
-                <span style={{ color: C.sub, fontFamily: F.sans, fontSize: 12.5 }}>These are just example figures</span>
+                <span className="hide-narrow" style={{ color: C.sub, fontFamily: F.sans, fontSize: 12.5 }}>These are just example figures</span>
               </span>
               <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 24, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
+            <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
               <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
               <BasisToggle real={realDollars} onChange={setRealDollars} />
-              <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4, flex: "1 1 240px", minWidth: 0 }}>
+              <span className="hide-narrow" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4, flex: "1 1 240px", minWidth: 0 }}>
                 {realDollars
                   ? `The same plan in today’s money — balances and goals divided back by ${inflation}% inflation. Your deposit and funding % don’t change; only the amounts shrink to what they’re worth now.`
                   : `The dollar amount the account will actually show in each child’s college years. Switch to Today’s $ for what that’s worth now.`}
@@ -850,11 +851,11 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
               <span>Assuming</span>
               <strong style={{ color: C.ink, fontWeight: 600 }}>{rate}% return</strong><span>·</span>
-              <strong style={{ color: C.ink, fontWeight: 600 }}>{inflation}% inflation</strong><span>·</span>
-              <strong style={{ color: C.ink, fontWeight: 600 }}>{schoolType} plan</strong>
+              <strong style={{ color: C.ink, fontWeight: 600 }}>{inflation}% inflation</strong><span className="hide-narrow">·</span>
+              <strong className="hide-narrow" style={{ color: C.ink, fontWeight: 600 }}>{schoolType} plan</strong>
               <button onClick={openAssumptions} className="no-print tap" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
             </div>
-            <div className="no-print" style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
+            <div className="no-print hide-narrow" style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
               <span>Plan your real cost:</span>
               <button onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
                 style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>Expected aid →</button>

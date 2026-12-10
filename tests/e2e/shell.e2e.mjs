@@ -74,5 +74,17 @@ const open = async (w = 1280, opts = {}) => {
   await page.waitForTimeout(400);
   check("Saved column shows the working partner's saving", /\$16,200/.test(await page.locator("table tbody tr").first().innerText()));
 }
+{ // First screen on a phone: the hero number is visible without scrolling, in both planners.
+  for (const [name, hash] of [["college", ""], ["retirement", "#retirement"]]) {
+    const page = await open(390);
+    await page.goto(BASE + "/" + hash, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(1500);
+    const bottom = await page.evaluate(() => {
+      const el = [...document.querySelectorAll("*")].find((e) => e.children.length === 0 && /^\$[\d,.]+[KMB]?$/.test(e.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) >= 30);
+      return el ? el.getBoundingClientRect().bottom : 9999;
+    });
+    check(`${name} hero number is above the fold at 390x844`, bottom < 780, `${Math.round(bottom)}px`);
+  }
+}
 await browser.close();
 if (failed) { console.error(`${failed} shell check(s) failed`); process.exit(1); }

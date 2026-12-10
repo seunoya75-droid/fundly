@@ -93,6 +93,7 @@ Apply hidden when on track, the Saved column).
 - **Touch targets:** `.tap` gives 44px on `pointer: coarse` (nav uses `.tapnav` to stay on one line); add it to new small links/buttons.
 - **Assumption inputs** accept typed values beyond the slider range (slider pins at its
   end) with soft what-if warnings.
+- **Mobile first screen (≤600px):** the eyebrow, subtitle, basis note, "Plan your real cost" row, and the Assuming row's inflation/plan tail are `hide-narrow`; the privacy line has a one-line `show-narrow` version; `.m-head/.m-title/.m-banner/.m-basis/.goal-wrap` tighten spacing (all in `baseCss`). The hero number must stay above the fold at 390x844 (`shell.e2e.mjs` checks both planners). Desktop is unchanged.
 - **Print/PDF:** a dedicated one-page `PrintReport` (hidden on screen, the screen UI is
   hidden in print). `@page` margin is 0 so browsers don't add their own header/footer;
   spacing comes from `.print-report` padding. The saved filename is set via

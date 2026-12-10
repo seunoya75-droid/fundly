@@ -740,13 +740,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         {goalPicker}
         <StaleNote stale={retirementStale()} what="tax rules, Social Security and Medicare figures" year={RETIREMENT_DATA_YEAR} />
 
-        <header id="calculator" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>
+        <header id="calculator" className="m-head" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>
           <div>
-            <div style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".18em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Long-Term Retirement Projection</div>
-            <h1 style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(32px,5vw,52px)", margin: "8px 0 0", lineHeight: 1.05, letterSpacing: "-.02em" }}>
+            <div className="hide-narrow" style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".18em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Long-Term Retirement Projection</div>
+            <h1 className="m-title" style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(32px,5vw,52px)", margin: "8px 0 0", lineHeight: 1.05, letterSpacing: "-.02em" }}>
               Retirement, <span style={{ fontStyle: "italic", color: C.goldInk }}>funded</span> — and made to last.
             </h1>
-            <p style={{ color: C.sub, marginTop: 12, maxWidth: 600, fontSize: 15, lineHeight: 1.55 }}>
+            <p className="hide-narrow" style={{ color: C.sub, marginTop: 12, maxWidth: 600, fontSize: 15, lineHeight: 1.55 }}>
               Save for the years you stop working, then draw it down: Social Security, pensions, withdrawals, healthcare and
               taxes year by year — with the odds it lasts through a bad market.
             </p>
@@ -765,7 +765,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </div>
             <div style={{ width: "100%", display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 2 }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.sub} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-              Your numbers stay in your browser — nothing is stored on a server. A share link carries your whole plan (numbers and any names) inside the link itself.
+              <span className="hide-narrow">Your numbers stay in your browser — nothing is stored on a server. A share link carries your whole plan (numbers and any names) inside the link itself.</span>
+              <span className="show-narrow">Nothing is stored on a server.</span>
             </div>
           </div>
         </header>
@@ -797,23 +798,23 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           </aside>
 
           <main style={{ minWidth: 0 }}>
-            <a href="#controls" className="mobile-only no-print" style={{ textDecoration: "none", marginBottom: 18, padding: "14px 16px", borderRadius: 12, border: `1.5px solid ${C.gold}`, background: GOLD_TINT, alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <a href="#controls" className="mobile-only no-print m-banner" style={{ textDecoration: "none", marginBottom: 18, padding: "14px 16px", borderRadius: 12, border: `1.5px solid ${C.gold}`, background: GOLD_TINT, alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                 <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 15, fontWeight: 600 }}>{isDefaultPlan ? "Enter your own numbers" : "Adjust your numbers"}</span>
-                <span style={{ color: C.sub, fontFamily: F.sans, fontSize: 12.5 }}>{isDefaultPlan ? "These are just example figures" : "Jump to your inputs"}</span>
+                <span className="hide-narrow" style={{ color: C.sub, fontFamily: F.sans, fontSize: 12.5 }}>{isDefaultPlan ? "These are just example figures" : "Jump to your inputs"}</span>
               </span>
               <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 24, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
+            <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
               <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
               <BasisToggle real={real} onChange={setReal} futureSub="nominal, each year" />
-              <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4, flex: "1 1 240px", minWidth: 0 }}>{basisNote}</span>
+              <span className="hide-narrow" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.4, flex: "1 1 240px", minWidth: 0 }}>{basisNote}</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
               <span>Assuming</span>
               <strong style={{ color: C.ink, fontWeight: 600 }}>{eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}</strong><span>·</span>
-              <strong style={{ color: C.ink, fontWeight: 600 }}>{eff.infl}% inflation</strong><span>·</span>
-              <strong style={{ color: C.ink, fontWeight: 600 }}>to age {eff.planTo}</strong>
+              <strong style={{ color: C.ink, fontWeight: 600 }}>{eff.infl}% inflation</strong><span className="hide-narrow">·</span>
+              <strong className="hide-narrow" style={{ color: C.ink, fontWeight: 600 }}>to age {eff.planTo}</strong>
               <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
             </div>
 
