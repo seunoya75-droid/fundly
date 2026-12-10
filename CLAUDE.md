@@ -160,12 +160,11 @@ Apply hidden when on track, the Saved column).
   means already collecting at that age's factor (`ssStartAge`); manual mode then asks for the check received now.
 - **Tax in retirement** (withdrawal-order cards, Taxes panel) counts retired years only, in the shown dollars;
   the "lowest tax" badge compares those same displayed numbers.
-- **Insight card** (above the hero) only carries the way out ("To reach 85% odds: …", "retire as early as…", the
-  claim tip). It is hidden when it would only repeat the hero's verdict.
-- **Layout follows college's hero-first rule and its restraint:** the hero is the number, one verdict line, a 3-tile stat row (`Stat`: saving now, outflow, avg tax; breakdown in the tile's tooltip) and the odds bar. The steady-return "supports $X/yr" and the long fine print live in the "How to read this" `<details>` under the chart. The insight card carries a "See options" button that opens the 85% panel. Panels are grouped under three small labels (Improve your odds / Go deeper / Inputs and data) with one metric in each summary; secondary saving fields (match, Roth share, other saving) sit under "More saving options". There is no basis sentence beside the Today's $ toggle in either planner. Solver answers live in the
+- **Insight strip** (inside the hero, below the odds bar once solvers settle) only carries the way out ("To reach 85% odds: …", "retire as early as…", the
+  claim tip) plus a "See options" button. It is hidden while solving or when it would only repeat the hero's verdict.
+- **Layout follows college's hero-first rule and its restraint:** the `College | Retirement` segmented switcher sits inline in the top bar (neutral elevated thumb) and `Share plan` + `Export` align right of the headline so the chart appears above the fold on desktop. The hero is the number, one verdict line, a unified 3-column hairline stat strip (`Stat`: total saving, outflow, avg tax; breakdown in the tile's tooltip), the odds bar (with `Pin baseline` on the same row) and the inline insight strip. The steady-return "supports $X/yr" and the long fine print live in the "How to read this" `<details>` under the chart. Panels are inset-grouped (`PanelGroup`) into three unified cards (Improve your odds / Go deeper / Inputs and data) with hairline dividers and one metric per summary; secondary saving fields (match, Roth share, other saving) sit under "More saving options", and person name inputs / inner cards only appear in couple mode. There is no basis sentence beside the Today's $ toggle in either planner. Solver answers live in the
   collapsible "What would it take for 85% odds" panel (each answer has an Apply button); checkpoints in a
-  "Readiness checkpoints" panel. The hero bar is the market odds with a tick at 85% (verdict color), with the
-  steady-return "supports $X/yr (N% of target)" beside it. "Pin this plan as a baseline" shows deltas.
+  "Readiness checkpoints" panel. "Pin baseline" shows deltas.
   Tax: the hero adds "tax averages $X/yr" when it is well above year one; the Taxes chart notes the first big
   jump and why. Withdrawal order id `smart` is labelled "Pre-tax first (to 22%)" (not always cheapest; the
   "lowest tax" badge decides). Fine print (lifestyle definition, odds tiers) lives under the chart. The hero follows the Savings

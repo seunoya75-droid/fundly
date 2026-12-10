@@ -55,17 +55,35 @@ const guideMultiple = (age) => {
 
 function Stat({ label, value, sub, color, title }) {
   return (
-    <div title={title} style={{ padding: "10px 12px", borderRadius: 12, background: C.bg, border: `1px solid ${C.panelEdge}`, minWidth: 0 }}>
-      <div style={{ fontFamily: F.sans, fontSize: 11, letterSpacing: ".08em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>{label}</div>
-      <div style={{ fontFamily: F.mono, fontSize: 17, fontWeight: 600, color, marginTop: 3, whiteSpace: "nowrap" }}>{value}</div>
+    <div title={title} style={{ padding: "10px 13px", minWidth: 0 }}>
+      <div style={{ fontFamily: F.sans, fontSize: 10.5, letterSpacing: ".07em", textTransform: "uppercase", color: C.sub, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
+      <div className="stat-val" style={{ fontFamily: F.mono, fontSize: 16.5, fontWeight: 600, color, marginTop: 3, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{value}</div>
       {sub && <div className="stat-sub" style={{ fontFamily: F.sans, fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>{sub}</div>}
     </div>
   );
 }
 
-function Panel({ id, title, summary, summaryColor, open, onToggle, children }) {
+function PanelGroup({ label, children }) {
+  const items = React.Children.toArray(children).filter(Boolean);
   return (
-    <div id={id} className="panel-card no-print" style={{ marginTop: 16, scrollMarginTop: 80, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: open ? "18px 22px 20px" : "16px 22px" }}>
+    <div className="no-print" style={{ marginTop: 26 }}>
+      <div className="group-label" style={{ marginBottom: 8, paddingLeft: 2, fontFamily: F.sans, fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>{label}</div>
+      <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 16, overflow: "hidden" }}>
+        {items.map((child, idx) => (
+          <div key={child.props.id || idx} style={idx > 0 ? { borderTop: `1px solid ${C.panelEdge}` } : undefined}>
+            {React.cloneElement(child, { grouped: true })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Panel({ id, title, summary, summaryColor, open, onToggle, grouped, children }) {
+  return (
+    <div id={id} className={grouped ? undefined : "panel-card no-print"} style={grouped
+      ? { scrollMarginTop: 80, padding: open ? "17px 22px 20px" : "15px 22px" }
+      : { marginTop: 16, scrollMarginTop: 80, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: open ? "18px 22px 20px" : "16px 22px" }}>
       <button onClick={onToggle} aria-expanded={open} className="panel-head" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
         <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink, textAlign: "left", whiteSpace: "nowrap" }}>{title}</span>
         <span className="panel-sum" style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "right", minWidth: 0 }}>
@@ -387,10 +405,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     : succ == null
       ? { kind: "ok", color: C.jadeInk, label: "Lasts at a steady return", detail: `Lasts ${untilDetail}. Checking how it holds up in bad markets…` }
       : succ >= ODDS_BAR
-      ? { kind: "ok", color: C.jadeInk, label: "On track", detail: `Lasts ${untilDetail}, and held up in ${succLabel} of 500 simulated markets.` }
+      ? { kind: "ok", color: C.jadeInk, label: "On track", detail: `Lasts ${untilDetail} at a steady return — ${succLabel} of 500 simulated markets.` }
       : succ >= RISK_BAR
-      ? { kind: "warn", color: C.goldInk, label: "Borderline", detail: `Lasts ${untilDetail} at a steady return, but only ${succLabel} of 500 simulated markets did, so a bad run of markets could fall short.` }
-      : { kind: "risk", color: C.roseInk, label: "At risk in bad markets", detail: `Lasts ${untilDetail} at a steady return, but only ${succLabel} of 500 simulated markets did.` };
+      ? { kind: "warn", color: C.goldInk, label: "Borderline", detail: `Lasts ${untilDetail} at a steady return, ${succLabel} of 500 simulated markets.` }
+      : { kind: "risk", color: C.roseInk, label: "At risk in bad markets", detail: `Lasts ${untilDetail} at a steady return, but only ${succLabel} of 500 simulated markets.` };
   const verdictFill = verdict.kind === "ok" ? C.jade : verdict.kind === "warn" ? C.gold : C.rose;
   const verdictPlain = verdict.label;
   const p0Working = !isRetiredNow(people[0]);
@@ -535,15 +553,15 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const spendBit = spend85 > 0 ? <>keep lifestyle spending to about <strong>{fmt(lensSpend(spend85))}</strong>/yr{real ? "" : " (first year)"}</> : spend85 === 0 ? null : <>spend less</>;
     if (!res.ok) {
       const bits = levers(spendBit);
-      // The hero's verdict already says when savings run out and what a steady return supports; this card is the way out.
-      return solversPending ? <span style={{ color: C.sub }}>Finding what reaches {BAR_PCT}% odds…</span> : bits.length ? <>For {BAR_PCT}% odds: {join(bits)}.</> : <>Even much lower spending doesn’t reach {BAR_PCT}% odds; consider working longer or adding income.</>;
+      // The hero's verdict already says when savings run out; show the way out once the solvers answer.
+      return solversPending ? null : bits.length ? <>For {BAR_PCT}% odds: {join(bits)}.</> : <>Even much lower spending doesn’t reach {BAR_PCT}% odds; consider working longer or adding income.</>;
     }
     if (succ == null) {
       return null; // the hero already says it is checking the odds
     }
     if (succ < ODDS_BAR) {
       const bits = levers(spendBit);
-      return solversPending ? <span style={{ color: C.sub }}>Finding what reaches {BAR_PCT}% odds…</span> : bits.length ? <>To reach <strong>{BAR_PCT}%</strong> odds: {join(bits)}.</> : null;
+      return solversPending ? null : bits.length ? <>To reach <strong>{BAR_PCT}%</strong> odds: {join(bits)}.</> : null;
     }
     if (p0Working && earliest != null && earliest < people[0].retAge) {
       return <>You could stop work as early as <strong>{earliest}</strong> — {people[0].retAge - earliest} year{people[0].retAge - earliest === 1 ? "" : "s"} sooner — and keep at least {BAR_PCT}% odds of reaching {eff.planTo}. <span style={{ color: C.sub }}>Retiring earlier means fewer years of saving and more years to fund.</span></>;
@@ -636,14 +654,20 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         : need.monthly === 0 ? `already reaches ${BAR_PCT}% odds with no new saving`
           : lockedOn ? `✓ locked at ${needAmt} — reaches ${BAR_PCT}% odds` : `lock to the saving that reaches ${BAR_PCT}% odds · ${needAmt}`;
     return (
-      <div key={i} style={{ marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${col}`, borderRadius: 14, padding: "15px 16px 17px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 15 }}>
-          <span style={{ width: 9, height: 9, borderRadius: "50%", background: col, flexShrink: 0 }} />
-          <span style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600 }}>{who}</span>
-        </div>
-        <input type="text" value={p.name} maxLength={NAME_MAX} aria-label={`Person ${i + 1} name`} placeholder={i === 0 ? "Your name (optional)" : "Partner’s name (optional)"}
-          onChange={(e) => setP(i, { name: e.target.value })}
-          style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, marginBottom: 18, outline: "none" }} />
+      <div key={i} style={n === 2
+        ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${col}`, borderRadius: 14, padding: "15px 16px 17px" }
+        : { marginTop: 16, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
+        {n === 2 && (
+          <>
+            <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 14 }}>
+              <span style={{ width: 9, height: 9, borderRadius: "50%", background: col, flexShrink: 0 }} />
+              <span style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600 }}>{who}</span>
+            </div>
+            <input type="text" value={p.name} maxLength={NAME_MAX} aria-label={`Person ${i + 1} name`} placeholder={i === 0 ? "Your name (optional)" : "Partner’s name (optional)"}
+              onChange={(e) => setP(i, { name: e.target.value })}
+              style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, marginBottom: 18, outline: "none" }} />
+          </>
+        )}
         <Field who={who} label="Current age" value={p.age} onChange={(v) => setP(i, { age: v })} min={20} max={retiredNow ? 85 : 70} step={1} suffix=" yrs" accent={col} limits={[18, 85]} />
         <div style={{ marginBottom: 18 }}>
           <Seg label={`${who} — working or retired`} value={retiredNow ? "ret" : "work"} accent={col} ink={C.ink} tint="rgba(120,130,150,.12)"
@@ -748,42 +772,42 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           <span style={{ color: C.goldInk, fontWeight: 600 }}>◆</span>
           <BarStat color={C.palette[3]} label={<span className="hide-narrow">{atToday && retired ? "Saved today" : "At retirement"}</span>} value={fmt(heroValue)} strong />
           <BarStat color={verdictFill} ink={verdict.color} label="Lasts" value={res.ok ? `to ${eff.planTo}` : `to ${depletedAge}`} />
-          <span className="hide-narrow"><BarStat color={C.steel} label="Odds" value={succLabel} /></span>
+          <span className="hide-narrow"><BarStat color={verdictFill} ink={verdict.color} label="Odds" value={succLabel} /></span>
           <a className="tap" href="#controls" style={{ marginLeft: "auto", color: C.sub, textDecoration: "none", border: `1px solid ${C.panelEdge}`, borderRadius: 8, padding: "5px 12px", fontSize: 12, whiteSpace: "nowrap" }}>Adjust</a>
         </div>
       </div>
 
       <div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>
-        <TopNav theme={theme} setTheme={setTheme} />
-        {goalPicker}
+        <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} />
         <StaleNote stale={retirementStale()} what="tax rules, Social Security and Medicare figures" year={RETIREMENT_DATA_YEAR} />
 
-        <header id="calculator" className="m-head" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>
-          <div>
-            <div className="hide-narrow" style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".18em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Long-Term Retirement Projection</div>
-            <h1 className="m-title" style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(32px,5vw,52px)", margin: "8px 0 0", lineHeight: 1.05, letterSpacing: "-.02em" }}>
+        <header id="calculator" className="m-head" style={{ marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "14px 24px", scrollMarginTop: 20 }}>
+          <div style={{ flex: "1 1 420px", minWidth: 0 }}>
+            <div className="hide-narrow" style={{ fontFamily: F.sans, fontSize: 11.5, letterSpacing: ".16em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Long-Term Retirement Projection</div>
+            <h1 className="m-title" style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(30px,4.4vw,46px)", margin: "6px 0 0", lineHeight: 1.06, letterSpacing: "-.02em" }}>
               Retirement, <span style={{ fontStyle: "italic", color: C.goldInk }}>funded</span> — and made to last.
             </h1>
-            <p className="hide-narrow" style={{ color: C.sub, marginTop: 12, maxWidth: 600, fontSize: 15, lineHeight: 1.55 }}>
-              Save for the years you stop working, then draw it down: Social Security, pensions, withdrawals, healthcare and
-              taxes year by year — with the odds it lasts through a bad market.
+            <p className="hide-narrow" style={{ color: C.sub, margin: "8px 0 0", maxWidth: 560, fontSize: 14.5, lineHeight: 1.5 }}>
+              Model your nest egg, Social Security, taxes, and market odds year by year.
             </p>
           </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }} className="no-print">
-            <button onClick={sharePlan} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "11px 18px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
-            <div data-menu style={{ position: "relative" }}>
-              <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "11px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Export ▾</button>
-              {menuOpen && (
-                <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 190, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
-                  <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
-                  <MenuItem onClick={() => { setMenuOpen(false); exportCSV(); }}>↓&nbsp;&nbsp;Download CSV</MenuItem>
-                  {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jade}>⬇&nbsp;&nbsp;Install app</MenuItem>}
-                </div>
-              )}
+          <div className="no-print head-actions">
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button onClick={sharePlan} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
+              <div data-menu style={{ position: "relative" }}>
+                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Export ▾</button>
+                {menuOpen && (
+                  <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 190, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
+                    <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
+                    <MenuItem onClick={() => { setMenuOpen(false); exportCSV(); }}>↓&nbsp;&nbsp;Download CSV</MenuItem>
+                    {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jade}>⬇&nbsp;&nbsp;Install app</MenuItem>}
+                  </div>
+                )}
+              </div>
             </div>
-            <div style={{ width: "100%", display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 2 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.sub} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-              <span className="hide-narrow">Your numbers stay in your browser — nothing is stored on a server. A share link carries your whole plan (numbers and any names) inside the link itself.</span>
+              <span className="hide-narrow">Runs locally in your browser · shared links carry your plan.</span>
               <span className="show-narrow">Nothing is stored on a server.</span>
             </div>
           </div>
@@ -791,18 +815,20 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
         <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 24, alignItems: "start" }} className="grid">
           <aside id="controls" className="no-print ret-aside" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: 26, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
-            <SectionLabel color={C.goldInk}>Setup</SectionLabel>
-            <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>Who’s retiring?</div>
-            <Seg label="Who is retiring" value={hh} onChange={setCount} options={[{ v: 1, l: "Just me" }, { v: 2, l: "Me + partner" }]} />
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginTop: 8 }}>
-              <span style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>A couple plans as one household.</span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+              <SectionLabel color={C.goldInk}>Setup</SectionLabel>
               <button className="tap" onClick={resetAll} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0, whiteSpace: "nowrap" }}>↺ Reset</button>
             </div>
+            <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>Who’s retiring?</div>
+            <Seg label="Who is retiring" value={hh} onChange={setCount} options={[{ v: 1, l: "Just me" }, { v: 2, l: "Me + partner" }]} />
+            {hh === 2 && <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 8 }}>A couple plans as one household.</div>}
 
             {/* iterate the deferred count so cards never outrun the deferred results they read */}
             {plan.people.slice(0, n).map((p, i) => personCard(p, i))}
 
-            <div style={{ marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${C.jade}`, borderRadius: 14, padding: "15px 16px 17px" }}>
+            <div style={n === 2
+              ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${C.jade}`, borderRadius: 14, padding: "15px 16px 17px" }
+              : { marginTop: 18, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
               <div style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600, marginBottom: 14 }}>Life in retirement</div>
               <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $, household" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} />
               <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, margin: "-8px 0 16px", lineHeight: 1.5 }}>
@@ -827,7 +853,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
               <BasisToggle real={real} onChange={setReal} futureSub="nominal, each year" />
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
               <span>Assuming</span>
               <strong style={{ color: C.ink, fontWeight: 600 }}>{eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}</strong><span className="hide-narrow">·</span>
               <span className="hide-narrow"><strong style={{ color: C.ink, fontWeight: 600 }}>{eff.infl}% inflation</strong></span><span className="hide-narrow">·</span>
@@ -835,26 +861,15 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
             </div>
 
-            {insight && (
-              <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "14px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
-                <span style={{ color: C.goldInk, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
-                <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.6, flex: 1 }}>{insight}</p>
-                {(!res.ok || (succ != null && succ < ODDS_BAR)) && !solversPending && (
-                  <button className="no-print tap" onClick={() => { setOpen((o) => ({ ...o, whatif: true })); requestAnimationFrame(() => document.getElementById("whatif")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
-                    style={{ flexShrink: 0, background: "transparent", border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "5px 12px", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap" }}>See options</button>
-                )}
-              </div>
-            )}
-
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: "22px 10px 14px" }}>
               <div style={{ padding: "0 10px 14px" }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 50px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
+                  <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
                   <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>
                     {scrubRow ? `saved at ${n === 2 ? own + " " : ""}age ${scrubRow.age}, ${scrubRow.year}` : !retired ? "at the end of the plan" : atToday ? `saved today · ${n === 2 ? own + " " : ""}age ${fr.age}` : `at retirement · ${n === 2 ? own + " " : ""}age ${fr.age}, ${retYear}`}
                   </span>
                 </div>
-                <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub, opacity: mcStale && res.ok ? 0.6 : 1, transition: "opacity .2s" }}>
+                <div style={{ marginTop: 8, fontFamily: F.sans, fontSize: 14, color: C.sub, opacity: mcStale && res.ok ? 0.6 : 1, transition: "opacity .2s" }}>
                   <span style={{ color: verdict.color, fontWeight: 700 }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "warn" ? "≈ " : "! "}{verdict.label}.</span> {verdict.detail}
                 </div>
                 {eff.stress && n === 2 && (
@@ -865,8 +880,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   </div>
                 )}
                 {retired && (
-                  <div className="stat-row" style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, maxWidth: 620 }}>
-                    {workingNow && <Stat label="Saving now" value={`${fmt(savedYr / 12)}/mo`} color={C.goldInk}
+                  <div className="stat-row stat-strip" style={{ marginTop: 12, maxWidth: 620 }}>
+                    {workingNow && <Stat label={matchRate > 0 ? "Total saving" : "Saving now"} value={`${fmt(savedYr / 12)}/mo`} color={C.goldInk}
                       sub={saveRate != null ? `${saveRate.toFixed(0)}% of pay incl. ${matchRate.toFixed(0)}% match` : undefined} />}
                     <Stat label="Outflow" value={`${fmt(outflow)}/yr`} color={C.jadeInk}
                       sub={`lifestyle + healthcare + tax${n === 2 && ft > fr.t ? ", once both retire" : ""}`}
@@ -875,9 +890,15 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   </div>
                 )}
                 {/* The bar is the market odds (what the verdict is based on), with a tick at the on-track bar. */}
-                <div style={{ marginTop: 14, maxWidth: 520 }}>
+                <div style={{ marginTop: 12, maxWidth: 620 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6, gap: 12, flexWrap: "wrap" }}>
                     <span>Market odds <strong style={{ color: verdict.color, fontFamily: F.mono }}>{succLabel}</strong> · on track at {BAR_PCT}%</span>
+                    {!pin && (
+                      <button className="no-print tap" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}
+                        style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: succ == null || mcStale ? "default" : "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline" }}>
+                        Pin baseline
+                      </button>
+                    )}
                   </div>
                   <div style={{ position: "relative", opacity: mcStale ? 0.6 : 1, transition: "opacity .2s" }}
                     role="img" aria-label={succ == null ? "Market odds: checking" : `Market odds ${succLabel}; ${BAR_PCT}% or more is on track.`}>
@@ -887,29 +908,33 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                     <span aria-hidden="true" style={{ position: "absolute", left: `${BAR_PCT}%`, top: -3, width: 2, height: 14, marginLeft: -1, background: C.ink, opacity: 0.55, borderRadius: 1 }} />
                   </div>
                 </div>
-                {/* Pin a baseline, then every edit shows its change against it. */}
-                <div className="no-print" style={{ marginTop: 10, display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>
-                  {!pin ? (
-                    <button className="tap" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}
-                      style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: succ == null || mcStale ? "default" : "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline" }}>
-                      Pin this plan as a baseline
-                    </button>
-                  ) : (() => {
-                    const dv = heroValue - pin.total * dfl(pin.t);
-                    const dOdds = succ != null && pin.succ != null ? Math.round(succ * 100) - Math.round(pin.succ * 100) : null;
-                    const dSpend = lensSpend(sustain) - (real ? pin.sustain : pin.sustain * Math.pow(1 + infl, pin.t)); // each in its own first-retirement-year dollars
-                    const sign = (x, f) => (Math.round(x) === 0 ? "no change" : `${x > 0 ? "+" : "−"}${f(Math.abs(x))}`);
-                    const col = (x) => (Math.round(x) === 0 ? C.sub : x > 0 ? C.jadeInk : C.roseInk);
-                    return (
+                {pin && (() => {
+                  const dv = heroValue - pin.total * dfl(pin.t);
+                  const dOdds = succ != null && pin.succ != null ? Math.round(succ * 100) - Math.round(pin.succ * 100) : null;
+                  const dSpend = lensSpend(sustain) - (real ? pin.sustain : pin.sustain * Math.pow(1 + infl, pin.t)); // each in its own first-retirement-year dollars
+                  const sign = (x, f) => (Math.round(x) === 0 ? "no change" : `${x > 0 ? "+" : "−"}${f(Math.abs(x))}`);
+                  const col = (x) => (Math.round(x) === 0 ? C.sub : x > 0 ? C.jadeInk : C.roseInk);
+                  return (
+                    <div className="no-print" style={{ marginTop: 9, fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>
                       <span role="status">
                         vs baseline: <strong style={{ color: col(dv), fontFamily: F.mono }}>{sign(dv, fmt)}</strong> {retired ? (atToday ? "saved" : "at retirement") : "at the end"}
                         {dOdds != null && <> · <strong style={{ color: col(dOdds), fontFamily: F.mono }}>{sign(dOdds, (x) => `${x} pts`)}</strong> odds</>}
                         {" "}· supports <strong style={{ color: col(dSpend), fontFamily: F.mono }}>{sign(dSpend, fmt)}</strong>/yr
                         {" "}<button className="tap" onClick={() => setPin(null)} style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline" }}>clear</button>
                       </span>
-                    );
-                  })()}
-                </div>
+                    </div>
+                  );
+                })()}
+                {insight && (
+                  <div className="no-print insight-strip" style={{ marginTop: 12, padding: "10px 14px", borderRadius: 12, background: C.bg, border: `1px solid ${C.panelEdge}`, display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap" }}>
+                    <span style={{ color: C.goldInk, fontSize: 10, lineHeight: 2, alignSelf: "flex-start", flexShrink: 0 }}>◆</span>
+                    <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.5, flex: "1 1 220px", minWidth: 0 }}>{insight}</p>
+                    {(!res.ok || (succ != null && succ < ODDS_BAR)) && !solversPending && (
+                      <button className="tap" onClick={() => { setOpen((o) => ({ ...o, whatif: true })); requestAnimationFrame(() => document.getElementById("whatif")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
+                        style={{ flexShrink: 0, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "5px 12px", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}>See options</button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="chart-wrap" style={view === "odds" && mcStale ? { opacity: 0.5, transition: "opacity .2s" } : undefined} role="img" aria-label={chartSummary}>
@@ -1002,7 +1027,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </details>
 
 
-            <div className="no-print group-label" style={{ marginTop: 28, marginBottom: -4, fontFamily: F.sans, fontSize: 11.5, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>Improve your odds</div>
+            <PanelGroup label="Improve your odds">
             <Panel id="whatif" title={`What would it take for ${BAR_PCT}% odds`} open={!!open.whatif} onToggle={() => tog("whatif")}
               summary={solversPending ? "checking simulated markets…" : whatIfSummary} summaryColor={!solversPending && succ != null && succ < ODDS_BAR ? C.goldInk : undefined}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 6 }}>
@@ -1042,8 +1067,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, marginBottom: 6 }}>Rules of thumb (Fidelity’s guidelines) — a quick sanity check, not a verdict.</div>
               {checks.map((c) => <Check key={c.label} {...c} />)}
             </Panel>
+            </PanelGroup>
 
-            <div className="no-print group-label" style={{ marginTop: 28, marginBottom: -4, fontFamily: F.sans, fontSize: 11.5, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>Go deeper</div>
+            <PanelGroup label="Go deeper">
             <Panel id="strategy" title="Withdrawal strategy" open={!!open.strategy} onToggle={() => tog("strategy")}
               summary={ORDERS.find((o) => o.id === eff.order)?.name}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 14 }}>
@@ -1150,8 +1176,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 Counts once a person retires, including Medicare surcharges (IRMAA) at high income. Part B alone is about $209/mo in 2027, before Part D and out-of-pocket costs. Fidelity’s estimate for a 65-year-old is about $172,500 ($345,000 a couple), excluding long-term care. Your plan spends {fmt((rows.reduce((a, r) => a + (r.health || 0) * dfl(r.t), 0)))} {real ? "in today’s dollars" : "in future dollars"}.
               </div>
             </Panel>
+            </PanelGroup>
 
-            <div className="no-print group-label" style={{ marginTop: 28, marginBottom: -4, fontFamily: F.sans, fontSize: 11.5, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>Inputs and data</div>
+            <PanelGroup label="Inputs and data">
             <Panel id="assumptions" title="Assumptions" open={!!open.assume} onToggle={() => tog("assume")}
               summary={`${eff.rAcc}% / ${eff.rRet}% return`}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
@@ -1247,6 +1274,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               </div>
               <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 8 }}>Balance is at the start of each year; the other columns are that year’s flows, in {real ? "today’s" : "future"} dollars. “Saved” includes employer match. While anyone is still working, “Tax” is shown for information.</div>
             </Panel>
+            </PanelGroup>
           </main>
         </div>
 

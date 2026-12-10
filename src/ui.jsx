@@ -302,26 +302,30 @@ export function Row({ label, value, color, bold }) {
 }
 
 // ── Shell pieces shared by every planner ─────────────────
-export function TopNav({ theme, setTheme }) {
+export function TopNav({ theme, setTheme, goalPicker }) {
   return (
-    <nav className="no-print tapnav" style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 30, fontFamily: F.sans, fontSize: 13, flexWrap: "wrap" }}>
-      <a className="tap" href="/" aria-label="Fundly home" style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono, textDecoration: "none" }}>◆ FUNDLY</a>
-      <a className="tap" href="#calculator" style={{ color: C.sub, textDecoration: "none" }}>Calculator</a>
-      <a className="tap" href="#how" style={{ color: C.sub, textDecoration: "none" }}>How it works</a>
-      <a className="tap" href="#about" style={{ color: C.sub, textDecoration: "none" }}>About</a>
-      <button onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
-        aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-        title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-        onMouseEnter={(e) => { e.currentTarget.style.background = C.bg; e.currentTarget.style.borderColor = C.gold; e.currentTarget.style.color = C.gold; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = C.panel; e.currentTarget.style.borderColor = C.panelEdge; e.currentTarget.style.color = C.ink; }}
-        style={{ marginLeft: "auto", display: "flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 10, border: `1px solid ${C.panelEdge}`, background: C.panel, color: C.ink, cursor: "pointer", flexShrink: 0, boxShadow: "0 1px 2px rgba(0,0,0,.05)", transition: "background .15s, border-color .15s, color .15s" }}>
-        {theme === "light" ? (
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
-        ) : (
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4.2" /><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
-        )}
-      </button>
-    </nav>
+    <div className="no-print topbar" style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 24 }}>
+      <nav className="tapnav" style={{ display: "flex", alignItems: "center", gap: 22, fontFamily: F.sans, fontSize: 13, flexWrap: "nowrap" }}>
+        <a className="tap" href="/" aria-label="Fundly home" style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono, textDecoration: "none", whiteSpace: "nowrap" }}>◆ FUNDLY</a>
+        <a className="tap" href="#how" style={{ color: C.sub, textDecoration: "none", whiteSpace: "nowrap" }}>How it works</a>
+        <a className="tap" href="#about" style={{ color: C.sub, textDecoration: "none", whiteSpace: "nowrap" }}>About</a>
+      </nav>
+      <div className="topbar-right" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 12 }}>
+        {goalPicker}
+        <button className="theme-btn" onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+          aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+          title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+          onMouseEnter={(e) => { e.currentTarget.style.background = C.bg; e.currentTarget.style.borderColor = C.gold; e.currentTarget.style.color = C.gold; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = C.panel; e.currentTarget.style.borderColor = C.panelEdge; e.currentTarget.style.color = C.ink; }}
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, border: `1px solid ${C.panelEdge}`, background: C.panel, color: C.ink, cursor: "pointer", flexShrink: 0, boxShadow: "0 1px 2px rgba(0,0,0,.05)", transition: "background .15s, border-color .15s, color .15s" }}>
+          {theme === "light" ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4.2" /><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
+          )}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -385,32 +389,46 @@ export function baseCss() {
         .mobile-only { display: none; }
         @media (max-width: 880px){ .mobile-only { display: flex; } }
         /* Desktop: the sticky controls column scrolls on its own, below the summary bar when it shows. */
-        @media (min-width: 881px){ aside#controls { box-sizing: border-box; max-height: calc(100vh - var(--aside-top, 20px) - 20px); overflow-y: auto; overscroll-behavior: contain; } }
+        @media (min-width: 881px){
+          aside#controls { box-sizing: border-box; max-height: calc(100vh - var(--aside-top, 20px) - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: ${C.panelEdge} transparent; }
+          aside#controls::-webkit-scrollbar { width: 6px; }
+          aside#controls::-webkit-scrollbar-track { background: transparent; margin: 12px 0; }
+          aside#controls::-webkit-scrollbar-thumb { background: ${C.panelEdge}; border-radius: 99px; }
+        }
         @keyframes bob { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(4px); } }
         .bob-arrow { animation: bob 1.3s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce){ .bob-arrow { animation: none; } .app-root *{ scroll-behavior: auto; } }
         :focus-visible { outline: 2px solid ${C.gold}; outline-offset: 2px; border-radius: 6px; }
         input[type=range]:focus-visible { outline-offset: 6px; }
         .seg-btn:hover { color: ${C.ink} !important; }
-        .goal-card { transition: background .15s, color .15s; }
+        .goal-card { transition: background .15s, color .15s, box-shadow .15s; }
         .goal-card:not([aria-checked=true]):hover { color: ${C.ink} !important; }
         .show-narrow { display: none; }
+        .head-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
+        .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); border-radius: 12px; background: ${C.bg}; border: 1px solid ${C.panelEdge}; overflow: hidden; }
+        .stat-strip > div + div { border-left: 1px solid ${C.panelEdge}; }
+        @media (max-width: 720px){
+          .topbar { flex-wrap: wrap; gap: 10px 12px !important; }
+          .topbar-right { display: contents !important; }
+          .topbar .theme-btn { order: 2; margin-left: auto; }
+          .topbar .goal-wrap { order: 3; width: 100%; }
+          .goal-grid { display: flex !important; width: 100%; }
+          .goal-card { flex: 1; justify-content: center; padding: 8px 10px !important; }
+          .head-actions { align-items: flex-start; width: 100%; }
+        }
         @media (max-width: 600px){
-          .goal-grid{ display: flex !important; width: 100%; }
-          .goal-card{ flex: 1; justify-content: center; padding: 9px 10px !important; }
           .hide-narrow{ display: none !important; }
           /* First screen on a phone: get to the hero number without scrolling past a wall of explanation. */
-          nav.tapnav{ margin-bottom: 14px !important; }
-          .goal-wrap{ margin-bottom: 16px !important; }
+          .topbar{ margin-bottom: 14px !important; }
           .m-head{ margin-bottom: 14px !important; gap: 10px !important; }
           .m-title{ font-size: 27px !important; line-height: 1.12 !important; margin-top: 0 !important; }
           .m-banner{ margin-bottom: 10px !important; padding: 10px 14px !important; }
           .m-basis{ margin-bottom: 8px !important; }
           .m-head > div:last-child{ margin-top: 0 !important; }
-          .stat-row{ grid-template-columns: 1fr 1fr 1fr !important; gap: 6px !important; }
-          .stat-row > div{ padding: 8px 9px !important; }
-          .stat-row .stat-sub{ display: none; }
-          .stat-row > div > div:nth-child(2){ font-size: 14px !important; }
+          .stat-strip{ grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+          .stat-strip > div{ padding: 8px 7px !important; }
+          .stat-strip .stat-sub{ display: none; }
+          .stat-strip .stat-val{ font-size: clamp(12px, 3.3vw, 14px) !important; }
           .show-narrow{ display: inline !important; }
           .panel-head{ flex-wrap: wrap; row-gap: 6px !important; }
           .panel-sum{ width: 100%; justify-content: space-between; text-align: left !important; }

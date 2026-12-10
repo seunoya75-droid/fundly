@@ -50,18 +50,21 @@ const GOALS = [
     icon: <><path d="M3.5 11.5 15.8 6.4a6.6 6.6 0 0 0-12.3 5.1z" /><path d="M9.6 9 13 18.5" /><path d="M2.5 20.5c3.2-1.4 6.3-1.4 9.5 0s6.3 1.4 9.5 0" /><circle cx="19.8" cy="9.6" r="1.7" /></> },
 ];
 
-function GoalPicker({ goal, onChange }) {
-  // A mode switch, not a decision: one compact segmented control. The selected segment is filled; arrow keys move between them.
+function GoalPicker({ goal, onChange, theme }) {
+  // Compact Apple/Anthropic-style mode switch: neutral elevated thumb on a muted track so gold stays reserved for primary actions.
+  const dark = theme === "dark";
   return (
-    <div className="no-print goal-wrap" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav} style={{ marginBottom: 26 }}>
-      <div className="goal-grid" style={{ display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: C.panel, border: `1px solid ${C.panelEdge}`, boxShadow: "0 1px 2px rgba(0,0,0,.04)" }}>
+    <div className="no-print goal-wrap" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav}>
+      <div className="goal-grid" style={{ display: "inline-flex", gap: 3, padding: 3, borderRadius: 999, background: dark ? "rgba(255,255,255,.05)" : "rgba(23,22,20,.055)", border: `1px solid ${C.panelEdge}` }}>
         {GOALS.map((g) => {
           const active = goal === g.id;
           return (
             <button key={g.id} role="radio" aria-checked={active} aria-label={`${g.title}: ${g.sub}`} title={g.sub} tabIndex={active ? 0 : -1} className="goal-card tap" onClick={() => onChange(g.id)}
-              style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "9px 18px 9px 14px", borderRadius: 999, border: "none",
-                background: active ? C.goldInk : "transparent", color: active ? C.bg : C.sub, fontFamily: F.sans, fontSize: 14.5, fontWeight: 600, whiteSpace: "nowrap" }}>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{g.icon}</svg>
+              style={{ display: "inline-flex", alignItems: "center", gap: 7, cursor: "pointer", padding: "6px 14px 6px 11px", borderRadius: 999, border: "none",
+                background: active ? C.panel : "transparent", color: active ? C.ink : C.sub,
+                boxShadow: active ? (dark ? "0 1px 3px rgba(0,0,0,.45)" : "0 1px 3px rgba(0,0,0,.09), 0 0 0 0.5px rgba(0,0,0,.04)") : "none",
+                fontFamily: F.sans, fontSize: 13.5, fontWeight: active ? 600 : 500, whiteSpace: "nowrap" }}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={active ? C.goldInk : "currentColor"} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{g.icon}</svg>
               {g.short}
             </button>
           );
@@ -145,11 +148,11 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, [goal]);
 
-  const picker = <GoalPicker goal={goal} onChange={pick} />;
+  const picker = <GoalPicker goal={goal} onChange={pick} theme={theme} />;
   return (
     <div className="app-root" style={{
       minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: F.sans,
-      padding: "clamp(20px,4vw,52px)", backgroundImage: C.glow,
+      padding: "clamp(16px,2.8vw,32px) clamp(20px,4vw,52px) clamp(28px,4vw,52px)", backgroundImage: C.glow,
       transition: "background-color .25s ease, color .25s ease",
     }}>
       <style>{baseCss()}</style>

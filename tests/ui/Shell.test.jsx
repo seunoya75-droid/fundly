@@ -37,6 +37,14 @@ describe("Retirement hero and setup stay uncluttered", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /More saving options/ })[0]);
     expect(screen.getAllByLabelText(/Employer match/).length).toBeGreaterThan(0);
   });
+
+  it("hides person name inputs for a single user and shows them for a couple", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    expect(screen.queryByLabelText("Person 1 name")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /Me \+ partner/ }));
+    expect(screen.getByLabelText("Person 1 name")).toBeTruthy();
+    expect(screen.getByLabelText("Person 2 name")).toBeTruthy();
+  });
 });
 
 describe("Other-saving destination", () => {
