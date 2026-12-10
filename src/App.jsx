@@ -50,22 +50,7 @@ const GOALS = [
     icon: <><path d="M3.5 11.5 15.8 6.4a6.6 6.6 0 0 0-12.3 5.1z" /><path d="M9.6 9 13 18.5" /><path d="M2.5 20.5c3.2-1.4 6.3-1.4 9.5 0s6.3 1.4 9.5 0" /><circle cx="19.8" cy="9.6" r="1.7" /></> },
 ];
 
-// Both planners report what their plan asks of the monthly budget; once both have been opened this session,
-// the picker shows the total, so the two goals aren't planned in isolation.
-function BothGoals({ sums }) {
-  // Only when both plans ask something of the budget (a retiree saving $0 needs no "do both" advice).
-  if (!(sums.college?.monthly > 0 && sums.retirement?.monthly > 0)) return null;
-  const c = sums.college.monthly, r = sums.retirement.monthly;
-  const m = (n) => "$" + Math.round(n).toLocaleString("en-US");
-  return (
-    <div role="note" style={{ marginTop: 12, maxWidth: 640, fontFamily: F.sans, fontSize: 13, color: C.sub, lineHeight: 1.55 }}>
-      Both plans together: <strong style={{ color: C.ink, fontFamily: F.mono }}>{m(c + r)}/mo</strong> from your budget
-      ({m(c)} college + {m(r)} retirement). If you can’t do both, retirement usually comes first — college can be borrowed for; retirement can’t.
-    </div>
-  );
-}
-
-function GoalPicker({ goal, onChange, sums = {} }) {
+function GoalPicker({ goal, onChange }) {
   return (
     <div className="no-print" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav} style={{ marginBottom: 30 }}>
       <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, letterSpacing: ".1em", textTransform: "uppercase", fontWeight: 600, marginBottom: 10 }}>I’m saving for</div>
@@ -92,7 +77,6 @@ function GoalPicker({ goal, onChange, sums = {} }) {
           );
         })}
       </div>
-      <BothGoals sums={sums} />
     </div>
   );
 }
@@ -127,15 +111,6 @@ export default function App() {
     savedHash.current[g] = h;
     try { sessionStorage.setItem("fundly-hashes", JSON.stringify(savedHash.current)); } catch { /* ignore */ }
   };
-  const [sums, setSums] = useState(() => { try { const o = JSON.parse(sessionStorage.getItem("fundly-sums") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch { return {}; } });
-  const reportSum = React.useMemo(() => (g) => (s) => setSums((prev) => {
-    if (prev[g]?.monthly === s?.monthly) return prev;
-    const next = { ...prev, [g]: s };
-    try { sessionStorage.setItem("fundly-sums", JSON.stringify(next)); } catch { /* ignore */ }
-    return next;
-  }), []);
-  const sumCollege = React.useMemo(() => reportSum("college"), [reportSum]);
-  const sumRetirement = React.useMemo(() => reportSum("retirement"), [reportSum]);
   const rememberCollege = React.useMemo(() => remember("college"), []); // eslint-disable-line react-hooks/exhaustive-deps
   const rememberRetirement = React.useMemo(() => remember("retirement"), []); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (g) => {
@@ -160,7 +135,7 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, [goal]);
 
-  const picker = <GoalPicker goal={goal} onChange={pick} sums={sums} />;
+  const picker = <GoalPicker goal={goal} onChange={pick} />;
   return (
     <div className="app-root" style={{
       minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: F.sans,
@@ -170,9 +145,9 @@ export default function App() {
       <style>{baseCss()}</style>
       {goal === "retirement"
         ? <ChunkBoundary key="rb" picker={picker}><Suspense fallback={<div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>{picker}<div role="status" style={{ color: C.sub, fontFamily: F.sans, fontSize: 14, padding: "40px 0" }}>Loading the retirement planner…</div></div>}>
-            <RetirementPlanner key="r" theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberRetirement} onSummary={sumRetirement} />
+            <RetirementPlanner key="r" theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberRetirement} />
           </Suspense></ChunkBoundary>
-        : <CollegePlanner key="c" theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberCollege} onSummary={sumCollege} />}
+        : <CollegePlanner key="c" theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberCollege} />}
     </div>
   );
 }

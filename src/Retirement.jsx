@@ -147,7 +147,7 @@ function Check({ label, value, guide, status, detail }) {
   );
 }
 
-export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanHash, onSummary }) {
+export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
   const [plan, setPlan] = useState(() => boot?.plan ?? planDefaults());
   const [real, setReal] = useState(() => (boot ? boot.real : true));
@@ -345,8 +345,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const savedYr = saveRow ? saveRow.contribPre + saveRow.contribRoth + saveRow.contribTaxable + saveRow.employer : 0;
   const workingNow = !!saveRow && !saveRow.retired;
   // Out-of-pocket saving this year (no employer match), for the shell's both-goals budget line.
-  const ownMonthly = workingNow ? Math.round((saveRow.contribPre + saveRow.contribRoth + saveRow.contribTaxable) / 12) : 0;
-  useEffect(() => { onSummary?.({ monthly: ownMonthly }); }, [ownMonthly]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveRate = workingNow && saveRow.wages > 0 ? (savedYr / saveRow.wages) * 100 : null;
   const matchRate = workingNow && saveRow.wages > 0 ? (saveRow.employer / saveRow.wages) * 100 : 0;
   const target = eff.spend;
