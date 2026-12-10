@@ -1,0 +1,166 @@
+// Cross-check: results compared with independent arithmetic and published figures, not with the engine's own code.
+// Each case states where its expected value comes from; docs/validation/2026-12-09-crosscheck.md lists them.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as E from "../src/retireEngine.js";
+import * as CM from "../src/collegeMath.js";
+import { RETIREMENT_DATA_YEAR, COLLEGE_DATA_YEAR, retirementStale, collegeStale } from "../src/dataFreshness.js";
+
+const near = (a, b, rel = 1e-9) => assert.ok(Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * rel), `${a} vs ${b}`);
+
+// ── Social Security (SSA's published formulas) ───────────────
+test("PIA: 90% / 32% / 15% of AIME around the two bend points", () => {
+  const [b1, b2] = E.SS.bend;
+  const pia = (aime) => 0.9 * Math.min(aime, b1) + 0.32 * Math.max(0, Math.min(aime, b2) - b1) + 0.15 * Math.max(0, aime - b2);
+  // $60,000 a year for a full 35-year career → AIME $5,000
+  near(E.estimatePIA(60000, 57), pia(5000));
+  near(pia(5000), 0.9 * b1 + 0.32 * (5000 - b1));
+  // very high earner is capped by the wage base
+  near(E.estimatePIA(1e6, 57), pia(E.SS.wageBase / 12));
+});
+test("Claiming-age factors match SSA's table for full retirement age 67", () => {
+  const ssa = { 62: 0.70, 63: 0.75, 64: 0.80, 65: 13 / 15, 66: 14 / 15, 67: 1, 68: 1.08, 69: 1.16, 70: 1.24 };
+  for (const [age, f] of Object.entries(ssa)) near(E.claimFactor(Number(age)), f, 1e-9);
+});
+test("Spousal benefit factors match SSA (percent of the worker's PIA ÷ 50%)", () => {
+  // SSA: spouse claiming at 62/63/64/65/66 with FRA 67 gets 32.5% / 35% / 37.5% / 41.67% / 45.83% of the worker's PIA.
+  const ssa = { 62: 0.65, 63: 0.70, 64: 0.75, 65: 0.8333333333, 66: 0.9166666667, 67: 1 };
+  for (const [age, f] of Object.entries(ssa)) near(E.spousalFactor(Number(age)), f, 1e-9);
+});
+
+// ── Federal tax (hand-worked from the 2027 brackets) ─────────
+test("Single, $100,000 ordinary income", () => {
+  // taxable 100,000 − 16,600 = 83,400: 10% of 12,800 + 12% of (52,025−12,800) + 22% of (83,400−52,025)
+  near(E.federalTax({ ordinary: 100000, joint: false, f: 1, year: 2027 }).fed, 1280 + 4707 + 6902.5);
+});
+test("Married filing jointly, $200,000 ordinary income", () => {
+  // taxable 200,000 − 33,200 = 166,800: 10% of 25,600 + 12% of (104,050−25,600) + 22% of (166,800−104,050)
+  near(E.federalTax({ ordinary: 200000, joint: true, f: 1, year: 2027 }).fed, 2560 + 9414 + 13805);
+});
+test("Net investment income tax: 3.8% of the lesser of gains and MAGI over $200k (single)", () => {
+  const r = E.federalTax({ ordinary: 150000, ltcg: 100000, joint: false, f: 1, year: 2027 });
+  near(r.niit, 0.038 * 50000); // MAGI 250,000 → 50,000 over the threshold, less than the 100,000 of gains
+  near(E.federalTax({ ordinary: 100000, ltcg: 100000, joint: false, f: 1, year: 2027 }).niit, 0); // MAGI exactly 200,000
+  near(E.federalTax({ ordinary: 100000, ltcg: 100000, joint: true, f: 1, year: 2027 }).niit, 0); // joint threshold 250,000
+  near(E.federalTax({ ordinary: 400000, ltcg: 10000, joint: true, f: 1, year: 2027 }).niit, 0.038 * 10000); // gains are the smaller side
+});
+test("The NIIT threshold is not indexed to inflation", () => {
+  const a = E.federalTax({ ordinary: 150000, ltcg: 100000, joint: false, f: 1, year: 2027 }).niit;
+  const b = E.federalTax({ ordinary: 150000, ltcg: 100000, joint: false, f: 1.5, year: 2027 }).niit;
+  near(a, b);
+});
+
+// ── Medicare IRMAA (CMS 2027 fact sheet) ─────────────────────
+test("IRMAA tiers: monthly Part B + Part D surcharge", () => {
+  near(E.irmaaMonthly(112000, false), 0);
+  near(E.irmaaMonthly(112001, false), 83.7 + 15.4);
+  near(E.irmaaMonthly(141001, false), 209.4 + 39.7);
+  near(E.irmaaMonthly(177001, false), 335 + 64);
+  near(E.irmaaMonthly(212001, false), 460.6 + 88.3);
+  near(E.irmaaMonthly(500001, false), 502.4 + 96.4);
+  near(E.irmaaMonthly(224000, true), 0);
+  near(E.irmaaMonthly(224001, true), 83.7 + 15.4);
+  near(E.irmaaMonthly(750001, true), 502.4 + 96.4);
+  assert.ok(E.irmaaMonthly(130000, false, 1.2) === 0, "thresholds are indexed with inflation");
+});
+
+// ── Required minimum distributions (IRS Uniform Lifetime Table) ──
+test("RMD at 75 on $1,000,000 pre-tax is balance ÷ 24.6", () => {
+  const plan = E.planDefaults();
+  Object.assign(plan.people[0], { age: 75, retAge: 75, income: 0, preTax: 1e6, roth: 0, taxable: 0, otherMo: 0, defPct: 0, matchPct: 0 });
+  plan.planTo = 90; plan.spend = 20000;
+  near(E.simulate(plan).rows[0].rmd, 1e6 / 24.6);
+});
+
+// ── Compound growth (closed-form finance formulas) ───────────
+test("Lump sum compounds monthly: 100,000 × (1 + 7%/12)^(12 × 40)", () => {
+  const plan = E.planDefaults();
+  Object.assign(plan.people[0], { age: 40, retAge: 80, income: 0, preTax: 1e5, roth: 0, taxable: 0, otherMo: 0, defPct: 0, matchPct: 0 });
+  plan.rAcc = 7; plan.planTo = 80;
+  const rows = E.simulate(plan).rows;
+  near(rows[rows.length - 1].P, 1e5 * Math.pow(1 + 0.07 / 12, 480), 1e-9);
+});
+test("Steady saving is an ordinary annuity: 500/month at 7% for 30 years", () => {
+  const plan = E.planDefaults();
+  Object.assign(plan.people[0], { age: 40, retAge: 70, income: 60000, preTax: 0, roth: 0, taxable: 0, otherMo: 0, defPct: 10, matchPct: 0, rothShare: 0 });
+  plan.rAcc = 7; plan.wage = 0; plan.planTo = 70;
+  const rows = E.simulate(plan).rows, r = 0.07 / 12;
+  near(rows[rows.length - 1].P, 500 * (Math.pow(1 + r, 360) - 1) / r, 1e-9);
+});
+test("College projection matches the future-value formula", () => {
+  const pts = CM.project(8, 5000, 300, 6);
+  const r = 0.06 / 12, n = 120;
+  near(pts[pts.length - 1].balance, 5000 * Math.pow(1 + r, n) + 300 * (Math.pow(1 + r, n) - 1) / r, 1e-9);
+});
+
+// ── Surviving-spouse test ────────────────────────────────────
+const couple = (stress) => E.sanitizePlan({ ...E.planDefaults(), hh: 2, stress });
+test("Surviving spouse keeps the larger Social Security check, the smaller stops", () => {
+  const base = E.simulate(couple(null));
+  const res = E.simulate(couple({ who: 0, age: 70 }));
+  const row = res.rows.find((r) => r.widowed && r.ss > 0);
+  const f = Math.pow(1 + E.planDefaults().infl / 100, row.t);
+  const own = res.pia.map((p, i) => p * 12 * E.claimFactor(res.ssStart[i]) * f);
+  near(row.ss, Math.max(...own));
+  assert.ok(row.ss < base.rows[row.t].ss, "household Social Security falls after a death");
+});
+test("After a death spending drops to the survivor percentage and the household files as a single filer", () => {
+  const plan = couple({ who: 1, age: 72 });
+  const res = E.simulate(plan);
+  const w = res.rows.find((r) => r.widowed && r.need > 0);
+  const f = Math.pow(1 + plan.infl / 100, w.t);
+  near(w.spendOnly, plan.spend * f * 0.75, 1e-9);
+  const before = res.rows.filter((r) => !r.widowed).pop();
+  assert.ok(before, "has years before the death");
+});
+test("A death removes that person's pension and healthcare", () => {
+  const plan = couple(null); plan.people[0].pension = 1500; plan.people[0].pensionAge = 65;
+  const none = E.simulate(plan);
+  const dead = E.simulate({ ...plan, stress: { who: 0, age: 70 } });
+  const t = dead.rows.find((r) => r.widowed).t;
+  assert.ok(none.rows[t].pension > 0 && dead.rows[t].pension === 0);
+  assert.ok(dead.rows[t].health < none.rows[t].health);
+});
+test("A single-person plan ignores a surviving-spouse setting", () => {
+  assert.equal(E.sanitizePlan({ hh: 1, stress: { who: 0, age: 70 } }).stress, null);
+  assert.equal(E.sanitizePlan({ hh: 2, stress: { who: 5, age: 70 } }).stress, null);
+  assert.deepEqual(E.sanitizePlan({ hh: 2, stress: { who: 1, age: 999 } }).stress, { who: 1, age: 100 });
+  near(E.sanitizePlan({ hh: 2, survivorSpend: 5 }).survivorSpend, 40);
+});
+
+// ── IRMAA inside the simulation ──────────────────────────────
+test("IRMAA only appears for people 65+ and only with high income", () => {
+  const rich = E.planDefaults(); rich.people[0].preTax = 3e6; rich.spend = 150000;
+  const res = E.simulate(rich);
+  const hit = res.rows.filter((r) => r.irmaa > 0);
+  assert.ok(hit.length > 0, "a rich retiree triggers IRMAA");
+  assert.ok(hit.every((r) => r.age >= 65));
+  assert.ok(E.simulate(E.planDefaults()).rows.every((r) => !(r.irmaa > 0)), "the default plan has none");
+});
+
+// ── Data freshness ───────────────────────────────────────────
+test("Stale-data rules", () => {
+  assert.equal(retirementStale(new Date(RETIREMENT_DATA_YEAR, 11, 31)), false);
+  assert.equal(retirementStale(new Date(RETIREMENT_DATA_YEAR + 1, 0, 1)), true);
+  assert.equal(collegeStale(new Date(COLLEGE_DATA_YEAR + 1, 11, 31)), false);
+  assert.equal(collegeStale(new Date(COLLEGE_DATA_YEAR + 2, 0, 1)), true);
+});
+test("The tax and cost tables have not outlived their year (run the annual data refresh, then bump dataFreshness.js)", { skip: process.env.FUNDLY_ALLOW_STALE === "1" }, () => {
+  assert.ok(!retirementStale(), `Retirement tables are for ${RETIREMENT_DATA_YEAR}; refresh LIMITS/BRACKETS/STD_DED/LTCG/SS/IRMAA/ULT/FICA.`);
+  assert.ok(!collegeStale(), `College tables are for ${COLLEGE_DATA_YEAR}-${COLLEGE_DATA_YEAR + 1}; refresh COLLEGE and STATE_TAX.`);
+});
+
+test("Filing status: joint in the year of death, single from the next year", () => {
+  const plan = E.planDefaults(); plan.hh = 2;
+  for (const p of plan.people) Object.assign(p, { age: 70, retAge: 70, income: 0, preTax: 500000, roth: 0, taxable: 0, otherMo: 0, defPct: 0, matchPct: 0, claimAge: 70 });
+  plan.stress = { who: 1, age: 70 };
+  const res = E.simulate(E.sanitizePlan(plan));
+  const taxOf = (t, joint, nSeniors) => {
+    const r = res.rows[t];
+    return E.federalTax({ ordinary: r.wP + r.pension, ssGross: r.ss, joint, f: Math.pow(1 + plan.infl / 100, t), year: E.BASE_YEAR + t, nSeniors }).fed;
+  };
+  assert.equal(res.rows[0].widowed, false);
+  assert.equal(res.rows[1].widowed, true);
+  near(res.rows[0].fedTax, taxOf(0, true, 2));
+  near(res.rows[1].fedTax, taxOf(1, false, 1));
+});

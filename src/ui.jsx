@@ -407,3 +407,14 @@ export function baseCss() {
         .goal-card:hover { transform: translateY(-1px); }
   `;
 }
+
+// Shown when the hand-maintained tax or cost tables have outlived their year (see src/dataFreshness.js).
+export function StaleNote({ stale, what, year }) {
+  if (!stale) return null;
+  return (
+    <div role="note" className="no-print" style={{ margin: "0 0 18px", maxWidth: 640, padding: "10px 14px", borderRadius: 10, border: `1px solid ${C.gold}`,
+      background: "rgba(229,181,103,.12)", fontFamily: F.sans, fontSize: 13, color: C.ink, lineHeight: 1.5 }}>
+      <strong>Numbers may be out of date.</strong> This calculator’s {what} are for {year}. Newer figures haven’t been loaded yet, so treat results as rough until they are.
+    </div>
+  );
+}

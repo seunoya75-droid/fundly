@@ -4,8 +4,9 @@ import {
 } from "recharts";
 import {
   C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, MenuItem, menuKeys, Chevron, arrowNav, BasisToggle, BarStat, Step,
-  SectionLabel, Legend, TopNav, useQr, encodeB64, decodeB64,
+  SectionLabel, Legend, TopNav, useQr, encodeB64, decodeB64, StaleNote,
 } from "./ui.jsx";
+import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
 import {
   LIMITS, planDefaults, sanitizePlan, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX,
 } from "./retireEngine.js";
@@ -147,7 +148,7 @@ function Check({ label, value, guide, status, detail }) {
   );
 }
 
-export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanHash, onSummary }) {
+export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
   const [plan, setPlan] = useState(() => boot?.plan ?? planDefaults());
   const [real, setReal] = useState(() => (boot ? boot.real : true));
@@ -195,6 +196,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     return { ...pl, people };
   });
   const setPl = (patch) => setPlan((pl) => ({ ...pl, ...patch }));
+  // Names for the live (not deferred) plan, for controls that can render a render before the deferred plan catches up.
+  const pn = (i) => plan.people[i]?.name.trim() || (i === 0 ? "You" : "Partner");
   const setCount = (n) => setPlan((pl) => ({ ...pl, hh: n }));
   const resetAll = () => { setPlan(planDefaults()); setReal(true); setOpen({}); setSsOpen({}); };
 
@@ -345,8 +348,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const savedYr = saveRow ? saveRow.contribPre + saveRow.contribRoth + saveRow.contribTaxable + saveRow.employer : 0;
   const workingNow = !!saveRow && !saveRow.retired;
   // Out-of-pocket saving this year (no employer match), for the shell's both-goals budget line.
-  const ownMonthly = workingNow ? Math.round((saveRow.contribPre + saveRow.contribRoth + saveRow.contribTaxable) / 12) : 0;
-  useEffect(() => { onSummary?.({ monthly: ownMonthly }); }, [ownMonthly]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveRate = workingNow && saveRow.wages > 0 ? (savedYr / saveRow.wages) * 100 : null;
   const matchRate = workingNow && saveRow.wages > 0 ? (saveRow.employer / saveRow.wages) * 100 : 0;
   const target = eff.spend;
@@ -513,14 +514,15 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const spendBit = spend85 > 0 ? <>keep lifestyle spending to about <strong>{fmt(lensSpend(spend85))}</strong>/yr{real ? "" : " (first year)"}</> : spend85 === 0 ? null : <>spend less</>;
     if (!res.ok) {
       const bits = levers(spendBit);
-      return <>Savings run out around age <strong>{depletedAge}</strong>{sustain > 0 ? <> — it would last at a steady return on about <strong>{fmt(lensSpend(sustain))}</strong>/yr</> : null}. {solversPending ? <span style={{ color: C.sub }}>Finding what reaches {BAR_PCT}% odds…</span> : bits.length ? <>For {BAR_PCT}% odds: {join(bits)}.</> : <>Even much lower spending doesn’t reach {BAR_PCT}% odds; consider working longer or adding income.</>}</>;
+      // The hero's verdict already says when savings run out and what a steady return supports; this card is the way out.
+      return solversPending ? <span style={{ color: C.sub }}>Finding what reaches {BAR_PCT}% odds…</span> : bits.length ? <>For {BAR_PCT}% odds: {join(bits)}.</> : <>Even much lower spending doesn’t reach {BAR_PCT}% odds; consider working longer or adding income.</>;
     }
     if (succ == null) {
-      return <>Your plan lasts to <strong>{eff.planTo}</strong> at a steady return. <span style={{ color: C.sub }}>Checking how it holds up across 500 simulated markets…</span></>;
+      return null; // the hero already says it is checking the odds
     }
     if (succ < ODDS_BAR) {
       const bits = levers(spendBit);
-      return <>It works at a steady return, but only <strong>{succLabel}</strong> of simulated markets last to {eff.planTo}. {solversPending ? <span style={{ color: C.sub }}>Finding what reaches {BAR_PCT}%…</span> : bits.length ? <>To reach <strong>{BAR_PCT}%</strong>: {join(bits)}.</> : null}</>;
+      return solversPending ? <span style={{ color: C.sub }}>Finding what reaches {BAR_PCT}% odds…</span> : bits.length ? <>To reach <strong>{BAR_PCT}%</strong> odds: {join(bits)}.</> : null;
     }
     if (p0Working && earliest != null && earliest < people[0].retAge) {
       return <>You could stop work as early as <strong>{earliest}</strong> — {people[0].retAge - earliest} year{people[0].retAge - earliest === 1 ? "" : "s"} sooner — and keep at least {BAR_PCT}% odds of reaching {eff.planTo}. <span style={{ color: C.sub }}>Retiring earlier means fewer years of saving and more years to fund.</span></>;
@@ -530,7 +532,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       const gain = (claimFactor(70) / claimFactor(res.ssStart[p]) - 1) * 100; // from when benefits actually start
       return <>Waiting from <strong>{res.ssStart[p]}</strong> to <strong>70</strong> to claim Social Security raises {n === 2 ? `${nm(p)}’s` : "the"} monthly check by about <strong>{Math.round(gain)}%</strong>, for life. <span style={{ color: C.sub }}>Open “Social Security timing” below to see what it does to your plan.</span></>;
     }
-    return <>Your plan covers its spending to <strong>{eff.planTo}</strong>, and held up in <strong>{succLabel}</strong> of simulated markets.</>;
+    return null; // nothing to add beyond the hero's verdict
   }, [res, sustain, earliest, spend85, needs.join("|"), depletedAge, real, eff, fr.t, succ, solversPending]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Export: CSV ──
@@ -545,7 +547,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       `Return before / after retirement %,${eff.rAcc} / ${eff.rRet}`, `Inflation %,${eff.infl}`, `Wage growth %,${eff.wage}`,
       `Spending in retirement (today's $/yr),${eff.spend}`, `Plan runs to age,${eff.planTo}`, `State tax rate %,${eff.stateTax}`,
       `Withdrawal order,${ORDERS.find((o) => o.id === eff.order)?.name}`,
-      "Note,2027 tax and Social Security rules indexed for inflation; constant return; both spouses to plan age. Educational use only.",
+      ...(eff.stress && n === 2 ? [`Surviving-spouse test,${nm(eff.stress.who)} dies at ${eff.stress.age}; spending ${eff.survivorSpend}% of the couple's afterwards`] : []),
+      "Note,2027 tax and Social Security rules indexed for inflation; constant return; both spouses to plan age unless a surviving-spouse test is listed; includes Medicare IRMAA and the net investment income tax. Educational use only.",
     ].map((l) => "# " + l.split(",").map(cell).join(","));
     const who = people.map((p, i) => "# " + [nm(i), `age ${p.age}`, isRetiredNow(p) ? "retired" : `retires ${p.retAge}`, `salary ${p.income}`, `claims SS ${res.ssStart[i]}`].map(cell).join(","));
     const header = ["calendar_year", people.length === 2 ? `age_${nm(0)}` : "age", ...(n === 2 ? [`age_${nm(1)}`] : []), "pretax_balance", "roth_balance", "taxable_balance", "total_balance",
@@ -590,7 +593,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       assume: [["Return before/after", `${eff.rAcc}% / ${eff.rRet}%`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
         ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", `${eff.stateTax}% flat`],
         ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name], ["Chance it lasts", succLabel]],
-      notes: "Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modeled.",
+      notes: `Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modeled.${eff.stress && eff.hh === 2 ? ` Test: ${nm(eff.stress.who)} dies at ${eff.stress.age}.` : ""}`,
     };
   }, [res, rows, eff, real, qr, heroValue, sustain, fundedPct, succLabel, chartData]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -725,6 +728,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       <div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>
         <TopNav theme={theme} setTheme={setTheme} />
         {goalPicker}
+        <StaleNote stale={retirementStale()} what="tax rules, Social Security and Medicare figures" year={RETIREMENT_DATA_YEAR} />
 
         <header id="calculator" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>
           <div>
@@ -803,10 +807,12 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
             </div>
 
-            <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "14px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <span style={{ color: C.goldInk, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
-              <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.6 }}>{insight}</p>
-            </div>
+            {insight && (
+              <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "14px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
+                <span style={{ color: C.goldInk, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
+                <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.6 }}>{insight}</p>
+              </div>
+            )}
 
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: "22px 10px 14px" }}>
               <div style={{ padding: "0 10px 14px" }}>
@@ -819,12 +825,20 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub, opacity: mcStale && res.ok ? 0.6 : 1, transition: "opacity .2s" }}>
                   <span style={{ color: verdict.color, fontWeight: 700 }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "warn" ? "≈ " : "! "}{verdict.label}.</span> {verdict.detail}
                 </div>
+                {eff.stress && n === 2 && (
+                  <div role="note" style={{ marginTop: 9, padding: "8px 12px", borderRadius: 10, background: GOLD_TINT, border: `1px solid ${C.gold}`, fontFamily: F.sans, fontSize: 13, color: C.ink, lineHeight: 1.5 }}>
+                    <strong>Surviving-spouse test is on:</strong> {nm(eff.stress.who)} dies at age {eff.stress.age}. After that the household files as a single filer, keeps the larger Social Security check
+                    and spends {Math.round(eff.survivorSpend)}% as much.
+                    <div><button className="tap" onClick={() => setPl({ stress: null })} style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 13, textDecoration: "underline", padding: 0 }}>Turn off</button></div>
+                  </div>
+                )}
                 {retired && (
                   <div style={{ marginTop: 7, fontFamily: F.sans, fontSize: 13.5, color: C.sub, lineHeight: 1.55 }}>
-                    {workingNow && <><span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(savedYr / 12)}/mo</span> saved now{saveRate != null ? ` (${saveRate.toFixed(0)}% of pay: ${(saveRate - matchRate).toFixed(0)}% from you + ${matchRate.toFixed(0)}% employer match)` : ""} · </>}
-                    <span style={{ color: C.jadeInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(outflow)}/yr</span> total outflow {n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}
+                    {workingNow && <div><span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(savedYr / 12)}/mo</span> saved now{saveRate != null ? ` (${saveRate.toFixed(0)}% of pay: ${(saveRate - matchRate).toFixed(0)}% from you + ${matchRate.toFixed(0)}% employer match)` : ""}</div>}
+                    <div><span style={{ color: C.jadeInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(outflow)}/yr</span> total outflow {n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}
                     {" "}<span style={{ whiteSpace: "nowrap" }}>({fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + {fmt((fyRow?.health || 0) * dfl(ft))} healthcare + {fmt((fyRow?.tax || 0) * dfl(ft))} tax)</span>
-                    {taxLater && <> · <span style={{ whiteSpace: "nowrap" }}>tax averages <strong style={{ color: C.ink, fontFamily: F.mono, fontWeight: 600 }}>{fmt(avgTax)}</strong>/yr over retirement</span></>}
+</div>
+                    {taxLater && <div>Tax averages <strong style={{ color: C.ink, fontFamily: F.mono, fontWeight: 600 }}>{fmt(avgTax)}</strong>/yr over retirement</div>}
                   </div>
                 )}
                 {/* The bar is the market odds (what the verdict is based on), with a tick at the on-track bar. */}
@@ -1118,7 +1132,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 <div>
                   <Field label="State income tax" value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
                     warn={(v) => (v > 10 ? "Higher than any US state’s top rate — treat as a what-if." : null)} />
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>One flat rate on wages, pensions and withdrawals, not Social Security. Many states exempt part of retirement income; some have no income tax.</div>
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>One flat rate on wages, pensions and withdrawals; Social Security is left out. Many states exempt part of retirement income and nine have no income tax. Colorado, Connecticut, Minnesota, Montana, New Mexico, Rhode Island, Utah and Vermont do tax some Social Security, which this doesn’t add.</div>
                 </div>
                 <div>
                   <Field label="Gains in taxable accounts" value={plan.gainPct} onChange={(v) => setPl({ gainPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.steel} limits={[0, 100]} />
@@ -1129,6 +1143,25 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>Change in real spending each retirement year. Studies find spending often drifts down about 1% a year, then healthcare rises.</div>
                 </div>
               </div>
+              {plan.hh === 2 && (
+                <div style={{ marginTop: 6, paddingTop: 16, borderTop: `1px solid ${C.panelEdge}` }}>
+                  <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 4 }}>Surviving-spouse test</div>
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginBottom: 12, lineHeight: 1.5, maxWidth: 560 }}>
+                    By default both of you live to the plan age. Turn this on to see what happens if one of you dies early: the survivor keeps the larger Social Security check, the smaller one and any pension stop, the household files as a single filer, and spending drops.
+                  </div>
+                  <div style={{ maxWidth: 420, marginBottom: 12 }}>
+                    <Seg label="Who dies first in the test" value={plan.stress ? plan.stress.who : -1}
+                      onChange={(v) => setPl({ stress: v < 0 ? null : { who: v, age: plan.stress?.age ?? Math.min(100, Math.max(plan.people[v].age + 1, 75)) } })}
+                      options={[{ v: -1, l: "Off" }, { v: 0, l: pn(0) }, { v: 1, l: pn(1) }]} />
+                  </div>
+                  {plan.stress && (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
+                      <Field label={`Age ${pn(plan.stress.who)} dies`} value={plan.stress.age} onChange={(v) => setPl({ stress: { ...plan.stress, age: Math.round(v) } })} min={55} max={95} step={1} accent={C.rose} limits={[50, 100]} />
+                      <Field label="Spending after a death" value={plan.survivorSpend} onChange={(v) => setPl({ survivorSpend: v })} min={50} max={100} step={5} suffix="% of couple" accent={C.jade} limits={[40, 100]} />
+                    </div>
+                  )}
+                </div>
+              )}
             </Panel>
 
             <Panel id="table" title="Year by year" open={!!open.table} onToggle={() => tog("table")} summary={`${rows.length - 1} years`}>
@@ -1197,10 +1230,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 The retirement planner follows your household from today until the plan age: saving while you work, then drawing down in the order you choose.
               </p>
               <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
-                It uses the announced 2027 contribution limits, federal tax brackets, deductions (including the 2025–2028 senior deduction), capital-gains thresholds, Social Security formula and Uniform Lifetime Table, indexed for inflation. Accounts are pooled by type (pre-tax, Roth, taxable). Both partners are assumed to live to the plan age, and the state tax is a single flat rate.
+                It uses the announced 2027 contribution limits, federal tax brackets, deductions (including the 2025–2028 senior deduction), capital-gains thresholds, Social Security formula and Uniform Lifetime Table, indexed for inflation. Accounts are pooled by type (pre-tax, Roth, taxable). It also models required minimum distributions, the 3.8% net investment income tax, and Medicare income-related surcharges (IRMAA, based on income two years earlier and counted with healthcare). Both partners are assumed to live to the plan age unless you turn on the surviving-spouse test, and the state tax is a single flat rate.
               </p>
               <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
-                Not modeled: Medicare IRMAA surcharges, the net investment income tax, long-term care, survivor benefits, Roth conversions, home equity and part-time work.
+                Not modeled: long-term care costs (plan for them inside your healthcare and spending assumptions), Roth conversions, state-specific tax rules, taxable interest and dividends, home equity and part-time work. The surviving-spouse test is a single what-if, not a probability.
               </p>
               <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.65, paddingTop: 16, borderTop: `1px solid ${C.panelEdge}` }}>
                 Questions or feedback? Reach us at{" "}

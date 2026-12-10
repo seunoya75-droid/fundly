@@ -1,0 +1,54 @@
+# Cross-check: Fundly against independent arithmetic and published figures
+
+Run by `tests/crosscheck.test.mjs` (part of `npm test`). Each expected value is written out independently of the
+engine's own code, from a published table or a closed-form formula, so a bug that is consistent inside the engine
+still fails here.
+
+**What this is not.** The sandbox this was built in cannot reach third-party calculators, so nothing here compares
+Fundly to another product's output. Section "Still to do by hand" below is the checklist for that.
+
+## What is checked
+
+| Area | Reference | Case |
+| --- | --- | --- |
+| Social Security PIA | SSA 90/32/15 bend-point formula | $60k career → AIME $5,000; earnings above the wage base capped |
+| Claiming age | SSA early/delayed reduction table (FRA 67) | 62 → 70%, 63 → 75%, 64 → 80%, 65 → 86.67%, 66 → 93.33%, 68 → 108%, 69 → 116%, 70 → 124% |
+| Spousal benefit | SSA spousal reduction table | 62 → 65%, 63 → 70%, 64 → 75%, 65 → 83.3%, 66 → 91.7% of the half-PIA |
+| Federal tax | Hand-worked from the 2027 brackets | Single $100k → $12,889.50; joint $200k → $25,779 |
+| Net investment income tax | IRC §1411: 3.8% of the lesser of gains and MAGI over $200k / $250k | four cases, threshold not indexed |
+| Medicare IRMAA | CMS 2027 fact sheet (2025 MAGI) | every tier boundary, single and joint; thresholds indexed |
+| Required distributions | IRS Uniform Lifetime Table | age 75 on $1,000,000 → ÷ 24.6 |
+| Compound growth | Closed-form finance formulas | lump sum at 7%/12 for 40 years; $500/month ordinary annuity for 30 years |
+| College 529 | Future-value formula | $5,000 + $300/month at 6% for 10 years |
+| Surviving spouse | Rules in the Social Security Act and IRS filing rules | survivor keeps the larger check, smaller stops; pension and healthcare of the deceased stop; spending falls to the survivor %; joint return in the year of death, single after |
+| Data freshness | Calendar | fails once the date passes the last year the tables cover |
+
+Every new check was mutation-tested: breaking the code it covers (NIIT off, survivor keeps only own check, no
+spending cut, IRMAA ignored, pension continues, stays a joint filer) makes at least one test fail.
+
+## Where the model is deliberately simpler than the real rules
+
+- **Survivor benefit:** the survivor gets the larger of the two checks starting at their own claim age, not from
+  age 60 at a reduced rate. A pension is assumed to stop (many have survivor options). It is a what-if, not a probability.
+- **IRMAA:** uses income from two years earlier; for the first two years a pre-withdrawal estimate stands in.
+  Applies per retired person aged 65+. Counts Part B and Part D surcharges, not the base premiums.
+- **NIIT:** applies to realized gains only; taxable interest and dividends are not modelled.
+- **State tax:** one flat rate on wages, pensions and withdrawals; Social Security is excluded. Colorado, Connecticut,
+  Minnesota, Montana, New Mexico, Rhode Island, Utah and Vermont tax some Social Security, which is not added.
+- **Long-term care, Roth conversions, home equity, part-time work:** not modelled.
+
+## Still to do by hand (needs a person with web access)
+
+Run each scenario through the tool named and record both numbers. Differences under about 3% are expected from the
+simplifications above; larger ones are worth a look.
+
+| # | Scenario | Compare against | Fundly | Other | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Born 1986, $90k salary to 67, claim at 67 | SSA Quick Calculator, then ssa.gov/myaccount if available | | | PIA |
+| 2 | Same, claim at 62 and at 70 | SSA Quick Calculator | | | claim factors |
+| 3 | Couple, one earner $140k, one $60k, both claim 67 | SSA spousal-benefit rules or a planner | | | spousal top-up |
+| 4 | $1.2M pre-tax, age 75 | Any RMD calculator | | | ÷ 24.6 |
+| 5 | Retired couple, $120k income, 2027 rules | A federal tax calculator set to the 2027 brackets | | | federal tax |
+| 6 | Single, $300k MAGI at 67 | CMS IRMAA table | | | IRMAA |
+| 7 | Default 40-year-old plan | One free retirement calculator, e.g. a brokerage's | | | odds / balance |
+| 8 | One child, age 5, $300/month, 6% | Any 529 calculator | | | balance at 18 |

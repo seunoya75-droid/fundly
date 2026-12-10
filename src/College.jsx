@@ -6,8 +6,9 @@ import {
 import {
   C, F, LIGHT, fmt, fmtK, niceTicks, numIn, P_INK, P_SUB, P_RULE, P_GOLD, P_TINT, P_COLORS, P_DASH,
   Field, CurrencyInput, LockRow, MenuItem, menuKeys, Chevron, BasisToggle, arrowNav, BarStat, Step, SectionLabel, Legend, Row,
-  TopNav, useQr,
+  TopNav, useQr, StaleNote,
 } from "./ui.jsx";
+import { COLLEGE_DATA_YEAR, collegeStale } from "./dataFreshness.js";
 
 import {
   MAX_KIDS, NAME_MAX, TAX_RATE_MAX, realRate, fourYrFuture as fourYr, project, solveMonthly, clampTaxRate, stateTaxSaving, goalCrossAge,
@@ -294,7 +295,7 @@ function ChildCard({ name, color, textColor = color, age, end, goal }) {
   );
 }
 
-export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash, onSummary }) {
+export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
   const [children, setChildren] = useState(() =>
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
@@ -467,8 +468,6 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       displayName: c.name.trim() || `Child ${i + 1}` };
   }), [children, realDollars, infl, rate, schoolType, annualToday, theme, aidPct]);
   // What this plan asks of the monthly budget (the shell shows it next to the retirement plan's).
-  const monthlyTotal = Math.round(computed.reduce((s, c) => s + c.effMonthly, 0));
-  useEffect(() => { onSummary?.({ monthly: monthlyTotal }); }, [monthlyTotal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const merged = useMemo(() => {
     const ages = new Set([0, 18]);
@@ -668,6 +667,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
         <TopNav theme={theme} setTheme={setTheme} />
         {goalPicker}
+        <StaleNote stale={collegeStale()} what="college costs and state 529 rules" year={`${COLLEGE_DATA_YEAR}–${String(COLLEGE_DATA_YEAR + 1).slice(2)}`} />
 
         <header id="calculator" style={{ marginBottom: 34, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, scrollMarginTop: 20 }}>
           <div>

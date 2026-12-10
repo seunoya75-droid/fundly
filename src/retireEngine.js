@@ -29,6 +29,22 @@ const SS_TAX = { single: [25000, 34000], joint: [32000, 44000] }; // provisional
 export const SS = {
   wageBase: 192300, bend: [1286, 7749], fra: 67,
 };
+// Net investment income tax: 3.8% of the lesser of investment income and MAGI over the (unindexed) threshold.
+const NIIT = { rate: 0.038, threshold: { single: 200000, joint: 250000 } };
+// Medicare IRMAA (CMS 2027 fact sheet, based on 2025 MAGI): MAGI above each lower bound adds a monthly Part B and
+// Part D surcharge per person. Bounds are indexed forward with inflation; the dollar surcharges grow with healthcare costs.
+const IRMAA = {
+  single: [112000, 141000, 177000, 212000, 500000],
+  joint: [224000, 282000, 354000, 424000, 750000],
+  partB: [83.7, 209.4, 335.0, 460.6, 502.4],
+  partD: [15.4, 39.7, 64.0, 88.3, 96.4],
+};
+export function irmaaMonthly(magi, joint, f = 1) {
+  const lo = IRMAA[joint ? "joint" : "single"];
+  let tier = -1;
+  for (let i = 0; i < lo.length; i++) if (magi > lo[i] * f) tier = i;
+  return tier < 0 ? 0 : IRMAA.partB[tier] + IRMAA.partD[tier];
+}
 const FICA = { ss: 0.062, med: 0.0145, addl: 0.009, addlThreshold: { single: 200000, joint: 250000 } };
 
 // IRS Uniform Lifetime Table (distribution periods), ages 72–120+.
@@ -98,13 +114,14 @@ export function federalTax({ ordinary, ltcg = 0, ssGross = 0, joint, f, year, nS
   const ordTaxable = Math.max(0, ordInc - ded);
   const ltcgTaxable = Math.max(0, ltcg - Math.max(0, ded - Math.max(0, ordInc)));
   const ordTax = bracketTax(ordTaxable, BRACKETS[k], f);
+  const niit = NIIT.rate * Math.min(ltcg, Math.max(0, agi - NIIT.threshold[k]));
   // Long-term gains stack on top of ordinary taxable income.
   const [c0, c1] = LTCG[k];
   const lo = ordTaxable, hi = ordTaxable + ltcgTaxable;
   const band = (a, b) => Math.max(0, Math.min(hi, b) - Math.max(lo, a));
   const gainTax = band(c0 * f, c1 * f) * 0.15 + band(c1 * f, Infinity) * 0.20;
   const top = bracketTop(ordTaxable, BRACKETS[k], f);
-  return { fed: ordTax + gainTax, ordTax, gainTax, taxableSS, agi, ordTaxable, marginal: top };
+  return { fed: ordTax + gainTax + niit, ordTax, gainTax, niit, taxableSS, agi, ordTaxable, marginal: top };
 }
 function bracketTop(income, table, f) {
   let r = table[0][1];
@@ -139,6 +156,8 @@ export const planDefaults = () => ({
   stateTax: 3,         // % on retirement income other than Social Security
   order: "conv",       // withdrawal order: conv | smart | prop
   gainPct: 25,         // share of today's taxable balance that is unrealized gain (taxed as LTCG when sold)
+  stress: null,        // couples only: { who, age } — that person dies at that age (surviving-spouse test)
+  survivorSpend: 75,   // spending after a death, as % of the couple's spending
 });
 
 export function sanitizePlan(o) {
@@ -187,6 +206,9 @@ export function sanitizePlan(o) {
     stateTax: num(o?.stateTax, 0, 15, d.stateTax),
     order: ["conv", "smart", "prop"].includes(o?.order) ? o.order : d.order,
     gainPct: num(o?.gainPct, 0, 100, d.gainPct),
+    stress: hh === 2 && o?.stress && [0, 1].includes(Number(o.stress.who))
+      ? { who: Number(o.stress.who), age: Math.round(num(o.stress.age, 50, 100, 80)) } : null,
+    survivorSpend: num(o?.survivorSpend, 40, 100, d.survivorSpend),
   };
 }
 
@@ -231,6 +253,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     defPct: over?.defPct?.[i] ?? p.defPct,
   }));
   const joint = n === 2;
+  const st = joint && plan.stress && (plan.stress.who === 0 || plan.stress.who === 1) ? plan.stress : null; // surviving-spouse test
   const infl = plan.infl / 100, wg = plan.wage / 100, hp = plan.healthPremium / 100;
   const spendToday = over?.spend ?? plan.spend;
   const minAge = Math.min(...P.map((p) => p.age));
@@ -258,8 +281,13 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const f = Math.pow(1 + infl, t);
     const year = BASE_YEAR + t;
     const ages = P.map((p) => p.age + t);
-    const working = P.map((p, i) => ages[i] < p.retAge);
-    const anyRet = working.some((w) => !w);
+    // Surviving-spouse test: the person dies at the end of the year they reach st.age; the household files jointly
+    // for that year and as a single filer afterwards.
+    const alive = P.map((p, i) => !(st && st.who === i && ages[i] > st.age));
+    const widowed = alive.some((a) => !a);
+    const jointY = joint && !widowed;
+    const working = P.map((p, i) => alive[i] && ages[i] < p.retAge);
+    const anyRet = P.some((p, i) => alive[i] && !working[i]);
     const row = { t, year, age: ages[0], age2: n === 2 ? ages[1] : null, P: bP, R: bR, X: bX, total: bP + bR + bX, retired: anyRet };
     if (t === T) { rows.push(row); break; }
     if (anyRet && firstRet == null) firstRet = { t, total: bP + bR + bX, age: ages[0], P: bP, R: bR, X: bX };
@@ -302,7 +330,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const iraLim = (LIMITS.ira + (a >= 50 ? LIMITS.iraCatchUp : 0)) * f;
       let allowed = iraLim;
       if (p.otherDest === "roth") {
-        const [lo, hi] = LIMITS.rothPhase[joint ? "joint" : "single"];
+        const [lo, hi] = LIMITS.rothPhase[jointY ? "joint" : "single"];
         allowed = iraLim * (1 - Math.min(1, Math.max(0, (magi - lo * f) / ((hi - lo) * f))));
       }
       const ira = Math.min(other, allowed);
@@ -313,18 +341,22 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
 
     // ---- income streams
     let ssGross = 0, pensionGross = 0;
+    const own = P.map((p, i) => pia[i] * 12 * claimFactor(ssStart[i]) * f);
     P.forEach((p, i) => {
-      if (ages[i] >= ssStart[i]) ssGross += pia[i] * 12 * claimFactor(ssStart[i]) * f;
+      if (alive[i] && ages[i] >= ssStart[i]) {
+        // A surviving spouse keeps the larger of the two checks (the smaller one stops).
+        ssGross += widowed ? Math.max(own[i], own[1 - i]) : own[i];
+      }
       // A typed "check now" from someone already collecting is the whole check, spousal part included.
       const typedTotal = p.ssMode === "manual" && p.claimAge <= p.age;
-      if (joint && !typedTotal && ages[i] >= ssStart[i]) {
+      if (joint && !widowed && !typedTotal && ages[i] >= ssStart[i]) {
         const o = 1 - i;
         if (ages[o] >= ssStart[o]) {
           const excess = Math.max(0, 0.5 * pia[o] - pia[i]);
           ssGross += excess * 12 * spousalFactor(ssStart[i]) * f;
         }
       }
-      if (ages[i] >= p.pensionAge && p.pension > 0) {
+      if (alive[i] && ages[i] >= p.pensionAge && p.pension > 0) {
         const yrsToStart = Math.max(0, p.pensionAge - p.age);
         pensionGross += p.pension * 12 * (p.pensionCola ? f : Math.pow(1 + infl, yrsToStart));
       }
@@ -333,26 +365,38 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     // ---- FICA on wages
     let fica = 0;
     P.forEach((p, i) => { if (wages[i] > 0) fica += FICA.ss * Math.min(wages[i], SS.wageBase * f) + FICA.med * wages[i]; });
-    if (hhWages > FICA.addlThreshold[joint ? "joint" : "single"]) fica += FICA.addl * (hhWages - FICA.addlThreshold[joint ? "joint" : "single"]);
+    if (hhWages > FICA.addlThreshold[jointY ? "joint" : "single"]) fica += FICA.addl * (hhWages - FICA.addlThreshold[jointY ? "joint" : "single"]);
 
-    // ---- spending need (only once someone has retired)
-    let need = 0, health = 0;
-    if (anyRet) {
-      const yrsRet = t - firstRetT;
-      need = spendToday * f * Math.pow(1 + (plan.drift / 100), yrsRet);
-      P.forEach((p, i) => { if (!working[i]) health += (ages[i] >= 65 ? plan.healthMed : plan.healthPre) * f * Math.pow(1 + hp, t); });
-      need += health;
-    }
-    const nSeniors = ages.filter((a) => a >= 65).length;
+    const nSeniors = ages.filter((a, i) => alive[i] && a >= 65).length;
     const workOrd = hhWages - defPreTotal - tradIRA; // taxable wages after pre-tax deferrals
     const stateRate = plan.stateTax / 100;
     const netWork = hhWages - outOfPay - fica;
 
     // ---- RMD floor
-    const rmdFloor = (bP > 0 && ages.some((a) => a >= rmdAge)) ? bP / ultDivisor(Math.max(...ages.filter((a) => a >= rmdAge))) : 0;
+    const rmdAges = ages.filter((a, i) => alive[i] && a >= rmdAge);
+    const rmdFloor = (bP > 0 && rmdAges.length) ? bP / ultDivisor(Math.max(...rmdAges)) : 0;
+
+    // ---- spending need (only once someone has retired)
+    let need = 0, health = 0, irmaa = 0;
+    if (anyRet) {
+      const yrsRet = t - firstRetT;
+      need = spendToday * f * Math.pow(1 + (plan.drift / 100), yrsRet) * (widowed ? plan.survivorSpend / 100 : 1);
+      // Medicare IRMAA uses income from two years earlier; until then, a pre-withdrawal estimate stands in.
+      const priorMagi = t >= 2 ? rows[t - 2].magi : workOrd + pensionGross + rmdFloor + 0.85 * ssGross;
+      const irmaaPerPerson = irmaaMonthly(priorMagi, jointY, f) * 12 * Math.pow(1 + hp, t);
+      P.forEach((p, i) => {
+        if (alive[i] && !working[i]) {
+          health += (ages[i] >= 65 ? plan.healthMed : plan.healthPre) * f * Math.pow(1 + hp, t);
+          if (ages[i] >= 65) irmaa += irmaaPerPerson;
+        }
+      });
+      health += irmaa;
+      need += health;
+    }
+
     // ---- 10% early-withdrawal penalty on pre-tax money before 59½ (waived at 55+ separation: Rule of 55, approx.)
-    const youngestRetired = Math.min(...P.map((p, i) => (!working[i] ? ages[i] : 999)));
-    const penaltyOn = anyRet && youngestRetired < 59.5 && !P.some((p, i) => !working[i] && p.retAge >= 55);
+    const youngestRetired = Math.min(...P.map((p, i) => (alive[i] && !working[i] ? ages[i] : 999)));
+    const penaltyOn = anyRet && youngestRetired < 59.5 && !P.some((p, i) => alive[i] && !working[i] && p.retAge >= 55);
     const gainFrac = bX > 0 ? Math.max(0, 1 - basis / bX) : 0;
 
     // allocation of a total withdrawal W across buckets per the chosen order
@@ -372,7 +416,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
           else if (s === "Pfill") {
             // pre-tax up to the top of the 22% bracket (given everything else this year)
             const base = Math.max(0, workOrd + pensionGross + wP);
-            const room = Math.max(0, top22(joint, f) + (STD_DED[joint ? "joint" : "single"] * f) - base - ssGross * 0.5);
+            const room = Math.max(0, top22(jointY, f) + (STD_DED[jointY ? "joint" : "single"] * f) - base - ssGross * 0.5);
             const w = Math.min(bP - wP, rest, room); wP += w; rest -= w;
           }
         }
@@ -382,10 +426,10 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const taxFor = (a) => {
       const gains = a.wX * gainFrac;
       const ordinary = Math.max(0, workOrd + pensionGross + a.wP);
-      const r = federalTax({ ordinary, ltcg: gains, ssGross, joint, f, year, nSeniors });
+      const r = federalTax({ ordinary, ltcg: gains, ssGross, joint: jointY, f, year, nSeniors });
       const state = stateRate * (ordinary + gains);
       const pen = penaltyOn ? 0.10 * a.wP : 0;
-      return { total: r.fed + state + pen, fed: r.fed, state, pen, taxableSS: r.taxableSS, marginal: r.marginal, gains };
+      return { total: r.fed + state + pen, fed: r.fed, state, pen, taxableSS: r.taxableSS, marginal: r.marginal, gains, niit: r.niit, agi: r.agi };
     };
 
     let W = 0, a = { wP: 0, wR: 0, wX: 0 }, tx = null, shortfall = 0, surplus = 0;
@@ -423,7 +467,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       wages: hhWages, contribPre: cPre - employer, contribRoth: cRoth, contribTaxable: cTax, employer, overflow,
       ss: ssGross, pension: pensionGross, wP: a.wP, wR: a.wR, wX: a.wX, withdrawal: a.wP + a.wR + a.wX,
       tax: tx.total, fedTax: tx.fed, stateTax: tx.state, penalty: tx.pen, taxableSS: tx.taxableSS,
-      need, health, spendOnly: need - health, shortfall, surplus, rmd: rmdFloor, marginal: tx.marginal, netWork, fica,
+      need, health, irmaa, niit: tx.niit || 0, magi: tx.agi || 0, widowed, spendOnly: need - health, shortfall, surplus, rmd: rmdFloor, marginal: tx.marginal, netWork, fica,
     });
     rows.push(row);
     if (!keepRows && depletedT != null && growth) break; // success-only Monte Carlo: the outcome is decided

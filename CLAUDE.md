@@ -29,8 +29,9 @@ stylesheet (`baseCss()` in `ui.jsx`). Hosted on Cloudflare Workers static assets
 (`https://<branch>-fundly.seunoya75.workers.dev`). Cookieless Cloudflare Web Analytics.
 
 Commands: `npm run dev`, `npm run build`, `npm run preview` (use `--port 4789 --strictPort`
-when testing). `npm test` = retirement engine (`node:test`, `tests/*.test.mjs`) + Vitest (`tests/college/`: unit
-tests of `collegeMath.js` and React Testing Library tests of the college UI). `npm run e2e` checks the college
+when testing). `npm test` = retirement engine and cross-checks (`node:test`, `tests/*.test.mjs`; `crosscheck.test.mjs` compares
+against independent arithmetic and published tables) + Vitest (`tests/college/`, `tests/ui/`: unit tests of
+`collegeMath.js` and React Testing Library tests of both planners). `npm run e2e` checks the college
 chart's y-scale in a real browser against a running preview.
 
 ## Layout
@@ -112,9 +113,17 @@ chart's y-scale in a real browser against a running preview.
   announced **2027** figures (t=0 ↔ 2027) indexed at the plan's inflation. Includes SS (PIA bend points,
   claim factors, spousal excess, start never before retirement if claiming < 67), pensions, healthcare,
   RMDs (Uniform Lifetime Table; 73/75 by birth year), 10% early-withdrawal penalty (Rule-of-55 approx.),
-  federal tax with SS taxation + LTCG stacking + senior deduction (through 2028), flat state %, FICA, three
-  withdrawal orders (`conv` / `smart` / `prop`). Not modelled (documented in About): IRMAA, NIIT, LTC,
-  survivor benefits, Roth conversions.
+  federal tax with SS taxation + LTCG stacking + senior deduction (through 2028) + the 3.8% NIIT (on realized
+  gains only; threshold not indexed), flat state %, FICA, Medicare IRMAA (CMS 2027 tiers on income two years
+  earlier, per retired person 65+, counted inside healthcare), three withdrawal orders (`conv` / `smart` /
+  `prop`). Not modelled (documented in About): LTC, Roth conversions, state-specific rules (incl. states that
+  tax Social Security), taxable interest/dividends.
+- **Surviving-spouse test** (couples, off by default): `plan.stress = { who, age }` + `survivorSpend` (% of couple
+  spending, default 75). The person is alive through the year they reach `age`; from the next year the survivor
+  keeps the larger SS check (the smaller stops, no spousal top-up), pension and healthcare of the deceased stop,
+  and the household files as single (`jointY`). It is a what-if, not a probability; the hero shows a banner while
+  it's on and the print/CSV say so. Controls use the live `plan` (`pn()`), never the deferred `nm()`, because the
+  deferred plan can lag a render behind `plan.hh`.
 - **Dollar basis:** like college, Today's $ is a pure **display lens** (deflate by `(1+infl)^years`); it
   never changes the plan. **Default is Today's $** (retirement spans decades). Spending input is always
   today's dollars. Don't add a separate real-rate projection.
@@ -134,6 +143,8 @@ chart's y-scale in a real browser against a running preview.
   means already collecting at that age's factor (`ssStartAge`); manual mode then asks for the check received now.
 - **Tax in retirement** (withdrawal-order cards, Taxes panel) counts retired years only, in the shown dollars;
   the "lowest tax" badge compares those same displayed numbers.
+- **Insight card** (above the hero) only carries the way out ("To reach 85% odds: …", "retire as early as…", the
+  claim tip). It is hidden when it would only repeat the hero's verdict.
 - **Layout follows college's hero-first rule:** headline figures live in the hero (verdict line, then "saved
   now · total outflow (lifestyle + healthcare + tax)"); there is no metric-card row. Solver answers live in the
   collapsible "What would it take for 85% odds" panel (each answer has an Apply button); checkpoints in a
@@ -156,8 +167,6 @@ chart's y-scale in a real browser against a running preview.
   (sticky bar drops labels and Odds; "Market odds" tab reads "Odds"), panel summaries wrap under their titles.
   The goal picker change affects both planners; college's own pixels are unchanged (diff hides the picker).
 - **About sources** are linked and dated; update them with the annual data refresh.
-- **Both goals:** each planner also reports `onSummary({ monthly })` (out-of-pocket saving); once both were
-  opened this session the goal picker shows the combined monthly total (sessionStorage `fundly-sums`).
 - **Sticky controls:** `aside#controls` sits below the summary bar when it shows (`top` 72 vs 20,
   `--aside-top`) and scrolls on its own on desktop (`baseCss`).
 - **Goal switching:** each planner reports its plan hash through `onPlanHash`; the shell stores it and restores
@@ -169,9 +178,12 @@ chart's y-scale in a real browser against a running preview.
   `sanitizePlan` clamps every field on load (keep it in the load path). Default plan keeps the URL clean.
 - **Print/CSV:** `RetirementPrint` must stay one Letter page for 1 and 2 people (check with a long-name
   couple); CSV is RFC-4180 with BOM, CRLF, `#` metadata, formula guard on names (headers too).
-- **Data refresh:** the retirement constants (`LIMITS`, `BRACKETS`, `STD_DED`, `LTCG`, `SS`, ULT, FICA) are
-  hand-maintained like the college data; the annual task should refresh both. 2028 changes the senior
-  deduction (expires after 2028) — revisit.
+- **Data refresh:** the retirement constants (`LIMITS`, `BRACKETS`, `STD_DED`, `LTCG`, `SS`, `IRMAA`, `NIIT`, ULT, FICA)
+  are hand-maintained like the college data; the annual task should refresh both. 2028 changes the senior
+  deduction (expires after 2028) — revisit. **Staleness guard:** `src/dataFreshness.js` holds the year each table
+  set covers; `StaleNote` shows "Numbers may be out of date" in the planner once the year has passed, and
+  `tests/crosscheck.test.mjs` fails (set `FUNDLY_ALLOW_STALE=1` to skip) until the tables and the year are bumped
+  together. Cross-check results live in `docs/validation/`.
 
 ## Gotchas when testing
 

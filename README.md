@@ -36,8 +36,12 @@ Live: https://fundlysavings.com
   other saving, retirement age, Social Security (estimated from salary or typed from ssa.gov) and pensions.
   People who are already retired or already collecting are supported.
 - **The engine** models 2027 tax rules indexed for inflation: federal brackets, standard and senior
-  deductions, taxation of Social Security, capital gains stacking, a flat state rate, FICA, contribution
-  limits, RMDs, the 10% early-withdrawal penalty, healthcare costs and three withdrawal orders.
+  deductions, taxation of Social Security, capital gains stacking, the 3.8% net investment income tax, a flat
+  state rate, FICA, contribution limits, RMDs, the 10% early-withdrawal penalty, healthcare costs including
+  Medicare income-related surcharges (IRMAA), and three withdrawal orders.
+- **Surviving-spouse test** (couples): an off-by-default what-if where one partner dies at an age you choose.
+  The survivor keeps the larger Social Security check, files as a single filer and spends less; the planner
+  shows what that does to the odds. Not modelled: long-term care, Roth conversions, state-specific rules.
 - **Verdict and odds.** A steady-return projection plus 500 simulated markets (in a Web Worker). 85%+ is on
   track, 70–84% borderline, under 70% at risk.
 - **What would it take for 85% odds.** Solvers for the 401(k) rate, the earliest retirement age and the
@@ -54,11 +58,12 @@ Live: https://fundlysavings.com
   is stored on a server. Shared links are validated and clamped on load.
 - **Print / Save PDF**: a dedicated one-page report with a QR code back to the plan.
 - **CSV export** (RFC 4180, BOM, formula-injection guard).
-- **Switching goals** keeps what you typed in each planner. Once both are filled in, the goal picker shows
-  the combined monthly budget.
+- **Switching goals** keeps what you typed in each planner.
 - **Light and dark themes**, mobile layouts, keyboard and screen-reader support (WCAG AA colors, labeled
   controls, live announcements).
 - **Installable (PWA)** with offline support.
+- **Stale-data guard.** Tax and cost tables are for a stated year; once that year has passed the planner
+  says "Numbers may be out of date" until the annual refresh (and a failing test reminds the maintainer).
 
 ## Privacy
 
@@ -89,7 +94,7 @@ npm run preview    # serve the build (e.g. --port 4789 --strictPort)
 ## Tests
 
 ```bash
-npm test           # retirement engine (node:test) + college unit and UI tests (Vitest)
+npm test           # engine + cross-checks (node:test) + college/retirement unit and UI tests (Vitest)
 npm run gate       # build, then all tests
 npm run e2e        # real-browser check of the college chart's scale (needs `npm run preview` running)
 ```
@@ -116,13 +121,16 @@ fundly/
 │   ├── collegeMath.js       # pure college math, share-link encoding, CSV cell guard
 │   ├── Retirement.jsx       # retirement planner UI
 │   ├── RetirementPrint.jsx  # one-page retirement print report
-│   ├── retireEngine.js      # pure retirement engine: tax/SS/RMD rules, simulate, Monte Carlo, solvers
+│   ├── retireEngine.js      # pure retirement engine: tax/SS/RMD/IRMAA rules, simulate, Monte Carlo, solvers
+│   ├── dataFreshness.js     # which year the hand-maintained tables cover; drives the out-of-date notice
 │   └── oddsWorker.js        # runs market odds and solvers off the main thread
 ├── tests/
 │   ├── retireEngine.test.mjs        # engine tests (node:test)
+│   ├── crosscheck.test.mjs          # independent-arithmetic and published-table checks, stale-data guard
 │   ├── college/                     # collegeMath unit tests + College UI tests (Vitest/RTL)
+│   ├── ui/                          # retirement smoke test, out-of-date notice (Vitest/RTL)
 │   └── e2e/college-chart.e2e.mjs    # browser check (Playwright)
-└── docs/                    # audits and release notes
+└── docs/                    # audits, release notes, validation (cross-check), user-test script
 ```
 
 ## How the math works

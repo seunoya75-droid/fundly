@@ -115,7 +115,7 @@ export default function RetirementPrint({ rep }) {
         )}
         <div style={{ fontSize: "7.5pt", color: P_SUB, lineHeight: 1.45 }}>
           {qr && <div style={{ color: P_INK, fontWeight: 600, fontSize: "8.5pt", marginBottom: 2 }}>Scan to open this exact plan and adjust it.</div>}
-          A planning estimate using 2027 tax and Social Security rules indexed for inflation. It assumes a steady return, flat state tax, and both spouses living to the plan age; it excludes IRMAA, long-term care, and survivor benefits. Educational, not financial or tax advice.
+          A planning estimate using 2027 tax and Social Security rules indexed for inflation. It assumes a steady return and a flat state tax, includes Medicare IRMAA and the net investment income tax, and leaves out long-term care and state-specific rules. Both spouses are assumed to live to the plan age unless a surviving-spouse test is listed. Educational, not financial or tax advice.
           <div style={{ marginTop: 3 }}>Made with Fundly · fundlysavings.com</div>
         </div>
       </div>
