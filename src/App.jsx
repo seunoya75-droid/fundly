@@ -53,14 +53,13 @@ const GOALS = [
 // Both planners report what their plan asks of the monthly budget; once both have been opened this session,
 // the picker shows the total, so the two goals aren't planned in isolation.
 function BothGoals({ sums }) {
-  // Only when both plans ask something of the budget (a retiree saving $0 needs no "do both" advice).
+  // Only when both plans ask something of the budget (a combined total with a $0 side is meaningless).
   if (!(sums.college?.monthly > 0 && sums.retirement?.monthly > 0)) return null;
   const c = sums.college.monthly, r = sums.retirement.monthly;
   const m = (n) => "$" + Math.round(n).toLocaleString("en-US");
   return (
     <div role="note" style={{ marginTop: 12, maxWidth: 640, fontFamily: F.sans, fontSize: 13, color: C.sub, lineHeight: 1.55 }}>
-      Both plans together: <strong style={{ color: C.ink, fontFamily: F.mono }}>{m(c + r)}/mo</strong> from your budget
-      ({m(c)} college + {m(r)} retirement). If you can’t do both, retirement usually comes first — college can be borrowed for; retirement can’t.
+      Both plans together: <strong style={{ color: C.ink, fontFamily: F.mono }}>{m(c + r)}/mo</strong> ({m(c)} college + {m(r)} retirement)
     </div>
   );
 }

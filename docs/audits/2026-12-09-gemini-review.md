@@ -30,7 +30,7 @@ switch ARIA, minus sign, CSV guard) makes at least one test fail.
 | --- | --- | --- |
 | Full bar under a "Borderline" verdict | Real | Bar is now the market odds with an 85% tick; steady-return support shown as text |
 | First-year tax hides the later jump | Real ($2,424 → ~$9,400) | Hero/panel show average tax when well above year one; Taxes chart marks the first jump and explains why |
-| College and retirement siloed | Real | Combined monthly budget line in the goal picker once both plans exist, with the retirement-first rule of thumb |
+| College and retirement siloed | Real | Combined monthly total in the goal picker once both plans exist (just the sum; the retirement-first advice was cut as opinionated) |
 | Sticky bar covers the sidebar | Real | Sidebar offsets below the bar |
 | Hero too dense | Partly | Fine print moved under the chart |
 | Unify default dollar basis | Not adopted: college goals are real future bills; retirement spans decades | Shortened the basis note instead |
