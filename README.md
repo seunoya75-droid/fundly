@@ -132,7 +132,7 @@ fundly/
 │   ├── college/                     # collegeMath unit tests + College UI tests (Vitest/RTL)
 │   ├── ui/                          # retirement smoke test, out-of-date notice (Vitest/RTL)
 │   └── e2e/college-chart.e2e.mjs    # browser check (Playwright)
-└── docs/                    # audits, release notes, validation (cross-check), user-test script
+└── docs/                    # audits, release notes, validation (cross-check), user-test script, external-review guide (docs/review/)
 ```
 
 ## How the math works

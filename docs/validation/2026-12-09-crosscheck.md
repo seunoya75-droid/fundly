@@ -11,7 +11,7 @@ Fundly to another product's output. Section "Still to do by hand" below is the c
 
 | Area | Reference | Case |
 | --- | --- | --- |
-| Social Security PIA | SSA 90/32/15 bend-point formula | $60k career → AIME $5,000; earnings above the wage base capped |
+| Social Security PIA | SSA 90/32/15 bend-point formula; 2027 bend points $1,340 / $8,077 (SSA notice, Federal Register Oct 26 2026) | $60k career → AIME $5,000; earnings above the wage base capped |
 | Claiming age | SSA early/delayed reduction table (FRA 67) | 62 → 70%, 63 → 75%, 64 → 80%, 65 → 86.67%, 66 → 93.33%, 68 → 108%, 69 → 116%, 70 → 124% |
 | Spousal benefit | SSA spousal reduction table | 62 → 65%, 63 → 70%, 64 → 75%, 65 → 83.3%, 66 → 91.7% of the half-PIA |
 | Federal tax | Hand-worked from the 2027 brackets | Single $100k → $12,889.50; joint $200k → $25,779 |

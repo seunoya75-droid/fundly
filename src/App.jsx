@@ -113,19 +113,39 @@ export default function App() {
   };
   const rememberCollege = React.useMemo(() => remember("college"), []); // eslint-disable-line react-hooks/exhaustive-deps
   const rememberRetirement = React.useMemo(() => remember("retirement"), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Switching with the arrow keys re-creates the picker inside the other planner, which drops keyboard focus.
+  // Remember that focus was in the picker and give it back to the selected card once the new one is on screen.
+  const kbdFocus = React.useRef(false);
   const pick = (g) => {
     if (g === goal) return;
+    kbdFocus.current = !!document.activeElement?.closest?.('[role="radiogroup"][aria-label="What are you saving for?"]');
     try { localStorage.setItem("fundly-goal", g); } catch { /* ignore */ }
     try { history.replaceState(null, "", location.pathname + location.search + (savedHash.current[g] || "")); } catch { /* ignore */ } // the planner reads it on mount
     setGoal(g);
     window.scrollTo({ top: 0 });
   };
   useEffect(() => { try { localStorage.setItem("fundly-goal", goal); } catch { /* ignore */ } }, [goal]);
+  useEffect(() => {
+    if (!kbdFocus.current) return undefined;
+    let tries = 0;
+    const id = setInterval(() => {
+      const el = document.querySelector('.goal-grid [role="radio"][aria-checked="true"]');
+      const a = document.activeElement;
+      if (a && a !== document.body && !a.closest?.(".goal-grid")) { kbdFocus.current = false; clearInterval(id); return; } // the person moved on
+      if (el) { el.focus(); if (document.activeElement === el) { kbdFocus.current = false; clearInterval(id); return; } }
+      if (++tries > 30) { kbdFocus.current = false; clearInterval(id); }
+    }, 100);
+    return () => clearInterval(id);
+  }, [goal]);
+  // A plan link pasted into a tab that already shows that planner: the planner only reads the hash when it mounts,
+  // so remount it (the planners write their own hash with replaceState, which doesn't fire this event).
+  const [rev, setRev] = useState(0);
   // Back/forward and manual hash edits can switch goal too.
   useEffect(() => {
     const onHash = () => {
       const h = location.hash;
       const to = h.startsWith("#r=") || h === "#retirement" ? "retirement" : h.startsWith("#p=") || h === "#college" ? "college" : null;
+      if (to && to === goal && (h.startsWith("#p=") || h.startsWith("#r="))) { setRev((r) => r + 1); return; }
       if (!to || to === goal) return;
       // A bare #retirement / #college restores that goal's remembered plan, like the picker does.
       if (h === "#" + to && savedHash.current[to]) { try { history.replaceState(null, "", location.pathname + location.search + savedHash.current[to]); } catch { /* ignore */ } }
@@ -145,9 +165,9 @@ export default function App() {
       <style>{baseCss()}</style>
       {goal === "retirement"
         ? <ChunkBoundary key="rb" picker={picker}><Suspense fallback={<div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>{picker}<div role="status" style={{ color: C.sub, fontFamily: F.sans, fontSize: 14, padding: "40px 0" }}>Loading the retirement planner…</div></div>}>
-            <RetirementPlanner key="r" theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberRetirement} />
+            <RetirementPlanner key={`r${rev}`} theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberRetirement} />
           </Suspense></ChunkBoundary>
-        : <CollegePlanner key="c" theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberCollege} />}
+        : <CollegePlanner key={`c${rev}`} theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberCollege} />}
     </div>
   );
 }

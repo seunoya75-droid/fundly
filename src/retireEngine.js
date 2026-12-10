@@ -42,7 +42,7 @@ export const IRMAA = {
 export function irmaaMonthly(magi, joint, f = 1) {
   const lo = IRMAA[joint ? "joint" : "single"];
   let tier = -1;
-  for (let i = 0; i < lo.length; i++) if (magi > lo[i] * f) tier = i;
+  for (let i = 0; i < lo.length; i++) if (i === lo.length - 1 ? magi >= lo[i] * f : magi > lo[i] * f) tier = i; // the top tier is "$500,000 or more" (single) / "$750,000 or more" (joint)
   return tier < 0 ? 0 : IRMAA.partB[tier] + IRMAA.partD[tier];
 }
 const FICA = { ss: 0.062, med: 0.0145, addl: 0.009, addlThreshold: { single: 200000, joint: 250000 } };

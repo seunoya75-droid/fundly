@@ -35,6 +35,7 @@ export const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning 
 //   parity:     deduction applies to any state's plan (else in-state plan only).
 //   note:       extra condition surfaced in the UI.
 // ─────────────────────────────────────────────────────────────────────────────
+const sentence = (t) => (t ? ` ${t.charAt(0).toUpperCase()}${t.slice(1).replace(/[.;\s]+$/, "")}.` : ""); // a data note as a sentence
 export const BIG = 1e9;
 // perReturn:true => one household cap regardless of number of children (per-taxpayer);
 // otherwise the cap is per beneficiary (each child has its own). Caps are MFJ/single
@@ -278,7 +279,7 @@ function ChildCard({ name, color, textColor = color, age, end, goal }) {
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontFamily: F.sans, marginBottom: 8 }}>
             <span style={{ color: C.sub }}>Goal progress</span>
             <span style={{ color: metGoal ? C.jadeInk : textColor, fontFamily: F.mono, fontWeight: 600 }}>
-              {metGoal ? "✓ goal reached" : `${goalPct.toFixed(0)}% there`}
+              {metGoal ? "✓ goal reached" : `${Math.min(99, Math.floor(goalPct))}% there`}
             </span>
           </div>
           <div style={{ height: 6, background: C.bg, borderRadius: 99, overflow: "hidden" }}>
@@ -308,6 +309,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const [taxOpen, setTaxOpen] = useState(() => !!boot?.ts); // a shared link with a state opens the panel
   const [taxState, setTaxState] = useState(() => boot?.ts || "");  // state code, "" = not chosen
   const [taxJoint, setTaxJoint] = useState(() => boot?.tj ?? true); // married filing jointly
+  const [taxDraft, setTaxDraft] = useState(null); // what's being typed in the rate box, so it can be cleared and retyped
   const [taxRate, setTaxRate] = useState(() => boot?.tr ?? null);   // user override of marginal rate (%), 0…TAX_RATE_MAX
   const [showBar, setShowBar] = useState(false);
   const [editGoal, setEditGoal] = useState({});
@@ -590,9 +592,6 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const printGoalPct = printGoalNom > 0
     ? (computed.reduce((a, c) => a + c.end.balance * (realDollars ? Math.pow(1 + infl, c.yrs) : 1), 0) / printGoalNom) * 100 : null;
   const basisWord = realDollars ? "today’s" : "future";
-  // "an 8% / an 11% ..." — numbers spoken with a leading vowel sound take "an".
-  const rateStr = String(rate);
-  const rateArticle = (rateStr.startsWith("8") || rateStr.startsWith("11") || rateStr.startsWith("18")) ? "an" : "a";
 
   // "Aha" insight — the time-beats-amount lesson, drawn from the live numbers.
   const insight = useMemo(() => {
@@ -600,7 +599,10 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     if (funded.length === 0) return null;
     const byYears = [...funded].sort((a, b) => b.yrs - a.yrs);
     const young = byYears[0], old = byYears[byYears.length - 1];
-    if (funded.length >= 2 && young.yrs !== old.yrs) {
+    if (rate <= 0) return null; // "the earlier you start, the more each dollar compounds" is only true with a positive return
+    const ratio = (c) => c.end.balance / c.end.principal;
+    // Compare only when the lesson holds in these numbers (a lump sum in the shorter plan can beat monthly deposits in the longer one).
+    if (funded.length >= 2 && young.yrs !== old.yrs && ratio(young) > ratio(old)) {
       return { type: "compare", young, old,
         ym: young.end.balance / young.end.principal,
         om: old.end.balance / old.end.principal };
@@ -608,7 +610,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const c = byYears[0];
     const share = c.end.balance ? (c.end.interest / c.end.balance) * 100 : 0;
     return { type: "single", c, mult: c.end.balance / c.end.principal, share };
-  }, [computed]);
+  }, [computed, rate]);
 
   function exportCSV() {
     // Excel/Sheets run text starting with = + - @ as a formula; neutralize user-typed names.
@@ -1163,16 +1165,17 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                           <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: C.sub, fontFamily: F.sans, flexWrap: "wrap" }}>
                             <span>Assuming a</span>
                             <input type="number" min={0} max={TAX_RATE_MAX} step={0.1} aria-label="State marginal tax rate (percent)"
-                              value={taxRate != null ? taxRate : +(taxInfo.rate * 100).toFixed(2)}
-                              onChange={(e) => setTaxRate(clampTaxRate(e.target.value))}
+                              value={taxDraft != null ? taxDraft : taxRate != null ? taxRate : +(taxInfo.rate * 100).toFixed(2)}
+                              onChange={(e) => { setTaxDraft(e.target.value); if (e.target.value !== "") setTaxRate(clampTaxRate(e.target.value)); }}
+                              onBlur={() => { if (taxDraft === "") setTaxRate(null); setTaxDraft(null); }}
                               style={{ width: 62, fontFamily: F.mono, fontSize: 13, color: C.ink, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 7, padding: "5px 8px", textAlign: "right" }} />
                             <span>% state marginal rate — edit to your bracket.</span>
                           </div>
                         )}
                         <div style={{ marginTop: 10, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
                           {taxInfo.type === "credit"
-                            ? <>{taxInfo.name} gives a credit{taxInfo.note ? ` (${taxInfo.note})` : ""}.</>
-                            : <>Deduction cap: {taxInfo.capS >= BIG ? "no cap" : `${fmt(taxJoint ? taxInfo.capJ : taxInfo.capS)}/yr${taxInfo.perReturn ? " per return" : " per child"}`}.{taxInfo.parity ? " Any state's plan qualifies." : " Requires the in-state plan."}{taxInfo.note ? ` ${taxInfo.note}.` : ""}</>}
+                            ? <>{taxInfo.name} gives a credit of {+(taxInfo.pct * 100).toFixed(2)}% of contributions, up to {fmt(taxJoint ? taxInfo.maxJ : taxInfo.maxS)}/yr{taxInfo.perReturn === false ? " per child" : " per return"}.{sentence(taxInfo.note)}</>
+                            : <>Deduction cap: {taxInfo.capS >= BIG ? "no cap" : `${fmt(taxJoint ? taxInfo.capJ : taxInfo.capS)}/yr${taxInfo.perReturn ? " per return" : " per child"}`}.{taxInfo.parity ? " Any state’s plan qualifies." : " Requires the in-state plan."}{sentence(taxInfo.note)}</>}
                           {" "}Estimate only — verify current rules for your situation.
                         </div>
                       </div>
@@ -1198,7 +1201,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               child’s goal individually, then flip on the lock to solve — live — for the monthly amount that hits it.
             </Step>
             <Step n="3" color={C.jade} title="Read it in your dollars">
-              Switch between <em>Future $</em> (what the balance will say in 18 years) and <em>Today’s $</em>{" "}
+              Switch between <em>Future $</em> (what each balance will say when the child turns 18) and <em>Today’s $</em>{" "}
               (what it’s worth in purchasing power now). The gap above your contributions is growth you never paid in.
             </Step>
           </div>
@@ -1241,7 +1244,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               </p>
               <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.6 }}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.gold} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-1px", marginRight: 5 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                <strong style={{ fontWeight: 600 }}>Private by design.</strong> <span style={{ color: C.sub }}>Your numbers stay in your browser — never sent anywhere, stored, or seen by anyone, not even us. We use privacy-friendly, cookieless analytics to count visits, which never sees anything you enter.</span>
+                <strong style={{ fontWeight: 600 }}>Private by design.</strong> <span style={{ color: C.sub }}>Your numbers stay in your browser — never sent to a server or seen by anyone, not even us. Your plan lives in the page link, which is also how sharing works. We use privacy-friendly, cookieless analytics to count visits, which never sees anything you enter.</span>
               </p>
             </div>
           </div>

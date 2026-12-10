@@ -40,8 +40,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("/index.html", copy)).catch(() => {});
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("/index.html", copy)).catch(() => {}); } // never cache an error page as the offline shell
           return res;
         })
         .catch(() => caches.match("/index.html").then((r) => r || caches.match("/")))

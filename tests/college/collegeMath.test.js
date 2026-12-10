@@ -175,3 +175,12 @@ describe("chart scale", () => {
     expect(fmt(-0.2)).toBe("$0");
   });
 });
+
+describe("pinned assumptions", () => {
+  it("college cost inflation is 5%/yr and four years of cost grow with it", () => {
+    expect(COLLEGE_INFL).toBe(0.05);
+    // $10,000 a year today, starting in 10 years, with 5% growth each year: sum of 10,000 × 1.05^(10..13)
+    const want = [10, 11, 12, 13].reduce((a, n) => a + 10000 * Math.pow(1.05, n), 0);
+    expect(fourYrFuture(10000, 10, COLLEGE_INFL)).toBeCloseTo(want, 4);
+  });
+});

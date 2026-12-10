@@ -42,6 +42,7 @@ test("Net investment income tax: 3.8% of the lesser of gains and MAGI over $200k
   near(r.niit, 0.038 * 50000); // MAGI 250,000 → 50,000 over the threshold, less than the 100,000 of gains
   near(E.federalTax({ ordinary: 100000, ltcg: 100000, joint: false, f: 1, year: 2027 }).niit, 0); // MAGI exactly 200,000
   near(E.federalTax({ ordinary: 100000, ltcg: 100000, joint: true, f: 1, year: 2027 }).niit, 0); // joint threshold 250,000
+  near(E.federalTax({ ordinary: 180000, ltcg: 100000, joint: true, f: 1, year: 2027 }).niit, 0.038 * 30000); // MAGI 280,000: over the joint 250,000, not the single 200,000
   near(E.federalTax({ ordinary: 400000, ltcg: 10000, joint: true, f: 1, year: 2027 }).niit, 0.038 * 10000); // gains are the smaller side
 });
 test("The NIIT threshold is not indexed to inflation", () => {
@@ -58,6 +59,9 @@ test("IRMAA tiers: monthly Part B + Part D surcharge", () => {
   near(E.irmaaMonthly(177001, false), 335 + 64);
   near(E.irmaaMonthly(212001, false), 460.6 + 88.3);
   near(E.irmaaMonthly(500001, false), 502.4 + 96.4);
+  near(E.irmaaMonthly(499999, false), 460.6 + 88.3); // CMS: top tier is $500,000 or more
+  near(E.irmaaMonthly(500000, false), 502.4 + 96.4);
+  near(E.irmaaMonthly(750000, true), 502.4 + 96.4);
   near(E.irmaaMonthly(224000, true), 0);
   near(E.irmaaMonthly(224001, true), 83.7 + 15.4);
   near(E.irmaaMonthly(750001, true), 502.4 + 96.4);

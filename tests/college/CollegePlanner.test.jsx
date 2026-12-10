@@ -45,9 +45,24 @@ describe("State tax in share links", () => {
     const rate = screen.getByLabelText("State marginal tax rate (percent)");
     expect(rate).toHaveValue(6);
     fireEvent.change(rate, { target: { value: "500" } });
-    expect(rate).toHaveValue(15);
+    expect(JSON.parse(atob(location.hash.slice(3)))).toMatchObject({ tr: 15 }); // clamped in the plan right away
+    fireEvent.blur(rate);
+    expect(rate).toHaveValue(15); // and in the box once typing is done
     expect(location.hash).toContain("#p="); // the URL now carries the tax settings
     expect(JSON.parse(atob(location.hash.slice(3)))).toMatchObject({ ts: "NY", tj: false, tr: 15 });
+  });
+});
+
+describe("State tax rate box", () => {
+  it("can be cleared and retyped (it doesn't snap back while typing)", () => {
+    const plan = { c: [childDefaults(0)], s: "In-state public", r: 8, i: 2.5, d: false, a: 0, ts: "OH", tj: true };
+    history.replaceState(null, "", "/#p=" + encodeState(plan));
+    renderPlanner();
+    const rate = screen.getByLabelText("State marginal tax rate (percent)");
+    fireEvent.change(rate, { target: { value: "" } });
+    expect(rate).toHaveValue(null); // empty while typing
+    fireEvent.change(rate, { target: { value: "6" } });
+    expect(rate).toHaveValue(6);
   });
 });
 
