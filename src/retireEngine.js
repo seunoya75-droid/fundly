@@ -111,7 +111,7 @@ function bracketTop(income, table, f) {
   for (let i = 0; i < table.length; i++) if (income > table[i][0] * f) r = table[i][1];
   return r;
 }
-// Taxable income at which the 22% bracket ends (the "fill to 22%" ceiling used by the tax-smart order).
+// Taxable income at which the 22% bracket ends (the ceiling of the "pre-tax first, to 22%" order, id "smart").
 const top22 = (joint, f) => (joint ? 218250 : 109125) * f;
 
 // ── Plan sanitizing / defaults ───────────────────────────

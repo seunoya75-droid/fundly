@@ -43,7 +43,9 @@ stylesheet (`baseCss()` in `ui.jsx`). Hosted on Cloudflare Workers static assets
 (`https://<branch>-fundly.seunoya75.workers.dev`). Cookieless Cloudflare Web Analytics.
 
 Commands: `npm run dev`, `npm run build`, `npm run preview` (use `--port 4789 --strictPort`
-when testing).
+when testing). `npm test` = retirement engine (`node:test`, `tests/*.test.mjs`) + Vitest (`tests/college/`: unit
+tests of `collegeMath.js` and React Testing Library tests of the college UI). `npm run e2e` checks the college
+chart's y-scale in a real browser against a running preview.
 
 ## Layout
 
@@ -54,10 +56,13 @@ when testing).
   Switching goals saves the current planner's hash and restores the other's (`sessionStorage["fundly-hashes"]`),
   so typed inputs survive a round trip.
 - `src/ui.jsx` — shared design system: `LIGHT`/`DARK` themes, live-binding `C` (set via `setActiveTheme`),
-  `F` fonts, formatters, `Field`/`CurrencyInput`/`LockRow`/`Metric`/`BasisToggle`/… atoms, `TopNav`,
+  `F` fonts, formatters (`fmt` writes negatives as "−$"), `Field`/`CurrencyInput`/`LockRow`/`BasisToggle`/`Chevron`/`menuKeys`/… atoms, `TopNav`,
   `useQr`, `encodeB64/decodeB64`, and `baseCss()` (the one shared stylesheet).
-- `src/College.jsx` — the 529 planner (former `App.jsx` minus the shell). Behavior and pixels are identical
-  to the pre-split site (verified by screenshot diff with the picker hidden); keep it that way.
+- `src/College.jsx` — the 529 planner UI and its data tables (`COLLEGE`, `STATE_TAX`). Since the Dec 2026
+  review fixes it intentionally differs from the old site (negative-return chart, tax in links, a11y); the
+  default plan's hero and chart are unchanged.
+- `src/collegeMath.js` — pure college math and share-link encoding (`project`, `solveMonthly`, `fourYrFuture`,
+  `stateTaxSaving`, `clampTaxRate`, `encodeState`/`parseHash`/`sanitizeBoot`, `csvCell`, `chartPeak`). Unit-tested.
 - `src/Retirement.jsx` + `src/RetirementPrint.jsx` — the retirement planner UI and its one-page print report.
 - `src/retireEngine.js` — pure retirement engine (no React): tax/SS/RMD constants, `simulate`, `monteCarlo`,
   solvers (`sustainableSpend`, `solveDeferral`, `earliestRetirement`), `sanitizePlan`.
@@ -82,12 +87,19 @@ when testing).
   total mixes years; the UI says so.
 - **Theme:** module-level mutable theme object `C` (LIGHT/DARK). The print report uses
   fixed colors (`P_*`), independent of the theme.
-- **State in the URL:** the plan lives in `#p=<base64 JSON>` (keys c/s/r/i/d/a). New links
+- **State in the URL:** the plan lives in `#p=<base64 JSON>` (keys c/s/r/i/d/a, plus ts/tj/tr — state tax
+  code, joint filing, rate override — only when a state is chosen, so plans without one encode as before). New links
   are compact (plain-ASCII JSON → base64); old URI-escaped links must keep decoding. Shared
   rates are clamped on load (return −5…30%, inflation 0…20%).
 - **Shared-link sanitizing:** `sanitizeBoot` clamps everything decoded from the hash (age 0–17, money 0–1e9, aid 0–80, names ≤ `NAME_MAX` 24, goal override > 0). Keep it in the load path.
 - **Currency inputs** accept decimals (rounded to whole dollars) via a local `draft` string; don't revert to digit-only parsing.
-- **Funding %** (hero and print) is computed on the nominal basis so it is identical in Future $ and Today's $.
+- **Funding %** (hero and print) is computed on the nominal basis so it is identical in Future $ and Today's $;
+  with 2+ children in Today's $ a one-line note says why the totals don't divide to it.
+- **Chart y-scale** covers every point's balance and contributions (`chartPeak`); with a loss in a single-child
+  view, contributions are a dashed line over the balance (no stacked growth band) and the hero says "market loss".
+- **College a11y:** segmented buttons use `aria-pressed`; `LockRow` is a `switch`; drawers have `aria-expanded`;
+  the Export menu (both planners) is a `menu` with arrow keys and Escape back to the button; the chart is a
+  keyboard `slider` over age; plan changes are announced in a polite live region.
 - **Text colors:** light-mode text uses the AA-contrast `…Ink` tokens (`goldInk`, `jadeInk`, `steelInk`, `roseInk`, `palInk`); base accents are for fills/marks only. Re-run axe after color changes.
 - **Touch targets:** `.tap` gives 44px on `pointer: coarse` (nav uses `.tapnav` to stay on one line); add it to new small links/buttons.
 - **Assumption inputs** accept typed values beyond the slider range (slider pins at its
@@ -101,8 +113,8 @@ when testing).
 - **Kid cards:** with more than 2 children they collapse (`display:none`, kept in the DOM
   so print still works).
 - **PWA:** `sw.js` has a fetch handler (required for Chrome's `beforeinstallprompt`);
-  navigations are network-first, same-origin static assets cache-first, cross-origin
-  untouched. After a deploy, a first reload may still serve the old page.
+  navigations are network-first, hashed `/assets/*` cache-first, other same-origin files
+  stale-while-revalidate, cross-origin untouched. Bump `CACHE` when the strategy changes. After a deploy, a first reload may still serve the old page.
 - **Accessibility:** every input/slider has an `aria-label`; keep that when adding fields. Scrollable table
   wrappers need `tabIndex={0}` + `role="region"` + `aria-label` (axe `scrollable-region-focusable`).
 
@@ -138,12 +150,16 @@ when testing).
   the "lowest tax" badge compares those same displayed numbers.
 - **Layout follows college's hero-first rule:** headline figures live in the hero (verdict line, then "saved
   now · total outflow (lifestyle + healthcare + tax)"); there is no metric-card row. Solver answers live in the
-  collapsible "What would it take for 85% odds" panel; checkpoints in a "Readiness checkpoints" panel. The
-  funded bar takes the verdict's color (never green under a fragile verdict). The hero follows the Savings
+  collapsible "What would it take for 85% odds" panel (each answer has an Apply button); checkpoints in a
+  "Readiness checkpoints" panel. The hero bar is the market odds with a tick at 85% (verdict color), with the
+  steady-return "supports $X/yr (N% of target)" beside it. "Pin this plan as a baseline" shows deltas.
+  Tax: the hero adds "tax averages $X/yr" when it is well above year one; the Taxes chart notes the first big
+  jump and why. Withdrawal order id `smart` is labelled "Pre-tax first (to 22%)" (not always cheapest; the
+  "lowest tax" badge decides). Fine print (lifestyle definition, odds tiers) lives under the chart. The hero follows the Savings
   chart's pointer, like college's scrub. Bands get direct labels; series that are all zero are not drawn.
 - **Words:** "lifestyle spending" = the user's target (after tax, excludes healthcare and tax); "total outflow"
   = lifestyle + healthcare + tax. Couples: say whose age a figure uses (`untilTxt`, "{name}'s age").
-- **Checkpoints** (income replaced, paid from savings) are measured at the first year everyone is retired and
+- **Checkpoints** (income replaced, savings replace — Fidelity's 45% of pre-retirement pay) are measured at the first year everyone is retired and
   collecting Social Security, so bridge years don't fail early retirees; statuses compare rounded values.
 - **Assumptions** hold state tax and `gainPct` (unrealized-gain share of today's taxable balance, default 25%).
 - **Keyboard:** radio groups and tab lists use `arrowNav` (ui.jsx) with roving `tabIndex`; `BasisToggle`
@@ -154,6 +170,10 @@ when testing).
   (sticky bar drops labels and Odds; "Market odds" tab reads "Odds"), panel summaries wrap under their titles.
   The goal picker change affects both planners; college's own pixels are unchanged (diff hides the picker).
 - **About sources** are linked and dated; update them with the annual data refresh.
+- **Both goals:** each planner also reports `onSummary({ monthly })` (out-of-pocket saving); once both were
+  opened this session the goal picker shows the combined monthly total (sessionStorage `fundly-sums`).
+- **Sticky controls:** `aside#controls` sits below the summary bar when it shows (`top` 72 vs 20,
+  `--aside-top`) and scrolls on its own on desktop (`baseCss`).
 - **Goal switching:** each planner reports its plan hash through `onPlanHash`; the shell stores it and restores
   it on switch. Never read the plan back from `location.hash` at switch time (nav anchors overwrite it).
   `ChunkBoundary` shows a Reload message if the lazy retirement chunk fails to load.
@@ -178,7 +198,7 @@ when testing).
 ## Data refresh
 
 College-cost figures (College Board) and state 529 tax rules are hand-maintained
-constants in `App.jsx`. A scheduled annual task opens a PR to update them; review the diff
+constants in `College.jsx` (`COLLEGE`, `STATE_TAX`); the retirement constants live in `retireEngine.js`. A scheduled annual task opens a PR to update them; review the diff
 and merge only on the owner's approval, like any other change.
 
 ## Roadmap notes
