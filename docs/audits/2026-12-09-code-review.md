@@ -68,3 +68,10 @@ No High or Medium findings; all seven round-1 fixes confirmed correct. Six Low i
 4. Rescale uses own-benefit factor on a total that may include a spousal part → accepted (small drift; typed check is documented as the total).
 5. Claim tip and the Social Security timing panel could pick different people → fixed (panel uses the tip's rule).
 6. Malformed `sessionStorage["fundly-hashes"]` could crash → fixed (object guard); verified.
+
+## Independent review, round 3 (new fresh read-only session, scoped to 3e9fb60)
+
+All five round-2 fixes confirmed correct, nothing introduced. Three Low gaps on adjacent paths, all fixed and browser-verified:
+1. Typing the check directly could still exceed the 12,000 cap → capped.
+2. A full page load of a bare `#retirement`/`#college` (Back without page cache) dropped the remembered plan → restored on load; "Start a fresh plan" clears the remembered retirement hash first.
+3. Remembered hashes are now accepted only as `#p=`/`#r=` strings.

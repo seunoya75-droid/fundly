@@ -19,7 +19,7 @@ class ChunkBoundary extends React.Component {
             ? "The retirement planner couldn’t load — the site may have just been updated, or you’re offline. "
             : "Something went wrong in the retirement planner. Reload to try again, or start a fresh plan. "}
           <button className="tap" onClick={() => location.reload()} style={{ background: C.goldInk, color: C.bg, border: "none", borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, fontWeight: 600 }}>Reload</button>
-          {!this.state.chunk && <>{" "}<button className="tap" onClick={() => { location.hash = "#retirement"; location.reload(); }} style={{ background: "none", color: C.ink, border: `1px solid ${C.line}`, borderRadius: 10, padding: "8px 15px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, fontWeight: 600 }}>Start a fresh plan</button></>}
+          {!this.state.chunk && <>{" "}<button className="tap" onClick={() => { try { const s = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; s.retirement = ""; sessionStorage.setItem("fundly-hashes", JSON.stringify(s)); } catch { /* ignore */ } location.hash = "#retirement"; location.reload(); }} style={{ background: "none", color: C.ink, border: `1px solid ${C.line}`, borderRadius: 10, padding: "8px 15px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, fontWeight: 600 }}>Start a fresh plan</button></>}
         </div>
       </div>
     );
@@ -100,7 +100,12 @@ export default function App() {
   // restores what was typed (for this tab's session).
   // Each planner reports its own plan hash whenever the plan changes, so the shell never has to read it back from
   // the URL (which nav anchors like #about or #controls overwrite). Kept for this tab's session.
-  const savedHash = React.useRef((() => { try { const o = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch { return {}; } })());
+  const [initialHashes] = useState(() => { try { const o = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}"); const out = {};
+    if (o && typeof o === "object" && !Array.isArray(o)) for (const g of ["college", "retirement"]) if (typeof o[g] === "string" && /^(#[pr]=[A-Za-z0-9+/=%_-]*)?$/.test(o[g])) out[g] = o[g];
+    // A full load of a bare #college / #retirement (Back without page cache) restores that goal's remembered plan.
+    const h = location.hash; if ((h === "#college" || h === "#retirement") && out[h.slice(1)]) { try { history.replaceState(null, "", location.pathname + location.search + out[h.slice(1)]); } catch { /* ignore */ } }
+    return out; } catch { return {}; } });
+  const savedHash = React.useRef(initialHashes);
   const remember = (g) => (h) => {
     savedHash.current[g] = h;
     try { sessionStorage.setItem("fundly-hashes", JSON.stringify(savedHash.current)); } catch { /* ignore */ }
