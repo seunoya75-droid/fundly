@@ -158,12 +158,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const [tableYears, setTableYears] = useState("ret"); // year-by-year table: retirement years first
   const [tableEnd, setTableEnd] = useState(false);
   // Re-check the "more below" fade whenever the table opens or its rows change (a short table needs none).
-  useEffect(() => {
+  const measureTable = (reset) => {
     const el = document.getElementById("yby");
     if (!el) return;
-    el.scrollTop = 0;
-    setTableEnd(el.scrollHeight <= el.clientHeight + 4);
-  }, [tableYears, open.table, plan]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (reset) el.scrollTop = 0;
+    setTableEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 4);
+  };
+  useEffect(() => measureTable(true), [tableYears, open.table]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ssOpen, setSsOpen] = useState({});
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -438,19 +439,21 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const lifeTax = (r) => r.rows.reduce((a, x) => a + (x.retired ? (x.tax || 0) * dfl(x.t) : 0), 0);
   // Typical tax over retirement (shown dollars): flagged in the hero when it is well above the first year,
   // e.g. once the taxable account runs out and pre-tax withdrawals (taxed as income) take over.
-  const retiredYrs = rows.filter((x) => x.retired).length;
-  const avgTax = retiredYrs ? lifeTax(res) / retiredYrs : 0;
+  // From the first year everyone is retired (ft), so a still-working partner's paycheck tax isn't counted.
+  const allRetRows = rows.filter((x) => x.t >= ft && x.retired);
+  useEffect(() => measureTable(false), [rows.length, fr.t]); // rows can change after the deferred plan catches up
+  const avgTax = allRetRows.length ? allRetRows.reduce((a, x) => a + (x.tax || 0) * dfl(x.t), 0) / allRetRows.length : 0;
   const fyTaxShown = (fyRow?.tax || 0) * dfl(ft);
   const taxLater = retired && avgTax > fyTaxShown * 1.25 && avgTax - fyTaxShown > 500;
   // The first big year-over-year jump in tax, and why, for a note on the Taxes chart.
   const taxJump = (() => {
-    const rr = rows.filter((x) => x.retired);
+    const rr = allRetRows;
     for (let i = 1; i < rr.length; i++) {
       const a = rr[i - 1], b = rr[i], ta = a.tax * dfl(a.t), tb = b.tax * dfl(b.t);
       if (!(tb > ta * 1.6 && tb - ta > 1500)) continue;
-      const why = a.wP < 1 && b.wP >= 1
+      const why = a.rmd < 1 && b.rmd >= 1 ? "required minimum distributions from pre-tax accounts start"
+        : a.wP < 1 && b.wP >= 1
         ? (a.wX > 1 && b.wX < a.wX * 0.5 ? "the taxable account runs low, so withdrawals switch to pre-tax money, which is taxed as income" : "withdrawals from pre-tax accounts begin, and they are taxed as income")
-        : a.rmd < 1 && b.rmd >= 1 ? "required minimum distributions start"
         : a.ss < 1 && b.ss >= 1 ? "Social Security starts, and part of it is taxable"
         : a.netWork > 1 && b.netWork < 1 ? "the last paycheck ends and withdrawals take over"
         : "withdrawals shift toward taxable sources";
@@ -825,7 +828,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                     <span>steady return supports <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(lensSpend(sustain))}</strong>/yr ({Math.round(fundedPct)}% of target)</span>
                   </div>
                   <div style={{ position: "relative", opacity: mcStale ? 0.6 : 1, transition: "opacity .2s" }}
-                    role="img" aria-label={`Market odds ${succLabel}; ${BAR_PCT}% or more is on track.`}>
+                    role="img" aria-label={succ == null ? "Market odds: checking" : `Market odds ${succLabel}; ${BAR_PCT}% or more is on track.`}>
                     <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${succ == null ? 0 : Math.min(100, succ * 100)}%`, background: verdictFill, borderRadius: 999, transition: "width .3s" }} />
                     </div>
@@ -835,14 +838,14 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 {/* Pin a baseline, then every edit shows its change against it. */}
                 <div className="no-print" style={{ marginTop: 10, display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>
                   {!pin ? (
-                    <button className="tap" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null}
-                      style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: succ == null ? "default" : "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline" }}>
+                    <button className="tap" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}
+                      style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: succ == null || mcStale ? "default" : "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline" }}>
                       Pin this plan as a baseline
                     </button>
                   ) : (() => {
                     const dv = heroValue - pin.total * dfl(pin.t);
                     const dOdds = succ != null && pin.succ != null ? Math.round(succ * 100) - Math.round(pin.succ * 100) : null;
-                    const dSpend = lensSpend(sustain) - lensSpend(pin.sustain);
+                    const dSpend = lensSpend(sustain) - (real ? pin.sustain : pin.sustain * Math.pow(1 + infl, pin.t)); // each in its own first-retirement-year dollars
                     const sign = (x, f) => (Math.round(x) === 0 ? "no change" : `${x > 0 ? "+" : "−"}${f(Math.abs(x))}`);
                     const col = (x) => (Math.round(x) === 0 ? C.sub : x > 0 ? C.jadeInk : C.roseInk);
                     return (
@@ -953,19 +956,19 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   <WhatRow label={`${n === 2 ? `${nm(k)}’s ` : ""}401(k) saving`} pending={needs[k] === undefined}
                     value={needs[k] == null ? "—" : `${needs[k]}% of pay`}
                     note={needs[k] === null ? "saving alone can’t get there" : needs[k] === 0 ? "already there with no 401(k) saving" : `you chose ${dplan.people[k].defPct}% (401(k) only)`}
-                    onApply={needs[k] != null && needs[k] > 0 && needs[k] !== dplan.people[k].defPct ? () => setP(k, { defPct: needs[k], lock: false }) : null}
+                    onApply={!solversPending && needs[k] != null && needs[k] > 0 && needs[k] <= 40 && needs[k] !== dplan.people[k].defPct ? () => setP(k, { defPct: needs[k], lock: false }) : null}
                     applyLabel={`Apply: set ${poss(k)} 401(k) saving to ${needs[k]}% of pay`} />
                   <WhatRow label={`${n === 2 ? `${nm(k)} retires` : "Retire"} at`} pending={earliestAll[k] === undefined}
                     value={earliestAll[k] == null ? "not by 75" : `age ${earliestAll[k]}`}
                     note={earliestAll[k] == null ? "even with more years of saving" : earliestAll[k] === p.retAge ? "matches your plan" : earliestAll[k] < p.retAge ? `${p.retAge - earliestAll[k]} yr${p.retAge - earliestAll[k] === 1 ? "" : "s"} earlier than planned` : `${earliestAll[k] - p.retAge} yr${earliestAll[k] - p.retAge === 1 ? "" : "s"} later than planned`}
-                    onApply={earliestAll[k] != null && earliestAll[k] !== p.retAge ? () => setP(k, { retAge: earliestAll[k] }) : null}
+                    onApply={!solversPending && earliestAll[k] != null && earliestAll[k] !== p.retAge && earliestAll[k] > p.age ? () => setP(k, { retAge: earliestAll[k] }) : null}
                     applyLabel={`Apply: set ${poss(k)} retirement age to ${earliestAll[k]}`} />
                 </React.Fragment>
               )))}
               <WhatRow label="Lifestyle spending" pending={spend85 === undefined}
                 value={spend85 == null ? "—" : spend85 === 0 ? "not reachable" : `${fmt(lensSpend(spend85))}/yr`}
                 note={spend85 === 0 ? "healthcare and taxes alone exceed what the savings support" : succ != null && succ >= ODDS_BAR ? `your ${fmt(lensSpend(target))} already gets there` : `you plan ${fmt(lensSpend(target))}`}
-                onApply={spend85 > 0 && succ != null && succ < ODDS_BAR && spend85 < target ? () => setPl({ spend: spend85 }) : null}
+                onApply={!solversPending && spend85 > 0 && succ != null && succ < ODDS_BAR && spend85 < target ? () => setPl({ spend: spend85 }) : null}
                 applyLabel={spend85 > 0 ? `Apply: set lifestyle spending to ${fmt(lensSpend(spend85))} a year` : undefined} />
             </Panel>
 
@@ -1004,7 +1007,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <Panel id="sstiming" title="Social Security timing" open={!!ssOpen.on} onToggle={() => setSsOpen((o) => ({ ...o, on: !o.on }))}
               summary={`${people.map((p, i) => `${res.ssStart[i]}`).join(" & ")} start · ${fmt(res.pia[0] * claimFactor(res.ssStart[0]))}/mo`}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 14 }}>
-                Each year you wait past 62 raises the check for life — about 8% a year from 67 to 70 — but you collect fewer checks. Here is what claiming {n === 2 ? "both at once " : ""}at each age does to the spending your plan can sustain.{ssCompare?.length > 0 && ssCompare[0].start > 62 && <> This model starts benefits no earlier than {n === 2 ? `${nm(ssCompare[0].who)} stops` : "you stop"} working, so the earliest start here is <strong style={{ color: C.ink }}>{ssCompare[0].start}</strong>.</>}
+                Each year you wait past 62 raises the check for life — about 8% a year from 67 to 70 — but you collect fewer checks. Here is what claiming {n === 2 ? "both at once " : ""}at each age does to the spending your plan can sustain.{ssCompare?.length > 0 && ssCompare[0].start > Math.max(62, eff.people[ssCompare[0].who].age + 1) && <> This model starts benefits no earlier than {n === 2 ? `${nm(ssCompare[0].who)} stops` : "you stop"} working, so the earliest start here is <strong style={{ color: C.ink }}>{ssCompare[0].start}</strong>.</>}
               </div>
               {ssCompare && ssCompare.length === 0 && <div style={{ fontSize: 13, color: C.ink, fontFamily: F.sans }}>{n === 2 ? "Both of you are" : "You’re"} already collecting Social Security, so there’s no claim age left to compare.</div>}
               {ssCompare && ssCompare.length > 0 && (
@@ -1013,7 +1016,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                     <thead><tr>{["Claim at", (n === 2 ? `${nm(ssCompare?.[0]?.who ?? 0)} gets / month` : "Monthly benefit"), "Spending the plan can sustain", `Left at ${eff.planTo}`, "Your plan"].map((h, k) => (
                       <th key={h} style={{ textAlign: k ? "right" : "left", fontWeight: 600, fontSize: 11.5, color: C.sub, padding: "6px 8px", borderBottom: `1px solid ${C.panelEdge}`, whiteSpace: "nowrap" }}>{h}</th>))}</tr></thead>
                     <tbody>{ssCompare.map((r) => {
-                      const inPlan = eff.people[r.who].claimAge === Math.max(r.age, Math.min(70, eff.people[r.who].age + 1));
+                      // A row models every still-deciding person claiming at that age, so it is "current" only if all of them do.
+                      const inPlan = eff.people.slice(0, n).every((q) => !(q.claimAge > q.age) || q.claimAge === Math.max(r.age, Math.min(70, q.age + 1)));
                       return (
                       <tr key={r.age} style={{ background: inPlan ? GOLD_TINT : "transparent" }}>
                         <td style={{ padding: "9px 8px", borderBottom: `1px solid ${C.panelEdge}`, color: C.ink, fontWeight: 600 }}>{r.age}{r.start !== r.age ? <span style={{ color: C.sub, fontWeight: 400 }}> (starts {r.start})</span> : null}</td>

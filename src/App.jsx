@@ -53,7 +53,8 @@ const GOALS = [
 // Both planners report what their plan asks of the monthly budget; once both have been opened this session,
 // the picker shows the total, so the two goals aren't planned in isolation.
 function BothGoals({ sums }) {
-  if (!(sums.college?.monthly >= 0 && sums.retirement?.monthly >= 0)) return null;
+  // Only when both plans ask something of the budget (a retiree saving $0 needs no "do both" advice).
+  if (!(sums.college?.monthly > 0 && sums.retirement?.monthly > 0)) return null;
   const c = sums.college.monthly, r = sums.retirement.monthly;
   const m = (n) => "$" + Math.round(n).toLocaleString("en-US");
   return (

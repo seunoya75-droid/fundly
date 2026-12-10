@@ -47,3 +47,17 @@ switch ARIA, minus sign, CSV guard) makes at least one test fail.
 | 18% vs 10% confusion | Real | Hero splits "you + employer match"; lever says "(401(k) only)" |
 | Fidelity 45% misframed | Real (Fidelity: savings replace ~45% of pre-tax, pre-retirement pay) | Checkpoint renamed "Savings replace", measured against pre-retirement pay, pensions included |
 | Baseline/compare | Real (P3) | "Pin this plan as a baseline" with deltas (value, odds, supported spending); no ghost line |
+
+## Independent review of the retirement changes (fresh read-only session, 49c0cac)
+
+No High. Fixed all 3 Medium and 8 Low:
+- Couples: the SS "current" row now requires every deciding person to match.
+- Apply buttons are hidden while answers are re-solving (no stale apply).
+- Year-by-year table no longer jumps to the top on every edit; the fade re-measures when the rows change.
+- Average tax and the tax-jump note use only years when everyone is retired.
+- Tax-jump cause checks RMDs first.
+- Retirement-age Apply is never offered at today's age; 401(k) Apply only up to the 40% field max.
+- The SS "earliest start" note only appears when the reason really is the retirement age.
+- The both-goals line is hidden when either plan saves $0/mo.
+- Pinning is disabled while the odds are stale, and the pinned spending keeps its own year's dollars.
+- The odds bar reads "checking" to screen readers while loading.
