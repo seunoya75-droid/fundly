@@ -70,6 +70,12 @@ export function estimatePIA(income, retAge) {
 }
 // Benefit as a multiple of PIA when claimed at `age` (FRA 67): −5/9 % per month for the first 36 months
 // early, −5/12 % beyond; +2/3 % per month (8%/yr) delayed, to 70.
+// Survivor benefits can start at 60 (71.5% of the deceased's check), rising linearly to 100% at full retirement age.
+export const SURV_MIN_AGE = 60;
+export function survivorFactor(age) {
+  if (age >= SS.fra) return 1;
+  return 0.715 + 0.285 * Math.max(0, age - SURV_MIN_AGE) / (SS.fra - SURV_MIN_AGE);
+}
 export function claimFactor(age) {
   const m = Math.round((Math.min(70, Math.max(62, age)) - SS.fra) * 12);
   if (m >= 0) return 1 + (2 / 3 / 100) * m;
@@ -157,6 +163,7 @@ export const planDefaults = () => ({
   order: "conv",       // withdrawal order: conv | smart | prop
   gainPct: 25,         // share of today's taxable balance that is unrealized gain (taxed as LTCG when sold)
   stress: null,        // couples only: { who, age } — that person dies at that age (surviving-spouse test)
+  pensionSurv: 0,      // % of a deceased spouse's pension that continues to the survivor (joint-and-survivor); 0 = stops
   survivorSpend: 75,   // spending after a death, as % of the couple's spending
 });
 
@@ -211,6 +218,7 @@ export function sanitizePlan(o) {
     stress: hh === 2 && o?.stress && [0, 1, "0", "1"].includes(o.stress.who)
       ? { who: Number(o.stress.who), age: Math.max(people[Number(o.stress.who)].age, Math.round(num(o.stress.age ?? 80, 50, 100, 80))) } : null,
     survivorSpend: num(o?.survivorSpend, 40, 100, d.survivorSpend),
+    pensionSurv: Math.round(num(o?.pensionSurv, 0, 100, 0)),
   };
 }
 
@@ -352,6 +360,9 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       if (alive[i] && ages[i] >= ssStart[i]) {
         // A surviving spouse keeps the larger of the two checks (the smaller one stops).
         ssGross += widowed ? Math.max(own[i], own[1 - i]) : own[i];
+      } else if (alive[i] && widowed && !alive[1 - i] && ages[i] >= SURV_MIN_AGE) {
+        // Before the survivor's own claim age, SSA lets them take the survivor benefit alone from 60 (cut to 71.5% at 60, full at FRA).
+        ssGross += own[1 - i] * survivorFactor(ages[i]);
       }
       // A typed "check now" from someone already collecting is the whole check, spousal part included.
       const typedTotal = p.ssMode === "manual" && p.claimAge <= p.age;
@@ -362,9 +373,10 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
           ssGross += excess * 12 * spousalFactor(ssStart[i]) * f;
         }
       }
-      if (alive[i] && ages[i] >= p.pensionAge && p.pension > 0) {
+      if ((alive[i] || (widowed && plan.pensionSurv > 0)) && ages[i] >= p.pensionAge && p.pension > 0) {
         const yrsToStart = Math.max(0, p.pensionAge - p.age);
-        pensionGross += p.pension * 12 * (p.pensionCola ? f : Math.pow(1 + infl, yrsToStart));
+        // A pension keeps paying the survivor `pensionSurv`% (joint-and-survivor) once the deceased's would-be start age is reached.
+        pensionGross += p.pension * 12 * (p.pensionCola ? f : Math.pow(1 + infl, yrsToStart)) * (alive[i] ? 1 : plan.pensionSurv / 100);
       }
     });
 

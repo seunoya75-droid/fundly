@@ -349,6 +349,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const pcol = (i) => (i === 0 ? C.palette[0] : C.palette[2]);
   const pink = (i) => (i === 0 ? C.palInk[0] : C.palInk[2]);
   const bucket = { P: C.palette[3], R: C.palette[1], X: C.steel };
+  // Earnings get their own near-ink neutral so they can't be confused with the grey of taxable savings.
+  const mixHex = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, "0")).join("");
+  const earnColor = mixHex(C.ink, C.bg, 0.8);
   const age0 = people[0].age;
   const heroValue = fr.total * dfl(fr.t);
   const totalIncome = people.reduce((a, p) => a + p.income, 0);
@@ -555,7 +558,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       `Return before / after retirement %,${eff.rAcc} / ${eff.rRet}`, `Inflation %,${eff.infl}`, `Wage growth %,${eff.wage}`,
       `Spending in retirement (today's $/yr),${eff.spend}`, `Plan runs to age,${eff.planTo}`, `State tax rate %,${eff.stateTax}`,
       `Withdrawal order,${ORDERS.find((o) => o.id === eff.order)?.name}`,
-      ...(eff.stress && n === 2 ? [`Surviving-spouse test,${dies(eff.stress.who)} at ${eff.stress.age}; spending ${eff.survivorSpend}% of the couple's afterwards`] : []),
+      ...(eff.stress && n === 2 ? [`Surviving-spouse test,${dies(eff.stress.who)} at ${eff.stress.age}; spending ${eff.survivorSpend}% of the couple's afterwards${eff.pensionSurv > 0 ? `; ${eff.pensionSurv}% of a deceased spouse's pension continues` : ""}`] : []),
       "Note,2027 tax and Social Security rules indexed for inflation; constant return; both spouses to plan age unless a surviving-spouse test is listed; includes Medicare IRMAA and the net investment income tax. Educational use only.",
     ].map((l) => "# " + l.split(",").map(cell).join(","));
     const who = people.map((p, i) => "# " + [nm(i), `age ${p.age}`, isRetiredNow(p) ? "retired" : `retires ${p.retAge}`, `salary ${p.income}`, `claims SS ${res.ssStart[i]}`].map(cell).join(","));
@@ -588,7 +591,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         ...(isRetiredNow(p)
           ? [["Age", `${p.age} · retired`]]
           : [["Age → retires", `${p.age} / ${p.retAge}`], ["Salary", fmt(p.income)]]),
-        ["Saved pre/Roth/tax", `${fmtK(p.preTax)}/${fmtK(p.roth)}/${fmtK(p.taxable)}`],
+        ["Saved: pre-tax · Roth · taxable", `${fmtK(p.preTax)} · ${fmtK(p.roth)} · ${fmtK(p.taxable)}`],
         ...(isRetiredNow(p) ? [] : [["401(k) · match", `${p.defPct}% · ${p.matchPct}%`]]),
         ["Social Security", `${fmt(res.pia[i] * claimFactor(res.ssStart[i]))}/mo ${p.claimAge <= p.age ? "now" : `@ ${res.ssStart[i]}`}`],
         ...(p.pension > 0 ? [["Pension", `${fmt(p.pension)}/mo @ ${p.pensionAge}`]] : []),
@@ -596,7 +599,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       hero: { value: heroValue, retAge: people[0].retAge, label: atToday && retired ? "savings today" : "projected savings at retirement", context: retired ? `${n === 2 ? own + " " : ""}age ${fr.age}, ${retYear}` : "end of plan" },
       // Compact wording for the one-page print (the screen version names both partners' ages).
       verdict: { kind: verdict.kind, label: verdictPlain, detail: !res.ok ? `Savings run out around ${n === 2 ? `${own} age` : "age"} ${depletedAge}.` : succ == null ? `Lasts ${n === 2 ? "to the plan end" : `to age ${eff.planTo}`} at a steady return.` : `Lasts ${n === 2 ? "to the plan end" : `to age ${eff.planTo}`} at a steady return; ${succLabel} of 500 simulated markets did.` },
-      funded: { supports: lensSpend(sustain), target: lensSpend(target), pct: fundedPct },
+      funded: { supports: lensSpend(sustain), target: lensSpend(target), pct: fundedPct, odds: succ, oddsLabel: succLabel, sims: mcSims, bar: ODDS_BAR },
       chart: chartData, years: yrs,
       assume: [["Return before/after", `${eff.rAcc}% / ${eff.rRet}%`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
         ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", `${eff.stateTax}% flat`],
@@ -838,8 +841,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 </div>
                 {eff.stress && n === 2 && (
                   <div role="note" style={{ marginTop: 9, padding: "8px 12px", borderRadius: 10, background: GOLD_TINT, border: `1px solid ${C.gold}`, fontFamily: F.sans, fontSize: 13, color: C.ink, lineHeight: 1.5 }}>
-                    <strong>Surviving-spouse test is on:</strong> {dies(eff.stress.who)} at age {eff.stress.age}{eff.stress.who !== 0 ? ` (${own} age ${eff.stress.age + people[0].age - people[eff.stress.who].age})` : ""}. After that the household files as a single filer, keeps the larger Social Security check
-                    and spends {Math.round(eff.survivorSpend)}% as much.
+                    <strong>Surviving-spouse test is on:</strong> {dies(eff.stress.who)} at age {eff.stress.age}{eff.stress.who !== 0 ? ` (${own} age ${eff.stress.age + people[0].age - people[eff.stress.who].age})` : ""}. After that the household files as a single filer, keeps the larger Social Security check (from age 60 as a survivor benefit)
+                    and spends {Math.round(eff.survivorSpend)}% as much{eff.pensionSurv > 0 ? `; ${eff.pensionSurv}% of a deceased spouse's pension continues` : "; a deceased spouse's pension stops"}.
                     <div><button className="tap" onClick={() => setPl({ stress: null })} style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 13, textDecoration: "underline", padding: 0 }}>Turn off</button></div>
                   </div>
                 )}
@@ -914,7 +917,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                       <Tooltip content={<RTip total="Total income" />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
                       {hasI.ss && <Bar dataKey="ss" name="Social Security" stackId="i" fill={C.palette[0]} isAnimationActive={false} />}
                       {hasI.pension && <Bar dataKey="pension" name="Pension" stackId="i" fill={C.palette[2]} isAnimationActive={false} />}
-                      {hasI.earn && <Bar dataKey="earn" name="Earnings" stackId="i" fill={C.sub} isAnimationActive={false} />}
+                      {hasI.earn && <Bar dataKey="earn" name="Earnings" stackId="i" fill={earnColor} isAnimationActive={false} />}
                       {hasI.wP && <Bar dataKey="wP" name="Pre-tax savings" stackId="i" fill={C.palette[3]} isAnimationActive={false} />}
                       {hasI.wR && <Bar dataKey="wR" name="Roth savings" stackId="i" fill={C.palette[1]} isAnimationActive={false} />}
                       {hasI.wX && <Bar dataKey="wX" name="Taxable savings" stackId="i" fill={C.steel} isAnimationActive={false} />}
@@ -960,7 +963,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               </div>
               <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
                 {view === "balance" && <>{hasB.P && <Legend color={bucket.P} label="pre-tax" />}{hasB.R && <Legend color={bucket.R} label="Roth" />}{hasB.X && <Legend color={bucket.X} label="taxable" />}</>}
-                {view === "income" && <>{hasI.ss && <Legend color={C.palette[0]} label="Social Security" />}{hasI.pension && <Legend color={C.palette[2]} label="pension" />}{hasI.earn && <Legend color={C.sub} label="earnings" />}{hasI.wP && <Legend color={C.palette[3]} label="pre-tax" />}{hasI.wR && <Legend color={C.palette[1]} label="Roth" />}{hasI.wX && <Legend color={C.steel} label="taxable" />}<Legend color={C.ink} label="total outflow (lifestyle + healthcare + tax)" dashed />{hasI.gap && <Legend color={C.rose} label="unfunded gap" />}</>}
+                {view === "income" && <>{hasI.ss && <Legend color={C.palette[0]} label="Social Security" />}{hasI.pension && <Legend color={C.palette[2]} label="pension" />}{hasI.earn && <Legend color={earnColor} label="earnings" />}{hasI.wP && <Legend color={C.palette[3]} label="pre-tax savings" />}{hasI.wR && <Legend color={C.palette[1]} label="Roth savings" />}{hasI.wX && <Legend color={C.steel} label="taxable savings" />}<Legend color={C.ink} label="total outflow (lifestyle + healthcare + tax)" dashed />{hasI.gap && <Legend color={C.rose} label="unfunded gap" />}</>}
                 {view === "taxes" && <>{hasI.fed && <Legend color={C.palette[3]} label="federal" />}{hasI.state && <Legend color={C.palette[0]} label="state" />}{hasI.pen && <Legend color={C.rose} label="10% penalty" />}{!hasI.fed && !hasI.state && !hasI.pen && <span style={{ color: C.sub }}>No tax in any retired year.</span>}</>}
                 {view === "odds" && <><Legend color={C.palette[3]} label="typical (median)" /><span style={{ color: C.sub }}>shaded: the middle 80% of {mcSims} simulated markets</span></>}
               </div>
@@ -1167,7 +1170,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 <div style={{ marginTop: 6, paddingTop: 16, borderTop: `1px solid ${C.panelEdge}` }}>
                   <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 4 }}>Surviving-spouse test</div>
                   <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginBottom: 12, lineHeight: 1.5, maxWidth: 560 }}>
-                    By default both of you live to the plan age. Turn this on to see what happens if one of you dies early: the survivor keeps the larger Social Security check, the smaller one and any pension stop, the household files as a single filer, and spending drops.
+                    By default both of you live to the plan age. Turn this on to see what happens if one of you dies early: the survivor keeps the larger Social Security check, the smaller one stops (a survivor benefit can start at 60, cut to 71.5% at 60 and full at 67), a deceased spouse's pension stops unless you set a share that continues, the household files as a single filer, and spending drops.
                   </div>
                   <div style={{ maxWidth: 420, marginBottom: 12 }}>
                     <Seg label="Who dies first in the test" value={plan.stress ? plan.stress.who : -1}
@@ -1178,6 +1181,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
                       <Field label={`Age at death (${pn(plan.stress.who)})`} value={plan.stress.age} onChange={(v) => setPl({ stress: { ...plan.stress, age: Math.round(v) } })} min={Math.max(55, plan.people[plan.stress.who].age)} max={95} step={1} accent={C.rose} limits={[Math.max(50, plan.people[plan.stress.who].age), 100]} />
                       <Field label="Spending after a death" value={plan.survivorSpend} onChange={(v) => setPl({ survivorSpend: v })} min={50} max={100} step={5} suffix="% of before" accent={C.jade} limits={[40, 100]} />
+                      {plan.people.slice(0, 2).some((p) => p.pension > 0) && <Field label="Pension that continues to the survivor" value={plan.pensionSurv || 0} onChange={(v) => setPl({ pensionSurv: Math.round(v) })} min={0} max={100} step={25} suffix="% (0 = stops)" accent={C.steel} limits={[0, 100]} />}
                     </div>
                   )}
                 </div>

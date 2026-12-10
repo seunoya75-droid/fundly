@@ -30,7 +30,7 @@ stylesheet (`baseCss()` in `ui.jsx`). Hosted on Cloudflare Workers static assets
 
 Commands: `npm run dev`, `npm run build`, `npm run preview` (use `--port 4789 --strictPort`
 when testing). `npm test` = retirement engine and cross-checks (`node:test`, `tests/*.test.mjs`; `crosscheck.test.mjs` compares
-against independent arithmetic and published tables) + Vitest (`tests/college/`, `tests/ui/`: unit tests of
+against independent arithmetic and published tables) + Vitest (`tests/college/`, `tests/ui/`, `tests/pwa/sw.test.js` runs `public/sw.js` in a fake worker scope: unit tests of
 `collegeMath.js` and React Testing Library tests of both planners). `npm run e2e` runs two real-browser checks against a
 running preview: the college chart's y-scale (`college-chart.e2e.mjs`) and the app shell / retirement controls
 (`shell.e2e.mjs`: focus on goal switch with a slow chunk, pasted plan links, nav on one row at 390px, lock clearing,
@@ -123,7 +123,7 @@ Apply hidden when on track, the Saved column).
   tax Social Security), taxable interest/dividends.
 - **Surviving-spouse test** (couples, off by default): `plan.stress = { who, age }` + `survivorSpend` (% of couple
   spending, default 75). The person is alive through the year they reach `age`; from the next year the survivor
-  keeps the larger SS check (the smaller stops, no spousal top-up), pension and healthcare of the deceased stop,
+  keeps the larger SS check (the smaller stops, no spousal top-up; before their own claim age the survivor takes the deceased's check from 60 at 71.5%→100% by 67, `survivorFactor`), healthcare of the deceased stops and so does their pension unless `plan.pensionSurv` (% continuing, 0–100) is set,
   and the household files as single (`jointY`). It is a what-if, not a probability; the hero shows a banner while
   it's on and the print/CSV say so. Controls use the live `plan` (`pn()`), never the deferred `nm()`, because the
   deferred plan can lag a render behind `plan.hh`. The death age can never be before that person's age (`setP`, the

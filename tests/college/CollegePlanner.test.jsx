@@ -195,3 +195,19 @@ describe("Numbers on screen follow first principles", () => {
     expect(document.body.textContent).toContain("roughly " + money(4000 * 0.0275 * 14));
   });
 });
+
+describe("Scrubbing with children of different ages", () => {
+  it("compares only children who exist at the scrubbed age with their own goals", () => {
+    const plan = { c: [{ ...childDefaults(0), age: 4 }, { ...childDefaults(1), age: 10 }], s: "In-state public", r: 7, i: 2.5, d: false, a: 0 };
+    history.replaceState(null, "", "/#p=" + encodeState(plan));
+    renderPlanner();
+    const slider = () => screen.getByRole("slider", { name: /Fund growth by age/ });
+    const scrubTo4 = () => { slider().focus(); for (let k = 0; k < 14; k++) fireEvent.keyDown(slider(), { key: "ArrowLeft" }); return slider().getAttribute("aria-valuetext"); };
+    const pct = (t) => Number(/(\d+)% of/.exec(t)[1]);
+    const combined = scrubTo4();
+    expect(combined).toMatch(/^Age 4:/);
+    fireEvent.click(viewTab("Child 1"));
+    const alone = scrubTo4();
+    expect(pct(combined)).toBe(pct(alone)); // child 2 has no point at 4, so it adds neither balance nor goal
+  });
+});

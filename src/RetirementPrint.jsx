@@ -42,10 +42,11 @@ export default function RetirementPrint({ rep }) {
           <div style={{ marginTop: 2 }}>{verdict.detail}</div>
           <div style={{ marginTop: 7 }}>
             <div style={{ display: "flex", justifyContent: "space-between", color: P_SUB, marginBottom: 3 }}>
-              <span>Steady return: {money(funded.supports)}/yr lifestyle vs. {money(funded.target)} target ({Math.round(funded.pct)}%)</span>
+              <span>{funded.odds != null ? `Market odds ${funded.oddsLabel} of ${funded.sims} simulated (85% = on track) · steady return ${Math.round(funded.pct)}% of target` : `Steady return: ${money(funded.supports)}/yr lifestyle vs. ${money(funded.target)} target (${Math.round(funded.pct)}%)`}</span>
             </div>
-            <div style={{ height: 7, background: "#e6e0d3", borderRadius: 4, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.min(100, funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "warn" ? P_GOLD : "#B53F51" }} />
+            <div style={{ position: "relative", height: 7, background: "#e6e0d3", borderRadius: 4, overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${Math.min(100, funded.odds != null ? funded.odds * 100 : funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "warn" ? P_GOLD : "#B53F51" }} />
+              {funded.odds != null && <div style={{ position: "absolute", left: `${funded.bar * 100}%`, top: 0, bottom: 0, width: 1.5, background: P_INK }} />}
             </div>
           </div>
         </div>

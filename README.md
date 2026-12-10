@@ -40,7 +40,7 @@ Live: https://fundlysavings.com
   state rate, FICA, contribution limits, RMDs, the 10% early-withdrawal penalty, healthcare costs including
   Medicare income-related surcharges (IRMAA), and three withdrawal orders.
 - **Surviving-spouse test** (couples): an off-by-default what-if where one partner dies at an age you choose.
-  The survivor keeps the larger Social Security check, files as a single filer and spends less; the planner
+  The survivor keeps the larger Social Security check (as a survivor benefit from age 60, 71.5% rising to 100% at 67), files as a single filer and spends less; a deceased spouse's pension stops unless you set a share that continues. The planner
   shows what that does to the odds. Not modelled: long-term care, Roth conversions, state-specific rules.
 - **Verdict and odds.** A steady-return projection plus 500 simulated markets (in a Web Worker). 85%+ is on
   track, 70–84% borderline, under 70% at risk.

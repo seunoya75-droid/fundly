@@ -532,13 +532,14 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const heroInterest = heroRows.reduce((s, r) => s + r.interest, 0);
   const heroShare = heroTotal ? (heroInterest / heroTotal) * 100 : 0;
   // Progress toward the goal (the dotted baseline on the chart) — tracks the scrub.
-  const heroGoal = shown.reduce((s, c) => s + (c.goal || 0), 0);
+  // Only children who have a point at the scrubbed age count (an older child has none before today), so balance and goal compare like with like.
+  const heroGoal = heroRows.reduce((s, r) => s + (r.c.goal || 0), 0);
   // Funding % is computed on nominal amounts so it is identical in Future $ and Today's $
   // (summing per-child deflated figures would drift, since each child deflates by a different factor).
   const scrubAge = scrub == null ? 18 : scrub;
   const toNom = (c) => (realDollars ? Math.pow(1 + infl, scrubAge - c.age) : 1);
   const heroNomBal = heroRows.reduce((s, r) => s + r.balance * toNom(r.c), 0);
-  const heroGoalNom = shown.reduce((s, c) => s + (c.goalNom || 0), 0);
+  const heroGoalNom = heroRows.reduce((s, r) => s + (r.c.goalNom || 0), 0);
   const heroGoalPct = heroGoalNom > 0 ? (heroNomBal / heroGoalNom) * 100 : null;
   const heroGoalMet = heroGoalNom > 0 && heroNomBal >= heroGoalNom - Math.max(1, heroGoalNom * 0.001);
   const combinedLabel = singleView ? "projected at age 18" : "combined, each at age 18";

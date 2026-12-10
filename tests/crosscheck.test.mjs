@@ -283,3 +283,30 @@ test("The PIA bend points and wage base are the published 2027 figures (typed he
   const pia = (aime) => 0.9 * Math.min(aime, 1340) + 0.32 * Math.max(0, Math.min(aime, 8077) - 1340) + 0.15 * Math.max(0, aime - 8077);
   near(E.estimatePIA(60000, 57), pia(5000));
 });
+
+// ── Survivor benefit timing and pension continuation ─────────
+const widowPlan = (extra = {}, p0 = {}) => E.sanitizePlan({ hh: 2, spend: 60000, infl: 0, ...extra, people: [
+  { age: 60, retAge: 60, income: 0, claimAge: 67, ssMode: "manual", ssPia: 3000, ...p0 },
+  { age: 60, retAge: 60, income: 0, claimAge: 70, ssMode: "manual", ssPia: 1000 }], stress: { who: 0, age: 60 } });
+test("A survivor under their own claim age takes the survivor benefit from 60 (71.5% rising to 100% at 67)", () => {
+  const rows = E.simulate(widowPlan()).rows;
+  const w = rows.find((r) => r.widowed);
+  assert.equal(w.age, 61);
+  near(w.ss, 3000 * 12 * (0.715 + 0.285 * (1 / 7)), 1e-6);          // age 61: 1 year past 60 of 7
+  near(rows.find((r) => r.age === 67).ss, 3000 * 12, 1e-6);          // full at FRA, still before their own claim at 70
+  near(rows.find((r) => r.age === 70).ss, 3000 * 12, 1e-6);          // larger of own (1000*1.24) and survivor
+});
+test("Nobody under 60 collects a survivor benefit", () => {
+  const p = E.sanitizePlan({ hh: 2, spend: 60000, infl: 0, people: [
+    { age: 50, retAge: 50, income: 0, claimAge: 67, ssMode: "manual", ssPia: 3000 },
+    { age: 45, retAge: 50, income: 0, claimAge: 67, ssMode: "manual", ssPia: 1000 }], stress: { who: 0, age: 55 } });
+  const rows = E.simulate(p).rows;
+  assert.equal(rows.find((r) => r.widowed && r.age < 60 + 5 && r.t < 10).ss, 0);
+});
+test("A deceased spouse's pension stops by default and continues at the chosen share", () => {
+  const withP = (ps) => E.simulate(widowPlan({ pensionSurv: ps }, { pension: 2000, pensionAge: 60 })).rows.find((r) => r.widowed);
+  near(withP(0).pension, 0);
+  near(withP(50).pension, 2000 * 12 * 0.5, 1e-6);
+  near(withP(100).pension, 2000 * 12, 1e-6);
+  assert.equal(E.sanitizePlan({ hh: 2, pensionSurv: 500 }).pensionSurv, 100);
+});
