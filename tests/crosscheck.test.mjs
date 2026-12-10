@@ -288,13 +288,25 @@ test("The PIA bend points and wage base are the published 2027 figures (typed he
 const widowPlan = (extra = {}, p0 = {}) => E.sanitizePlan({ hh: 2, spend: 60000, infl: 0, ...extra, people: [
   { age: 60, retAge: 60, income: 0, claimAge: 67, ssMode: "manual", ssPia: 3000, ...p0 },
   { age: 60, retAge: 60, income: 0, claimAge: 70, ssMode: "manual", ssPia: 1000 }], stress: { who: 0, age: 60 } });
-test("A survivor under their own claim age takes the survivor benefit from 60 (71.5% rising to 100% at 67)", () => {
+test("When the deceased's check is the bigger one the survivor waits for full retirement age (no early cut to the main check)", () => {
   const rows = E.simulate(widowPlan()).rows;
-  const w = rows.find((r) => r.widowed);
-  assert.equal(w.age, 61);
-  near(w.ss, 3000 * 12 * (0.715 + 0.285 * (1 / 7)), 1e-6);          // age 61: 1 year past 60 of 7
-  near(rows.find((r) => r.age === 67).ss, 3000 * 12, 1e-6);          // full at FRA, still before their own claim at 70
-  near(rows.find((r) => r.age === 70).ss, 3000 * 12, 1e-6);          // larger of own (1000*1.24) and survivor
+  assert.equal(rows.find((r) => r.age === 66).ss, 0);               // own claim is at 70; the survivor benefit starts at 67
+  near(rows.find((r) => r.age === 67).ss, 3000 * 12, 1e-6);         // 100% of the deceased's check, not a reduced one
+  near(rows.find((r) => r.age === 70).ss, 3000 * 12, 1e-6);         // larger of own (1000*1.24) and survivor
+});
+const survPlan = (surv, dead, widowRet) => E.sanitizePlan({ hh: 2, spend: 60000, infl: 0, people: [
+  { age: 60, retAge: 60, income: 0, claimAge: 67, ssMode: "manual", ssPia: dead },
+  { age: 60, retAge: widowRet, income: widowRet > 60 ? 50000 : 0, claimAge: 70, ssMode: "manual", ssPia: surv }], stress: { who: 0, age: 60 } });
+test("A survivor who is still working collects no survivor benefit before full retirement age", () => {
+  const rows = E.simulate(survPlan(3000, 1000, 67)).rows;           // own check is the bigger one, so the survivor benefit would start early...
+  for (const r of rows.filter((x) => x.age >= 61 && x.age < 67)) assert.equal(r.ss, 0, `age ${r.age}`); // ...but not while earning a salary
+  near(rows.find((r) => r.age === 67).ss, 12000, 1e-6);             // survivor check (the deceased's $1,000 PIA) starts when work stops
+});
+test("A retired survivor's early claim stays locked at 71.5% (no yearly rise, no jump to 100%)", () => {
+  const rows = E.simulate(survPlan(3000, 2000, 60)).rows;
+  const locked = 2000 * 12 * (0.715 + 0.285 * (1 / 7));             // claimed at 61, the first widowed year
+  for (const age of [61, 62, 65, 67, 69]) near(rows.find((r) => r.age === age).ss, locked, 1e-6);
+  near(rows.find((r) => r.age === 70).ss, 3000 * 12 * 1.24, 1e-6);  // own check at 70 is larger and replaces it
 });
 test("Nobody under 60 collects a survivor benefit", () => {
   const p = E.sanitizePlan({ hh: 2, spend: 60000, infl: 0, people: [

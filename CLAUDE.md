@@ -123,7 +123,7 @@ Apply hidden when on track, the Saved column).
   tax Social Security), taxable interest/dividends.
 - **Surviving-spouse test** (couples, off by default): `plan.stress = { who, age }` + `survivorSpend` (% of couple
   spending, default 75). The person is alive through the year they reach `age`; from the next year the survivor
-  keeps the larger SS check (the smaller stops, no spousal top-up; before their own claim age the survivor takes the deceased's check from 60 at 71.5%→100% by 67, `survivorFactor`), healthcare of the deceased stops and so does their pension unless `plan.pensionSurv` (% continuing, 0–100) is set,
+  keeps the larger SS check (the smaller stops, no spousal top-up; the survivor benefit is claimed once with its reduction locked (`survStart`/`survLock`, `survivorFactor`: 71.5% at 60 → 100% at 67): early from 60 only when the survivor's own check is the bigger one, otherwise at 67; never before a still-working survivor stops, if under 67), healthcare of the deceased stops and so does their pension unless `plan.pensionSurv` (% continuing, 0–100) is set,
   and the household files as single (`jointY`). It is a what-if, not a probability; the hero shows a banner while
   it's on and the print/CSV say so. Controls use the live `plan` (`pn()`), never the deferred `nm()`, because the
   deferred plan can lag a render behind `plan.hh`. The death age can never be before that person's age (`setP`, the

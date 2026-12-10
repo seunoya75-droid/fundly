@@ -14,7 +14,8 @@ whether it strips the `#fragment` from the page URL it reports. Test it:
 2. Wait about 10 minutes, then Cloudflare → Web Analytics → your site → Pages (top paths).
 3. If `PRIVACYTEST12345` appears anywhere, the beacon is reporting hashes. Then either (a) remove the beacon, or
    (b) change the "Private by design" lines (both planners) to say analytics counts visits and may see the link you open.
-4. If it does not appear, the wording stands. Record the date and result here: ____________
+4. If it does not appear, the wording stands. Record the date and result here:
+   **2026-12-10 (reported by the external reviewer, not reproduced in the build sandbox):** `beacon.min.js` v2026.10.1 and a live Chrome capture of the `/cdn-cgi/rum` request showed the `#hash` stripped; the privacy wording stands. Re-run the marker test above once after deploy to confirm on the live site.
 
 ## 3. By-hand comparison (30 minutes)
 `docs/validation/2026-12-09-crosscheck.md` → "Still to do by hand". The Fundly column is filled in; run each scenario

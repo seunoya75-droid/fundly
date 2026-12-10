@@ -28,8 +28,9 @@ spending cut, IRMAA ignored, pension continues, stays a joint filer) makes at le
 
 ## Where the model is deliberately simpler than the real rules
 
-- **Survivor benefit:** from age 60 the survivor takes the deceased's check cut to 71.5% (rising to 100% at 67), then
-  the larger of the two checks from their own claim age. SSA's 82.5%-of-PIA cap and the widow(er)'s-limit rule are not
+- **Survivor benefit:** claimed once, and an early claim locks its reduction for life (71.5% at 60 rising to 100% at 67).
+  If the deceased's check is the bigger one, the survivor waits for full retirement age instead; before 67 it never
+  starts while the survivor is still working. The survivor then gets the larger of that check and their own. SSA's 82.5%-of-PIA cap and the widow(er)'s-limit rule are not
   modelled. A pension stops by default; a share can be set to continue (joint-and-survivor). It is a what-if, not a probability.
 - **IRMAA:** uses income from two years earlier; for the first two years a pre-withdrawal estimate stands in.
   Applies per retired person aged 65+. Counts Part B and Part D surcharges, not the base premiums.
@@ -45,11 +46,11 @@ simplifications above; larger ones are worth a look.
 
 | # | Scenario | Compare against | Fundly | Other | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Born 1986, $90k salary to 67, claim at 67 | SSA Quick Calculator, then ssa.gov/myaccount if available | $2,080/mo (2027 $) | | PIA |
-| 2 | Same, claim at 62 and at 70 | SSA Quick Calculator | $1,456 at 62 · $2,579 at 70 | | claim factors |
-| 3 | Couple, one earner $140k, one $60k, both claim 67 | SSA spousal-benefit rules or a planner | $2,804 and $1,646; spousal top-up $0 (half of $2,804 is below $1,646) | | spousal top-up |
+| 1 | Born 1986, $90k salary to 67, claim at 67 | SSA Quick Calculator, then ssa.gov/myaccount if available | $3,177/mo (2027 $) | | PIA |
+| 2 | Same, claim at 62 and at 70 | SSA Quick Calculator | $2,224 at 62 · $3,940 at 70 | | claim factors |
+| 3 | Couple, one earner $140k, one $60k, both claim 67 | SSA spousal-benefit rules or a planner | $3,900 and $2,377; spousal top-up $0 (half of $3,900 is below $2,377) | | spousal top-up |
 | 4 | $1.2M pre-tax, age 75 | Any RMD calculator | $48,780 (÷ 24.6) | | ÷ 24.6 |
-| 5 | Retired couple, $120k income, 2027 rules | A federal tax calculator set to the 2027 brackets | $9,904 federal ($86,800 taxable after the 2027 joint standard deduction) | | federal tax |
+| 5 | Retired couple, $120k income, 2027 rules | A federal tax calculator set to the 2027 brackets | $9,904 federal if both under 65, $8,056 if both 65+ ($86,800 taxable after the 2027 joint standard deduction) | | federal tax |
 | 6 | Single, $300k MAGI at 67 | CMS IRMAA table | $548.90/mo per person (Parts B and D surcharges, single filer) | | IRMAA |
 | 7 | Default 40-year-old plan | One free retirement calculator, e.g. a brokerage's | $1.41M at 67 in today's $ ($2.75M future $); 77% odds; $66k/yr target | | odds / balance |
 | 8 | One child, age 5, $300/month, 6% | Any 529 calculator | $70,634 balance ($46,800 contributed) | | balance at 18 |

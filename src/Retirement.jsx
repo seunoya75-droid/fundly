@@ -841,7 +841,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 </div>
                 {eff.stress && n === 2 && (
                   <div role="note" style={{ marginTop: 9, padding: "8px 12px", borderRadius: 10, background: GOLD_TINT, border: `1px solid ${C.gold}`, fontFamily: F.sans, fontSize: 13, color: C.ink, lineHeight: 1.5 }}>
-                    <strong>Surviving-spouse test is on:</strong> {dies(eff.stress.who)} at age {eff.stress.age}{eff.stress.who !== 0 ? ` (${own} age ${eff.stress.age + people[0].age - people[eff.stress.who].age})` : ""}. After that the household files as a single filer, keeps the larger Social Security check (from age 60 as a survivor benefit)
+                    <strong>Surviving-spouse test is on:</strong> {dies(eff.stress.who)} at age {eff.stress.age}{eff.stress.who !== 0 ? ` (${own} age ${eff.stress.age + people[0].age - people[eff.stress.who].age})` : ""}. After that the household files as a single filer, keeps the larger Social Security check (a survivor benefit, claimed once)
                     and spends {Math.round(eff.survivorSpend)}% as much{eff.pensionSurv > 0 ? `; ${eff.pensionSurv}% of a deceased spouse's pension continues` : "; a deceased spouse's pension stops"}.
                     <div><button className="tap" onClick={() => setPl({ stress: null })} style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 13, textDecoration: "underline", padding: 0 }}>Turn off</button></div>
                   </div>
@@ -1170,7 +1170,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 <div style={{ marginTop: 6, paddingTop: 16, borderTop: `1px solid ${C.panelEdge}` }}>
                   <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 4 }}>Surviving-spouse test</div>
                   <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginBottom: 12, lineHeight: 1.5, maxWidth: 560 }}>
-                    By default both of you live to the plan age. Turn this on to see what happens if one of you dies early: the survivor keeps the larger Social Security check, the smaller one stops (a survivor benefit can start at 60, cut to 71.5% at 60 and full at 67), a deceased spouse's pension stops unless you set a share that continues, the household files as a single filer, and spending drops.
+                    By default both of you live to the plan age. Turn this on to see what happens if one of you dies early: the survivor keeps the larger Social Security check, the smaller one stops (a survivor benefit is claimed once, from 60 at a permanently reduced rate or at 67 in full), a deceased spouse's pension stops unless you set a share that continues, the household files as a single filer, and spending drops.
                   </div>
                   <div style={{ maxWidth: 420, marginBottom: 12 }}>
                     <Seg label="Who dies first in the test" value={plan.stress ? plan.stress.who : -1}

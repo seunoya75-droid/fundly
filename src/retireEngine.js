@@ -281,6 +281,20 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
   const birthYearOldest = curYear - oldest.age;
   const rmdAge = rmdAgeForBirthYear(birthYearOldest);
 
+  // Survivor benefit (SSA rules, simplified): the survivor claims once, and an early claim locks its reduction for life.
+  //  - If the deceased's check is the bigger one, claiming early would cut the survivor's main lifelong check, so they bridge on their
+  //    own benefit and take the survivor benefit at full retirement age (or the first widowed year, if later).
+  //  - Otherwise they take it as early as allowed (from 60, and not before they stop working if that is under full retirement age).
+  let survStart = null, survLock = 1;
+  if (st) {
+    const d = st.who, sv = 1 - d;
+    const widowAge = P[sv].age + (st.age - P[d].age + 1);
+    const base = (i, startAge) => pia[i] * 12 * claimFactor(i === d && st.age < startAge ? Math.max(SS.fra, Math.min(startAge, st.age)) : startAge);
+    const early = Math.max(SURV_MIN_AGE, widowAge, Math.min(P[sv].retAge, SS.fra));
+    survStart = base(d, ssStart[d]) > base(sv, ssStart[sv]) ? Math.max(SS.fra, widowAge) : early;
+    survLock = survivorFactor(survStart);
+  }
+
   let bP = P.reduce((s, p) => s + p.preTax, 0);
   let bR = P.reduce((s, p) => s + p.roth, 0);
   let bX = P.reduce((s, p) => s + p.taxable, 0);
@@ -357,12 +371,13 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     // Someone who dies before claiming leaves the survivor their PIA (no early-claiming cut, and no delayed credits they never earned).
     const own = P.map((p, i) => pia[i] * 12 * claimFactor(st && st.who === i && st.age < ssStart[i] ? Math.max(SS.fra, Math.min(ssStart[i], st.age)) : ssStart[i]) * f);
     P.forEach((p, i) => {
-      if (alive[i] && ages[i] >= ssStart[i]) {
-        // A surviving spouse keeps the larger of the two checks (the smaller one stops).
-        ssGross += widowed ? Math.max(own[i], own[1 - i]) : own[i];
-      } else if (alive[i] && widowed && !alive[1 - i] && ages[i] >= SURV_MIN_AGE) {
-        // Before the survivor's own claim age, SSA lets them take the survivor benefit alone from 60 (cut to 71.5% at 60, full at FRA).
-        ssGross += own[1 - i] * survivorFactor(ages[i]);
+      if (alive[i] && widowed) {
+        // A surviving spouse is paid the larger of their own check (from their claim age) and the survivor check, whose reduction was locked when it started.
+        const ownPaid = ages[i] >= ssStart[i] ? own[i] : 0;
+        const survPaid = !alive[1 - i] && ages[i] >= survStart ? own[1 - i] * survLock : 0;
+        ssGross += Math.max(ownPaid, survPaid);
+      } else if (alive[i] && ages[i] >= ssStart[i]) {
+        ssGross += own[i];
       }
       // A typed "check now" from someone already collecting is the whole check, spousal part included.
       const typedTotal = p.ssMode === "manual" && p.claimAge <= p.age;
