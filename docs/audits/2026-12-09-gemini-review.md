@@ -61,3 +61,4 @@ No High. Fixed all 3 Medium and 8 Low:
 - The both-goals line is hidden when either plan saves $0/mo.
 - Pinning is disabled while the odds are stale, and the pinned spending keeps its own year's dollars.
 - The odds bar reads "checking" to screen readers while loading.
+- Re-review of db02762: one Low (SS note shown for fixed claim-age steps, not working) and one pre-existing nit (no "current" row after merged rows). Both fixed: rows carry their nominal start; single-person "current" matches the actual start. Browser-verified for retired-at-65, working-to-69 and retire-66/claim-65 cases.

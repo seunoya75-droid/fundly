@@ -310,7 +310,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const out = [62, 65, 67, 70].filter((a) => a > eff.people[q].age || a === 70).map((a) => {
       const pl = { ...eff, people: eff.people.map((p, k) => (k < eff.hh && p.claimAge > p.age ? { ...p, claimAge: Math.max(a, Math.min(70, p.age + 1)) } : p)) };
       const r = simulate(pl, { keepRows: false });
-      return { who: q, age: a, start: r.ssStart[q], monthly: r.pia[q] * claimFactor(r.ssStart[q]), spend: sustainableSpend(pl), end: r.endTotal, ok: r.ok };
+      return { who: q, age: a, nom: Math.max(a, Math.min(70, eff.people[q].age + 1)), start: r.ssStart[q], monthly: r.pia[q] * claimFactor(r.ssStart[q]), spend: sustainableSpend(pl), end: r.endTotal, ok: r.ok };
     });
     // Claiming before you stop working just starts the check at retirement: show each effective start once.
     const starts = [...new Set(out.map((r) => r.start))];
@@ -1007,7 +1007,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <Panel id="sstiming" title="Social Security timing" open={!!ssOpen.on} onToggle={() => setSsOpen((o) => ({ ...o, on: !o.on }))}
               summary={`${people.map((p, i) => `${res.ssStart[i]}`).join(" & ")} start · ${fmt(res.pia[0] * claimFactor(res.ssStart[0]))}/mo`}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 14 }}>
-                Each year you wait past 62 raises the check for life — about 8% a year from 67 to 70 — but you collect fewer checks. Here is what claiming {n === 2 ? "both at once " : ""}at each age does to the spending your plan can sustain.{ssCompare?.length > 0 && ssCompare[0].start > Math.max(62, eff.people[ssCompare[0].who].age + 1) && <> This model starts benefits no earlier than {n === 2 ? `${nm(ssCompare[0].who)} stops` : "you stop"} working, so the earliest start here is <strong style={{ color: C.ink }}>{ssCompare[0].start}</strong>.</>}
+                Each year you wait past 62 raises the check for life — about 8% a year from 67 to 70 — but you collect fewer checks. Here is what claiming {n === 2 ? "both at once " : ""}at each age does to the spending your plan can sustain.{ssCompare?.length > 0 && ssCompare[0].start > ssCompare[0].nom && ssCompare[0].start === eff.people[ssCompare[0].who].retAge && <> This model starts benefits no earlier than {n === 2 ? `${nm(ssCompare[0].who)} stops` : "you stop"} working, so the earliest start here is <strong style={{ color: C.ink }}>{ssCompare[0].start}</strong>.</>}
               </div>
               {ssCompare && ssCompare.length === 0 && <div style={{ fontSize: 13, color: C.ink, fontFamily: F.sans }}>{n === 2 ? "Both of you are" : "You’re"} already collecting Social Security, so there’s no claim age left to compare.</div>}
               {ssCompare && ssCompare.length > 0 && (
@@ -1017,7 +1017,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                       <th key={h} style={{ textAlign: k ? "right" : "left", fontWeight: 600, fontSize: 11.5, color: C.sub, padding: "6px 8px", borderBottom: `1px solid ${C.panelEdge}`, whiteSpace: "nowrap" }}>{h}</th>))}</tr></thead>
                     <tbody>{ssCompare.map((r) => {
                       // A row models every still-deciding person claiming at that age, so it is "current" only if all of them do.
-                      const inPlan = eff.people.slice(0, n).every((q) => !(q.claimAge > q.age) || q.claimAge === Math.max(r.age, Math.min(70, q.age + 1)));
+                      const inPlan = n === 1
+                        ? res.ssStart[0] === r.start // merged rows share a start age; match on the start the plan actually gets
+                        : eff.people.slice(0, n).every((q) => !(q.claimAge > q.age) || q.claimAge === Math.max(r.age, Math.min(70, q.age + 1)));
                       return (
                       <tr key={r.age} style={{ background: inPlan ? GOLD_TINT : "transparent" }}>
                         <td style={{ padding: "9px 8px", borderBottom: `1px solid ${C.panelEdge}`, color: C.ink, fontWeight: 600 }}>{r.age}{r.start !== r.age ? <span style={{ color: C.sub, fontWeight: 400 }}> (starts {r.start})</span> : null}</td>
