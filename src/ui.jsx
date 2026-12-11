@@ -418,6 +418,8 @@ export function baseCss() {
         }
         @media (max-width: 600px){
           .hide-narrow{ display: none !important; }
+          .basis-opt span:nth-child(2){ display: none; }
+          .basis-toggle{ display: flex !important; } .basis-opt{ flex: 1; padding: 8px 12px !important; }
           /* First screen on a phone: get to the hero number without scrolling past a wall of explanation. */
           .topbar{ margin-bottom: 14px !important; }
           .m-head{ margin-bottom: 14px !important; gap: 10px !important; }

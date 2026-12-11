@@ -895,17 +895,17 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   </div>
                 )}
                 {retired && (
-                  <div className="stat-row stat-strip" style={{ marginTop: 12, maxWidth: 620 }}>
-                    {workingNow && <Stat label={matchRate > 0 ? "Total saving" : "Saving now"} value={`${fmt(savedYr / 12)}/mo`} color={C.goldInk}
+                  <div className="stat-row stat-strip" style={{ marginTop: 12 }}>
+                    {workingNow && <Stat label={matchRate > 0 ? "Total saving" : "Saving now"} value={`${fmt(savedYr / 12)}/mo`} color={C.ink}
                       sub={saveRate != null ? `${saveRate.toFixed(0)}% of pay incl. ${matchRate.toFixed(0)}% match` : undefined} />}
-                    <Stat label="Outflow" value={`${fmt(outflow)}/yr`} color={C.jadeInk}
+                    <Stat label="Outflow" value={`${fmt(outflow)}/yr`} color={C.ink}
                       sub={`lifestyle + healthcare + tax${n === 2 && ft > fr.t ? ", once both retire" : ""}`}
                       title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax, ${n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}`} />
                     {taxLater && <Stat label="Avg tax" value={`${fmt(avgTax)}/yr`} color={C.ink} sub="over retirement" />}
                   </div>
                 )}
                 {/* The bar is the market odds (what the verdict is based on), with a tick at the on-track bar. */}
-                <div style={{ marginTop: 12, maxWidth: 620 }}>
+                <div style={{ marginTop: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6, gap: 12, flexWrap: "wrap" }}>
                     <span>Market odds <strong style={{ color: verdict.color, fontFamily: F.mono }}>{succLabel}</strong> · on track at {BAR_PCT}%</span>
                     {!pin && (
