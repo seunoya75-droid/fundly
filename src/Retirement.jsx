@@ -7,6 +7,7 @@ import {
   SectionLabel, Legend, TopNav, useQr, encodeB64, decodeB64, StaleNote,
 } from "./ui.jsx";
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
+import { routePreset } from "./seoRoutes.js";
 import {
   LIMITS, planDefaults, sanitizePlan, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX, ownMonthly, withSaving,
 } from "./retireEngine.js";
@@ -186,11 +187,23 @@ function Check({ label, value, guide, status, detail }) {
 
 export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
-  const [plan, setPlan] = useState(() => boot?.plan ?? planDefaults());
+  const preset = useMemo(() => (boot ? null : routePreset()), [boot]);
+  const [plan, setPlan] = useState(() => {
+    if (boot?.plan) return boot.plan;
+    const base = planDefaults();
+    if (!preset || preset.goal !== "retirement") return base;
+    const next = { ...base };
+    if (preset.hh === 2) next.hh = 2;
+    if (preset.retAge != null) next.people = base.people.map((p, idx) => (idx === 0 ? { ...p, retAge: preset.retAge } : p));
+    return next;
+  });
   const [real, setReal] = useState(() => (boot ? boot.real : true));
   const [view, setView] = useState("balance");
   const [scrub, setScrub] = useState(null); // age under the pointer on the Savings chart (the hero follows it)
-  const [open, setOpen] = useState({});
+  const [open, setOpen] = useState(() => {
+    const p = preset?.openPanel;
+    return p && p !== "ss" ? { [p]: true } : {};
+  });
   const [pin, setPin] = useState(null); // pinned baseline for "compare to before" deltas (this visit only)
   const [tableYears, setTableYears] = useState("ret"); // year-by-year table: retirement years first
   const [tableEnd, setTableEnd] = useState(false);
@@ -202,8 +215,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     setTableEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 4);
   };
   useEffect(() => measureTable(true), [tableYears, open.table]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [ssOpen, setSsOpen] = useState({});
+  const [ssOpen, setSsOpen] = useState(() => (preset?.openPanel === "ss" ? { on: true } : {}));
   const [copied, setCopied] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtnRef = React.useRef(null);
   const [showBar, setShowBar] = useState(false);
@@ -284,9 +298,38 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   }, []);
   async function handleInstall() { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; setInstallPrompt(null); }
   async function sharePlan() {
-    const url = window.location.href;
+    const url = planUrl;
     try { if (navigator.share) { await navigator.share({ title: "My Fundly retirement plan", url }); return; } } catch { /* cancelled */ }
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* blocked */ }
+  }
+  async function copyForumSummary() {
+    const pre = people.reduce((a, p) => a + p.preTax, 0);
+    const roth = people.reduce((a, p) => a + p.roth, 0);
+    const taxb = people.reduce((a, p) => a + p.taxable, 0);
+    const prof = people.map((p, i) => {
+      const tag = n === 2 ? `Person ${i + 1}: ` : "";
+      return isRetiredNow(p)
+        ? `${tag}age ${p.age} (retired)`
+        : `${tag}age ${p.age} → retire at ${p.retAge}, salary ${fmt(p.income)}`;
+    }).join(" · ");
+    const ssLine = people.map((p, i) => `${fmt(res.pia[i] * claimFactor(res.ssStart[i]))}/mo at ${res.ssStart[i]}`).join(" + ");
+    const lines = [
+      `**Retirement Plan Summary** (${real ? "Today's $" : "Future $"}, ${eff.rAcc}%/${eff.rRet}% return, ${eff.infl}% inflation · plan to age ${eff.planTo})`,
+      `- **Profile:** ${prof}`,
+      `- **Saved so far:** ${fmt(totalBal)} (${fmtK(pre)} pre-tax / ${fmtK(roth)} Roth / ${fmtK(taxb)} taxable)`,
+      ...(workingNow ? [`- **Saving now:** ${fmt(savedYr / 12)}/mo${saveRate != null ? ` (${saveRate.toFixed(0)}% of pay${matchRate > 0 ? ` incl. ${matchRate.toFixed(0)}% match` : ""})` : ""}`] : []),
+      `- **Spending target:** ${fmt(lensSpend(target))}/yr lifestyle (${fmt(lensSpend(target) / 12)}/mo) · Total outflow ${fmt(outflow)}/yr (incl. healthcare & tax)`,
+      `- **Social Security:** ${ssLine}`,
+      `- **Projection:** **${fmt(heroValue)}** ${atToday && retired ? "saved today" : `at retirement (age ${fr.age})`} · **${succLabel}** market odds (${mcSims} sims) — ${verdictPlain}`,
+      ...(eff.stress && n === 2 ? [`- **Surviving-spouse stress test:** Person ${eff.stress.who + 1} dies at ${eff.stress.age} (${Math.round(eff.survivorSpend)}% spending)`] : []),
+      "",
+      `Interactive plan: ${planUrl}`,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopiedSummary(true);
+      setTimeout(() => setCopiedSummary(false), 1800);
+    } catch { /* clipboard blocked */ }
   }
 
   // ── The model. Heavy work runs on a deferred copy so sliders stay responsive. ──
@@ -830,11 +873,12 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button onClick={sharePlan} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
               <div data-menu style={{ position: "relative" }}>
-                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Save / Export ▾</button>
+                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${copiedSummary ? C.jadeInk : C.panelEdge}`, color: copiedSummary ? C.jadeInk : C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>{copiedSummary ? "✓ Summary copied" : "Save / Export ▾"}</button>
                 {menuOpen && (
-                  <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 190, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
+                  <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 215, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
                     <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
                     <MenuItem onClick={() => { setMenuOpen(false); exportCSV(); }}>↓&nbsp;&nbsp;Download CSV</MenuItem>
+                    <MenuItem onClick={() => { setMenuOpen(false); copyForumSummary(); }}>⎘&nbsp;&nbsp;Copy Reddit / forum summary</MenuItem>
                     {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jade}>⬇&nbsp;&nbsp;Install app</MenuItem>}
                   </div>
                 )}
@@ -1388,6 +1432,14 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <a href="https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>CMS 2027 Medicare premiums (Nov 2026)</a> ·{" "}
             <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>IRS Pub. 590-B (RMDs)</a> ·{" "}
             <a href="https://www.fidelity.com/viewpoints/retirement/how-much-do-i-need-to-retire" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>Fidelity savings guidelines</a> · Fundly is an educational tool, not financial advice.
+          </p>
+          <p className="no-print" style={{ margin: "10px 0 0", textAlign: "center", fontSize: 11.5, color: C.sub, fontFamily: F.sans, opacity: 0.78 }}>
+            Guides:{" "}
+            <a href="/social-security-claiming-age-calculator/" style={{ color: C.sub }}>Social Security claiming</a> ·{" "}
+            <a href="/irmaa-retirement-calculator/" style={{ color: C.sub }}>Medicare IRMAA</a> ·{" "}
+            <a href="/early-retirement-rule-of-55/" style={{ color: C.sub }}>Rule of 55</a> ·{" "}
+            <a href="/surviving-spouse-retirement-calculator/" style={{ color: C.sub }}>Surviving spouse</a> ·{" "}
+            <a href="/529-tax-deduction/" style={{ color: C.sub }}>50-state 529 tax rules</a>
           </p>
         </section>
       </div>

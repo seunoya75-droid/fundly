@@ -1,5 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
 import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav } from "./ui.jsx";
+import { routePreset } from "./seoRoutes.js";
 import CollegePlanner from "./College.jsx";
 // If the retirement chunk can't load (an old tab after a deploy replaced the hashed files, or offline), show a
 // way back instead of letting React unmount the whole page.
@@ -36,6 +37,8 @@ function initialGoal() {
     const h = location.hash;
     if (h.startsWith("#r=") || h === "#retirement") return "retirement";
     if (h.startsWith("#p=") || h === "#college") return "college";
+    const preset = routePreset();
+    if (preset?.goal) return preset.goal;
     const g = localStorage.getItem("fundly-goal");
     if (g === "college" || g === "retirement") return g;
   } catch { /* ignore */ }
@@ -113,7 +116,8 @@ export default function App() {
     if (g === goal) return;
     kbdFocus.current = !!document.activeElement?.closest?.('[role="radiogroup"][aria-label="What are you saving for?"]');
     try { localStorage.setItem("fundly-goal", g); } catch { /* ignore */ }
-    try { history.replaceState(null, "", location.pathname + location.search + (savedHash.current[g] || "")); } catch { /* ignore */ } // the planner reads it on mount
+    const basePath = routePreset() ? "/" : location.pathname;
+    try { history.replaceState(null, "", basePath + location.search + (savedHash.current[g] || "")); } catch { /* ignore */ } // the planner reads it on mount
     setGoal(g);
     window.scrollTo({ top: 0 });
   };

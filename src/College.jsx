@@ -14,6 +14,9 @@ import {
   MAX_KIDS, NAME_MAX, TAX_RATE_MAX, realRate, fourYrFuture as fourYr, project, solveMonthly, clampTaxRate, stateTaxSaving, goalCrossAge,
   chartPeak, childDefaults, encodeState, parseHash as parseHashStr, csvCell,
 } from "./collegeMath.js";
+import { STATE_TAX, BIG } from "./stateTax.js";
+import { routePreset } from "./seoRoutes.js";
+export { STATE_TAX, BIG };
 const isState = (code) => Object.prototype.hasOwnProperty.call(STATE_TAX, code);
 const parseHash = () => (typeof location !== "undefined" ? parseHashStr(location.hash, isState) : null);
 
@@ -22,80 +25,7 @@ const parseHash = () => (typeof location !== "undefined" ? parseHashStr(location
 export const COLLEGE = { "In-state public": 32030, "Out-of-state public": 52470, "Private": 67610 };
 export const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumption
 
-// ─────────────────────────────────────────────────────────────────────────────
-// State 529 income-tax benefits. ESTIMATES for planning only — rules, caps and
-// rates change; verify for your situation. Sources: savingforcollege.com,
-// Tax Foundation (2026). Maintained via the annual refresh task.
-//   type:       "deduction" | "credit" | "none"
-//   capS/capJ:  annual contribution deductible, single / married-filing-jointly.
-//               Per-beneficiary unless perReturn:true. BIG = effectively uncapped.
-//   rate:       representative state marginal income-tax rate used to value a
-//               deduction (the user can override to their own bracket).
-//   pct/maxS/maxJ (credit states): credit = min(contributions × pct, max), per return.
-//   parity:     deduction applies to any state's plan (else in-state plan only).
-//   note:       extra condition surfaced in the UI.
-// ─────────────────────────────────────────────────────────────────────────────
 const sentence = (t) => (t ? ` ${t.charAt(0).toUpperCase()}${t.slice(1).replace(/[.;\s]+$/, "")}.` : ""); // a data note as a sentence
-export const BIG = 1e9;
-// perReturn:true => one household cap regardless of number of children (per-taxpayer);
-// otherwise the cap is per beneficiary (each child has its own). Caps are MFJ/single
-// annual contribution deductible. rate = representative marginal rate for a middle/
-// upper-middle household (~$150k); flat-tax states are exact; the user can edit it.
-// Verified Nov 2026 against Tax Foundation (2026 rates) and savingforcollege.com
-// (benefit type, caps, per-taxpayer-vs-beneficiary). Still estimates — maintained yearly.
-export const STATE_TAX = {
-  AL: { name: "Alabama", type: "deduction", capS: 5000, capJ: 10000, rate: 0.05, perReturn: true },
-  AK: { name: "Alaska", type: "none", note: "no state income tax" },
-  AZ: { name: "Arizona", type: "deduction", capS: 2000, capJ: 4000, rate: 0.025, parity: true, perReturn: true },
-  AR: { name: "Arkansas", type: "deduction", capS: 5000, capJ: 10000, rate: 0.039, parity: true, perReturn: true },
-  CA: { name: "California", type: "none", note: "no 529 contribution deduction" },
-  CO: { name: "Colorado", type: "deduction", capS: 26200, capJ: 39200, rate: 0.044 },
-  CT: { name: "Connecticut", type: "deduction", capS: 5000, capJ: 10000, rate: 0.055, perReturn: true, note: "5-year carryforward" },
-  DE: { name: "Delaware", type: "deduction", capS: 1000, capJ: 2000, rate: 0.066, perReturn: true, note: "AGI limits apply ($100k/$200k)" },
-  DC: { name: "District of Columbia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.085, perReturn: true },
-  FL: { name: "Florida", type: "none", note: "no state income tax" },
-  GA: { name: "Georgia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.0519 },
-  HI: { name: "Hawaii", type: "none", note: "no 529 contribution deduction" },
-  ID: { name: "Idaho", type: "deduction", capS: 6000, capJ: 12000, rate: 0.053 },
-  IL: { name: "Illinois", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0495, perReturn: true },
-  IN: { name: "Indiana", type: "credit", pct: 0.20, maxS: 1500, maxJ: 1500, rate: 0.0295 },
-  IA: { name: "Iowa", type: "deduction", capS: 6100, capJ: 12200, rate: 0.038 },
-  KS: { name: "Kansas", type: "deduction", capS: 3000, capJ: 6000, rate: 0.0558, parity: true },
-  KY: { name: "Kentucky", type: "none", note: "no 529 contribution deduction" },
-  LA: { name: "Louisiana", type: "deduction", capS: 2400, capJ: 4800, rate: 0.03, note: "unlimited carryforward" },
-  ME: { name: "Maine", type: "deduction", capS: 1000, capJ: 1000, rate: 0.0715, parity: true, note: "AGI limits apply" },
-  MD: { name: "Maryland", type: "deduction", capS: 2500, capJ: 5000, rate: 0.05, note: "state rate only; local tax adds; 10-yr carryforward" },
-  MA: { name: "Massachusetts", type: "deduction", capS: 1000, capJ: 2000, rate: 0.05, perReturn: true },
-  MI: { name: "Michigan", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0425, perReturn: true },
-  MN: { name: "Minnesota", type: "deduction", capS: 1500, capJ: 3000, rate: 0.068, parity: true, perReturn: true, note: "or a credit up to $500 (income-based)" },
-  MS: { name: "Mississippi", type: "deduction", capS: 10000, capJ: 20000, rate: 0.04, perReturn: true },
-  MO: { name: "Missouri", type: "deduction", capS: 8000, capJ: 16000, rate: 0.047, parity: true, perReturn: true },
-  MT: { name: "Montana", type: "deduction", capS: 4600, capJ: 9200, rate: 0.0565, parity: true, perReturn: true },
-  NE: { name: "Nebraska", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0455, perReturn: true },
-  NV: { name: "Nevada", type: "none", note: "no state income tax" },
-  NH: { name: "New Hampshire", type: "none", note: "no tax on earned income" },
-  NJ: { name: "New Jersey", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0637, perReturn: true, note: "gross income ≤ $200k" },
-  NM: { name: "New Mexico", type: "deduction", capS: BIG, capJ: BIG, rate: 0.049 },
-  NY: { name: "New York", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0685, perReturn: true },
-  NC: { name: "North Carolina", type: "none", note: "no 529 contribution deduction" },
-  ND: { name: "North Dakota", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0195, perReturn: true },
-  OH: { name: "Ohio", type: "deduction", capS: 4000, capJ: 4000, rate: 0.0275, parity: true, note: "per beneficiary; unlimited carryforward" },
-  OK: { name: "Oklahoma", type: "deduction", capS: 10000, capJ: 20000, rate: 0.045, note: "5-year carryforward" },
-  OR: { name: "Oregon", type: "credit", pct: 0.05, maxS: 180, maxJ: 360, rate: 0.099, note: "refundable credit, income-dependent" },
-  PA: { name: "Pennsylvania", type: "deduction", capS: 19000, capJ: 38000, rate: 0.0307, parity: true },
-  RI: { name: "Rhode Island", type: "deduction", capS: 500, capJ: 1000, rate: 0.0475, perReturn: true, note: "unlimited carryforward" },
-  SC: { name: "South Carolina", type: "deduction", capS: BIG, capJ: BIG, rate: 0.062 },
-  SD: { name: "South Dakota", type: "none", note: "no state income tax" },
-  TN: { name: "Tennessee", type: "none", note: "no state income tax" },
-  TX: { name: "Texas", type: "none", note: "no state income tax" },
-  UT: { name: "Utah", type: "credit", pct: 0.0445, maxS: 113.92, maxJ: 227.84, rate: 0.045, perReturn: false },
-  VT: { name: "Vermont", type: "credit", pct: 0.10, maxS: 250, maxJ: 500, rate: 0.066, perReturn: false },
-  VA: { name: "Virginia", type: "deduction", capS: 4000, capJ: 4000, rate: 0.0575, note: "per account; unlimited carryforward" },
-  WA: { name: "Washington", type: "none", note: "no state income tax" },
-  WV: { name: "West Virginia", type: "deduction", capS: BIG, capJ: BIG, rate: 0.0482, note: "5-year carryforward" },
-  WI: { name: "Wisconsin", type: "deduction", capS: 5280, capJ: 5280, rate: 0.053, note: "unlimited carryforward" },
-  WY: { name: "Wyoming", type: "none", note: "no state income tax" },
-};
 
 
 
@@ -298,6 +228,7 @@ function ChildCard({ name, color, textColor = color, age, end, goal }) {
 
 export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
+  const preset = useMemo(() => (boot ? null : routePreset()), [boot]);
   const [children, setChildren] = useState(() =>
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
   const [schoolType, setSchoolType] = useState(() => boot?.s && Object.prototype.hasOwnProperty.call(COLLEGE, boot.s) ? boot.s : "In-state public");
@@ -306,8 +237,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const [realDollars, setRealDollars] = useState(() => !!boot?.d);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [aidPct, setAidPct] = useState(() => (typeof boot?.a === "number" ? boot.a : 0)); // expected aid, % of cost
-  const [taxOpen, setTaxOpen] = useState(() => !!boot?.ts); // a shared link with a state opens the panel
-  const [taxState, setTaxState] = useState(() => boot?.ts || "");  // state code, "" = not chosen
+  const [taxOpen, setTaxOpen] = useState(() => !!(boot?.ts || preset?.taxOpen)); // a shared link or state SEO route opens the panel
+  const [taxState, setTaxState] = useState(() => boot?.ts || preset?.taxState || "");  // state code, "" = not chosen
   const [taxJoint, setTaxJoint] = useState(() => boot?.tj ?? true); // married filing jointly
   const [taxDraft, setTaxDraft] = useState(null); // what's being typed in the rate box, so it can be cleared and retyped
   const [taxRate, setTaxRate] = useState(() => boot?.tr ?? null);   // user override of marginal rate (%), 0…TAX_RATE_MAX
@@ -316,6 +247,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const [openKids, setOpenKids] = useState({}); // per-child expand override; default collapses extras at 3+
   const [installPrompt, setInstallPrompt] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtnRef = useRef(null);
   const [scrub, setScrub] = useState(null); // age the user is scrubbing to, or null (= project to 18)
@@ -376,7 +308,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const qr = useQr(planUrl);
 
   async function shareScenario() {
-    const url = window.location.href;
+    const url = planUrl;
     try {
       if (navigator.share) { await navigator.share({ title: "My Fundly college plan", url }); return; }
     } catch { /* user cancelled — fall through to copy */ }
@@ -384,6 +316,26 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
+    } catch { /* clipboard blocked */ }
+  }
+
+  async function copyForumSummary() {
+    const tGoal = computed.reduce((a, c) => a + (c.goal || 0), 0);
+    const lines = [
+      `**College 529 Plan Summary** (${realDollars ? "Today's $" : "Future $"}, ${rate}% return, ${inflation}% inflation · ${schoolType}${aidPct > 0 ? `, net of ${aidPct}% aid` : ""})`,
+      ...computed.map((c) => {
+        const pct = c.goal > 0 ? Math.round((c.end.balance / c.goal) * 100) : null;
+        return `- **Child ${c.i + 1} (age ${c.age}, class of ${c.classYear}):** ${fmt(c.start)} start + ${fmt(c.effMonthly)}/mo → **${fmt(c.end.balance)}** at 18${pct != null ? ` (${pct}% of ${fmt(c.goal)} goal)` : ""}`;
+      }),
+      ...(computed.length > 1 ? [`- **Combined:** **${fmt(totalWealth)}** projected${tGoal > 0 ? ` vs ${fmt(tGoal)} goal (${Math.round((totalWealth / tGoal) * 100)}% funded)` : ""}`] : []),
+      ...(taxInfo && taxState && taxSavingYr > 0 ? [`- **${taxInfo.name} 529 tax benefit:** ~${fmt(taxSavingYr)}/yr (${taxJoint ? "married" : "single"})`] : []),
+      "",
+      `Interactive plan: ${planUrl}`,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopiedSummary(true);
+      setTimeout(() => setCopiedSummary(false), 1800);
     } catch { /* clipboard blocked */ }
   }
 
@@ -688,11 +640,12 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               <button onClick={shareScenario} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
               {/* Everything else folds into one menu */}
               <div data-menu style={{ position: "relative" }}>
-                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Save / Export ▾</button>
+                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${copiedSummary ? C.jadeInk : C.panelEdge}`, color: copiedSummary ? C.jadeInk : C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>{copiedSummary ? "✓ Summary copied" : "Save / Export ▾"}</button>
                 {menuOpen && (
-                  <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 190, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
+                  <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 215, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
                     <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
                     <MenuItem onClick={() => { setMenuOpen(false); exportCSV(); }}>↓&nbsp;&nbsp;Download CSV</MenuItem>
+                    <MenuItem onClick={() => { setMenuOpen(false); copyForumSummary(); }}>⎘&nbsp;&nbsp;Copy Reddit / forum summary</MenuItem>
                     {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jade}>⬇&nbsp;&nbsp;Install app</MenuItem>}
                   </div>
                 )}
@@ -1162,6 +1115,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                       </div>
                     )
                   )}
+                  <div style={{ marginTop: 12, fontSize: 12, fontFamily: F.sans }}>
+                    <a href="/529-tax-deduction/" style={{ color: C.goldInk, textDecoration: "none", fontWeight: 500 }}>Browse all 50 states’ 529 tax rules →</a>
+                  </div>
                 </div>
               )}
               </div>
@@ -1230,7 +1186,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             </div>
           </div>
           <p className="no-print" style={{ margin: "28px 0 0", textAlign: "center", fontSize: 12, color: C.sub, fontFamily: F.sans, opacity: 0.85 }}>
-            Cost data: College Board, Trends in College Pricing 2026 · State tax rules as of 2026 · Fundly is an educational tool, not financial advice.
+            Cost data: College Board, Trends in College Pricing 2026 ·{" "}
+            <a href="/529-tax-deduction/" style={{ color: C.sub }}>50-state 529 tax rules (2026)</a> · Fundly is an educational tool, not financial advice.
           </p>
         </section>
       </div>
