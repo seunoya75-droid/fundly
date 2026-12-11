@@ -1,7 +1,7 @@
 # Fundly — free, private savings planner
 
-Fundly is a fast, visual savings calculator that runs entirely in your browser. A goal picker at the top
-("I'm saving for") switches between two planners:
+Fundly is a fast, visual savings calculator that runs entirely in your browser. A segmented switcher beside the brand
+(`College | Retirement`) switches between two planners:
 
 - **College** — a 529 planner for 1–4 children side by side, each compounding toward their own college bill
   by age 18.
@@ -32,9 +32,9 @@ Live: https://fundlysavings.com
 
 ## Retirement planner
 
-- **One person or a couple**, each with salary, balances (pre-tax, Roth, taxable), 401(k) deferral, match,
+- **One person or a couple**, each with salary, balances (pre-tax, Roth, taxable), 401(k) contribution, match,
   other saving, retirement age, Social Security (estimated from salary or typed from ssa.gov) and pensions.
-  People who are already retired or already collecting are supported.
+  People who are already retired or already collecting are supported (with a 3-tile retiree summary and direct SSA check entry).
 - **The engine** models 2027 tax rules indexed for inflation: federal brackets, standard and senior
   deductions, taxation of Social Security, capital gains stacking, the 3.8% net investment income tax, a flat
   state rate, FICA, contribution limits, RMDs, the 10% early-withdrawal penalty, healthcare costs including
@@ -58,8 +58,8 @@ Live: https://fundlysavings.com
 
 - **Share a plan** with a link. The whole plan (numbers and any names) is encoded in the URL hash; nothing
   is stored on a server. Shared links are validated and clamped on load.
-- **Print / Save PDF**: a dedicated one-page report with a QR code back to the plan.
-- **CSV export** (RFC 4180, BOM, formula-injection guard).
+- **Save / Export (`Print / Save PDF`, `Download CSV`):** a dedicated one-page PDF report with a QR code back to the plan, and an RFC-4180 CSV export (BOM + formula-injection guard).
+- **Dedicated SEO landing pages:** 51 state 529 tax pages (`/529-tax-deduction/<state>/`), a 50-state comparison directory (`/529-tax-deduction/`), and 4 focused retirement guides (surviving spouse, Medicare IRMAA, Rule of 55, Social Security claiming), generated at build time with a 57-URL `sitemap.xml`.
 - **Switching goals** keeps what you typed in each planner.
 - **Light and dark themes**, mobile layouts, keyboard and screen-reader support (WCAG AA colors, labeled
   controls, live announcements).
@@ -111,15 +111,19 @@ at `https://<branch>-fundly.<account>.workers.dev`.
 
 ```
 fundly/
-├── index.html               # meta/OG tags, theme-flash script, service worker registration, analytics
+├── index.html               # meta/OG tags, theme-flash script, service worker registration (analytics auto-injected by Cloudflare)
 ├── wrangler.jsonc           # Cloudflare Worker + static assets config
 ├── vite.config.js / vitest.config.js
-├── public/                  # manifest, sw.js, icons, og.png, thumbnails, robots.txt, sitemap.xml
+├── public/                  # manifest, sw.js, icons, og.png, thumbnails, robots.txt
+├── scripts/
+│   └── generate-seo.mjs     # post-build generator for 51 state 529 pages, hub, 4 retirement guides, and dist/sitemap.xml
 ├── src/
 │   ├── main.jsx             # mounts the app, imports fonts
-│   ├── App.jsx              # shell: theme, goal picker, which planner is shown, plan memory across goals
+│   ├── App.jsx              # shell: theme, goal picker, route presets, which planner is shown, plan memory across goals
 │   ├── ui.jsx               # shared design system: themes, formatters, inputs, menus, baseCss()
-│   ├── College.jsx          # college planner UI + data (College Board costs, state 529 tax rules)
+│   ├── College.jsx          # college planner UI + College Board costs
+│   ├── stateTax.js          # 50 states + DC 529 tax rules (shared by College UI and SEO generator)
+│   ├── seoRoutes.js         # route-to-preset mapping for state 529 and retirement guide pages
 │   ├── collegeMath.js       # pure college math, share-link encoding, CSV cell guard
 │   ├── Retirement.jsx       # retirement planner UI
 │   ├── RetirementPrint.jsx  # one-page retirement print report
@@ -130,7 +134,7 @@ fundly/
 │   ├── retireEngine.test.mjs        # engine tests (node:test)
 │   ├── crosscheck.test.mjs          # independent-arithmetic and published-table checks, stale-data guard
 │   ├── college/                     # collegeMath unit tests + College UI tests (Vitest/RTL)
-│   ├── ui/                          # retirement smoke test, out-of-date notice (Vitest/RTL)
+│   ├── ui/                          # shell, retirement smoke, SEO routes, out-of-date notice (Vitest/RTL)
 │   ├── pwa/                         # service worker caching tests (Vitest)
 │   └── e2e/                         # browser checks (Playwright): college-chart, shell
 └── docs/                    # audits, release notes, validation (cross-check), user-test script, external-review guide (docs/review/)

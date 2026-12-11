@@ -39,17 +39,19 @@ Apply hidden when on track, the Saved column).
 ## Layout
 
 - `src/App.jsx` — thin shell: theme state, the **goal picker** (one compact segmented control, College | Retirement,
-  a radiogroup of two pills; the long description is the accessible name), and which planner is mounted. `RetirementPlanner` is `React.lazy` so college
+  a radiogroup of two pills anchored beside `◆ FUNDLY`; the long description is the accessible name), and which planner is mounted. `RetirementPlanner` is `React.lazy` so college
   visitors never download the retirement engine. Goal comes from the URL (`#p=` → college, `#r=` →
-  retirement, `#college` / `#retirement` pick a goal only), else `localStorage["fundly-goal"]`, else college.
+  retirement, `#college` / `#retirement` pick a goal only), else `routePreset()` (SEO landing routes), else `localStorage["fundly-goal"]`, else college.
   Switching goals saves the current planner's hash and restores the other's (`sessionStorage["fundly-hashes"]`),
   so typed inputs survive a round trip.
 - `src/ui.jsx` — shared design system: `LIGHT`/`DARK` themes, live-binding `C` (set via `setActiveTheme`),
   `F` fonts, formatters (`fmt` writes negatives as "−$"), `Field`/`CurrencyInput`/`LockRow`/`BasisToggle`/`Chevron`/`menuKeys`/… atoms, `TopNav`,
   `useQr`, `encodeB64/decodeB64`, and `baseCss()` (the one shared stylesheet).
-- `src/College.jsx` — the 529 planner UI and its data tables (`COLLEGE`, `STATE_TAX`). Since the Dec 2026
+- `src/College.jsx` — the 529 planner UI and College Board cost table (`COLLEGE`); imports/re-exports `STATE_TAX` and `BIG` from `src/stateTax.js`. Since the Dec 2026
   review fixes it intentionally differs from the old site (negative-return chart, tax in links, a11y); the
   default plan's hero and chart are unchanged.
+- `src/stateTax.js` — single source of truth for all 50 states + DC 529 tax rules (`STATE_TAX`, `BIG`, slug helpers), shared by `College.jsx`, `seoRoutes.js`, and `scripts/generate-seo.mjs`.
+- `src/seoRoutes.js` + `scripts/generate-seo.mjs` — maps clean SEO paths (`/529-tax-deduction/<state>/` and 4 niche retirement guides) to live planner presets, and runs post-build (`npm run build`) to emit 56 pre-rendered static HTML pages + the 57-URL `dist/sitemap.xml`.
 - `src/collegeMath.js` — pure college math and share-link encoding (`project`, `solveMonthly`, `fourYrFuture`,
   `stateTaxSaving`, `clampTaxRate`, `encodeState`/`parseHash`/`sanitizeBoot`, `csvCell`, `chartPeak`). Unit-tested.
 - `src/Retirement.jsx` + `src/RetirementPrint.jsx` — the retirement planner UI and its one-page print report.
@@ -57,9 +59,9 @@ Apply hidden when on track, the Saved column).
   solvers (`sustainableSpend`, `savingForOdds`, `earliestForOdds`, `spendForOdds`), `sanitizePlan`.
 - `public/` — manifest, `sw.js` service worker, icons, `og.png` (link preview, 1200×630),
   `thumbnail.png` (16:9) and `thumbnail-43.png` (4:3) for directory listings,
-  `robots.txt`, `sitemap.xml`.
+  `robots.txt` (`dist/sitemap.xml` is generated at build time by `scripts/generate-seo.mjs`).
 - `index.html` — meta/OG tags (title/description/`og.png` cover both planners), theme-flash script, service
-  worker registration, analytics.
+  worker registration. Cloudflare Web Analytics is auto-injected at the edge for `fundlysavings.com`; do not hardcode a manual beacon token.
 - `/mnt/user-data/outputs/CollegeFundVisualizer.jsx` may exist as a synced copy of an old monolithic
   `App.jsx`; it is stale since the split. The repo is the source of truth.
 
@@ -87,7 +89,7 @@ Apply hidden when on track, the Saved column).
 - **Chart y-scale** covers every point's balance and contributions (`chartPeak`); with a loss in a single-child
   view, contributions are a dashed line over the balance (no stacked growth band) and the hero says "market loss".
 - **College a11y:** segmented buttons use `aria-pressed`; `LockRow` is a `switch`; drawers have `aria-expanded`;
-  the Export menu (both planners) is a `menu` with arrow keys and Escape back to the button; the chart is a
+  the `Save / Export` menu (both planners: `Print / Save PDF` and `Download CSV`) is a `menu` with arrow keys and Escape back to the button; the chart is a
   keyboard `slider` over age; plan changes are announced in a polite live region.
 - **Text colors:** light-mode text uses the AA-contrast `…Ink` tokens (`goldInk`, `jadeInk`, `steelInk`, `roseInk`, `palInk`); base accents are for fills/marks only. Re-run axe after color changes.
 - **Touch targets:** `.tap` gives 44px on `pointer: coarse` (nav uses `.tapnav` to stay on one line); add it to new small links/buttons.
@@ -103,7 +105,7 @@ Apply hidden when on track, the Saved column).
 - **Kid cards:** with more than 2 children they collapse (`display:none`, kept in the DOM
   so print still works).
 - **PWA:** `sw.js` has a fetch handler (required for Chrome's `beforeinstallprompt`);
-  navigations are network-first, hashed `/assets/*` cache-first, other same-origin files
+  navigations are network-first (only `/` and `/index.html` refresh the offline root shell cache so SEO sub-routes never overwrite it), hashed `/assets/*` cache-first, other same-origin files
   stale-while-revalidate, cross-origin untouched. Bump `CACHE` when the strategy changes. After a deploy, a first reload may still serve the old page.
 - **Accessibility:** every input/slider has an `aria-label`; keep that when adding fields. Scrollable table
   wrappers need `tabIndex={0}` + `role="region"` + `aria-label` (axe `scrollable-region-focusable`).
@@ -155,14 +157,14 @@ Apply hidden when on track, the Saved column).
 - **Insight priority:** runs out → levers for 85%; fragile (<85%) → what reaches 85%; only a robust plan gets
   "retire earlier" or the claim-timing tip, and the claim tip skips anyone already collecting.
 - **Already retired / already collecting:** `retAge <= age` means retired now (`isRetiredNow`); the person card
-  has a Still working / Already retired switch and hides salary (unless estimating SS), saving and the lock;
-  the solver cards and "at retirement" wording switch off ("saved today"). A claim age at or below today's age
+  has a Still working / Already retired switch, auto-opens `Social Security & pension`, shows a direct `"Know your monthly Social Security check? Enter it instead →"` shortcut under `Final salary`, and hides saving and the lock;
+  the hero stat strip switches to a balanced 3-tile retiree summary (`SS & pension` · `From savings` · `Total outflow`), and "at retirement" wording switches to "saved today". A claim age at or below today's age
   means already collecting at that age's factor (`ssStartAge`); manual mode then asks for the check received now.
 - **Tax in retirement** (withdrawal-order cards, Taxes panel) counts retired years only, in the shown dollars;
   the "lowest tax" badge compares those same displayed numbers.
 - **Insight strip** (inside the hero, below the odds bar once solvers settle) only carries the way out ("To reach 85% odds: …", "retire as early as…", the
   claim tip) plus a "See options" button. It is hidden while solving or when it would only repeat the hero's verdict.
-- **Layout follows college's hero-first rule and its restraint:** the `College | Retirement` segmented switcher sits inline in the top bar (neutral elevated thumb) and `Share plan` + `Export` align right of the headline so the chart appears above the fold on desktop. The hero is the number, one verdict line, a unified 3-column hairline stat strip (`Stat`: total saving, outflow, avg tax; breakdown in the tile's tooltip), the odds bar (with `Pin baseline` on the same row) and the inline insight strip. The steady-return "supports $X/yr" and the long fine print live in the "How to read this" `<details>` under the chart. Panels are inset-grouped (`PanelGroup`) into three unified cards (Improve your odds / Go deeper / Inputs and data) with hairline dividers and one metric per summary; secondary saving fields (match, Roth share, other saving) sit under "More saving options", and person name inputs / inner cards only appear in couple mode. There is no basis sentence beside the Today's $ toggle in either planner. Solver answers live in the
+- **Layout follows college's hero-first rule and its restraint:** the `College | Retirement` segmented switcher sits inline in the top bar beside `◆ FUNDLY` (elevated thumb with crisp dark-mode contrast) and `Share plan` + `Save / Export ▾` align right of the headline so the chart appears above the fold on desktop. The hero is the number, one verdict line, a unified 3-column hairline stat strip (`Stat`: total saving, total outflow, avg tax — or `SS & pension`, `From savings`, `Total outflow` when already retired; subtitles stay visible on mobile), the odds bar (with `Pin baseline` on the same row) and the inline insight strip (explicitly noting `(excl. match)` when employer match is active). The steady-return "supports $X/yr" and the long fine print live in the "How to read this" `<details>` under the chart. Panels are inset-grouped (`PanelGroup`) into three unified cards (Improve your odds / Go deeper — including the couple-only `If one partner dies early` survivor panel / Inputs and data) with hairline dividers and one metric per summary; `401(k) / 403(b) contribution` is primary and secondary saving fields (match, Roth share, other saving) sit under "More saving options", and person name inputs / inner cards only appear in couple mode. Basis toggle sub-labels (`with inflation` / `in today's money`) stay visible on mobile. Solver answers live in the
   collapsible "What would it take for 85% odds" panel (each answer has an Apply button); checkpoints in a
   "Readiness checkpoints" panel. "Pin baseline" shows deltas.
   Tax: the hero adds "tax averages $X/yr" when it is well above year one; the Taxes chart notes the first big
@@ -212,8 +214,7 @@ Apply hidden when on track, the Saved column).
 
 ## Data refresh
 
-College-cost figures (College Board) and state 529 tax rules are hand-maintained
-constants in `College.jsx` (`COLLEGE`, `STATE_TAX`); the retirement constants live in `retireEngine.js`. A scheduled annual task opens a PR to update them; review the diff
+College-cost figures (College Board) live in `src/College.jsx` (`COLLEGE`), state 529 tax rules live in `src/stateTax.js` (`STATE_TAX`, which also drives the 51 generated state SEO pages), and the retirement constants live in `src/retireEngine.js`. A scheduled annual task opens a PR to update them; review the diff
 and merge only on the owner's approval, like any other change.
 
 ## Roadmap notes

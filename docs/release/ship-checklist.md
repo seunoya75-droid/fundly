@@ -16,7 +16,8 @@ whether it strips the `#fragment` from the page URL it reports. Test it:
 3. If `PRIVACYTEST12345` appears anywhere, the beacon is reporting hashes. Then either (a) remove the beacon, or
    (b) change the "Private by design" lines (both planners) to say analytics counts visits and may see the link you open.
 4. If it does not appear, the wording stands. Record the date and result here:
-   **2026-12-10 (reported by the external reviewer, not reproduced in the build sandbox):** `beacon.min.js` v2026.10.1 and a live Chrome capture of the `/cdn-cgi/rum` request showed the `#hash` stripped; the privacy wording stands. Re-run the marker test above once after deploy to confirm on the live site.
+   **2026-12-10 (reported by the external reviewer, not reproduced in the build sandbox):** `beacon.min.js` v2026.10.1 and a live Chrome capture of the `/cdn-cgi/rum` request showed the `#hash` stripped; the privacy wording stands.
+   **2026-12-11 (Cloudflare Web Analytics fix):** Removed stale hardcoded beacon token (`020511ae...`) from `index.html` so Cloudflare's active `auto_install` RUM site (`8ea2c5c3...`) tracks all 57 pages uniformly. Re-run the `#p=PRIVACYTEST12345` marker test once after deploying this fix to confirm on the live site.
 
 ## 3. By-hand comparison (30 minutes)
 `docs/validation/2026-12-09-crosscheck.md` → "Still to do by hand". The Fundly column is filled in; run each scenario
@@ -26,4 +27,4 @@ in the named outside tool and write the number in "Other". Differences over abou
 `docs/user-test/plan.md` is the script; `docs/user-test/results-template.md` is the sheet to fill in per person.
 
 ## 5. Ship
-Say "ship it". Then: `git fetch`, check `origin/main`, fast-forward merge, `npm run build`, push. Pushing `main` deploys to production.
+**2026-12-10 — SHIPPED:** Fast-forward merged `retirement-planner` (`40067c1`) and `seo-growth` (`c97ba53`) into `main` (followed by `5926a12` removing the Reddit/forum summary export), deployed to production via Cloudflare Workers Builds on `https://fundlysavings.com` (verified HTTP 200 on `/`, `/#retirement`, `/sitemap.xml` with 57 URLs, `/529-tax-deduction/`, and guide routes). Google Search Console sitemap submitted.
