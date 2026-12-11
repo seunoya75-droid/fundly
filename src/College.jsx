@@ -247,7 +247,6 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const [openKids, setOpenKids] = useState({}); // per-child expand override; default collapses extras at 3+
   const [installPrompt, setInstallPrompt] = useState(null);
   const [copied, setCopied] = useState(false);
-  const [copiedSummary, setCopiedSummary] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtnRef = useRef(null);
   const [scrub, setScrub] = useState(null); // age the user is scrubbing to, or null (= project to 18)
@@ -319,25 +318,6 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     } catch { /* clipboard blocked */ }
   }
 
-  async function copyForumSummary() {
-    const tGoal = computed.reduce((a, c) => a + (c.goal || 0), 0);
-    const lines = [
-      `**College 529 Plan Summary** (${realDollars ? "Today's $" : "Future $"}, ${rate}% return, ${inflation}% inflation · ${schoolType}${aidPct > 0 ? `, net of ${aidPct}% aid` : ""})`,
-      ...computed.map((c) => {
-        const pct = c.goal > 0 ? Math.round((c.end.balance / c.goal) * 100) : null;
-        return `- **Child ${c.i + 1} (age ${c.age}, class of ${c.classYear}):** ${fmt(c.start)} start + ${fmt(c.effMonthly)}/mo → **${fmt(c.end.balance)}** at 18${pct != null ? ` (${pct}% of ${fmt(c.goal)} goal)` : ""}`;
-      }),
-      ...(computed.length > 1 ? [`- **Combined:** **${fmt(totalWealth)}** projected${tGoal > 0 ? ` vs ${fmt(tGoal)} goal (${Math.round((totalWealth / tGoal) * 100)}% funded)` : ""}`] : []),
-      ...(taxInfo && taxState && taxSavingYr > 0 ? [`- **${taxInfo.name} 529 tax benefit:** ~${fmt(taxSavingYr)}/yr (${taxJoint ? "married" : "single"})`] : []),
-      "",
-      `Interactive plan: ${planUrl}`,
-    ];
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      setCopiedSummary(true);
-      setTimeout(() => setCopiedSummary(false), 1800);
-    } catch { /* clipboard blocked */ }
-  }
 
   useEffect(() => {
     const onScroll = () => setShowBar(window.scrollY > 420);
@@ -640,12 +620,11 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               <button onClick={shareScenario} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
               {/* Everything else folds into one menu */}
               <div data-menu style={{ position: "relative" }}>
-                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${copiedSummary ? C.jadeInk : C.panelEdge}`, color: copiedSummary ? C.jadeInk : C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>{copiedSummary ? "✓ Summary copied" : "Save / Export ▾"}</button>
+                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Save / Export ▾</button>
                 {menuOpen && (
                   <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 215, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
                     <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
                     <MenuItem onClick={() => { setMenuOpen(false); exportCSV(); }}>↓&nbsp;&nbsp;Download CSV</MenuItem>
-                    <MenuItem onClick={() => { setMenuOpen(false); copyForumSummary(); }}>⎘&nbsp;&nbsp;Copy Reddit / forum summary</MenuItem>
                     {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jade}>⬇&nbsp;&nbsp;Install app</MenuItem>}
                   </div>
                 )}

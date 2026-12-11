@@ -6,7 +6,7 @@ import CollegePlanner from "../../src/College.jsx";
 import RetirementPlanner from "../../src/Retirement.jsx";
 import { setActiveTheme } from "../../src/ui.jsx";
 
-describe("SEO routes and forum summary", () => {
+describe("SEO routes", () => {
   beforeEach(() => {
     setActiveTheme("light");
     history.replaceState(null, "", "/");
@@ -25,36 +25,22 @@ describe("SEO routes and forum summary", () => {
     expect(routePreset("/")).toBeNull();
   });
 
-  it("College state route pre-selects that state and copies a clean Reddit/forum summary", async () => {
-    let copiedText = "";
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText: vi.fn(async (t) => { copiedText = t; }) },
-    });
+  it("College state route pre-selects that state and has no forum-summary export", async () => {
     history.replaceState(null, "", "/529-tax-deduction/ohio/");
     render(<CollegePlanner theme="light" setTheme={() => {}} goalPicker={null} />);
     expect(screen.getByRole("combobox")).toHaveValue("OH");
     fireEvent.click(screen.getByRole("button", { name: /Save \/ Export/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Copy Reddit \/ forum summary/ }));
-    await waitFor(() => expect(copiedText).toContain("**College 529 Plan Summary**"));
-    expect(copiedText).toContain("Ohio 529 tax benefit");
-    expect(copiedText).toContain("Interactive plan:");
+    expect(screen.queryByRole("menuitem", { name: /forum|reddit/i })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: /Download CSV/ })).toBeInTheDocument();
   });
 
-  it("Retirement SEO route opens the matching panel and copies a clean Reddit/forum summary", async () => {
-    let copiedText = "";
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText: vi.fn(async (t) => { copiedText = t; }) },
-    });
+  it("Retirement SEO route opens the matching panel and has no forum-summary export", async () => {
     history.replaceState(null, "", "/surviving-spouse-retirement-calculator/");
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
     expect(screen.getByRole("radio", { name: /Me \+ partner/ })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("button", { name: /If one partner dies early/ })).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(screen.getByRole("button", { name: /Save \/ Export/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Copy Reddit \/ forum summary/ }));
-    await waitFor(() => expect(copiedText).toContain("**Retirement Plan Summary**"));
-    expect(copiedText).toContain("Social Security:");
-    expect(copiedText).toContain("Interactive plan:");
+    expect(screen.queryByRole("menuitem", { name: /forum|reddit/i })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: /Download CSV/ })).toBeInTheDocument();
   }, 20000);
 });

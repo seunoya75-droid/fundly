@@ -259,7 +259,7 @@ for (const page of RETIREMENT_SEO_PAGES) {
     bullets: [
       "Uses 2027 IRS tax brackets, Social Security PIA & claiming rules, Medicare IRMAA, and RMD tables.",
       "Tests your plan across 500 simulated markets — 100% locally in your browser with no account required.",
-      "Share anonymously via URL or export to 1-page PDF, CSV, or Reddit/forum Markdown summary.",
+      "Share anonymously via URL or export to a 1-page PDF or CSV.",
     ],
     faq: page.faq,
   }));

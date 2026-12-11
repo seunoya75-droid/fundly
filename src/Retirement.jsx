@@ -217,7 +217,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   useEffect(() => measureTable(true), [tableYears, open.table]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ssOpen, setSsOpen] = useState(() => (preset?.openPanel === "ss" ? { on: true } : {}));
   const [copied, setCopied] = useState(false);
-  const [copiedSummary, setCopiedSummary] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtnRef = React.useRef(null);
   const [showBar, setShowBar] = useState(false);
@@ -301,35 +300,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const url = planUrl;
     try { if (navigator.share) { await navigator.share({ title: "My Fundly retirement plan", url }); return; } } catch { /* cancelled */ }
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* blocked */ }
-  }
-  async function copyForumSummary() {
-    const pre = people.reduce((a, p) => a + p.preTax, 0);
-    const roth = people.reduce((a, p) => a + p.roth, 0);
-    const taxb = people.reduce((a, p) => a + p.taxable, 0);
-    const prof = people.map((p, i) => {
-      const tag = n === 2 ? `Person ${i + 1}: ` : "";
-      return isRetiredNow(p)
-        ? `${tag}age ${p.age} (retired)`
-        : `${tag}age ${p.age} → retire at ${p.retAge}, salary ${fmt(p.income)}`;
-    }).join(" · ");
-    const ssLine = people.map((p, i) => `${fmt(res.pia[i] * claimFactor(res.ssStart[i]))}/mo at ${res.ssStart[i]}`).join(" + ");
-    const lines = [
-      `**Retirement Plan Summary** (${real ? "Today's $" : "Future $"}, ${eff.rAcc}%/${eff.rRet}% return, ${eff.infl}% inflation · plan to age ${eff.planTo})`,
-      `- **Profile:** ${prof}`,
-      `- **Saved so far:** ${fmt(totalBal)} (${fmtK(pre)} pre-tax / ${fmtK(roth)} Roth / ${fmtK(taxb)} taxable)`,
-      ...(workingNow ? [`- **Saving now:** ${fmt(savedYr / 12)}/mo${saveRate != null ? ` (${saveRate.toFixed(0)}% of pay${matchRate > 0 ? ` incl. ${matchRate.toFixed(0)}% match` : ""})` : ""}`] : []),
-      `- **Spending target:** ${fmt(lensSpend(target))}/yr lifestyle (${fmt(lensSpend(target) / 12)}/mo) · Total outflow ${fmt(outflow)}/yr (incl. healthcare & tax)`,
-      `- **Social Security:** ${ssLine}`,
-      `- **Projection:** **${fmt(heroValue)}** ${atToday && retired ? "saved today" : `at retirement (age ${fr.age})`} · **${succLabel}** market odds (${mcSims} sims) — ${verdictPlain}`,
-      ...(eff.stress && n === 2 ? [`- **Surviving-spouse stress test:** Person ${eff.stress.who + 1} dies at ${eff.stress.age} (${Math.round(eff.survivorSpend)}% spending)`] : []),
-      "",
-      `Interactive plan: ${planUrl}`,
-    ];
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      setCopiedSummary(true);
-      setTimeout(() => setCopiedSummary(false), 1800);
-    } catch { /* clipboard blocked */ }
   }
 
   // ── The model. Heavy work runs on a deferred copy so sliders stay responsive. ──
@@ -873,12 +843,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button onClick={sharePlan} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
               <div data-menu style={{ position: "relative" }}>
-                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${copiedSummary ? C.jadeInk : C.panelEdge}`, color: copiedSummary ? C.jadeInk : C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>{copiedSummary ? "✓ Summary copied" : "Save / Export ▾"}</button>
+                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Save / Export ▾</button>
                 {menuOpen && (
                   <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 215, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
                     <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
                     <MenuItem onClick={() => { setMenuOpen(false); exportCSV(); }}>↓&nbsp;&nbsp;Download CSV</MenuItem>
-                    <MenuItem onClick={() => { setMenuOpen(false); copyForumSummary(); }}>⎘&nbsp;&nbsp;Copy Reddit / forum summary</MenuItem>
                     {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jade}>⬇&nbsp;&nbsp;Install app</MenuItem>}
                   </div>
                 )}
