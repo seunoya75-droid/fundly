@@ -15,15 +15,15 @@ import {
   chartPeak, childDefaults, encodeState, parseHash as parseHashStr, csvCell,
 } from "./collegeMath.js";
 import { STATE_TAX, BIG } from "./stateTax.js";
+import { COLLEGE, COLLEGE_INFL } from "./collegeData.js";
 import { routePreset } from "./seoRoutes.js";
-export { STATE_TAX, BIG };
+export { STATE_TAX, BIG, COLLEGE, COLLEGE_INFL };
 const isState = (code) => Object.prototype.hasOwnProperty.call(STATE_TAX, code);
 const parseHash = () => (typeof location !== "undefined" ? parseHashStr(location.hash, isState) : null);
 
 // All-in cost of attendance per year, 2026-27 (College Board Trends in College Pricing 2026:
 // average full-time undergraduate budget — tuition, fees, housing, food, books & transportation).
-export const COLLEGE = { "In-state public": 32030, "Out-of-state public": 52470, "Private": 67610 };
-export const COLLEGE_INFL = 0.05; // ~5%/yr, the long-run conservative planning assumption
+// (The figures live in collegeData.js so the MCP Worker can share them without React; the annual refresh edits that file.)
 
 const sentence = (t) => (t ? ` ${t.charAt(0).toUpperCase()}${t.slice(1).replace(/[.;\s]+$/, "")}.` : ""); // a data note as a sentence
 

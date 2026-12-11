@@ -55,6 +55,8 @@ Apply hidden when on track, the Saved column).
 - `src/Retirement.jsx` + `src/RetirementPrint.jsx` — the retirement planner UI and its one-page print report.
 - `src/retireEngine.js` — pure retirement engine (no React): tax/SS/RMD/IRMAA/NIIT constants, `simulate`, `monteCarlo`,
   solvers (`sustainableSpend`, `savingForOdds`, `earliestForOdds`, `spendForOdds`), `sanitizePlan`.
+- `src/collegeData.js` — the College Board cost tiers (`COLLEGE`, `COLLEGE_INFL`), split out of `College.jsx` (which re-exports them) so the MCP Worker can share them without React. The annual refresh edits this file.
+- `mcp/` — the Fundly MCP connector: a separate, stateless, read-only Worker (`fundly-mcp`, its own `package.json` and `wrangler.jsonc`) exposing `plan_college`, `plan_retirement`, `open_plan_link`. It imports the site's engines directly. Not part of `npm test`/`npm run build` (run `cd mcp && npm test`); never deploys from `main`. Privacy rules in `mcp/README.md` (no logging, storage or outbound fetch) are enforced by its tests. See `mcp/SUBMISSION.md`.
 - `public/` — manifest, `sw.js` service worker, icons, `og.png` (link preview, 1200×630),
   `thumbnail.png` (16:9) and `thumbnail-43.png` (4:3) for directory listings,
   `robots.txt`, `sitemap.xml`.
@@ -213,7 +215,7 @@ Apply hidden when on track, the Saved column).
 ## Data refresh
 
 College-cost figures (College Board) and state 529 tax rules are hand-maintained
-constants in `College.jsx` (`COLLEGE`, `STATE_TAX`); the retirement constants live in `retireEngine.js`. A scheduled annual task opens a PR to update them; review the diff
+constants in `collegeData.js` (`COLLEGE`) and `stateTax.js` (`STATE_TAX`); the retirement constants live in `retireEngine.js`. A scheduled annual task opens a PR to update them; review the diff
 and merge only on the owner's approval, like any other change.
 
 ## Roadmap notes

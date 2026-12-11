@@ -1,0 +1,13 @@
+{
+  // The MCP connector Worker. SEPARATE from the static site (../wrangler.jsonc, Worker "fundly").
+  // Nothing here deploys from a push to main; deploy by hand with `npm run deploy` inside mcp/ once approved.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fundly-mcp",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Privacy: keep request bodies out of Workers Logs. The code never logs inputs; this keeps platform logs off too.
+  "observability": { "enabled": false },
+  // Runaway guard, not a per-user limit: every call comes from Anthropic's cloud, so keep this generous.
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 600, "period": 60 } }]
+}
