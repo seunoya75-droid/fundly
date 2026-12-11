@@ -304,14 +304,13 @@ export function Row({ label, value, color, bold }) {
 // ── Shell pieces shared by every planner ─────────────────
 export function TopNav({ theme, setTheme, goalPicker }) {
   return (
-    <div className="no-print topbar" style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 24 }}>
-      <nav className="tapnav" style={{ display: "flex", alignItems: "center", gap: 22, fontFamily: F.sans, fontSize: 13, flexWrap: "nowrap" }}>
-        <a className="tap" href="/" aria-label="Fundly home" style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono, textDecoration: "none", whiteSpace: "nowrap" }}>◆ FUNDLY</a>
+    <div className="no-print topbar" style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 24 }}>
+      <a className="tap brand-link" href="/" aria-label="Fundly home" style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono, fontSize: 13, textDecoration: "none", whiteSpace: "nowrap" }}>◆ FUNDLY</a>
+      {goalPicker && <span className="nav-sep" aria-hidden="true" style={{ width: 1, height: 18, background: C.panelEdge, flexShrink: 0 }} />}
+      {goalPicker}
+      <nav className="tapnav" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 20, fontFamily: F.sans, fontSize: 13, flexWrap: "nowrap" }}>
         <a className="tap" href="#how" style={{ color: C.sub, textDecoration: "none", whiteSpace: "nowrap" }}>How it works</a>
         <a className="tap" href="#about" style={{ color: C.sub, textDecoration: "none", whiteSpace: "nowrap" }}>About</a>
-      </nav>
-      <div className="topbar-right" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 12 }}>
-        {goalPicker}
         <button className="theme-btn" onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
           aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
           title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
@@ -324,7 +323,7 @@ export function TopNav({ theme, setTheme, goalPicker }) {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4.2" /><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
           )}
         </button>
-      </div>
+      </nav>
     </div>
   );
 }
@@ -409,8 +408,9 @@ export function baseCss() {
         .stat-strip > div + div { border-left: 1px solid ${C.panelEdge}; }
         @media (max-width: 720px){
           .topbar { flex-wrap: wrap; gap: 10px 12px !important; }
-          .topbar-right { display: contents !important; }
-          .topbar .theme-btn { order: 2; margin-left: auto; }
+          .topbar .brand-link { order: 1; }
+          .topbar .nav-sep { display: none !important; }
+          .topbar nav.tapnav { order: 2; gap: 14px !important; }
           .topbar .goal-wrap { order: 3; width: 100%; }
           .goal-grid { display: flex !important; width: 100%; }
           .goal-card { flex: 1; justify-content: center; padding: 8px 10px !important; }

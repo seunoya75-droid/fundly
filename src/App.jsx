@@ -51,20 +51,20 @@ const GOALS = [
 ];
 
 function GoalPicker({ goal, onChange, theme }) {
-  // Compact Apple/Anthropic-style mode switch: neutral elevated thumb on a muted track so gold stays reserved for primary actions.
+  // Compact mode switch: recessed track + clearly lifted thumb (high contrast in both light and dark) so gold stays reserved for primary actions.
   const dark = theme === "dark";
   return (
     <div className="no-print goal-wrap" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav}>
-      <div className="goal-grid" style={{ display: "inline-flex", gap: 3, padding: 3, borderRadius: 999, background: dark ? "rgba(255,255,255,.05)" : "rgba(23,22,20,.055)", border: `1px solid ${C.panelEdge}` }}>
+      <div className="goal-grid" style={{ display: "inline-flex", gap: 3, padding: 3, borderRadius: 999, background: dark ? "#0B0E14" : "rgba(23,22,20,.055)", border: `1px solid ${C.panelEdge}` }}>
         {GOALS.map((g) => {
           const active = goal === g.id;
           return (
             <button key={g.id} role="radio" aria-checked={active} aria-label={`${g.title}: ${g.sub}`} title={g.sub} tabIndex={active ? 0 : -1} className="goal-card tap" onClick={() => onChange(g.id)}
               style={{ display: "inline-flex", alignItems: "center", gap: 7, cursor: "pointer", padding: "6px 14px 6px 11px", borderRadius: 999, border: "none",
-                background: active ? C.panel : "transparent", color: active ? C.ink : C.sub,
-                boxShadow: active ? (dark ? "0 1px 3px rgba(0,0,0,.45)" : "0 1px 3px rgba(0,0,0,.09), 0 0 0 0.5px rgba(0,0,0,.04)") : "none",
+                background: active ? (dark ? "#232B3A" : C.panel) : "transparent", color: active ? C.ink : C.sub,
+                boxShadow: active ? (dark ? "0 1px 3px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.15)" : "0 1px 3px rgba(0,0,0,.09), 0 0 0 0.5px rgba(0,0,0,.04)") : "none",
                 fontFamily: F.sans, fontSize: 13.5, fontWeight: active ? 600 : 500, whiteSpace: "nowrap" }}>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={active ? C.goldInk : "currentColor"} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{g.icon}</svg>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={active ? (dark ? C.gold : C.goldInk) : "currentColor"} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{g.icon}</svg>
               {g.short}
             </button>
           );
