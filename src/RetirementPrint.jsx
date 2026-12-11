@@ -59,7 +59,7 @@ export default function RetirementPrint({ rep }) {
               <span style={{ width: 10, height: 10, background: c, borderRadius: 2 }} />{l}
             </span>
           ))}
-          <span style={{ color: P_SUB }}>Account balances by age{hh === 2 ? ` of ${people[0].name}` : ""}; {hero.label === "savings today" ? "already retired" : `retirement at ${hero.retAge}`}.</span>
+          <span style={{ color: P_SUB }}>Account balances by {hh === 2 ? (people[0].name === "You" ? "your age" : `${people[0].name}’s age`) : "age"}; {hero.label === "savings today" ? "already retired" : `retirement at ${hero.retAge}`}.</span>
         </div>
         <ComposedChart width={700} height={150} data={chart} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
           <CartesianGrid stroke="#e4ded2" vertical={false} />

@@ -580,23 +580,37 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const m = (v, t) => Math.round(v * dfl(t));
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const allRet = eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p));
     const meta = [
-      "Fundly retirement projection", `Generated,${today}`,
-      `Dollar basis,${real ? "Today's dollars (inflation removed)" : "Future dollars (nominal, at the time)"}`,
-      `Return before / after retirement %,${eff.rAcc} / ${eff.rRet}`, `Inflation %,${eff.infl}`, `Wage growth %,${eff.wage}`,
-      `Spending in retirement (today's $/yr),${eff.spend}`, `Plan runs to age,${eff.planTo}`, `State tax rate %,${eff.stateTax}`,
-      `Withdrawal order,${ORDERS.find((o) => o.id === eff.order)?.name}`,
-      ...(eff.stress && n === 2 ? [`Surviving-spouse test,${dies(eff.stress.who)} at ${eff.stress.age}; spending ${eff.survivorSpend}% of the couple's afterwards${eff.pensionSurv > 0 ? `; ${eff.pensionSurv}% of a deceased spouse's pension continues` : ""}`] : []),
-      "Note,2027 tax and Social Security rules indexed for inflation; constant return; both spouses to plan age unless a surviving-spouse test is listed; includes Medicare IRMAA and the net investment income tax. Educational use only.",
-    ].map((l) => "# " + l.split(",").map(cell).join(","));
-    const who = people.map((p, i) => "# " + [nm(i), `age ${p.age}`, isRetiredNow(p) ? "retired" : `retires ${p.retAge}`, `salary ${p.income}`, `claims SS ${res.ssStart[i]}`].map(cell).join(","));
+      ["Fundly retirement projection"],
+      ["Generated", today],
+      ["Dollar basis", real ? "Today's dollars (inflation removed)" : "Future dollars (nominal, at the time)"],
+      [allRet ? "Return %" : "Return before / after retirement %", allRet ? `${eff.rRet}` : `${eff.rAcc} / ${eff.rRet}`],
+      ["Volatility %", eff.vol],
+      ["Market odds", succ != null ? `${succLabel} of ${mcSims} simulated markets` : "calculating"],
+      ["Inflation %", eff.infl],
+      ["Wage growth %", eff.wage],
+      ["Lifestyle spending (today's $/yr)", eff.spend],
+      ["Healthcare before / on Medicare (today's $/yr)", `${eff.healthPre} / ${eff.healthMed} (+${eff.healthPremium}% above inflation)`],
+      ["Plan runs to age", eff.planTo],
+      ["State tax rate %", eff.stateTax],
+      ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name || eff.order],
+      ...(eff.stress && n === 2 ? [["Surviving-spouse test", `${dies(eff.stress.who)} at ${eff.stress.age}; spending ${eff.survivorSpend}% of the couple's afterwards${eff.pensionSurv > 0 ? `; ${eff.pensionSurv}% of a deceased spouse's pension continues` : ""}`]] : []),
+      ["Note", "2027 tax and Social Security rules indexed for inflation; constant return; both spouses to plan age unless a surviving-spouse test is listed; includes Medicare IRMAA and the net investment income tax. Educational use only."],
+    ].map((row) => "# " + row.map(cell).join(","));
+    const who = people.map((p, i) => "# " + [
+      nm(i), `age ${p.age}`, isRetiredNow(p) ? "retired" : `retires ${p.retAge}`,
+      `salary ${p.income}`, ...(isRetiredNow(p) ? [] : [`401k ${p.defPct}%`, `match ${p.matchPct}%`, ...(p.otherMo > 0 ? [`other ${p.otherMo}/mo`] : [])]),
+      `claims SS ${res.ssStart[i]}`, ...(p.pension > 0 ? [`pension ${p.pension}/mo @ ${p.pensionAge}`] : []),
+    ].map(cell).join(","));
     const header = ["calendar_year", people.length === 2 ? `age_${nm(0)}` : "age", ...(n === 2 ? [`age_${nm(1)}`] : []), "pretax_balance", "roth_balance", "taxable_balance", "total_balance",
       "wages", "saved_by_you", "employer_match", "social_security", "pension", "withdrawal_pretax", "withdrawal_roth", "withdrawal_taxable", "required_min_distribution",
-      "federal_tax", "state_tax", "early_withdrawal_penalty", "spending_and_healthcare", "shortfall"].map(cell);
+      "federal_tax", "state_tax", "early_withdrawal_penalty", "total_tax", "lifestyle_spending", "healthcare", "medicare_irmaa", "shortfall"].map(cell);
     const body = rows.map((r) => [r.year, r.age, ...(n === 2 ? [r.age2] : []), m(r.P, r.t), m(r.R, r.t), m(r.X, r.t), m(r.total, r.t),
       m(r.wages || 0, r.t), m((r.contribPre || 0) + (r.contribRoth || 0) + (r.contribTaxable || 0), r.t), m(r.employer || 0, r.t), m(r.ss || 0, r.t), m(r.pension || 0, r.t),
-      m(r.wP || 0, r.t), m(r.wR || 0, r.t), m(r.wX || 0, r.t), m(r.rmd || 0, r.t), m(r.fedTax || 0, r.t), m(r.stateTax || 0, r.t), m(r.penalty || 0, r.t), m(r.need || 0, r.t), m(r.shortfall || 0, r.t)]);
-    const csv = "﻿" + [...meta, ...who, "", header.join(","), ...body.map((r) => r.map(cell).join(","))].join("\r\n") + "\r\n";
+      m(r.wP || 0, r.t), m(r.wR || 0, r.t), m(r.wX || 0, r.t), m(r.rmd || 0, r.t), m(r.fedTax || 0, r.t), m(r.stateTax || 0, r.t), m(r.penalty || 0, r.t), m(r.tax || 0, r.t),
+      m(r.spendOnly || 0, r.t), m(Math.max(0, (r.health || 0) - (r.irmaa || 0)), r.t), m(r.irmaa || 0, r.t), m(r.shortfall || 0, r.t)]);
+    const csv = "\uFEFF" + [...meta, ...who, "", header.join(","), ...body.map((r) => r.map(cell).join(","))].join("\r\n") + "\r\n";
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url; a.download = `fundly-retirement-${real ? "todays-dollars" : "future-dollars"}-${today}.csv`;
@@ -619,8 +633,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         ...(isRetiredNow(p)
           ? [["Age", `${p.age} · retired`]]
           : [["Age → retires", `${p.age} / ${p.retAge}`], ["Salary", fmt(p.income)]]),
-        ["Saved: pre-tax · Roth · taxable", `${fmtK(p.preTax)} · ${fmtK(p.roth)} · ${fmtK(p.taxable)}`],
-        ...(isRetiredNow(p) ? [] : [["401(k) · match", `${p.defPct}% · ${p.matchPct}%`]]),
+        ["Pre-tax · Roth · taxable", `${fmtK(p.preTax)} · ${fmtK(p.roth)} · ${fmtK(p.taxable)}`],
+        ...(isRetiredNow(p) ? [] : [[p.otherMo > 0 ? "401(k) · match · other" : "401(k) · match", `${p.defPct}% · ${p.matchPct}%${p.otherMo > 0 ? ` · ${fmt(p.otherMo)}/mo` : ""}`]]),
         ["Social Security", `${fmt(res.pia[i] * claimFactor(res.ssStart[i]))}/mo ${p.claimAge <= p.age ? "now" : `@ ${res.ssStart[i]}`}`],
         ...(p.pension > 0 ? [["Pension", `${fmt(p.pension)}/mo @ ${p.pensionAge}`]] : []),
       ] })),
@@ -629,7 +643,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       verdict: { kind: verdict.kind, label: verdictPlain, detail: !res.ok ? `Savings run out around ${n === 2 ? `${own} age` : "age"} ${depletedAge}.` : succ == null ? `Lasts ${n === 2 ? "to the plan end" : `to age ${eff.planTo}`} at a steady return.` : `Lasts ${n === 2 ? "to the plan end" : `to age ${eff.planTo}`} at a steady return; ${succLabel} of 500 simulated markets did.` },
       funded: { supports: lensSpend(sustain), target: lensSpend(target), pct: fundedPct, odds: succ, oddsLabel: succLabel, sims: mcSims, bar: ODDS_BAR },
       chart: chartData, years: yrs,
-      assume: [["Return before/after", `${eff.rAcc}% / ${eff.rRet}%`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
+      assume: [[eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? "Return" : "Return before/after", eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}%` : `${eff.rAcc}% / ${eff.rRet}%`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
         ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", `${eff.stateTax}% flat`],
         ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name], ["Market odds", succLabel]],
       notes: `Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modeled.${eff.stress && eff.hh === 2 ? ` Test: ${dies(eff.stress.who)} at ${eff.stress.age}${eff.pensionSurv > 0 ? ` (${eff.pensionSurv}% pension continues)` : ""}.` : ""}`,
@@ -873,10 +887,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   <span style={{ color: verdict.color, fontWeight: 700 }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "warn" ? "≈ " : "! "}{verdict.label}.</span> {verdict.detail}
                 </div>
                 {eff.stress && n === 2 && (
-                  <div role="note" style={{ marginTop: 9, padding: "8px 12px", borderRadius: 10, background: GOLD_TINT, border: `1px solid ${C.gold}`, fontFamily: F.sans, fontSize: 13, color: C.ink, lineHeight: 1.5 }}>
-                    <strong>Surviving-spouse test is on:</strong> {dies(eff.stress.who)} at age {eff.stress.age}{eff.stress.who !== 0 ? ` (${own} age ${eff.stress.age + people[0].age - people[eff.stress.who].age})` : ""}. After that the household files as a single filer, keeps the larger Social Security check (a survivor benefit, claimed once)
-                    and spends {Math.round(eff.survivorSpend)}% as much{eff.pensionSurv > 0 ? `; ${eff.pensionSurv}% of a deceased spouse's pension continues` : "; a deceased spouse's pension stops"}.
-                    <div><button className="tap" onClick={() => setPl({ stress: null })} style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 13, textDecoration: "underline", padding: 0 }}>Turn off</button></div>
+                  <div role="note" style={{ marginTop: 10, padding: "9px 12px", borderRadius: 10, background: GOLD_TINT, border: `1px solid ${C.gold}`, fontFamily: F.sans, fontSize: 12.5, color: C.ink, lineHeight: 1.45, display: "flex", alignItems: "flex-start", gap: 12 }}>
+                    <div style={{ flex: 1 }}>
+                      <strong>Surviving-spouse test is on:</strong> {dies(eff.stress.who)} at age {eff.stress.age}{eff.stress.who !== 0 ? ` (${own} age ${eff.stress.age + people[0].age - people[eff.stress.who].age})` : ""} — single filer, larger SS check, {Math.round(eff.survivorSpend)}% spending{eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% deceased’s pension` : ", deceased’s pension stops"}.
+                    </div>
+                    <button className="tap" onClick={() => setPl({ stress: null })} style={{ flexShrink: 0, background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, fontWeight: 600, textDecoration: "underline", padding: 0 }}>Turn off</button>
                   </div>
                 )}
                 {retired && (

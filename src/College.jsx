@@ -618,16 +618,16 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; // local date
     const meta = [
-      "Fundly college fund projection",
-      `Generated,${today}`,
-      `Dollar basis,${realDollars ? "Today's dollars (inflation removed)" : "Future dollars (nominal, at the time)"}`,
-      `Expected annual return %,${rate}`,
-      `Inflation %,${inflation}`,
-      `College plan,${schoolType}`,
-      `Expected financial aid %,${aidPct}`,
-      ...(taxInfo ? [`State tax benefit,${taxInfo.name} ${taxJoint ? "joint" : "single"}: about ${Math.round(taxSavingYr)}/yr`] : []),
-      "Note,Long-run estimate: constant return; no fees or market volatility. Educational use only.",
-    ].map((l) => "# " + l.split(",").map(cell).join(","));
+      ["Fundly college fund projection"],
+      ["Generated", today],
+      ["Dollar basis", realDollars ? "Today's dollars (inflation removed)" : "Future dollars (nominal, at the time)"],
+      ["Expected annual return %", rate],
+      ["Inflation %", inflation],
+      ["College plan", schoolType],
+      ["Expected financial aid %", aidPct],
+      ...(taxInfo ? [["State tax benefit", `${taxInfo.name} (${taxJoint ? "joint" : "single"}): about $${Math.round(taxSavingYr)}/yr${taxSavingLife > taxSavingYr ? ` (~$${Math.round(taxSavingLife)} over contribution years)` : ""}`]] : []),
+      ["Note", "Long-run estimate: constant return; no fees or market volatility. Educational use only."],
+    ].map((row) => "# " + row.map(cell).join(","));
     const perChild = computed.map((c) =>
       "# " + [c.displayName, `age ${c.age}`, `start ${money(c.start)}`, `monthly ${money(c.effMonthly)}`,
         `college starts ${c.classYear}`, `4-yr goal ${money(c.goal)}`].map(cell).join(","));
@@ -640,7 +640,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = `fundly-plan-${realDollars ? "todays-dollars" : "future-dollars"}-${today}.csv`;
+    a.href = url; a.download = `fundly-college-${realDollars ? "todays-dollars" : "future-dollars"}-${today}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -746,16 +746,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 );
               })}
             </div>
-            <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.5 }}>
-              {realDollars
-                ? <>Sets each child’s goal to <span style={{ color: C.ink }}>their own</span> projected 4-year cost, shown in today’s money — the future bill ({fmt(annualToday)}/yr today, grown ~{Math.round(COLLEGE_INFL * 100)}%/yr) divided back down by inflation.</>
-                : <>Sets each child’s goal to <span style={{ color: C.ink }}>their own</span> projected 4-year cost — {fmt(annualToday)}/yr today, grown ~{Math.round(COLLEGE_INFL * 100)}%/yr to their college years.</>}
-              {" "}Covers tuition, fees, housing, food &amp; books{aidPct > 0
-                ? <> — sticker cost <strong style={{ color: C.ink }}>net of ~{aidPct}% aid</strong></>
-                : " — sticker price before aid"}. Adjust any child below.
-            </div>
-            <div style={{ fontSize: 10.5, color: C.sub, fontFamily: F.sans, marginTop: 6 }}>
-              Source: College Board, Trends in College Pricing 2026.
+            <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 9, lineHeight: 1.45 }}>
+              {fmt(annualToday)}/yr today, grown ~{Math.round(COLLEGE_INFL * 100)}%/yr{realDollars ? " (shown in today’s $)" : ""} — 4-year {aidPct > 0 ? <strong style={{ color: C.ink }}>net of ~{aidPct}% aid</strong> : "sticker cost before aid"}. College Board 2026.
             </div>
 
             {/* Expected aid (optional) — nets grants/scholarships off the sticker goal. */}
@@ -845,56 +837,31 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               <BasisToggle real={realDollars} onChange={setRealDollars} />
               
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
               <span>Assuming</span>
               <strong style={{ color: C.ink, fontWeight: 600 }}>{rate}% return</strong><span className="hide-narrow">·</span>
               <span className="hide-narrow"><strong style={{ color: C.ink, fontWeight: 600 }}>{inflation}% inflation</strong></span><span className="hide-narrow">·</span>
               <strong className="hide-narrow" style={{ color: C.ink, fontWeight: 600 }}>{schoolType} plan</strong>
               <button onClick={openAssumptions} className="no-print tap" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
-            </div>
-            <div className="no-print hide-narrow" style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 20, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
-              <span>Plan your real cost:</span>
-              <button onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
-                style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>Expected aid →</button>
-              <span style={{ opacity: .45 }}>·</span>
+              <span className="no-print hide-narrow" style={{ opacity: .45 }}>·</span>
               <button onClick={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
-                style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>State tax benefit →</button>
+                className="no-print hide-narrow" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>State tax benefit →</button>
             </div>
-
-            {/* One teaching insight — the headline figures now live in the chart's hero, so
-                this callout keeps only the lesson the number alone doesn't tell. */}
-            {insight && (
-              <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "14px 20px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
-                <span style={{ color: C.goldInk, fontSize: 11, lineHeight: 1.9, flexShrink: 0 }}>◆</span>
-                <p style={{ margin: 0, fontSize: 14.5, color: C.ink, lineHeight: 1.6 }}>
-                  {insight.type === "compare" ? (
-                    <>Every <strong>$1</strong> you save for <strong style={{ color: insight.young.textColor }}>{insight.young.displayName}</strong> grows to{" "}
-                    <strong style={{ color: insight.young.textColor }}>${insight.ym.toFixed(2)}</strong> by age 18 — versus{" "}
-                    <strong style={{ color: insight.old.textColor }}>${insight.om.toFixed(2)}</strong> for <strong style={{ color: insight.old.textColor }}>{insight.old.displayName}</strong>.{" "}
-                    <span style={{ color: C.sub }}>{insight.young.yrs - insight.old.yrs} more year{insight.young.yrs - insight.old.yrs === 1 ? "" : "s"} to compound, so time matters more than amount.</span></>
-                  ) : (
-                    <>Every <strong>$1</strong> you save for <strong style={{ color: insight.c.textColor }}>{insight.c.displayName}</strong> grows to{" "}
-                    <strong style={{ color: insight.c.textColor }}>${insight.mult.toFixed(2)}</strong> by age 18.{" "}
-                    <span style={{ color: C.sub }}>The earlier you start, the more each dollar compounds.</span></>
-                  )}
-                </p>
-              </div>
-            )}
 
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 18, padding: "22px 10px 14px" }}>
               {/* HERO — the projected number is the headline and tracks the scrub (Robinhood-style). */}
               <div style={{ padding: "0 10px 14px" }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 50px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(heroTotal)}</span>
+                  <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(heroTotal)}</span>
                   <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>{heroContext}</span>
                 </div>
-                <div style={{ marginTop: 9, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
+                <div style={{ marginTop: 8, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
                   <span style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · {heroInterest >= 0
                     ? <><span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)</>
                     : <><span style={{ color: C.roseInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(Math.abs(heroInterest))}</span> market loss</>}
                 </div>
                 {heroGoalPct != null && (
-                  <div style={{ marginTop: 12, maxWidth: 440 }}>
+                  <div style={{ marginTop: 12, maxWidth: 480 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6 }}>
                       <span>{heroGoalMet
                         ? <span style={{ color: C.jadeInk, fontWeight: 600 }}>✓ {singleView ? "goal reached" : "all goals reached"}</span>
@@ -910,14 +877,31 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                       </div>
                     )}
                     {!heroGoalMet && (
-                      <div style={{ marginTop: 8, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
+                      <div style={{ marginTop: 7, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
                         {aidPct > 0
-                          ? <>Goal is already net of ~{aidPct}% aid — you’re {Math.round(heroGoalPct)}% of the way, and small monthly increases compound fast.</>
-                          : <>That goal is the <strong style={{ color: C.ink }}>full sticker price</strong>; most families pay less.{" "}
+                          ? <>Goal is net of ~{aidPct}% aid — you’re {Math.round(heroGoalPct)}% of the way.</>
+                          : <>Full sticker price; most families pay less.{" "}
                             <button onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
-                              style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>Set expected aid</button>{" "}to plan your net cost.</>}
+                              style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>Set expected aid</button>{" "}for net cost.</>}
                       </div>
                     )}
+                  </div>
+                )}
+                {insight && (
+                  <div className="no-print" style={{ marginTop: 12, padding: "10px 14px", borderRadius: 12, background: C.bg, border: `1px solid ${C.panelEdge}`, display: "flex", gap: 10, alignItems: "flex-start" }}>
+                    <span style={{ color: C.goldInk, fontSize: 10, lineHeight: 2, flexShrink: 0 }}>◆</span>
+                    <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.5 }}>
+                      {insight.type === "compare" ? (
+                        <>Every <strong>$1</strong> you save for <strong style={{ color: insight.young.textColor }}>{insight.young.displayName}</strong> grows to{" "}
+                        <strong style={{ color: insight.young.textColor }}>${insight.ym.toFixed(2)}</strong> by age 18 — versus{" "}
+                        <strong style={{ color: insight.old.textColor }}>${insight.om.toFixed(2)}</strong> for <strong style={{ color: insight.old.textColor }}>{insight.old.displayName}</strong>.{" "}
+                        <span style={{ color: C.sub }}>{insight.young.yrs - insight.old.yrs} more year{insight.young.yrs - insight.old.yrs === 1 ? "" : "s"} to compound, so time matters more than amount.</span></>
+                      ) : (
+                        <>Every <strong>$1</strong> you save for <strong style={{ color: insight.c.textColor }}>{insight.c.displayName}</strong> grows to{" "}
+                        <strong style={{ color: insight.c.textColor }}>${insight.mult.toFixed(2)}</strong> by age 18.{" "}
+                        <span style={{ color: C.sub }}>The earlier you start, the more each dollar compounds.</span></>
+                      )}
+                    </p>
                   </div>
                 )}
               </div>
@@ -1077,48 +1061,46 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               A long-run estimate — it doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. Educational, not financial advice. <a href="#about" className="no-print" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a>
             </div>
 
-            {/* Assumptions (return + inflation) — the plan-wide knobs, placed under the
-                results they drive. Collapsed by default; opens inline here. */}
-            <div className="panel-card no-print" style={{ marginTop: 16, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: showAdvanced ? "18px 22px 20px" : "16px 22px" }}>
-              <button id="assumptions" onClick={() => setShowAdvanced((v) => !v)} aria-expanded={showAdvanced} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0, scrollMarginTop: 16 }}>
-                <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink }}>Assumptions</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  {!showAdvanced && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>{rate}% return · {inflation}% inflation</span>}
-                  <Chevron open={showAdvanced} />
-                </span>
-              </button>
-              {showAdvanced && (
-                <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
-                  <div>
-                    <Field label="Expected annual return" value={rate} onChange={setRate} min={1} max={15} step={0.5} suffix="%" accent={C.gold} limits={[-5, 30]}
-                      warn={(v) => v > 12 ? "Above long-run market history — treat as a what-if." : v < 0 ? "Negative: the account loses value each year." : null} />
-                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
-                      ~6–7% is a common long-run stock/bond blend; 8–10% is more aggressive (all stocks). Markets vary year to year.
+            {/* Inset-grouped Assumptions + State tax benefit (matches Retirement's PanelGroup). */}
+            <div className="panel-card no-print" style={{ marginTop: 20, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 16, overflow: "hidden" }}>
+              <div style={{ padding: showAdvanced ? "17px 22px 20px" : "15px 22px" }}>
+                <button id="assumptions" onClick={() => setShowAdvanced((v) => !v)} aria-expanded={showAdvanced} className="panel-head" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0, scrollMarginTop: 16 }}>
+                  <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink }}>Assumptions</span>
+                  <span className="panel-sum" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    {!showAdvanced && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>{rate}% return · {inflation}% inflation</span>}
+                    <Chevron open={showAdvanced} />
+                  </span>
+                </button>
+                {showAdvanced && (
+                  <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
+                    <div>
+                      <Field label="Expected annual return" value={rate} onChange={setRate} min={1} max={15} step={0.5} suffix="%" accent={C.gold} limits={[-5, 30]}
+                        warn={(v) => v > 12 ? "Above long-run market history — treat as a what-if." : v < 0 ? "Negative: the account loses value each year." : null} />
+                      <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
+                        ~6–7% is a common long-run stock/bond blend; 8–10% is more aggressive (all stocks). Markets vary year to year.
+                      </div>
+                    </div>
+                    <div>
+                      <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} limits={[0, 20]}
+                        warn={(v) => v > 8 ? "Well above recent history — treat as a what-if." : null} />
+                      <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
+                        Inflation is used only for the “Today’s $” view (real return {rr.toFixed(2)}%).
+                      </div>
                     </div>
                   </div>
-                  <div>
-                    <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} limits={[0, 20]}
-                      warn={(v) => v > 8 ? "Well above recent history — treat as a what-if." : null} />
-                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
-                      Inflation is used only for the “Today’s $” view (real return {rr.toFixed(2)}%).
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
 
-            {/* State tax benefit (optional) — estimated state income-tax saving from
-                529 contributions. Collapsed by default to keep the core UI clean. */}
-            <div id="tax" className="panel-card no-print" style={{ marginTop: 16, scrollMarginTop: 80, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: taxOpen ? "18px 22px 20px" : "16px 22px" }}>
-              <button onClick={() => setTaxOpen((v) => !v)} aria-expanded={taxOpen} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
-                <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink, whiteSpace: "nowrap", textAlign: "left" }}>State tax benefit</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "right", minWidth: 0 }}>
-                  {!taxOpen && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: taxState && taxSavingYr > 0 ? C.jade : C.sub, fontWeight: taxState && taxSavingYr > 0 ? 600 : 400 }}>
-                    {taxState && taxSavingYr > 0 ? `≈ ${fmt(taxSavingYr)}/yr` : "estimate your state deduction"}
-                  </span>}
-                  <Chevron open={taxOpen} />
-                </span>
-              </button>
+              <div id="tax" style={{ scrollMarginTop: 80, borderTop: `1px solid ${C.panelEdge}`, padding: taxOpen ? "17px 22px 20px" : "15px 22px" }}>
+                <button onClick={() => setTaxOpen((v) => !v)} aria-expanded={taxOpen} className="panel-head" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
+                  <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink, whiteSpace: "nowrap", textAlign: "left" }}>State tax benefit</span>
+                  <span className="panel-sum" style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "right", minWidth: 0 }}>
+                    {!taxOpen && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: taxState && taxSavingYr > 0 ? C.jade : C.sub, fontWeight: taxState && taxSavingYr > 0 ? 600 : 400 }}>
+                      {taxState && taxSavingYr > 0 ? `≈ ${fmt(taxSavingYr)}/yr` : "estimate your state deduction"}
+                    </span>}
+                    <Chevron open={taxOpen} />
+                  </span>
+                </button>
               {taxOpen && (
                 <div style={{ marginTop: 16 }}>
                   <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-end" }}>
@@ -1179,6 +1161,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                   )}
                 </div>
               )}
+              </div>
             </div>
           </main>
         </div>
