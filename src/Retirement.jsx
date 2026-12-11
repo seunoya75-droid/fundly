@@ -64,7 +64,7 @@ function nodeText(n) {
 function Stat({ label, value, sub, color, title }) {
   return (
     <div title={title} style={{ padding: "10px 13px", minWidth: 0 }}>
-      <div style={{ fontFamily: F.sans, fontSize: 10.5, letterSpacing: ".07em", textTransform: "uppercase", color: C.sub, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
+      <div className="stat-label" style={{ fontFamily: F.sans, fontSize: 10.5, letterSpacing: ".07em", textTransform: "uppercase", color: C.sub, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
       <div className="stat-val" style={{ fontFamily: F.mono, fontSize: 16.5, fontWeight: 600, color, marginTop: 3, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{value}</div>
       {sub && <div className="stat-sub" style={{ fontFamily: F.sans, fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>{sub}</div>}
     </div>
@@ -553,7 +553,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const need0 = needs[0], cur0 = ownMonthly(people[0]);
     const levers = (withSpend) => {
       const bits = [];
-      if (p0Working && need0 != null && need0.monthly > cur0 + 5) bits.push(<>save <strong>{fmt(need0.monthly)}/mo</strong> ({Math.round(need0.pctPay)}% of {poss(0)} pay) instead of {fmt(cur0)}</>);
+      if (p0Working && need0 != null && need0.monthly > cur0 + 5) bits.push(<>save <strong>{fmt(need0.monthly)}/mo</strong> ({Math.round(need0.pctPay)}% of {poss(0)} pay{people[0].matchPct > 0 ? ", excl. match" : ""}) instead of {fmt(cur0)}</>);
       if (p0Working && earliest != null && earliest > people[0].retAge) bits.push(<>{n === 2 ? (youI(0) ? "you retire" : `${nm(0)} retires`) : "retire"} at <strong>{earliest}</strong></>);
       if (withSpend) bits.push(withSpend);
       return bits;
@@ -693,13 +693,26 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         <Field who={who} label="Current age" value={p.age} onChange={(v) => setP(i, { age: v })} min={20} max={retiredNow ? 85 : 70} step={1} suffix=" yrs" accent={col} limits={[18, 85]} />
         <div style={{ marginBottom: 18 }}>
           <Seg label={`${who} — working or retired`} value={retiredNow ? "ret" : "work"} accent={col} ink={C.ink} tint="rgba(120,130,150,.12)"
-            onChange={(v) => setP(i, v === "ret" ? { retAge: p.age } : { retAge: p.age < 67 ? Math.max(67, p.age + 1) : Math.min(Math.max(80, p.age), p.age + 1) })}
+            onChange={(v) => {
+              setP(i, v === "ret" ? { retAge: p.age } : { retAge: p.age < 67 ? Math.max(67, p.age + 1) : Math.min(Math.max(80, p.age), p.age + 1) });
+              if (v === "ret") setSsOpen((o) => ({ ...o, [ssKey]: true }));
+            }}
             options={[{ v: "work", l: "Still working" }, { v: "ret", l: "Already retired" }]} />
         </div>
         {!retiredNow && <Field who={who} label="Retire at" value={p.retAge} onChange={(v) => setP(i, { retAge: v })} min={Math.max(p.age, 40)} max={Math.max(75, p.age)} step={1} suffix=" yrs" accent={col} limits={[Math.max(p.age, 40), 80]}
           warn={(v) => (v < 59.5 && v >= 55 ? "Under 59½, pre-tax withdrawals normally carry a 10% penalty; separating from work at 55 or later is modeled as exempt for the 401(k)." : v < 55 ? "Under 55, pre-tax withdrawals carry a 10% penalty in this model, so it draws taxable and Roth money first." : null)} />}
         {(!retiredNow || p.ssMode === "est") && (
-          <CurrencyInput who={who} label={retiredNow ? "Final salary" : "Salary today"} hint={retiredNow ? "only used to estimate Social Security" : "before tax, per year"} value={p.income} onChange={(v) => setP(i, { income: v })} base={250000} step={1000} accent={col} />
+          <>
+            <CurrencyInput who={who} label={retiredNow ? "Final salary" : "Salary today"} hint={retiredNow ? "only used to estimate Social Security" : "before tax, per year"} value={p.income} onChange={(v) => setP(i, { income: v })} base={250000} step={1000} accent={col} />
+            {retiredNow && (
+              <div style={{ marginTop: -12, marginBottom: 16 }}>
+                <button type="button" className="tap" onClick={() => { setP(i, { ssMode: "manual" }); setSsOpen((o) => ({ ...o, [ssKey]: true })); }}
+                  style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline", textAlign: "left" }}>
+                  Know your monthly Social Security check? Enter it instead →
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         <div style={{ height: 1, background: C.panelEdge, margin: "6px 0 16px" }} />
@@ -711,7 +724,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         {!retiredNow && <>
         <div style={{ height: 1, background: C.panelEdge, margin: "6px 0 16px" }} />
         <div style={{ fontFamily: F.sans, fontSize: 11.5, color: C.sub, letterSpacing: ".08em", textTransform: "uppercase", fontWeight: 600, marginBottom: 12 }}>Saving from now</div>
-        <Field who={who} label="401(k) / 403(b) deferral" value={shownDef} onChange={(v) => setP(i, { defPct: v })} min={0} max={40} step={1} suffix="% of pay" accent={col} limits={[0, 100]} disabled={lockedOn}
+        <Field who={who} label="401(k) / 403(b) contribution" value={shownDef} onChange={(v) => setP(i, { defPct: v })} min={0} max={40} step={1} suffix="% of pay" accent={col} limits={[0, 100]} disabled={lockedOn}
           warn={() => (defAnnual > cap ? `That’s ${fmt(defAnnual)}/yr — over the ${fmt(cap)} 2027 limit for your age. The excess is still saved, in a taxable account.` : null)} />
         {need === null
           ? <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 8 }}>{needTxt}.</div>
@@ -719,11 +732,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         <button onClick={() => setSsOpen((o) => ({ ...o, [ssKey + "more"]: !o[ssKey + "more"] }))} aria-expanded={!!ssOpen[ssKey + "more"]} className="tap"
           style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: "transparent", border: "none", cursor: "pointer", padding: "4px 0 8px", textAlign: "left", fontFamily: F.sans, fontSize: 13, color: C.goldInk, fontWeight: 600 }}>
           <span>More saving options</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 8, color: C.sub, fontWeight: 400, fontSize: 12 }}>{!ssOpen[ssKey + "more"] && `match ${p.matchPct}% · Roth ${p.rothShare}% · other ${fmt(shownOther)}/mo`}<Chevron open={!!ssOpen[ssKey + "more"]} /></span>
+          <span style={{ display: "flex", alignItems: "center", gap: 6, color: C.sub, fontWeight: 400, fontSize: 11.5 }}>{!ssOpen[ssKey + "more"] && [p.matchPct > 0 && `${p.matchPct}% match`, p.rothShare > 0 && `${p.rothShare}% Roth`, shownOther > 0 && `${fmt(shownOther)}/mo other`].filter(Boolean).join(" · ") || (!ssOpen[ssKey + "more"] ? "none set" : "")}<Chevron open={!!ssOpen[ssKey + "more"]} /></span>
         </button>
         {ssOpen[ssKey + "more"] && <div>
         <Field who={who} label="Employer match" value={p.matchPct} onChange={(v) => setP(i, { matchPct: v })} min={0} max={10} step={0.5} suffix="% of pay" accent={col} limits={[0, 30]} />
-        <Field who={who} label="Roth share of deferral" value={p.rothShare} onChange={(v) => setP(i, { rothShare: v })} min={0} max={100} step={10} suffix="%" accent={C.palette[1]} limits={[0, 100]} />
+        <Field who={who} label="Roth share of contribution" value={p.rothShare} onChange={(v) => setP(i, { rothShare: v })} min={0} max={100} step={10} suffix="%" accent={C.palette[1]} limits={[0, 100]} />
         <CurrencyInput who={who} label="Other saving, per month" hint="IRA or brokerage" value={shownOther} onChange={(v) => setP(i, { otherMo: v })} base={2000} step={25} accent={col} disabled={lockedOn} />
         {shownOther > 0 && (
           <Seg label={`${who} — where other saving goes`} value={p.otherDest} onChange={(v) => setP(i, { otherDest: v })} accent={col} ink={C.ink} tint="rgba(120,130,150,.12)"
@@ -817,7 +830,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button onClick={sharePlan} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
               <div data-menu style={{ position: "relative" }}>
-                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Export ▾</button>
+                <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Save / Export ▾</button>
                 {menuOpen && (
                   <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 190, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
                     <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
@@ -854,8 +867,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               <div style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600, marginBottom: 14 }}>Life in retirement</div>
               <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $, household" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} />
               <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, margin: "-8px 0 16px", lineHeight: 1.5 }}>
-                {totalIncome > 0 ? <>About {Math.round((plan.spend / totalIncome) * 100)}% of today’s pay. </> : null}
-                Housing, food, travel — <strong style={{ color: C.ink }}>not</strong> healthcare or taxes, which the plan adds on top.
+                About <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(plan.spend / 12)}/mo</strong>{totalIncome > 0 ? <> ({Math.round((plan.spend / totalIncome) * 100)}% of today’s pay)</> : null}. Housing, food, travel — <strong style={{ color: C.ink }}>not</strong> healthcare or taxes, which the plan adds on top.
               </div>
               <Field label="Plan to age" value={plan.planTo} onChange={(v) => setPl({ planTo: v })} min={80} max={105} step={1} suffix=" yrs" accent={C.jade} limits={[70, 110]}
                 warn={(v) => (v < 85 ? "Many people live past 85 — a short horizon makes any plan look safer than it is." : null)} />
@@ -873,7 +885,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </a>
             <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
               <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
-              <BasisToggle real={real} onChange={setReal} futureSub="nominal, each year" />
+              <BasisToggle real={real} onChange={setReal} futureSub="with inflation" />
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
               <span>Assuming</span>
@@ -904,12 +916,26 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 )}
                 {retired && (
                   <div className="stat-row stat-strip" style={{ marginTop: 12 }}>
-                    {workingNow && <Stat label={matchRate > 0 ? "Total saving" : "Saving now"} value={`${fmt(savedYr / 12)}/mo`} color={C.ink}
-                      sub={saveRate != null ? `${saveRate.toFixed(0)}% of pay incl. ${matchRate.toFixed(0)}% match` : undefined} />}
-                    <Stat label="Outflow" value={`${fmt(outflow)}/yr`} color={C.ink}
-                      sub={`lifestyle + healthcare + tax${n === 2 && ft > fr.t ? ", once both retire" : ""}`}
-                      title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax, ${n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}`} />
-                    {taxLater && <Stat label="Avg tax" value={`${fmt(avgTax)}/yr`} color={C.ink} sub="over retirement" />}
+                    {workingNow ? (
+                      <>
+                        <Stat label={matchRate > 0 ? "Total saving" : "Saving now"} value={`${fmt(savedYr / 12)}/mo`} color={C.ink}
+                          sub={saveRate != null ? (matchRate > 0 ? `${saveRate.toFixed(0)}% of pay · incl. ${matchRate.toFixed(0)}% match` : `${saveRate.toFixed(0)}% of pay`) : undefined} />
+                        <Stat label="Total outflow" value={`${fmt(outflow)}/yr`} color={C.ink}
+                          sub={`lifestyle + healthcare + tax${n === 2 && ft > fr.t ? ", once both retire" : ""}`}
+                          title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax, ${n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}`} />
+                        {taxLater && <Stat label="Avg tax" value={`${fmt(avgTax)}/yr`} color={C.ink} sub="over retirement" />}
+                      </>
+                    ) : (
+                      <>
+                        <Stat label="SS & pension" value={`${fmt(((fyRow?.ss || 0) + (fyRow?.pension || 0)) * dfl(ft))}/yr`} color={C.ink}
+                          sub={`${fmt((((fyRow?.ss || 0) + (fyRow?.pension || 0)) * dfl(ft)) / 12)}/mo guaranteed`} />
+                        <Stat label="From savings" value={`${fmt(((fyRow?.wP || 0) + (fyRow?.wR || 0) + (fyRow?.wX || 0)) * dfl(ft))}/yr`} color={C.ink}
+                          sub="this year’s draw" />
+                        <Stat label="Total outflow" value={`${fmt(outflow)}/yr`} color={C.ink}
+                          sub="lifestyle + healthcare + tax"
+                          title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax this year`} />
+                      </>
+                    )}
                   </div>
                 )}
                 {/* The bar is the market odds (what the verdict is based on), with a tick at the on-track bar. */}
@@ -1199,6 +1225,28 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 Counts once a person retires, including Medicare surcharges (IRMAA) at high income. Part B alone is about $209/mo in 2027, before Part D and out-of-pocket costs. Fidelity’s estimate for a 65-year-old is about $172,500 ($345,000 a couple), excluding long-term care. Your plan spends {fmt((rows.reduce((a, r) => a + (r.health || 0) * dfl(r.t), 0)))} {real ? "in today’s dollars" : "in future dollars"}.
               </div>
             </Panel>
+
+            {plan.hh === 2 && (
+              <Panel id="survivor" title="If one partner dies early" open={!!open.survivor} onToggle={() => tog("survivor")}
+                summary={plan.stress ? `${dies(plan.stress.who)} at ${plan.stress.age}` : "surviving-spouse test · off"}
+                summaryColor={plan.stress ? C.goldInk : undefined}>
+                <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, marginBottom: 14, lineHeight: 1.55, maxWidth: 620 }}>
+                  By default both of you live to the plan age. Turn this on to stress-test what happens if one partner dies early: the survivor keeps the larger Social Security check, the smaller one stops (a survivor benefit is claimed once, from 60 at a permanently reduced rate or at 67 in full), a deceased spouse’s pension stops unless you set a share that continues, the household files as a single filer, and spending adjusts.
+                </div>
+                <div style={{ maxWidth: 420, marginBottom: 12 }}>
+                  <Seg label="Who dies first in the test" value={plan.stress ? plan.stress.who : -1}
+                    onChange={(v) => setPl({ stress: v < 0 ? null : { who: v, age: Math.max(plan.people[v].age, plan.stress?.age ?? Math.min(100, Math.max(plan.people[v].age + 1, 75))) } })}
+                    options={[{ v: -1, l: "Off" }, { v: 0, l: pn(0) }, { v: 1, l: pn(1) }]} />
+                </div>
+                {plan.stress && (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
+                    <Field label={`Age at death (${pn(plan.stress.who)})`} value={plan.stress.age} onChange={(v) => setPl({ stress: { ...plan.stress, age: Math.round(v) } })} min={Math.max(55, plan.people[plan.stress.who].age)} max={95} step={1} accent={C.rose} limits={[Math.max(50, plan.people[plan.stress.who].age), 100]} />
+                    <Field label="Spending after a death" value={plan.survivorSpend} onChange={(v) => setPl({ survivorSpend: v })} min={50} max={100} step={5} suffix="% of before" accent={C.jade} limits={[40, 100]} />
+                    {plan.people.slice(0, 2).some((p) => p.pension > 0) && <Field label="Pension that continues to the survivor" value={plan.pensionSurv || 0} onChange={(v) => setPl({ pensionSurv: Math.round(v) })} min={0} max={100} step={25} suffix="% (0 = stops)" accent={C.steel} limits={[0, 100]} />}
+                  </div>
+                )}
+              </Panel>
+            )}
             </PanelGroup>
 
             <PanelGroup label="Inputs and data">
@@ -1241,26 +1289,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>Change in real spending each retirement year. Studies find spending often drifts down about 1% a year, then healthcare rises.</div>
                 </div>
               </div>
-              {plan.hh === 2 && (
-                <div style={{ marginTop: 6, paddingTop: 16, borderTop: `1px solid ${C.panelEdge}` }}>
-                  <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 4 }}>Surviving-spouse test</div>
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginBottom: 12, lineHeight: 1.5, maxWidth: 560 }}>
-                    By default both of you live to the plan age. Turn this on to see what happens if one of you dies early: the survivor keeps the larger Social Security check, the smaller one stops (a survivor benefit is claimed once, from 60 at a permanently reduced rate or at 67 in full), a deceased spouse's pension stops unless you set a share that continues, the household files as a single filer, and spending drops.
-                  </div>
-                  <div style={{ maxWidth: 420, marginBottom: 12 }}>
-                    <Seg label="Who dies first in the test" value={plan.stress ? plan.stress.who : -1}
-                      onChange={(v) => setPl({ stress: v < 0 ? null : { who: v, age: Math.max(plan.people[v].age, plan.stress?.age ?? Math.min(100, Math.max(plan.people[v].age + 1, 75))) } })}
-                      options={[{ v: -1, l: "Off" }, { v: 0, l: pn(0) }, { v: 1, l: pn(1) }]} />
-                  </div>
-                  {plan.stress && (
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
-                      <Field label={`Age at death (${pn(plan.stress.who)})`} value={plan.stress.age} onChange={(v) => setPl({ stress: { ...plan.stress, age: Math.round(v) } })} min={Math.max(55, plan.people[plan.stress.who].age)} max={95} step={1} accent={C.rose} limits={[Math.max(50, plan.people[plan.stress.who].age), 100]} />
-                      <Field label="Spending after a death" value={plan.survivorSpend} onChange={(v) => setPl({ survivorSpend: v })} min={50} max={100} step={5} suffix="% of before" accent={C.jade} limits={[40, 100]} />
-                      {plan.people.slice(0, 2).some((p) => p.pension > 0) && <Field label="Pension that continues to the survivor" value={plan.pensionSurv || 0} onChange={(v) => setPl({ pensionSurv: Math.round(v) })} min={0} max={100} step={25} suffix="% (0 = stops)" accent={C.steel} limits={[0, 100]} />}
-                    </div>
-                  )}
-                </div>
-              )}
             </Panel>
 
             <Panel id="table" title="Year by year" open={!!open.table} onToggle={() => tog("table")} summary={`${rows.length - 1} years`}>

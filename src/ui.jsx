@@ -418,8 +418,7 @@ export function baseCss() {
         }
         @media (max-width: 600px){
           .hide-narrow{ display: none !important; }
-          .basis-opt span:nth-child(2){ display: none; }
-          .basis-toggle{ display: flex !important; } .basis-opt{ flex: 1; padding: 8px 12px !important; }
+          .basis-toggle{ display: flex !important; } .basis-opt{ flex: 1; padding: 6px 8px !important; }
           /* First screen on a phone: get to the hero number without scrolling past a wall of explanation. */
           .topbar{ margin-bottom: 14px !important; }
           .m-head{ margin-bottom: 14px !important; gap: 10px !important; }
@@ -427,10 +426,11 @@ export function baseCss() {
           .m-banner{ margin-bottom: 10px !important; padding: 10px 14px !important; }
           .m-basis{ margin-bottom: 8px !important; }
           .m-head > div:last-child{ margin-top: 0 !important; }
-          .stat-strip{ grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+          .stat-strip{ grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; }
           .stat-strip > div{ padding: 8px 7px !important; }
-          .stat-strip .stat-sub{ display: none; }
-          .stat-strip .stat-val{ font-size: clamp(12px, 3.3vw, 14px) !important; }
+          .stat-strip .stat-label{ font-size: 9.5px !important; letter-spacing: .03em !important; }
+          .stat-strip .stat-sub{ font-size: 10px !important; line-height: 1.25 !important; }
+          .stat-strip .stat-val{ font-size: clamp(12.5px, 3.5vw, 14.5px) !important; }
           .show-narrow{ display: inline !important; }
           .panel-head{ flex-wrap: wrap; row-gap: 6px !important; }
           .panel-sum{ width: 100%; justify-content: space-between; text-align: left !important; }

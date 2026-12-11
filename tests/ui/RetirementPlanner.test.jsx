@@ -10,8 +10,8 @@ describe("Retirement planner smoke", () => {
   it("switches to a couple without crashing and offers the surviving-spouse test", async () => {
     renderPlanner();
     fireEvent.click(screen.getByRole("radio", { name: /Me \+ partner/ }));
-    // Assumptions panel holds the couple-only control
-    fireEvent.click(await screen.findByRole("button", { name: /Assumptions/ }));
+    // Dedicated couple-only panel in Go deeper holds the surviving-spouse test
+    fireEvent.click(await screen.findByRole("button", { name: /If one partner dies early/ }));
     const group = await screen.findByRole("radiogroup", { name: "Who dies first in the test" });
     expect(within(group).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Off", "You", "Partner"]);
     expect(screen.queryByText(/Surviving-spouse test is on/)).toBeNull();
@@ -24,6 +24,7 @@ describe("Retirement planner smoke", () => {
 
   it("does not offer the test for a single person", async () => {
     renderPlanner();
+    expect(screen.queryByRole("button", { name: /If one partner dies early/ })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: /Assumptions/ }));
     expect(screen.queryByRole("radiogroup", { name: "Who dies first in the test" })).toBeNull();
   }, 20000);
@@ -34,7 +35,7 @@ describe("Retirement planner smoke", () => {
     fireEvent.click(lock);
     await waitFor(() => expect(screen.getByRole("switch", { name: /locked at \$[\d,]+\/mo/ })).toBeInTheDocument(), { timeout: 25000 });
     // the 401(k) and other-saving inputs are locked while it's on
-    expect(screen.getByRole("slider", { name: /401\(k\) \/ 403\(b\) deferral/ })).toBeDisabled();
+    expect(screen.getByRole("slider", { name: /401\(k\) \/ 403\(b\) contribution/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("switch", { name: /locked at/ }));
     await waitFor(() => expect(screen.getByRole("switch", { name: /lock to the saving/ })).toBeInTheDocument(), { timeout: 25000 });
   }, 90000);
@@ -43,7 +44,7 @@ describe("Retirement planner smoke", () => {
     const errs = vi.spyOn(console, "error").mockImplementation(() => {});
     renderPlanner();
     fireEvent.click(screen.getByRole("radio", { name: /Me \+ partner/ }));
-    for (const re of [/What would it take/, /Social Security timing|When to claim/, /Assumptions/]) {
+    for (const re of [/What would it take/, /Social Security timing|When to claim/, /If one partner dies early/, /Assumptions/]) {
       const b = screen.queryByRole("button", { name: re });
       if (b && b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
     }
@@ -58,7 +59,7 @@ describe("Retirement planner smoke", () => {
   it("won't let the surviving-spouse test put a death before the person's current age", async () => {
     renderPlanner();
     fireEvent.click(screen.getByRole("radio", { name: /Me \+ partner/ }));
-    fireEvent.click(await screen.findByRole("button", { name: /Assumptions/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /If one partner dies early/ }));
     const group = await screen.findByRole("radiogroup", { name: "Who dies first in the test" });
     fireEvent.click(within(group).getByRole("radio", { name: "You" }));
     const typed = await screen.findByLabelText("Age at death (You) (type a value)");
@@ -81,4 +82,17 @@ describe("Retirement planner smoke", () => {
     expect(txt).toMatch(/of your pay|you retire at|raises your monthly/);
     expect(txt).not.toMatch(/You\u2019s|You retires|You is\b|You gets|You stops|until You\b/);
   }, 90000);
+
+  it("already-retired flow opens Social Security options and shows 3-tile retiree summary", async () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("radio", { name: "Already retired" }));
+    // Social Security & pension opens automatically and offers a direct link to enter the exact check
+    expect(screen.getByRole("button", { name: /Social Security & pension/ })).toHaveAttribute("aria-expanded", "true");
+    const strip = within(document.querySelector(".stat-strip"));
+    expect(strip.getByText(/SS & pension/i)).toBeInTheDocument();
+    expect(strip.getByText(/From savings/i)).toBeInTheDocument();
+    expect(strip.getByText(/Total outflow/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Know your monthly Social Security check/ }));
+    expect(screen.queryByLabelText(/Final salary/)).toBeNull();
+  }, 20000);
 });
