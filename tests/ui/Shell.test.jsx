@@ -38,6 +38,14 @@ describe("Retirement hero and setup stay uncluttered", () => {
     expect(screen.getAllByLabelText(/Employer match/).length).toBeGreaterThan(0);
   });
 
+  it("saved balances are typed, with no slider under them", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    expect(screen.getAllByLabelText(/Pre-tax \(401\(k\)/).length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText(/Pre-tax.*\(slider\)/)).toBeNull();
+    expect(screen.queryByLabelText(/Roth \(Roth.*\(slider\)/)).toBeNull();
+    expect(screen.getAllByLabelText(/Salary today.*\(slider\)/).length).toBeGreaterThan(0);
+  });
+
   it("hides person name inputs for a single user and shows them for a couple", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
     expect(screen.queryByLabelText("Person 1 name")).toBeNull();

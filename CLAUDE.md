@@ -170,6 +170,7 @@ Apply hidden when on track, the Saved column).
   "lowest tax" badge decides). Fine print (lifestyle definition, odds tiers) lives under the chart. The hero follows the Savings
   chart's pointer, like college's scrub. Bands get direct labels; series that are all zero are not drawn.
 - **Helper text is sparse:** a field gets a hint line only when the label can't carry it (return before retirement, volatility, state tax, gains share). Don't re-add hints for Inflation or Return in retirement, "plan runs until", or the Roth-vs-IRA destination when other saving is $0.
+- **Exports carry the way out:** the retirement PDF shows the insight sentence (`rep.funded.way`, plain text via `nodeText`) under the hero and must still be one page for the long-name couple; the college PDF has a "To hit goal" ($/mo, `need`) column; college CSV metadata lines give funded % and needs/mo per child plus a combined line; the retirement CSV person line names where other saving goes. Saved-balance fields are typed only (`CurrencyInput noSlider`). The dollars explainer is a `<details>` under How it works; the phone "Enter your own numbers" bar is a slim pill.
 - **Words:** "lifestyle spending" = the user's target (after tax, excludes healthcare and tax); "total outflow"
   = lifestyle + healthcare + tax. Couples: say whose age a figure uses (`untilTxt`, "{name}'s age").
 - **Checkpoints** (income replaced, savings replace — Fidelity's 45% of pre-retirement pay) are measured at the first year everyone is retired and

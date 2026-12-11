@@ -185,7 +185,7 @@ function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, tota
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
             <tr>
-              <th style={{ ...th, textAlign: "left" }}>Child</th><th style={th}>Age</th><th style={th}>College</th><th style={th}>Per month</th>
+              <th style={{ ...th, textAlign: "left" }}>Child</th><th style={th}>Age</th><th style={th}>College</th><th style={th}>Per month</th><th style={th}>To hit goal</th>
               <th style={th}>Start</th><th style={th}>Invested</th><th style={th}>Growth</th><th style={th}>At 18</th><th style={th}>Goal</th><th style={th}>% of goal</th>
             </tr>
           </thead>
@@ -195,7 +195,7 @@ function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, tota
                 <td style={{ ...td, textAlign: "left", fontFamily: sans, fontWeight: 600 }}>
                   <svg width="18" height="6" style={{ marginRight: 5 }}><line x1="0" y1="3" x2="18" y2="3" stroke={P_COLORS[c.i]} strokeWidth="2.4" strokeDasharray={P_DASH[c.i]} /></svg>{c.displayName}
                 </td>
-                <td style={td}>{c.age}</td><td style={td}>{c.classYear}</td><td style={td}>{money(c.effMonthly)}</td>
+                <td style={td}>{c.age}</td><td style={td}>{c.classYear}</td><td style={td}>{money(c.effMonthly)}</td><td style={td}>{c.need != null ? money(c.need) : "—"}</td>
                 <td style={td}>{money(c.start)}</td><td style={td}>{money(c.end.principal)}</td><td style={td}>{money(c.end.interest)}</td>
                 <td style={{ ...td, fontWeight: 700 }}>{money(c.end.balance)}</td><td style={td}>{money(c.goal)}</td>
                 <td style={td}>{c.goal > 0 ? Math.round((c.end.balance / c.goal) * 100) + "%" : "—"}</td>
@@ -205,7 +205,7 @@ function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, tota
               <tr style={{ fontWeight: 700 }}>
                 <td style={{ ...td, textAlign: "left", fontFamily: sans, borderBottom: `1.5px solid ${P_INK}` }}>Total</td>
                 <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }} /><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }} />
-                <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalMonthly)}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalStart)}</td>
+                <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalMonthly)}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(computed.reduce((a, c) => a + (c.need || 0), 0))}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalStart)}</td>
                 <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalPrincipal)}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalInterest)}</td>
                 <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalWealth)}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalGoal)}</td>
                 <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{goalPct != null ? Math.round(goalPct) + "%" : "—"}</td>
@@ -630,13 +630,16 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     ].map((row) => "# " + row.map(cell).join(","));
     const perChild = computed.map((c) =>
       "# " + [c.displayName, `age ${c.age}`, `start ${money(c.start)}`, `monthly ${money(c.effMonthly)}`,
-        `college starts ${c.classYear}`, `4-yr goal ${money(c.goal)}`].map(cell).join(","));
+        `college starts ${c.classYear}`, `4-yr goal ${money(c.goal)}`,
+        `funded ${c.goal > 0 ? Math.round((c.end.balance / c.goal) * 100) : 0}%`, ...(c.need != null ? [`needs ${money(c.need)}/mo to hit goal`] : [])].map(cell).join(","));
+    const tGoal = computed.reduce((a, c) => a + (c.goal || 0), 0), tBal = computed.reduce((a, c) => a + c.end.balance, 0);
+    const combined = computed.length > 1 && tGoal > 0 ? ["# " + ["Combined", `balance at 18 ${money(tBal)}`, `goal ${money(tGoal)}`, `funded ${Math.round((tBal / tGoal) * 100)}%`, "each child at their own age 18"].map(cell).join(",")] : [];
     const year0 = new Date().getFullYear();
     const header = ["child", "age", "calendar_year", "balance", "total_contributed", "compound_growth", "monthly_contribution", "college_goal"];
     const rows = [header];
     computed.forEach((c) => c.series.forEach((p) =>
       rows.push([c.displayName, p.age, year0 + (p.age - c.age), money(p.balance), money(p.principal), money(p.interest), money(c.effMonthly), money(c.goal)])));
-    const csv = "\uFEFF" + [...meta, ...perChild, "", ...rows.map((r) => r.map(cell).join(","))].join("\r\n") + "\r\n";
+    const csv = "\uFEFF" + [...meta, ...perChild, ...combined, "", ...rows.map((r) => r.map(cell).join(","))].join("\r\n") + "\r\n";
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -822,15 +825,15 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
           <main style={{ minWidth: 0 }}>
             <a href="#controls" className="mobile-only no-print m-banner" style={{
-              textDecoration: "none", marginBottom: 18, padding: "14px 16px", borderRadius: 12,
+              textDecoration: "none", marginBottom: 18, padding: "9px 14px", borderRadius: 999,
               border: `1.5px solid ${C.gold}`, background: "rgba(229,181,103,.12)",
               alignItems: "center", justifyContent: "space-between", gap: 12,
             }}>
               <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 15, fontWeight: 600 }}>Enter your own numbers</span>
+                <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 14, fontWeight: 600 }}>Enter your own numbers</span>
                 <span className="hide-narrow" style={{ color: C.sub, fontFamily: F.sans, fontSize: 12.5 }}>These are just example figures</span>
               </span>
-              <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 24, fontWeight: 700, flexShrink: 0 }}>↓</span>
+              <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 18, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
             <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
               <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
@@ -1184,14 +1187,13 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               (what it’s worth in purchasing power now). The gap above your contributions is growth you never paid in.
             </Step>
           </div>
-          <div className="panel-card" style={{ marginTop: 18, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "20px 24px" }}>
-            <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>
-              <strong style={{ color: C.ink }}>Future vs. today’s dollars.</strong> A $200k balance in 18 years
+          <details className="no-print" style={{ marginTop: 14, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>
+            <summary style={{ cursor: "pointer", color: C.goldInk, fontWeight: 600, fontSize: 13.5 }}>Future vs. today’s dollars: what’s the difference?</summary>
+            <p style={{ margin: "10px 0 0", maxWidth: 760 }}>A $200k balance in 18 years
               buys far less than $200k today. “Today’s $” is just a lens over the same plan: it divides each future
               balance and goal back down by inflation over the years until college, so the numbers reflect real
-              purchasing power. Your monthly deposit and the funding % don’t change — only the magnitudes shrink.
-            </p>
-          </div>
+              purchasing power. Your monthly deposit and the funding % don’t change — only the magnitudes shrink.</p>
+          </details>
         </section>
 
         <section id="about" style={{ marginTop: 56, scrollMarginTop: 20, paddingBottom: 20 }}>

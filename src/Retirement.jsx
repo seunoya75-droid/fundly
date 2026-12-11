@@ -53,6 +53,14 @@ const guideMultiple = (age) => {
   return 10;
 };
 
+// Plain text of a React node (for the print report, which can't show JSX built for the screen).
+function nodeText(n) {
+  if (n == null || typeof n === "boolean") return "";
+  if (typeof n === "string" || typeof n === "number") return String(n);
+  if (Array.isArray(n)) return n.map(nodeText).join("");
+  return nodeText(n.props?.children);
+}
+
 function Stat({ label, value, sub, color, title }) {
   return (
     <div title={title} style={{ padding: "10px 13px", minWidth: 0 }}>
@@ -600,7 +608,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     ].map((row) => "# " + row.map(cell).join(","));
     const who = people.map((p, i) => "# " + [
       nm(i), `age ${p.age}`, isRetiredNow(p) ? "retired" : `retires ${p.retAge}`,
-      `salary ${p.income}`, ...(isRetiredNow(p) ? [] : [`401k ${p.defPct}%`, `match ${p.matchPct}%`, ...(p.otherMo > 0 ? [`other ${p.otherMo}/mo`] : [])]),
+      `salary ${p.income}`, ...(isRetiredNow(p) ? [] : [`401k ${p.defPct}%`, `match ${p.matchPct}%`, ...(p.otherMo > 0 ? [`other ${p.otherMo}/mo to ${({ roth: "Roth IRA", trad: "traditional IRA", taxable: "taxable" })[p.otherDest] || p.otherDest}`] : [])]),
       `claims SS ${res.ssStart[i]}`, ...(p.pension > 0 ? [`pension ${p.pension}/mo @ ${p.pensionAge}`] : []),
     ].map(cell).join(","));
     const header = ["calendar_year", people.length === 2 ? `age_${nm(0)}` : "age", ...(n === 2 ? [`age_${nm(1)}`] : []), "pretax_balance", "roth_balance", "taxable_balance", "total_balance",
@@ -641,14 +649,14 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       hero: { value: heroValue, retAge: people[0].retAge, label: atToday && retired ? "savings today" : "projected savings at retirement", context: retired ? `${n === 2 ? own + " " : ""}age ${fr.age}, ${retYear}` : "end of plan" },
       // Compact wording for the one-page print (the screen version names both partners' ages).
       verdict: { kind: verdict.kind, label: verdictPlain, detail: !res.ok ? `Savings run out around ${n === 2 ? `${own} age` : "age"} ${depletedAge}.` : succ == null ? `Lasts ${n === 2 ? "to the plan end" : `to age ${eff.planTo}`} at a steady return.` : `Lasts ${n === 2 ? "to the plan end" : `to age ${eff.planTo}`} at a steady return; ${succLabel} of 500 simulated markets did.` },
-      funded: { supports: lensSpend(sustain), target: lensSpend(target), pct: fundedPct, odds: succ, oddsLabel: succLabel, sims: mcSims, bar: ODDS_BAR },
+      funded: { supports: lensSpend(sustain), target: lensSpend(target), pct: fundedPct, odds: succ, oddsLabel: succLabel, sims: mcSims, bar: ODDS_BAR, way: nodeText(insight) },
       chart: chartData, years: yrs,
       assume: [[eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? "Return" : "Return before/after", eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}%` : `${eff.rAcc}% / ${eff.rRet}%`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
         ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", `${eff.stateTax}% flat`],
         ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name], ["Market odds", succLabel]],
       notes: `Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modeled.${eff.stress && eff.hh === 2 ? ` Test: ${dies(eff.stress.who)} at ${eff.stress.age}${eff.pensionSurv > 0 ? ` (${eff.pensionSurv}% pension continues)` : ""}.` : ""}`,
     };
-  }, [res, rows, eff, real, qr, heroValue, sustain, fundedPct, succLabel, chartData]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [res, rows, eff, real, qr, heroValue, sustain, fundedPct, succLabel, chartData, insight]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const personCard = (p, i) => {
     const who = nm(i), col = pcol(i);
@@ -696,9 +704,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
         <div style={{ height: 1, background: C.panelEdge, margin: "6px 0 16px" }} />
         <div style={{ fontFamily: F.sans, fontSize: 11.5, color: C.sub, letterSpacing: ".08em", textTransform: "uppercase", fontWeight: 600, marginBottom: 12 }}>Saved so far</div>
-        <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setP(i, { preTax: v })} base={1000000} step={5000} accent={C.palette[3]} />
-        <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setP(i, { roth: v })} base={500000} step={2500} accent={C.palette[1]} />
-        <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setP(i, { taxable: v })} base={500000} step={2500} accent={C.steel} />
+        <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setP(i, { preTax: v })} base={1000000} step={5000} accent={C.palette[3]} noSlider />
+        <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setP(i, { roth: v })} base={500000} step={2500} accent={C.palette[1]} noSlider />
+        <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setP(i, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
 
         {!retiredNow && <>
         <div style={{ height: 1, background: C.panelEdge, margin: "6px 0 16px" }} />
@@ -856,12 +864,12 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           </aside>
 
           <main style={{ minWidth: 0 }}>
-            <a href="#controls" className="mobile-only no-print m-banner" style={{ textDecoration: "none", marginBottom: 18, padding: "14px 16px", borderRadius: 12, border: `1.5px solid ${C.gold}`, background: GOLD_TINT, alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <a href="#controls" className="mobile-only no-print m-banner" style={{ textDecoration: "none", marginBottom: 18, padding: "9px 14px", borderRadius: 999, border: `1.5px solid ${C.gold}`, background: GOLD_TINT, alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 15, fontWeight: 600 }}>{isDefaultPlan ? "Enter your own numbers" : "Adjust your numbers"}</span>
+                <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 14, fontWeight: 600 }}>{isDefaultPlan ? "Enter your own numbers" : "Adjust your numbers"}</span>
                 <span className="hide-narrow" style={{ color: C.sub, fontFamily: F.sans, fontSize: 12.5 }}>{isDefaultPlan ? "These are just example figures" : "Jump to your inputs"}</span>
               </span>
-              <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 24, fontWeight: 700, flexShrink: 0 }}>↓</span>
+              <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 18, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
             <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
               <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
@@ -1307,11 +1315,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               See whether the money reaches your plan age, how it holds up across 500 simulated markets, the earliest you could retire and the least you must save. Compare withdrawal orders and claim ages.
             </Step>
           </div>
-          <div className="panel-card" style={{ marginTop: 18, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "20px 24px" }}>
-            <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>
-              <strong style={{ color: C.ink }}>Future vs. today’s dollars.</strong> Retirement spans decades, so a figure in 2060 is hard to judge. “Today’s $” is only a lens over the same plan: it divides each future amount back by inflation, so you can read everything in today’s purchasing power. The plan — your savings rate, taxes and odds — doesn’t change between views.
-            </p>
-          </div>
+          <details className="no-print" style={{ marginTop: 14, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>
+            <summary style={{ cursor: "pointer", color: C.goldInk, fontWeight: 600, fontSize: 13.5 }}>Future vs. today’s dollars: what’s the difference?</summary>
+            <p style={{ margin: "10px 0 0", maxWidth: 760 }}>Retirement spans decades, so a figure in 2060 is hard to judge. “Today’s $” is only a lens over the same plan: it divides each future amount back by inflation, so you can read everything in today’s purchasing power. The plan — your savings rate, taxes and odds — doesn’t change between views.</p>
+          </details>
         </section>
 
         <section id="about" style={{ marginTop: 56, scrollMarginTop: 20, paddingBottom: 20 }}>

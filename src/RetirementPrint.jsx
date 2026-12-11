@@ -52,6 +52,8 @@ export default function RetirementPrint({ rep }) {
         </div>
       </div>
 
+      {funded.way ? <div style={{ fontSize: "8.5pt", fontWeight: 600, margin: "-6px 0 8px" }}>{funded.way}</div> : null}
+
       <div style={{ breakInside: "avoid", marginBottom: 12 }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px", fontSize: "8.5pt", marginBottom: 2 }}>
           {[["Pre-tax", P_COLORS[3]], ["Roth", P_COLORS[1]], ["Taxable", "#8a8f98"]].map(([l, c]) => (
@@ -61,7 +63,7 @@ export default function RetirementPrint({ rep }) {
           ))}
           <span style={{ color: P_SUB }}>Account balances by {hh === 2 ? (people[0].name === "You" ? "your age" : `${people[0].name}’s age`) : "age"}; {hero.label === "savings today" ? "already retired" : `retirement at ${hero.retAge}`}.</span>
         </div>
-        <ComposedChart width={700} height={150} data={chart} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
+        <ComposedChart width={700} height={122} data={chart} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
           <CartesianGrid stroke="#e4ded2" vertical={false} />
           <XAxis dataKey="age" type="number" domain={["dataMin", "dataMax"]} tick={{ fontSize: 10, fill: P_SUB }} tickLine={false} axisLine={{ stroke: P_SUB }} />
           <YAxis domain={[0, tickTop]} ticks={ticks} tickFormatter={short} tick={{ fontSize: 10, fill: P_SUB }} tickLine={false} axisLine={false} width={46} />

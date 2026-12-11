@@ -113,7 +113,7 @@ export function Field({ who, label, suffix, value, onChange, min, max, step, acc
   );
 }
 
-export function CurrencyInput({ who, label, hint, value, onChange, accent = C.gold, base, step, disabled }) {
+export function CurrencyInput({ who, label, hint, value, onChange, accent = C.gold, base, step, disabled, noSlider }) {
   // The slider's range grows in steps of `base` to fit the value; while the slider is in use the range is
   // frozen, so dragging down past a step doesn't shrink it and jump the thumb under the finger.
   const [frozenMax, setFrozenMax] = useState(null);
@@ -160,12 +160,12 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
             color: C.ink, fontFamily: F.mono, fontSize: 15, fontVariantNumeric: "tabular-nums" }}
         />
       </div>
-      <input type="range" min={0} max={sliderMax} step={step} value={Math.min(value, sliderMax)} disabled={disabled}
+      {!noSlider && <input type="range" min={0} max={sliderMax} step={step} value={Math.min(value, sliderMax)} disabled={disabled}
         aria-label={`${who ? who + " — " : ""}${label} (slider)`}
         onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
         onPointerDown={() => setFrozenMax(sliderMax)} onPointerUp={() => setFrozenMax(null)} onPointerCancel={() => setFrozenMax(null)}
         onFocus={() => setFrozenMax(sliderMax)} onBlur={() => setFrozenMax(null)}
-        style={{ width: "100%", marginTop: 10, accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
+        style={{ width: "100%", marginTop: 10, accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />}
     </div>
   );
 }
