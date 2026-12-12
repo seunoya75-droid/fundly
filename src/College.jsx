@@ -742,7 +742,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                       <div style={{ marginTop: 12 }}>
                         <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Set a custom goal" hint={`${basisWord} dollars`} value={c.goal} onChange={(v) => updateChild(c.i, { goalOverride: realDollars ? Math.round(v * Math.pow(1 + infl, c.yrs)) : v })} base={800000} step={5000} accent={c.color} />
                         {custom && (
-                          <button onClick={() => updateChild(c.i, { goalOverride: null })} style={{ background: "transparent", border: "none", color: c.color, cursor: "pointer", fontFamily: F.sans, fontSize: 12, padding: 0, marginTop: -8 }}>
+                          <button className="tap" onClick={() => updateChild(c.i, { goalOverride: null })} style={{ background: "transparent", border: "none", color: c.color, cursor: "pointer", fontFamily: F.sans, fontSize: 12, padding: 0, marginTop: -8 }}>
                             ↺ use the estimate ({fmt(c.autoGoal)})
                           </button>
                         )}
@@ -816,7 +816,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                         {aidPct > 0
                           ? <>Goal subtracts ~{aidPct}% expected aid — you’re {Math.round(heroGoalPct)}% of the way.</>
                           : <>Full sticker price — most families pay less after aid.{" "}
-                            <button onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
+                            <button className="tap" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
                               style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>Set expected aid</button>.</>}
                       </div>
                     )}
