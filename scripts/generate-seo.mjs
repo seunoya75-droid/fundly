@@ -54,8 +54,8 @@ function renderAppPage({ urlPath, title, description, h1, lead, bullets, faq }) 
       <p style="font-size:16px;margin:0 0 18px">${esc(lead)}</p>
       ${bullets?.length ? `<ul style="margin:0 0 22px;padding-left:20px">${bullets.map((b) => `<li style="margin:6px 0">${esc(b)}</li>`).join("")}</ul>` : ""}
       ${faq?.length ? `<section>${faq.map(([q, a]) => `<h2 style="color:#F4F1EA;font-size:18px;margin:18px 0 6px">${esc(q)}</h2><p style="margin:0 0 10px">${esc(a)}</p>`).join("")}</section>` : ""}
-      <p style="margin-top:20px;font-size:12.5px;color:#8B94A5">Educational tool for planning estimates only, not financial or tax advice. Tax rules, caps, and rates change, so verify figures for your situation.</p>
-      <p style="margin-top:16px;font-size:13px"><a href="/#college" style="color:#E5B567">Open College Calculator</a> · <a href="/#retirement" style="color:#E5B567">Open Retirement Calculator</a> · <a href="/529-tax-deduction/" style="color:#E5B567">All 50 states’ 529 tax rules</a></p>
+      <p style="margin-top:20px;font-size:12.5px;color:#8B94A5">Fundly provides hypothetical estimates for educational purposes only—not financial, investment, tax, or legal advice, and using it does not create an advisory or fiduciary relationship. Tax rules, caps, and rates change; results are provided “as is” with no guarantee of accuracy, so verify figures with a qualified professional.</p>
+      <p style="margin-top:16px;font-size:13px"><a href="/#college" style="color:#E5B567">Open College Calculator</a> · <a href="/#retirement" style="color:#E5B567">Open Retirement Calculator</a> · <a href="/529-tax-deduction/" style="color:#E5B567">All 50 states’ 529 tax rules</a> · <a href="/legal/" style="color:#E5B567">Terms &amp; Privacy</a></p>
     </main>`;
 
   let html = baseHtml;
@@ -253,7 +253,10 @@ const hubHtml = `<!DOCTYPE html>
       </table>
     </div>
     </main>
-    <footer class="foot">State 529 rules as of ${STATE_TAX_DATA_YEAR} (Tax Foundation &amp; savingforcollege.com). Estimates for planning only, not financial or tax advice. Calculations run in your browser, and visits are counted with cookieless Cloudflare Web Analytics. <a href="/#college">Open College Calculator →</a> · <a href="/#retirement">Open Retirement Calculator →</a> · <a href="/licenses.txt">Licenses</a></footer>
+    <footer class="foot">
+      <p style="margin:0 0 8px">State 529 rules as of ${STATE_TAX_DATA_YEAR} (Tax Foundation &amp; savingforcollege.com). Calculations run in your browser, and visits are counted with cookieless Cloudflare Web Analytics. <a href="/#college">Open College Calculator →</a> · <a href="/#retirement">Open Retirement Calculator →</a> · <a href="/legal/">Terms &amp; Privacy</a> · <a href="/licenses.txt">Licenses</a></p>
+      <p style="margin:0 auto;max-width:760px;font-size:11.5px;line-height:1.55">Fundly provides hypothetical estimates for educational purposes only—not financial, investment, tax, or legal advice, and using it does not create an advisory or fiduciary relationship. Tax laws, caps, and rates change; results are provided “as is” with no guarantee of accuracy, so verify figures with a qualified professional before making financial decisions.</p>
+    </footer>
   </div>
 </body>
 </html>
@@ -301,6 +304,7 @@ for (const [rel, shareTitle, shareDesc] of [
 }
 
 // 5. Write complete sitemap.xml into dist/
+sitemapUrls.push({ loc: `${SITE}/legal/`, priority: "0.3" });
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapUrls.map((u) => `  <url><loc>${esc(u.loc)}</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>${u.priority}</priority></url>`).join("\n")}

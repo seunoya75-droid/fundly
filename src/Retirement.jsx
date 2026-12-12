@@ -1417,11 +1417,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 The main projection uses one steady return. The “Market range” view and “Chance money lasts” score add year-to-year swings, because the order of good and bad years matters most just before and after you retire.
               </p>
               <p style={{ margin: "0 0 12px", fontSize: 13.5, color: C.sub, lineHeight: 1.6 }}>
-                Social Security is estimated from today’s pay unless you enter your own figure from ssa.gov. This is an educational tool, not financial or tax advice.
+                Social Security is estimated from today’s pay unless you enter your own figure from ssa.gov. This is an educational tool, not financial, investment, tax, or legal advice.
               </p>
               <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.6 }}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.goldInk} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-1px", marginRight: 5 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                Your numbers stay in your browser and are never sent to a server or seen by anyone, including us. <span style={{ color: C.sub }}>Your plan lives in the page link, which is how sharing works (including anonymized and blank-template links). We count page visits with cookieless Cloudflare Web Analytics, and it never sees anything you enter.</span>
+                Your numbers stay in your browser and are never sent to a server or seen by anyone, including us. <span style={{ color: C.sub }}>Your plan lives in the page link, which is how sharing works (including anonymized and blank-template links). We count page visits with cookieless Cloudflare Web Analytics, and it never sees anything you enter.{" "}<a href="/legal/#privacy" style={{ color: C.goldInk, textDecoration: "none", fontWeight: 500 }}>Privacy details →</a></span>
               </p>
             </div>
           </div>
@@ -1432,7 +1432,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <a href="https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>CMS 2027 Medicare premiums (Nov 2026)</a> ·{" "}
             <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>IRS Pub. 590-B (RMDs)</a> ·{" "}
             <a href="https://www.fidelity.com/viewpoints/retirement/how-much-do-i-need-to-retire" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>Fidelity savings guidelines</a> ·{" "}
-            <a href="/licenses.txt" style={{ color: C.sub }}>Licenses</a> · Fundly is an educational tool, not financial or tax advice.
+            <a href="/legal/" style={{ color: C.sub }}>Terms &amp; Privacy</a> ·{" "}
+            <a href="/licenses.txt" style={{ color: C.sub }}>Licenses</a>
           </p>
           <p className="no-print" style={{ margin: "10px 0 0", textAlign: "center", fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>
             Guides:{" "}
@@ -1441,6 +1442,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <a href="/early-retirement-rule-of-55/" style={{ color: C.sub }}>Rule of 55</a> ·{" "}
             <a href="/surviving-spouse-retirement-calculator/" style={{ color: C.sub }}>Surviving spouse</a> ·{" "}
             <a href="/529-tax-deduction/" style={{ color: C.sub }}>50-state 529 tax rules</a>
+          </p>
+          <p className="no-print" style={{ margin: "10px auto 0", maxWidth: 780, textAlign: "center", fontSize: 11.5, lineHeight: 1.55, color: C.sub, fontFamily: F.sans }}>
+            Fundly provides hypothetical estimates for educational purposes only—not financial, investment, tax, or legal advice, and using it does not create an advisory or fiduciary relationship. Tax laws, benefit formulas, and costs change; results are provided “as is” with no guarantee of accuracy, so verify figures with a qualified professional before making financial decisions.
           </p>
         </section>
       </div>

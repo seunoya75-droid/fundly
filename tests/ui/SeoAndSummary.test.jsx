@@ -82,17 +82,29 @@ describe("SEO routes", () => {
     const nm = fs.readFileSync(path.join(dist, "529-tax-deduction/new-mexico/index.html"), "utf8");
     expect(nm).not.toMatch(/At a representative [\d.]+% state tax rate\./);
     expect(nm).not.toContain("up to New Mexico’s cap");
-    expect(nm).toMatch(/not financial or tax advice/i);
+    expect(nm).toMatch(/not financial, investment, tax, or legal advice/i);
+    expect(nm).toContain('href="/legal/"');
 
     const ind = fs.readFileSync(path.join(dist, "529-tax-deduction/indiana/index.html"), "utf8");
     expect(ind).not.toContain("capped at up to");
-    expect(ind).toMatch(/not financial or tax advice/i);
+    expect(ind).toMatch(/not financial, investment, tax, or legal advice/i);
 
     const surv = fs.readFileSync(path.join(dist, "surviving-spouse-retirement-calculator/index.html"), "utf8");
     expect(surv).not.toContain("Share anonymously via URL");
-    expect(surv).toMatch(/not financial or tax advice/i);
+    expect(surv).toMatch(/not financial, investment, tax, or legal advice/i);
+
+    expect(hub).toContain('href="/legal/">Terms &amp; Privacy</a>');
+    expect(hub).toMatch(/provided “as is”/i);
+
+    const legal = fs.readFileSync(path.join(dist, "legal/index.html"), "utf8");
+    expect(legal).toContain('id="terms"');
+    expect(legal).toContain('id="privacy"');
+    expect(legal).toContain("Cloudflare Web Analytics");
+    expect(legal).toContain("fundly-theme");
+    expect(legal).not.toMatch(/<script\b/i);
 
     const sitemap = fs.readFileSync(path.join(dist, "sitemap.xml"), "utf8");
+    expect(sitemap).toContain("https://fundlysavings.com/legal/");
     for (const rel of ["s/index.html", "s/plan/index.html", "s/anon/index.html", "s/template/index.html", "s/qr/index.html", "start/from-share/index.html"]) {
       const html = fs.readFileSync(path.join(dist, rel), "utf8");
       expect(html).toContain('content="noindex, nofollow"');
@@ -188,6 +200,21 @@ describe("Security, freshness, and WCAG contrast tokens", () => {
     expect(headers).toContain("! Referrer-Policy");
     expect(headers).toContain("Referrer-Policy: no-referrer");
     expect(fs.existsSync(path.resolve("public/licenses.txt"))).toBe(true);
+    expect(fs.existsSync(path.resolve("public/legal/index.html"))).toBe(true);
+  });
+
+  it("College and Retirement footers link to /legal/ and display strengthened as-is / non-fiduciary disclaimer", () => {
+    const c = render(<CollegePlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    expect(c.getByRole("link", { name: "Terms & Privacy" })).toHaveAttribute("href", "/legal/");
+    expect(c.getByText(/not financial, investment, tax, or legal advice/i, { selector: "p.no-print" })).toBeInTheDocument();
+    expect(c.getByText(/advisory or fiduciary relationship/i)).toBeInTheDocument();
+    c.unmount();
+
+    const r = render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    expect(r.getByRole("link", { name: "Terms & Privacy" })).toHaveAttribute("href", "/legal/");
+    expect(r.getByText(/not financial, investment, tax, or legal advice/i, { selector: "p.no-print" })).toBeInTheDocument();
+    expect(r.getByText(/advisory or fiduciary relationship/i)).toBeInTheDocument();
+    r.unmount();
   });
 
   it("LIGHT and DARK ink tokens meet WCAG AA (>=4.5:1) and controlEdge meets 1.4.11 (>=3.0:1)", () => {

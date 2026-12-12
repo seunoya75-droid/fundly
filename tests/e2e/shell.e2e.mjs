@@ -100,13 +100,14 @@ const open = async (w = 1280, opts = {}) => {
   check("Example plan pill hides after editing", (await page.locator('text="Example plan"').count()) === 0);
   check("  no console errors", page.errors.length === 0, page.errors.join("; "));
 }
-{ // 320px reflow floor: zero horizontal overflow in both planners.
-  for (const [name, hash] of [["college", "#college"], ["retirement", "#retirement"]]) {
+{ // 320px reflow floor: zero horizontal overflow in both planners and /legal/.
+  for (const [name, urlPath] of [["college", "#college"], ["retirement", "#retirement"], ["legal", "legal/"]]) {
     const page = await open(320);
-    await page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
+    await page.goto(BASE + urlPath, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(1200);
     const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     check(`${name} has zero horizontal overflow at 320px`, sw <= cw, `${sw}/${cw}`);
+    check(`  ${name} has no console errors`, page.errors.length === 0, page.errors.join("; "));
   }
 }
 await browser.close();

@@ -1151,11 +1151,11 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 many 529s shift toward bonds as the child nears college, so treat this as a long-run guide rather than a guarantee.
               </p>
               <p style={{ margin: "0 0 12px", fontSize: 13.5, color: C.sub, lineHeight: 1.6 }}>
-                Cost estimates are rough national ballparks. This is an educational tool, not financial or tax advice.
+                Cost estimates are rough national ballparks. This is an educational tool, not financial, investment, tax, or legal advice.
               </p>
               <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.6 }}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.goldInk} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-1px", marginRight: 5 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                Your numbers stay in your browser and are never sent to a server or seen by anyone, including us. <span style={{ color: C.sub }}>Your plan lives in the page link, which is how sharing works (including anonymized and blank-template links). We count page visits with cookieless Cloudflare Web Analytics, and it never sees anything you enter.</span>
+                Your numbers stay in your browser and are never sent to a server or seen by anyone, including us. <span style={{ color: C.sub }}>Your plan lives in the page link, which is how sharing works (including anonymized and blank-template links). We count page visits with cookieless Cloudflare Web Analytics, and it never sees anything you enter.{" "}<a href="/legal/#privacy" style={{ color: C.goldInk, textDecoration: "none", fontWeight: 500 }}>Privacy details →</a></span>
               </p>
             </div>
           </div>
@@ -1165,7 +1165,11 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <a href="/529-tax-deduction/" style={{ color: C.sub }}>50-state 529 tax rules (2026)</a>{" "}
             (<a href="https://www.savingforcollege.com/article/how-much-is-your-state-s-529-plan-tax-deduction-really-worth" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>Saving for College</a>,{" "}
             <a href="https://taxfoundation.org/data/all/state/state-income-tax-rates/" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>Tax Foundation</a>) ·{" "}
-            <a href="/licenses.txt" style={{ color: C.sub }}>Licenses</a> · Fundly is an educational tool, not financial or tax advice.
+            <a href="/legal/" style={{ color: C.sub }}>Terms &amp; Privacy</a> ·{" "}
+            <a href="/licenses.txt" style={{ color: C.sub }}>Licenses</a>
+          </p>
+          <p className="no-print" style={{ margin: "10px auto 0", maxWidth: 780, textAlign: "center", fontSize: 11.5, lineHeight: 1.55, color: C.sub, fontFamily: F.sans }}>
+            Fundly provides hypothetical estimates for educational purposes only—not financial, investment, tax, or legal advice, and using it does not create an advisory or fiduciary relationship. Tax laws, benefit formulas, and costs change; results are provided “as is” with no guarantee of accuracy, so verify figures with a qualified professional before making financial decisions.
           </p>
         </section>
       </div>
