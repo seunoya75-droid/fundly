@@ -802,11 +802,12 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const ssMonthly = res.pia[i] * claimFactor(res.ssStart[i]);
     const collecting = p.claimAge <= p.age;
     const ssKey = `ss${i}`;
+    const defMo = Math.round(defAnnual / 12);
     const needAmt = need ? `${fmt(need.monthly)}/mo (${Math.round(need.pctPay)}% of pay)` : "";
     const needTxt = need === undefined ? `finding the saving for an ${BAR_PCT}% chance…`
       : need === null ? `Saving alone can’t reach an ${BAR_PCT}% chance. Try retiring later or spending less`
         : need.monthly === 0 ? `already at ${BAR_PCT}%+ with no new saving`
-          : lockedOn ? `✓ locked at ${needAmt} (reaches ${BAR_PCT}% chance)` : `lock to the saving for an ${BAR_PCT}% chance · ${needAmt}`;
+          : lockedOn ? `✓ locked at ${fmt(need.monthly)}/mo · ${Math.round(need.pctPay)}% of pay (hits ${BAR_PCT}% chance)` : `lock to the saving for an ${BAR_PCT}% chance · ${needAmt}`;
     return (
       <div key={i} style={n === 2
         ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${col}`, borderRadius: 14, padding: "15px 16px 17px" }
@@ -864,7 +865,16 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               : null)} />
         {need === null
           ? <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 8 }}>{needTxt}.</div>
-          : <LockRow on={lockedOn} color={pink(i)} need={need?.monthly ?? 0} onClick={() => setP(i, { lock: !p.lock })} disabled={(need?.monthly === 0 || need === undefined) && !p.lock} text={needTxt} />}
+          : (
+            <>
+              <LockRow on={lockedOn} color={pink(i)} need={need?.monthly ?? 0} onClick={() => setP(i, { lock: !p.lock })} disabled={(need?.monthly === 0 || need === undefined) && !p.lock} text={needTxt} />
+              {lockedOn && shownOther > 0 && (
+                <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, margin: "0 0 8px 40px", lineHeight: 1.45 }}>
+                  Split: <span style={{ fontFamily: F.mono, color: C.ink }}>{fmt(defMo)}/mo</span> in 401(k) ({shownDef}%) + <span style={{ fontFamily: F.mono, color: C.ink }}>{fmt(shownOther)}/mo</span> in other saving.
+                </div>
+              )}
+            </>
+          )}
         <button onClick={() => setSsOpen((o) => ({ ...o, [ssKey + "more"]: !o[ssKey + "more"] }))} aria-expanded={!!ssOpen[ssKey + "more"]} className="tap"
           style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: "transparent", border: "none", cursor: "pointer", padding: "4px 0 8px", textAlign: "left", fontFamily: F.sans, fontSize: 13, color: C.goldInk, fontWeight: 600 }}>
           <span>More saving options</span>
@@ -887,6 +897,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         )}
         <Field who={who} label="Roth share of contribution" value={p.rothShare} onChange={(v) => setP(i, { rothShare: v })} min={0} max={100} step={10} suffix="%" accent={C.palette[1]} limits={[0, 100]} />
         <CurrencyInput who={who} label="Other saving, per month" hint="IRA or brokerage" value={shownOther} onChange={(v) => setP(i, { otherMo: v })} base={2000} step={25} accent={col} disabled={lockedOn} />
+        {lockedOn && (
+          <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, margin: "-12px 0 14px", lineHeight: 1.45 }}>
+            {shownOther > 0
+              ? <>Locked overflow above your {fmt(defMo)}/mo 401(k) ({fmt(defMo)} + {fmt(shownOther)} = <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(need.monthly)}/mo</strong> total).</>
+              : <>Locked at $0 because {fmt(need.monthly)}/mo fits inside your 401(k) limit.</>}
+          </div>
+        )}
         {shownOther > 0 && (
           <Seg label={`${who} — where other saving goes`} value={p.otherDest} onChange={(v) => setP(i, { otherDest: v })} accent={col} ink={C.ink} tint={C.neutralTint}
           options={[{ v: "roth", l: "Roth IRA" }, { v: "trad", l: "Trad. IRA" }, { v: "taxable", l: "Taxable" }]} />

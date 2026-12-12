@@ -34,8 +34,10 @@ describe("Retirement planner smoke", () => {
     const lock = await screen.findByRole("switch", { name: /lock to the saving for an 85% chance · \$[\d,]+\/mo \(\d+% of pay\)/ }, { timeout: 25000 });
     fireEvent.click(lock);
     await waitFor(() => expect(screen.getByRole("switch", { name: /locked at \$[\d,]+\/mo/ })).toBeInTheDocument(), { timeout: 25000 });
-    // the 401(k) and other-saving inputs are locked while it's on
+    // the 401(k) and other-saving inputs are locked while it's on, with an explicit explanation under Other saving
     expect(screen.getByRole("slider", { name: /401\(k\) \/ 403\(b\) contribution/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /More saving options/ }));
+    expect(screen.getByText(/Locked (overflow above your|at \$0 because)/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("switch", { name: /locked at/ }));
     await waitFor(() => expect(screen.getByRole("switch", { name: /lock to the saving/ })).toBeInTheDocument(), { timeout: 25000 });
   }, 90000);
