@@ -280,4 +280,16 @@ describe("CSV export accuracy and injection hardening", () => {
       blobSpy.mockRestore(); URL.createObjectURL = origCreate; URL.revokeObjectURL = origRevoke; clickSpy.mockRestore();
     }
   });
+
+  it("preserves starting principal and labels real erosion honestly in Today's $ when return is below inflation", () => {
+    const plan = {
+      c: [{ name: "Lump", age: 4, start: 10000, monthly: 0, lock: false, goalOverride: null }],
+      s: "In-state public", r: 0, i: 2.5, d: true, a: 0,
+    };
+    history.replaceState(null, "", "/#p=" + encodeState(plan));
+    renderPlanner();
+    expect(document.body.textContent).toContain("$10,000");
+    expect(document.body.textContent).toMatch(/loss after inflation/i);
+    expect(document.body.textContent).not.toMatch(/market loss/i);
+  });
 });

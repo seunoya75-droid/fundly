@@ -23,7 +23,7 @@ Live: https://fundlysavings.com
   costs, grown ~5% a year), net of any expected aid you set. Any goal can be edited.
 - **Lock to goal.** A switch on each child solves, live and in closed form, for the monthly amount that
   reaches that child's goal at 18.
-- **Future $ vs Today's $.** A display lens: Today's $ divides each balance and goal back by inflation. The
+- **Future $ vs Today's $.** A display lens: Today's $ divides each balance and goal back by inflation (and discounts each monthly deposit from the month it is made, keeping today's starting balance un-deflated). The
   plan, the monthly deposit and the funding % never change between views.
 - **State tax benefit.** An estimate of your state's 529 deduction or credit (all 50 states and DC), with
   caps, per-child vs per-return rules and an editable marginal rate.
@@ -41,7 +41,7 @@ Live: https://fundlysavings.com
   Medicare income-related surcharges (IRMAA), and three withdrawal orders.
 - **Surviving-spouse test** (couples): an off-by-default what-if where one partner dies at an age you choose.
   The survivor keeps the larger Social Security check (a survivor benefit claimed once, from age 60 at a locked reduction of up to 28.5%, or at 67 in full), files as a single filer and spends less; a deceased spouse's pension stops unless you set a share that continues. The planner
-  shows what that does to the odds. Not modelled: long-term care, Roth conversions, state-specific rules.
+  shows what that does to the odds. Known simplifications: couple accounts are pooled by type (so RMDs use the pooled pre-tax balance and the older living spouse's age), and Traditional IRA "other saving" is modeled as deductible up to the annual IRA limit without workplace-plan MAGI phase-outs. Not modelled: long-term care, Roth conversions, state-specific rules.
 - **Verdict and odds.** A steady-return projection plus 500 simulated markets (in a Web Worker). 85%+ is on
   track, 70–84% borderline, under 70% at risk.
 - **What would it take for 85% odds.** Solvers for the monthly saving you need (shown in dollars and as a

@@ -9,7 +9,7 @@ import {
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
 import { routePreset } from "./seoRoutes.js";
 import {
-  LIMITS, planDefaults, sanitizePlan, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX, ownMonthly, withSaving,
+  LIMITS, SS, planDefaults, sanitizePlan, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX, ownMonthly, withSaving,
 } from "./retireEngine.js";
 import { computeOdds } from "./oddsWorker.js";
 import { csvCell, csvCommentRow } from "./collegeMath.js";
@@ -378,7 +378,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const starts = [...new Set(out.map((r) => r.start))].sort((x, y) => x - y);
     const matches = (r) => r.starts.every((s, k) => s === res.ssStart[k]); // the scenario the plan already has
     const rowsOut = starts.map((st) => out.find((r) => r.start === st && r.age === eff.people[q].claimAge && matches(r)) || out.find((r) => r.start === st && r.age === st && matches(r)) || out.find((r) => r.start === st && matches(r)) || out.find((r) => r.start === st && r.age === st) || out.find((r) => r.start === st));
-    const pushed = Math.min(70, eff.people[q].retAge); // claims before 67 start at retirement (never after 70)
+    const pushed = Math.min(SS.fra, eff.people[q].retAge); // claims before 67 start at retirement or 67 (earnings test ends at FRA)
     rowsOut.delayed = out.some((r) => r.start > r.nom && r.start === pushed) ? pushed : null;
     return rowsOut;
   }, [ssOpen.on, eff, res]);
@@ -483,23 +483,25 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
   // first retirement year facts
   // First year in which everyone has stopped working (== first retirement year for a single person).
-  const ft = Math.min(res.T, Math.max(...people.map((p) => Math.max(0, p.retAge - p.age))));
-  const fyRow = rows[ft];
+  const rawFt = Math.max(...people.map((p) => Math.max(0, p.retAge - p.age)));
+  const ft = rawFt < res.T ? rawFt : fr.t;
+  const fyRow = ft < res.T ? rows[ft] : null;
   const d0 = (t) => Math.pow(1 + infl, -t);
   const peakRow = rows[Math.max(0, fr.t - 1)];
   // Checkpoints use the first year everyone is retired AND collecting Social Security, so bridge years
   // (retired, benefits not started yet) don't make every early retiree "fail".
-  const ssT = Math.min(res.T, Math.max(ft, ...people.map((p, i) => Math.max(0, res.ssStart[i] - p.age))));
-  const ckRow = rows[ssT];
-  const ckGross = ckRow ? ckRow.need + ckRow.tax : 0;
-  const ckSavings = ckRow ? ckRow.wP + ckRow.wR + ckRow.wX : 0;
+  const rawSsT = Math.max(rawFt, ...people.map((p, i) => Math.max(0, res.ssStart[i] - p.age)));
+  const ssT = rawSsT < res.T ? rawSsT : null;
+  const ckRow = ssT != null ? rows[ssT] : null;
+  const ckGross = ckRow ? (ckRow.need || 0) + (ckRow.tax || 0) : 0;
+  const ckSavings = ckRow ? (ckRow.wP || 0) + (ckRow.wR || 0) + (ckRow.wX || 0) : 0;
   const ckAge = ckRow ? ckRow.age : null;
   const replace = retired && peakRow?.wages > 0 && ckRow ? ((ckGross * d0(ssT)) / (peakRow.wages * d0(peakRow.t))) * 100 : null;
   // Fidelity's 45% guideline: savings (pensions count with them) replace ~45% of pre-tax, pre-retirement pay.
   const savingsReplace = retired && peakRow?.wages > 0 && ckRow ? (((ckSavings + (ckRow.pension || 0)) * d0(ssT)) / (peakRow.wages * d0(peakRow.t))) * 100 : null;
-  const bridge = retired && ssT > ft ? { from: rows[ft]?.age, to: ckAge } : null;
+  const bridge = retired && ssT != null && ssT > ft ? { from: rows[ft]?.age, to: ckAge } : null;
   // Total outflow = lifestyle spending + healthcare + tax (the dashed line in the Income view).
-  const outflow = fyRow ? (fyRow.need + fyRow.tax) * dfl(ft) : 0;
+  const outflow = fyRow ? ((fyRow.need || 0) + (fyRow.tax || 0)) * dfl(ft) : 0;
   const avgAge = Math.round(people.reduce((a, p) => a + p.age, 0) / n);
   const totalBal = people.reduce((a, p) => a + p.preTax + p.roth + p.taxable, 0);
   const multiple = totalIncome > 0 ? totalBal / totalIncome : null;
@@ -557,7 +559,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const chartSummary = view === "balance"
     ? `Savings by ${own} age: ${fmt(heroValue)} ${atToday ? "today" : `at retirement (age ${fr.age})`}, ${fmt(res.endTotal * dfl(res.T))} left at the end of the plan at a steady return. ${verdict.label}.`
     : view === "income"
-      ? `Retirement income by source in the first full retired year: Social Security ${fmt((ckRow?.ss || 0) * dfl(ssT))}, pension ${fmt((ckRow?.pension || 0) * dfl(ssT))}, from savings ${fmt(ckSavings * dfl(ssT))}, against a total outflow of ${fmt(ckGross * dfl(ssT))}.`
+      ? `Retirement income by source in the first full retired year: Social Security ${fmt((ckRow?.ss || 0) * dfl(ssT ?? ft))}, pension ${fmt((ckRow?.pension || 0) * dfl(ssT ?? ft))}, from savings ${fmt(ckSavings * dfl(ssT ?? ft))}, against a total outflow of ${fmt(ckGross * dfl(ssT ?? ft))}.`
       : view === "taxes"
         ? `Taxes in retirement: ${fmt((fyRow?.tax || 0) * dfl(ft))} in the first retired year, ${fmt(lifeTax(res))} over all retirement years.`
         : `Range of outcomes across ${mcSims} simulated markets: ${succLabel} last ${untilDetail}; the typical market leaves ${fmt((mc?.endMedian || 0) * dfl(res.T))}.`;
@@ -785,7 +787,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, margin: "-8px 0 16px" }}>
               {collecting
                 ? <>Already collecting since {res.ssStart[i]}: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(ssMonthly)}/mo</strong> today’s $ — {Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount, rising with inflation.</>
-                : <>Starts at {res.ssStart[i]}{res.ssStart[i] !== p.claimAge ? ` (not before you stop working)` : ""}: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(ssMonthly)}/mo</strong> today’s ${claimFactor(res.ssStart[i]) !== 1 ? <> — {Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount</> : null}.{p.age >= 62 ? ` Already collecting? Set the age you started.` : ""}</>}
+                : <>Starts at {res.ssStart[i]}{res.ssStart[i] !== p.claimAge ? (res.ssStart[i] < p.retAge ? " (earnings test ends at 67)" : " (not before you stop working)") : ""}: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(ssMonthly)}/mo</strong> today’s ${claimFactor(res.ssStart[i]) !== 1 ? <> — {Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount</> : null}.{p.age >= 62 ? ` Already collecting? Set the age you started.` : ""}</>}
             </div>
             <CurrencyInput who={who} label="Pension, per month" hint="today’s $, optional" value={p.pension} onChange={(v) => setP(i, { pension: v })} base={5000} step={50} accent={col} />
             {p.pension > 0 && (
@@ -1166,7 +1168,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <Panel id="sstiming" title="Social Security timing" open={!!ssOpen.on} onToggle={() => setSsOpen((o) => ({ ...o, on: !o.on }))}
               summary={`start at ${people.map((p, i) => `${res.ssStart[i]}`).join(" & ")}`}>
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 14 }}>
-                Each year you wait past 62 raises the check for life — about 8% a year from 67 to 70 — but you collect fewer checks. Here is what claiming {n === 2 ? "both at once " : ""}at each age does to the spending your plan can sustain.{ssCompare?.delayed != null && <> This model starts benefits no earlier than {n === 2 ? (youI(ssCompare[0].who) ? "you stop" : `${nm(ssCompare[0].who)} stops`) : "you stop"} working, so claiming before 67 starts benefits at <strong style={{ color: C.ink }}>{ssCompare.delayed}</strong>.</>}
+                Each year you wait past 62 raises the check for life — about 8% a year from 67 to 70 — but you collect fewer checks. Here is what claiming {n === 2 ? "both at once " : ""}at each age does to the spending your plan can sustain.{ssCompare?.delayed != null && <> This model starts benefits no earlier than {n === 2 ? (youI(ssCompare[0].who) ? "you stop" : `${nm(ssCompare[0].who)} stops`) : "you stop"} working (or age 67, when the earnings test ends), so claiming before 67 starts benefits at <strong style={{ color: C.ink }}>{ssCompare.delayed}</strong>.</>}
               </div>
               {ssCompare && ssCompare.length === 0 && <div style={{ fontSize: 13, color: C.ink, fontFamily: F.sans }}>{n === 2 ? "Both of you are" : "You’re"} already collecting Social Security, so there’s no claim age left to compare.</div>}
               {ssCompare && ssCompare.length > 0 && (
@@ -1197,11 +1199,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   </table>
                 </div>
               )}
-              <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.5 }}>Benefits are in today’s dollars and rise with inflation. If you claim before 67 while still working, Social Security’s earnings test would withhold benefits, so this model starts them when you stop working. Spousal benefits are included for couples.</div>
+              <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.5 }}>Benefits are in today’s dollars and rise with inflation. If you claim before 67 while still working, Social Security’s earnings test would withhold benefits, so this model starts them when you stop working (or at 67, when the earnings test ends). Spousal benefits are included for couples.</div>
             </Panel>
 
             <Panel id="taxes" title="Taxes in retirement" open={!!open.taxes} onToggle={() => tog("taxes")}
-              summary={retired ? `${Math.round(fyRow.marginal * 100)}% bracket` : undefined}>
+              summary={retired && fyRow ? `${Math.round((fyRow.marginal || 0) * 100)}% bracket` : undefined}>
               {retired && fyRow ? (
                 <>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0 28px" }}>
@@ -1374,10 +1376,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 The retirement planner follows your household from today until the plan age: saving while you work, then drawing down in the order you choose.
               </p>
               <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
-                It uses the announced 2027 contribution limits, federal tax brackets, deductions (including the 2025–2028 senior deduction), capital-gains thresholds, Social Security formula and IRS life-expectancy table (for required withdrawals), indexed for inflation. Accounts are pooled by type (pre-tax, Roth, taxable). It also models required minimum distributions, the 3.8% net investment income tax, and Medicare income-related surcharges (IRMAA, based on income two years earlier and counted with healthcare). Both partners are assumed to live to the plan age unless you turn on the surviving-spouse test, and the state tax is a single flat rate.
+                It uses the announced 2027 contribution limits, federal tax brackets, deductions (including the 2025–2028 senior deduction), capital-gains thresholds, Social Security formula and IRS life-expectancy table (for required withdrawals), indexed for inflation. Accounts are pooled by type (pre-tax, Roth, taxable) — so for couples, required minimum distributions apply to the pooled pre-tax balance using the older living spouse’s age. It also models the 3.8% net investment income tax and Medicare income-related surcharges (IRMAA, based on income two years earlier and counted with healthcare). Both partners are assumed to live to the plan age unless you turn on the surviving-spouse test, and the state tax is a single flat rate.
               </p>
               <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
-                Not modeled: long-term care costs (plan for them inside your healthcare and spending assumptions), Roth conversions, state-specific tax rules, taxable interest and dividends, home equity and part-time work. The surviving-spouse test is a single what-if, not a probability.
+                Not modeled: long-term care costs (plan for them inside your healthcare and spending assumptions), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (traditional IRA contributions under “other saving” are treated as deductible up to the annual IRA limit), state-specific tax rules, taxable interest and dividends, home equity and part-time work. The surviving-spouse test is a single what-if, not a probability.
               </p>
               <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.65, paddingTop: 16, borderTop: `1px solid ${C.panelEdge}` }}>
                 Questions or feedback? Reach us at{" "}
@@ -1404,7 +1406,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <a href="https://www.ssa.gov/news/en/cola/factsheets/2027.html" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>SSA 2027 fact sheet (Oct 2026)</a> ·{" "}
             <a href="https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>CMS 2027 Medicare premiums (Nov 2026)</a> ·{" "}
             <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>IRS Pub. 590-B (RMDs)</a> ·{" "}
-            <a href="https://www.fidelity.com/viewpoints/retirement/how-much-do-i-need-to-retire" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>Fidelity savings guidelines</a> · Fundly is an educational tool, not financial advice.
+            <a href="https://www.fidelity.com/viewpoints/retirement/how-much-do-i-need-to-retire" target="_blank" rel="noopener noreferrer" style={{ color: C.sub }}>Fidelity savings guidelines</a> · Fundly is an educational tool, not financial or tax advice.
           </p>
           <p className="no-print" style={{ margin: "10px 0 0", textAlign: "center", fontSize: 11.5, color: C.sub, fontFamily: F.sans, opacity: 0.78 }}>
             Guides:{" "}

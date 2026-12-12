@@ -244,10 +244,10 @@ function solveUp(fn, lo, hi, tol = 0.5, maxIter = 40) {
 // Effective Social Security start age.
 // - Claim age at or below today's age: already collecting, at that age's (reduced or raised) amount.
 // - Claiming before full retirement age while still working: the earnings test would withhold benefits,
-//   so the check starts when the person stops working.
+//   so the check starts when the person stops working — or at full retirement age (67), when the earnings test ends.
 export function ssStartAge(p) {
   if (p.claimAge <= p.age) return Math.min(70, Math.max(62, p.claimAge));
-  const a = p.claimAge < SS.fra ? Math.max(p.claimAge, p.retAge) : p.claimAge;
+  const a = p.claimAge < SS.fra ? Math.max(p.claimAge, Math.min(SS.fra, p.retAge)) : p.claimAge;
   return Math.min(70, Math.max(62, a));
 }
 export const isRetiredNow = (p) => p.retAge <= p.age;
@@ -316,7 +316,16 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const working = P.map((p, i) => alive[i] && ages[i] < p.retAge);
     const anyRet = P.some((p, i) => alive[i] && !working[i]);
     const row = { t, year, age: ages[0], age2: n === 2 ? ages[1] : null, P: bP, R: bR, X: bX, total: bP + bR + bX, retired: anyRet, joint: jointY };
-    if (t === T) { rows.push(row); break; }
+    if (t === T) {
+      Object.assign(row, {
+        wages: 0, contribPre: 0, contribRoth: 0, contribTaxable: 0, employer: 0, overflow: 0,
+        ss: 0, pension: 0, wP: 0, wR: 0, wX: 0, withdrawal: 0,
+        tax: 0, fedTax: 0, stateTax: 0, penalty: 0, taxableSS: 0,
+        need: 0, health: 0, irmaa: 0, niit: 0, magi: 0, widowed, spendOnly: 0, shortfall: 0, surplus: 0, rmd: 0, marginal: 0, netWork: 0, fica: 0,
+      });
+      rows.push(row);
+      break;
+    }
     if (anyRet && firstRet == null) firstRet = { t, total: bP + bR + bX, age: ages[0], P: bP, R: bR, X: bX };
 
     // ---- contributions (working people)
@@ -433,6 +442,28 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const penaltyOn = anyRet && youngestRetired < 59.5 && !P.some((p, i) => alive[i] && !working[i] && p.retAge >= 55);
     const gainFrac = bX > 0 ? Math.max(0, 1 - basis / bX) : 0;
 
+    // Pre-tax room up to the top of the 22% bracket (only for "smart" order when no early-withdrawal penalty applies).
+    // Uses federalTax directly so 65+ extra standard deduction, 2025–2028 senior deduction phase-out,
+    // and exact taxable Social Security (up to 85%) are all reflected.
+    let pfillRoom = 0;
+    if (plan.order === "smart" && !penaltyOn && bP > rmdFloor) {
+      const ceil = top22(jointY, f);
+      const rmdTaken = Math.min(bP, rmdFloor);
+      const base = Math.max(0, workOrd + pensionGross + rmdTaken);
+      const avail = bP - rmdTaken;
+      const ordAt = (w) => federalTax({ ordinary: base + w, ltcg: 0, ssGross, joint: jointY, f, year, nSeniors }).ordTaxable;
+      if (ordAt(0) < ceil) {
+        if (ordAt(avail) <= ceil) {
+          pfillRoom = avail;
+        } else {
+          let w = solveUp((x) => ordAt(x) - ceil, 0, avail, 0.5);
+          const over = ordAt(w) - ceil;
+          if (over > 0) w = Math.max(0, w - over);
+          pfillRoom = w;
+        }
+      }
+    }
+
     // allocation of a total withdrawal W across buckets per the chosen order
     const alloc = (W) => {
       W = Math.min(W, bP + bR + bX);
@@ -441,17 +472,14 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         const tot = (bP - wP) + bR + bX;
         if (tot > 0) { const k = Math.min(1, rest / tot); wP += (bP - wP) * k; wR = bR * k; wX = bX * k; }
       } else {
-        const seq = plan.order === "smart" ? ["Pfill", "X", "P", "R"] : (penaltyOn ? ["X", "R", "P"] : ["X", "P", "R"]);
+        const seq = penaltyOn ? ["X", "R", "P"] : (plan.order === "smart" ? ["Pfill", "X", "P", "R"] : ["X", "P", "R"]);
         for (const s of seq) {
           if (rest <= 0) break;
           if (s === "X") { const w = Math.min(bX, rest); wX += w; rest -= w; }
           else if (s === "R") { const w = Math.min(bR, rest); wR += w; rest -= w; }
           else if (s === "P") { const w = Math.min(bP - wP, rest); wP += w; rest -= w; }
           else if (s === "Pfill") {
-            // pre-tax up to the top of the 22% bracket (given everything else this year)
-            const base = Math.max(0, workOrd + pensionGross + wP);
-            const room = Math.max(0, top22(jointY, f) + (STD_DED[jointY ? "joint" : "single"] * f) - base - ssGross * 0.5);
-            const w = Math.min(bP - wP, rest, room); wP += w; rest -= w;
+            const w = Math.min(bP - wP, rest, pfillRoom); wP += w; rest -= w;
           }
         }
       }

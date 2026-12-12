@@ -184,4 +184,25 @@ describe("Retirement planner smoke", () => {
     expect(printEl.textContent).toMatch(/Waiting from 67 to 70/);
     expect(printEl.textContent).not.toMatch(/Open .Social Security timing. below/);
   }, 30000);
+
+  it("never renders NaN when claimAge or a partner's retAge lands at or past planTo (terminal row)", async () => {
+    const edge = {
+      p: {
+        hh: 2,
+        planTo: 70,
+        people: [
+          { age: 60, retAge: 65, income: 90000, claimAge: 70 },
+          { age: 60, retAge: 75, income: 70000, claimAge: 70 },
+        ],
+      },
+      d: 1,
+    };
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(edge)));
+    renderPlanner();
+    fireEvent.click(screen.getByRole("button", { name: /Taxes in retirement/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Readiness checkpoints/ }));
+    expect(document.body.textContent).not.toMatch(/\bNaN\b/);
+    expect(document.body.textContent).toMatch(/older living spouse’s age/);
+    expect(document.body.textContent).toMatch(/traditional IRA workplace-plan deductibility phase-outs/i);
+  }, 20000);
 });

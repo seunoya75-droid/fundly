@@ -50,6 +50,24 @@ describe("compounding and the solver", () => {
     expect(realRate(3, 3)).toBeCloseTo(0, 12);
   });
 
+  it("Today's $ projection keeps starting balance un-deflated and discounts each monthly deposit from its own month", () => {
+    const lump = project(4, 10000, 0, 0, 2.5);
+    expect(lump.every((p) => p.principal === 10000)).toBe(true);
+    const lumpEnd = lump[lump.length - 1];
+    expect(lumpEnd.balance).toBeCloseTo(10000 / Math.pow(1.025, 14), 6);
+    expect(lumpEnd.interest).toBeCloseTo(lumpEnd.balance - 10000, 6);
+    expect(lumpEnd.interest).toBeLessThan(0);
+
+    const monthly = project(10, 5000, 300, 6, 3);
+    let expectedPrin = 5000;
+    for (let m = 1; m <= 96; m++) expectedPrin += 300 / Math.pow(1.03, m / 12);
+    const end = monthly[monthly.length - 1];
+    expect(end.principal).toBeCloseTo(expectedPrin, 6);
+    expect(end.balance).toBeCloseTo(finalBalance(10, 5000, 300, 6) / Math.pow(1.03, 8), 6);
+    expect(end.interest).toBeCloseTo(end.balance - end.principal, 6);
+    for (let k = 1; k < monthly.length; k++) expect(monthly[k].principal).toBeGreaterThan(monthly[k - 1].principal);
+  });
+
   it.each(Object.entries(COLLEGE))("fourYrFuture = sum of the 4 inflated years (%s)", (_tier, annual) => {
     for (const yrs of [0, 1, 10, 17]) {
       let hand = 0;

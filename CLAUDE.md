@@ -72,7 +72,7 @@ Apply hidden when on track, the Saved column).
   net of expected aid; the "lock to goal" solver is closed-form. Custom goals are stored
   nominal. State-tax benefit uses the nominal contribution amount.
 - **Dollar basis:** Future $ vs Today's $ is a pure **display lens** (PR #2): Today's $
-  deflates each balance and goal by `(1 + inflation)^(years out)`; it never changes the
+  deflates each balance and goal by `(1 + inflation)^(years out)` and discounts each monthly deposit from the month it is made (keeping today's starting balance un-deflated); it never changes the
   plan, so the monthly deposit and funding % are identical in both views. Don't reintroduce
   a separate real-rate projection. The hero number is each child at age 18, so the combined
   total mixes years; the UI says so.
@@ -116,12 +116,12 @@ Apply hidden when on track, the Saved column).
   `(1+r/12)^12`, mid-year contribution timing), pooled pre-tax / Roth / taxable buckets with taxable basis, up
   to 2 people, timeline ends when the younger person reaches the plan age. Tax-year constants are the
   announced **2027** figures (t=0 ↔ 2027) indexed at the plan's inflation. Includes SS (PIA bend points,
-  claim factors, spousal excess, start never before retirement if claiming < 67), pensions, healthcare,
-  RMDs (Uniform Lifetime Table; 73/75 by birth year), 10% early-withdrawal penalty (Rule-of-55 approx.),
+  claim factors, spousal excess, start never before retirement if claiming < 67 — capped at FRA 67 when the earnings test ends), pensions, healthcare,
+  RMDs (Uniform Lifetime Table; 73/75 by birth year; applied to the pooled pre-tax balance using the older living spouse's age), 10% early-withdrawal penalty (Rule-of-55 approx.; both `conv` and `smart` avoid pre-tax while `penaltyOn`),
   federal tax with SS taxation + LTCG stacking + senior deduction (through 2028) + the 3.8% NIIT (on realized
   gains only; threshold not indexed), flat state %, FICA, Medicare IRMAA (CMS 2027 tiers on income two years
   earlier, per retired person 65+, counted inside healthcare), three withdrawal orders (`conv` / `smart` /
-  `prop`). Not modelled (documented in About): LTC, Roth conversions, state-specific rules (incl. states that
+  `prop`, with `smart` solving exact 22% bracket room via `federalTax`). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, state-specific rules (incl. states that
   tax Social Security), taxable interest/dividends.
 - **Surviving-spouse test** (couples, off by default): `plan.stress = { who, age }` + `survivorSpend` (% of couple
   spending, default 75). The person is alive through the year they reach `age`; from the next year the survivor

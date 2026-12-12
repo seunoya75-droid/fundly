@@ -74,7 +74,7 @@ function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, tota
         <div style={{ flex: 1, fontSize: "8.5pt" }}>
           <div><b style={{ fontFamily: mono }}>{money(totalPrincipal)}</b> invested · {totalInterest >= 0
             ? <><b style={{ fontFamily: mono, color: P_GOLD }}>{money(totalInterest)}</b> compound growth ({totalWealth ? Math.round((totalInterest / totalWealth) * 100) : 0}%)</>
-            : <><b style={{ fontFamily: mono }}>{money(-totalInterest)}</b> market loss</>}</div>
+            : <><b style={{ fontFamily: mono }}>{money(-totalInterest)}</b> {rate < 0 ? "market loss" : "loss after inflation"}</>}</div>
           {goalPct != null && (
             <div style={{ marginTop: 7 }}>
               <div style={{ display: "flex", justifyContent: "space-between", color: P_SUB, marginBottom: 3 }}>
@@ -186,7 +186,7 @@ function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, tota
   );
 }
 
-function ChildCard({ name, color, textColor = color, age, end, goal }) {
+function ChildCard({ name, color, textColor = color, age, end, goal, lossLabel = "Market loss" }) {
   const years = 18 - age;
   const share = end.balance ? (end.interest / end.balance) * 100 : 0;
   const goalPct = goal > 0 ? Math.min(100, (end.balance / goal) * 100) : 0;
@@ -203,7 +203,7 @@ function ChildCard({ name, color, textColor = color, age, end, goal }) {
       <Row label="You contributed" value={fmt(end.principal)} color={C.sub} />
       {end.interest >= 0
         ? <Row label="Compound growth" value={`${fmt(end.interest)} · ${share.toFixed(0)}%`} color={textColor} />
-        : <Row label="Market loss" value={fmt(-end.interest)} color={C.roseInk} />}
+        : <Row label={lossLabel} value={fmt(-end.interest)} color={C.roseInk} />}
       {goal > 0 && (
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.panelEdge}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontFamily: F.sans, marginBottom: 8 }}>
@@ -386,14 +386,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const goalNom = c.goalOverride != null ? c.goalOverride : autoGoalNom;
     const need = goalNom > 0 ? solveMonthly(c.age, c.start, rate, goalNom) : null;
     const effMonthly = c.lock && need != null ? need : c.monthly;
-    const seriesNom = project(c.age, c.start, effMonthly, rate);
-    // Display deflator: a point at age `a` is (a - c.age) years out from today.
-    const defl = (a) => (realDollars ? Math.pow(1 + infl, a - c.age) : 1);
-    const series = seriesNom.map((p) => {
-      const f = defl(p.age);
-      const balance = p.balance / f, principal = p.principal / f;
-      return { age: p.age, balance, principal, interest: balance - principal };
-    });
+    const series = project(c.age, c.start, effMonthly, rate, realDollars ? inflation : 0);
     const end = series[series.length - 1] || { balance: 0, principal: 0, interest: 0 };
     const toDisp = (v) => (realDollars ? v / Math.pow(1 + infl, yrs) : v);
     return { ...c, i, color: C.palette[i], textColor: C.palInk[i], yrs, classYear: currentYear + yrs,
@@ -530,18 +523,19 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     if (funded.length === 0) return null;
     const byYears = [...funded].sort((a, b) => b.yrs - a.yrs);
     const young = byYears[0], old = byYears[byYears.length - 1];
-    if (rate <= 0) return null; // "the earlier you start, the more each dollar compounds" is only true with a positive return
+    if (rate <= 0 || (realDollars && realRate(rate, inflation) <= 0)) return null; // "the earlier you start, the more each dollar compounds" only holds when return beats inflation in the shown basis
     const ratio = (c) => c.end.balance / c.end.principal;
     // Compare only when the lesson holds in these numbers (a lump sum in the shorter plan can beat monthly deposits in the longer one).
-    if (funded.length >= 2 && young.yrs !== old.yrs && ratio(young) > ratio(old)) {
+    if (funded.length >= 2 && young.yrs !== old.yrs && ratio(young) > 1 && ratio(young) > ratio(old)) {
       return { type: "compare", young, old,
         ym: young.end.balance / young.end.principal,
         om: old.end.balance / old.end.principal };
     }
     const c = byYears[0];
+    if (c.end.interest <= 0) return null;
     const share = c.end.balance ? (c.end.interest / c.end.balance) * 100 : 0;
     return { type: "single", c, mult: c.end.balance / c.end.principal, share };
-  }, [computed, rate]);
+  }, [computed, rate, realDollars, inflation]);
 
   function exportCSV() {
     // Excel/Sheets run text starting with = + - @ as a formula; neutralize user-typed names.
@@ -793,7 +787,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 <div style={{ marginTop: 8, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
                   <span style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · {heroInterest >= 0
                     ? <><span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)</>
-                    : <><span style={{ color: C.roseInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(Math.abs(heroInterest))}</span> market loss</>}
+                    : <><span style={{ color: C.roseInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(Math.abs(heroInterest))}</span> {rate < 0 ? "market loss" : "loss after inflation"}</>}
                 </div>
                 {heroGoalPct != null && (
                   <div style={{ marginTop: 12, maxWidth: 480 }}>
@@ -988,7 +982,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
             <div style={{ display: "flex", gap: 16, marginTop: 20, flexWrap: "wrap" }}>
               {computed.map((c) => (
-                <ChildCard key={c.i} name={c.displayName} color={c.color} textColor={c.textColor} age={c.age} end={c.end} goal={c.goal} />
+                <ChildCard key={c.i} name={c.displayName} color={c.color} textColor={c.textColor} age={c.age} end={c.end} goal={c.goal} lossLabel={rate < 0 ? "Market loss" : "Loss after inflation"} />
               ))}
             </div>
 

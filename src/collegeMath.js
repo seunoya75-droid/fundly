@@ -19,14 +19,28 @@ export function fourYrFuture(annualToday, yrs, g) {
 }
 
 // Monthly compounding at a constant rate until age 18; one point per year.
-export function project(currentAge, startBalance, monthly, ratePct) {
+// When inflPct > 0, returns values in today's dollars: each balance is deflated by
+// (1 + infl)^(years out), while principal sums the present value of the starting balance
+// (today) plus each monthly deposit deflated from the month it is made.
+export function project(currentAge, startBalance, monthly, ratePct, inflPct = 0) {
   const months = Math.max(0, (18 - currentAge) * 12);
   const r = ratePct / 100 / 12;
+  const infl = inflPct / 100;
   const out = [];
-  let bal = startBalance, principal = startBalance;
+  let bal = startBalance, principal = startBalance, realPrincipal = startBalance;
   for (let m = 0; m <= months; m++) {
-    if (m > 0) { bal = bal * (1 + r) + monthly; principal += monthly; }
-    if (m % 12 === 0) out.push({ age: currentAge + m / 12, balance: bal, principal, interest: bal - principal });
+    if (m > 0) {
+      bal = bal * (1 + r) + monthly;
+      principal += monthly;
+      realPrincipal += infl > 0 ? monthly / Math.pow(1 + infl, m / 12) : monthly;
+    }
+    if (m % 12 === 0) {
+      const yrs = m / 12;
+      const f = infl > 0 ? Math.pow(1 + infl, yrs) : 1;
+      const dBal = bal / f;
+      const dPrin = infl > 0 ? realPrincipal : principal;
+      out.push({ age: currentAge + yrs, balance: dBal, principal: dPrin, interest: dBal - dPrin });
+    }
   }
   return out;
 }

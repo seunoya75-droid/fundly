@@ -119,3 +119,51 @@ T("sanitizePlan strips newlines, tabs, and control characters from names", (() =
   const p = E.sanitizePlan({ people: [{ name: "a\r\n=CMD|'/C calc'!A0" }] });
   return !/[\r\n\t\x00-\x1f\x7f]/.test(p.people[0].name);
 })());
+
+// ── Regressions for Option 2 math fixes ──
+T("ssStartAge caps earnings-test deferral at FRA 67 when retiring past 67", (() => {
+  const p = E.sanitizePlan({ people: [{ age: 55, retAge: 70, claimAge: 62, ssMode: "manual", ssPia: 3000 }] });
+  const sim = E.simulate(p);
+  return E.ssStartAge(p.people[0]) === 67
+    && sim.ssStart[0] === 67
+    && E.ssStartAge({ age: 55, retAge: 65, claimAge: 62 }) === 65
+    && E.ssStartAge({ age: 55, retAge: 70, claimAge: 69 }) === 69;
+})());
+
+T("smart withdrawal order avoids 10% early-withdrawal penalty under 55 when taxable/Roth can cover need", (() => {
+  const p = E.sanitizePlan({
+    hh: 1, spend: 40000, order: "smart", stateTax: 0, infl: 0,
+    people: [{ age: 50, retAge: 50, income: 0, preTax: 800000, roth: 200000, taxable: 300000, defPct: 0, matchPct: 0, otherMo: 0 }],
+  });
+  const r0 = E.simulate(p).rows[0];
+  return r0.wP === 0 && r0.penalty === 0 && r0.wX > 0;
+})());
+
+T("smart withdrawal 22% bracket room accounts for 85% taxable SS and never spills into 24% when taxable covers overflow", (() => {
+  const p = E.sanitizePlan({
+    hh: 1, spend: 160000, order: "smart", stateTax: 0, infl: 0,
+    people: [{ age: 67, retAge: 67, income: 0, preTax: 2000000, roth: 500000, taxable: 1000000, defPct: 0, matchPct: 0, otherMo: 0, ssMode: "manual", ssPia: 4000, claimAge: 67 }],
+  });
+  const r0 = E.simulate(p).rows[0];
+  const check = E.federalTax({ ordinary: r0.wP, ltcg: 0, ssGross: r0.ss, joint: false, f: 1, year: E.BASE_YEAR, nSeniors: 1 });
+  return r0.wP > 0 && r0.wX > 0 && check.marginal <= 0.22 && check.ordTaxable <= 109125.01;
+})());
+
+T("smart withdrawal 22% bracket room reflects 65+ extra standard and senior deductions", (() => {
+  const mk = (age) => E.sanitizePlan({
+    hh: 1, spend: 180000, order: "smart", stateTax: 0, infl: 0,
+    people: [{ age, retAge: age, income: 0, preTax: 2000000, roth: 0, taxable: 1000000, defPct: 0, matchPct: 0, otherMo: 0, ssMode: "manual", ssPia: 0, claimAge: 70 }],
+  });
+  const r62 = E.simulate(mk(62)).rows[0];
+  const r66 = E.simulate(mk(66)).rows[0];
+  const tax66 = E.federalTax({ ordinary: r66.wP, ltcg: 0, ssGross: 0, joint: false, f: 1, year: E.BASE_YEAR, nSeniors: 1 });
+  return r66.wP > r62.wP + 4000 && tax66.marginal <= 0.22;
+})());
+
+T("terminal row has finite numeric flow defaults (never undefined/NaN)", (() => {
+  const p = E.sanitizePlan({ planTo: 70, people: [{ age: 60, retAge: 65, claimAge: 70 }] });
+  const last = E.simulate(p).rows.at(-1);
+  return [last.need, last.tax, last.wP, last.wR, last.wX, last.ss, last.pension, last.marginal, last.spendOnly].every(
+    (v) => typeof v === "number" && Number.isFinite(v) && v === 0
+  );
+})());
