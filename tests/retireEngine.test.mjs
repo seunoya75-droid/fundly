@@ -8,6 +8,7 @@ import path from "node:path";
 
 const enginePath = process.env.ENGINE ? path.resolve(process.env.ENGINE) : path.resolve("src/retireEngine.js");
 const E = await import(pathToFileURL(enginePath).href);
+const { RETIREMENT_STATES, retirementStateInfo } = await import(pathToFileURL(path.resolve("src/stateTax.js")).href);
 const approx = (a, b, t = 0.51) => Math.abs(a - b) <= t;
 const T = (name, cond, detail = "") => test(name, () => assert.ok(cond, `${name} ${detail}`));
 let r=E.federalTax({ordinary:60000,joint:false,f:1,year:2027});
@@ -304,4 +305,23 @@ T("employer matchMode: 'match' caps employer contribution by actual 401(k) defer
     && approx(autoAtZero, 4000, 1)
     && tpl.people[0].matchMode === "auto" && tpl.people[0].matchPct === E.personDefaults(0).matchPct
     && bad.people[0].matchMode === "match";
+})());
+
+T("retirementStateInfo covers all 50 states + DC (no-tax, retirement-exempt, CA/HI/KY/NC, community-property, SS-taxing) and sanitizePlan guards retState", (() => {
+  const ca = retirementStateInfo("CA"), hi = retirementStateInfo("HI"), ky = retirementStateInfo("KY"), nc = retirementStateInfo("NC");
+  const tx = retirementStateInfo("TX"), il = retirementStateInfo("IL"), pa = retirementStateInfo("PA"), co = retirementStateInfo("CO");
+  const clean = E.sanitizePlan({ retState: "ca", stateTax: 9.3 });
+  const bad1 = E.sanitizePlan({ retState: "constructor" });
+  const bad2 = E.sanitizePlan({ retState: "XX" });
+  const tpl = E.stripRetirementTemplate(clean);
+  return RETIREMENT_STATES.length === 51
+    && RETIREMENT_STATES.every((s) => s.ratePct >= 0 && s.ratePct <= 10)
+    && ca.ratePct === 9.3 && ca.communityProp
+    && hi.ratePct === 7.9 && ky.ratePct === 3.5 && nc.ratePct === 3.99
+    && tx.ratePct === 0 && tx.noIncomeTax && tx.communityProp
+    && il.ratePct === 0 && il.retExempt && il.wageRatePct === 4.95
+    && pa.ratePct === 0 && pa.retExempt && pa.wageRatePct === 3.07
+    && co.ratePct === 4.4 && co.taxesSS
+    && clean.retState === "CA" && bad1.retState === "" && bad2.retState === ""
+    && tpl.retState === "CA" && tpl.stateTax === 9.3;
 })());

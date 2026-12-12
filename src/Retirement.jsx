@@ -8,6 +8,7 @@ import {
 } from "./ui.jsx";
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
 import { routePreset } from "./seoRoutes.js";
+import { RETIREMENT_STATES, retirementStateInfo } from "./stateTax.js";
 import {
   LIMITS, SS, personDefaults, planDefaults, sanitizePlan, stripRetirementAnon, stripRetirementTemplate, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX, ownMonthly, withSaving,
 } from "./retireEngine.js";
@@ -19,6 +20,24 @@ const BAR_PCT = Math.round(ODDS_BAR * 100);
 // Three odds tiers, shown to the user: 85%+ on track · 70–84% borderline · under 70% at risk.
 const RISK_BAR = 0.70;
 const TIERS_TXT = `On track: ${BAR_PCT}%+ · borderline: ${Math.round(RISK_BAR * 100)}% to ${BAR_PCT - 1}% · at risk: under ${Math.round(RISK_BAR * 100)}%.`;
+
+function stateSummaryNote(info, isCouple, currentRate) {
+  if (!info) return null;
+  const custom = Math.abs(currentRate - info.ratePct) > 0.005;
+  const bits = [];
+  if (custom) {
+    bits.push(`Using your custom ${currentRate}% rate for ${info.name}.`);
+  } else if (info.noIncomeTax) {
+    bits.push("No state income tax.");
+  } else if (info.retExempt) {
+    bits.push(`Exempts 401(k), IRA, and pension withdrawals in retirement (general rate ${info.wageRatePct}%). Raise the rate in Assumptions if you expect large capital gains or wages.`);
+  } else {
+    bits.push(`2026 planning rate (${info.ratePct}%), editable in Assumptions for your bracket.`);
+  }
+  if (info.taxesSS) bits.push("Taxes some Social Security above state thresholds, which this flat rate doesn’t add.");
+  if (isCouple && info.communityProp) bits.push("Community-property state (100% basis step-up on death).");
+  return bits.join(" ");
+}
 // Odds + solvers run in a worker; a stale run is cancelled by replacing the worker.
 function makeWorker() {
   try { return new Worker(new URL("./oddsWorker.js", import.meta.url), { type: "module" }); } catch { return null; }
@@ -255,6 +274,20 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     return { ...pl, people, stress, planTo };
   });
   const setPl = (patch) => setPlan((pl) => ({ ...pl, ...patch }));
+  const retStateInfo = retirementStateInfo(plan.retState);
+  const applyRetState = (code) => {
+    const info = retirementStateInfo(code);
+    if (!info) {
+      setPlan((pl) => ({ ...pl, retState: "", stateTax: planDefaults().stateTax, basisStepUp: "common" }));
+      return;
+    }
+    setPlan((pl) => ({
+      ...pl,
+      retState: info.code,
+      stateTax: info.ratePct,
+      basisStepUp: info.communityProp ? "community" : "common",
+    }));
+  };
   // Names for the live (not deferred) plan, for controls that can render a render before the deferred plan catches up.
   const pn = (i) => plan.people[i]?.name.trim() || (i === 0 ? "You" : "Partner");
   const pdies = (i) => (i === 0 && !plan.people[0]?.name.trim() ? `${pn(i)} die` : `${pn(i)} dies`);
@@ -556,6 +589,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   // Total outflow = lifestyle spending + healthcare + tax (the dashed line in the Income view).
   const outflow = fyRow ? ((fyRow.need || 0) + (fyRow.tax || 0)) * dfl(ft) : 0;
   const avgAge = Math.round(people.reduce((a, p) => a + p.age, 0) / n);
+  const effStateInfo = retirementStateInfo(eff.retState);
   const totalBal = people.reduce((a, p) => a + p.preTax + p.roth + p.taxable, 0) + (n === 2 ? (eff.jointTaxable || 0) : 0);
   const multiple = totalIncome > 0 ? totalBal / totalIncome : null;
   const gMult = guideMultiple(avgAge);
@@ -675,7 +709,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       ["Lifestyle spending (today's $/yr)", eff.spend],
       ["Healthcare before / on Medicare (today's $/yr)", `${eff.healthPre} / ${eff.healthMed} (+${eff.healthPremium}% above inflation)`],
       ["Plan runs to age", eff.planTo],
-      ["State tax rate %", eff.stateTax],
+      ["State tax rate %", effStateInfo ? `${eff.stateTax}% (${effStateInfo.name})` : eff.stateTax],
       ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name || eff.order],
       ...(n === 2 ? [["Joint brokerage & savings", eff.jointTaxable || 0]] : []),
       ...(eff.stress && n === 2 ? [["Surviving-spouse test", `${dies(eff.stress.who)} at ${eff.stress.age}, spending ${eff.survivorSpend}% of the couple's afterwards, ${eff.basisStepUp === "community" ? "community-property 100% basis step-up" : eff.basisStepUp === "none" ? "no basis step-up" : "common-law basis step-up"}${eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% of a deceased spouse's pension continues` : ""}`]] : []),
@@ -730,7 +764,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       chart: chartData, years: yrs,
       assume: [[allRetiredNow ? "Return" : "Return before/after", allRetiredNow ? `${eff.rRet}%` : `${eff.rAcc}% / ${eff.rRet}%`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
         ...(n === 2 ? [["Joint brokerage", fmtK(eff.jointTaxable || 0)]] : []),
-        ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", `${eff.stateTax}% flat`],
+        ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", effStateInfo ? `${eff.stateTax}% (${effStateInfo.code})` : `${eff.stateTax}% flat`],
         ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name], ["Chance money lasts", succLabel]],
       notes: `Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modeled.${eff.stress && eff.hh === 2 ? ` Test: ${dies(eff.stress.who)} at ${eff.stress.age} (${eff.basisStepUp === "community" ? "community-property 100% basis step-up" : eff.basisStepUp === "none" ? "no basis step-up" : "common-law basis step-up"}${eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% pension continues` : ""}).` : ""}`,
     };
@@ -997,7 +1031,26 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               </div>
               <Field label="Plan to age" value={plan.planTo} onChange={(v) => setPl({ planTo: v })} min={80} max={105} step={1} suffix=" yrs" accent={C.jade} limits={[70, 110]}
                 warn={(v) => (v < 85 ? "Many people live past 85, and a short horizon makes any plan look safer than it is." : null)} />
-              
+              <div style={{ marginTop: 4 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
+                  <label htmlFor="ret-state" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>State in retirement</label>
+                  <span style={{ fontSize: 12, color: C.ink, fontFamily: F.mono, fontVariantNumeric: "tabular-nums" }}>{plan.stateTax}% tax</span>
+                </div>
+                <select id="ret-state" value={plan.retState || ""} onChange={(e) => applyRetState(e.target.value)}
+                  style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: "9px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, cursor: "pointer", outline: "none" }}>
+                  <option value="">Not set (default 3% tax)</option>
+                  {RETIREMENT_STATES.map((s) => (
+                    <option key={s.code} value={s.code}>
+                      {s.name} ({s.noIncomeTax ? "0% · no income tax" : s.retExempt ? "0% on retirement" : `${s.ratePct}%`})
+                    </option>
+                  ))}
+                </select>
+                {retStateInfo && (
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 7, lineHeight: 1.5 }}>
+                    {stateSummaryNote(retStateInfo, plan.hh === 2, plan.stateTax)}
+                  </div>
+                )}
+              </div>
             </div>
           </aside>
 
@@ -1331,7 +1384,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                     ))}
                   </div>
                   <div style={{ marginTop: 12, fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
-                    State tax: {eff.stateTax}% flat on taxable wages, pensions, pre-tax withdrawals, and realized gains (Social Security is left out).{" "}
+                    State tax: {eff.stateTax}% flat{effStateInfo ? ` (${effStateInfo.name})` : ""} on taxable wages, pensions, pre-tax withdrawals, and realized gains (Social Security is left out).{" "}
                     <button className="tap-inline" onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }}
                       style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline", padding: 0 }}>Change in Assumptions</button>
                   </div>
@@ -1424,9 +1477,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                   <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>How much markets swing year to year (about 10% to 12% for a balanced mix, or 16% to 18% for all stocks). Used only for the 500 simulated markets.</div>
                 </div>
                 <div>
-                  <Field label="State income tax" value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
+                  <Field label={`State income tax${retStateInfo ? ` (${retStateInfo.name})` : ""}`} value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
                     warn={(v) => (v > 10 ? "Higher than any US state’s top rate. Treat this as a what-if." : null)} />
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Many states exempt part of retirement income, and nine have no income tax. Colorado, Connecticut, Minnesota, Montana, New Mexico, Rhode Island, Utah, and Vermont do tax some Social Security, which this doesn’t add.</div>
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>
+                    {retStateInfo
+                      ? stateSummaryNote(retStateInfo, plan.hh === 2, plan.stateTax)
+                      : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Pick a state under Life in retirement to prefill a 2026 state rate (including 0% for no-income-tax and retirement-exempt states)."}
+                  </div>
                 </div>
                 <div>
                   <Field label="Gains in taxable accounts" value={plan.gainPct} onChange={(v) => setPl({ gainPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.steel} limits={[0, 100]} />

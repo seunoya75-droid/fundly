@@ -75,3 +75,44 @@ const SLUG_TO_CODE = Object.assign(
 );
 
 export const stateCodeBySlug = (slug) => SLUG_TO_CODE[String(slug || "").toLowerCase()] || null;
+
+// ── Retirement state income-tax metadata (2026, Tax Foundation) ───────────────
+// Four taxed states have no 529 deduction (so STATE_TAX omits `rate`); supply their
+// representative 2026 income-tax rates here so all 50 states + DC are covered.
+const EXTRA_INCOME_RATES = {
+  CA: 0.093,   // 9.3% middle-upper bracket (~$71k–$360k single / $141k–$721k joint)
+  HI: 0.079,   // 7.9% middle retiree bracket
+  KY: 0.035,   // 3.5% flat (2026)
+  NC: 0.0399,  // 3.99% flat (2026)
+};
+export const NO_INCOME_TAX_STATES = new Set(["AK", "FL", "NV", "NH", "SD", "TN", "TX", "WA", "WY"]);
+export const RETIREMENT_EXEMPT_STATES = new Set(["IL", "IA", "MS", "PA"]);
+export const COMMUNITY_PROPERTY_STATES = new Set(["AZ", "CA", "ID", "LA", "NV", "NM", "TX", "WA", "WI"]);
+export const SS_TAXING_STATES = new Set(["CO", "CT", "MN", "MT", "NM", "RI", "UT", "VT"]);
+
+const roundPct = (r) => Math.round(r * 10000) / 100;
+
+export function retirementStateInfo(code) {
+  const k = typeof code === "string" ? code.toUpperCase() : "";
+  if (!Object.prototype.hasOwnProperty.call(STATE_TAX, k)) return null;
+  const base = STATE_TAX[k];
+  const noIncomeTax = NO_INCOME_TAX_STATES.has(k);
+  const retExempt = RETIREMENT_EXEMPT_STATES.has(k);
+  const rawRate = noIncomeTax ? 0 : (base.rate ?? EXTRA_INCOME_RATES[k] ?? 0);
+  const wageRatePct = roundPct(rawRate);
+  const ratePct = noIncomeTax || retExempt ? 0 : wageRatePct;
+  return {
+    code: k,
+    name: base.name,
+    ratePct,
+    wageRatePct,
+    noIncomeTax,
+    retExempt,
+    communityProp: COMMUNITY_PROPERTY_STATES.has(k),
+    taxesSS: SS_TAXING_STATES.has(k),
+  };
+}
+
+export const RETIREMENT_STATES = Object.keys(STATE_TAX)
+  .map(retirementStateInfo)
+  .sort((a, b) => a.name.localeCompare(b.name));

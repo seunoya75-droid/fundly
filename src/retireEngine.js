@@ -1,3 +1,5 @@
+import { STATE_TAX } from "./stateTax.js";
+
 // Retirement planning engine — pure functions, no React. One canonical plan in NOMINAL dollars
 // (like the college planner): the UI's "Today's $" view is a display lens that deflates by
 // (1 + inflation)^years, so the plan itself never changes between views.
@@ -160,6 +162,7 @@ export const planDefaults = () => ({
   drift: 0,            // real change in spending per year of retirement (%)
   healthPremium: 1.5,  // health costs rise this much faster than inflation (%/yr)
   stateTax: 3,         // % on retirement income other than Social Security
+  retState: "",        // optional 2-letter US state code for retirement (prefills stateTax & basisStepUp)
   order: "conv",       // withdrawal order: conv | smart | prop
   gainPct: 25,         // share of today's taxable balance that is unrealized gain (taxed as LTCG when sold)
   jointTaxable: 0,     // couples only: joint brokerage & savings balance (pooled with any individual taxable balances)
@@ -216,6 +219,10 @@ export function sanitizePlan(o) {
     vol: num(o?.vol, 0, 40, d.vol), planTo: Math.round(num(o?.planTo, 70, 110, d.planTo)),
     drift: num(o?.drift, -5, 5, d.drift), healthPremium: num(o?.healthPremium, 0, 10, d.healthPremium),
     stateTax: num(o?.stateTax, 0, 15, d.stateTax),
+    retState: (() => {
+      const k = typeof o?.retState === "string" ? o.retState.toUpperCase() : "";
+      return Object.prototype.hasOwnProperty.call(STATE_TAX, k) ? k : "";
+    })(),
     order: ["conv", "smart", "prop"].includes(o?.order) ? o.order : d.order,
     gainPct: num(o?.gainPct, 0, 100, d.gainPct),
     jointTaxable: hh === 2 ? Math.round(num(o?.jointTaxable, 0, 1e9, d.jointTaxable)) : 0,
@@ -255,6 +262,7 @@ export function stripRetirementTemplate(plan) {
     drift: plan?.drift ?? def.drift,
     healthPremium: plan?.healthPremium ?? def.healthPremium,
     stateTax: plan?.stateTax ?? def.stateTax,
+    retState: plan?.retState ?? def.retState,
     stress: hh === 2 && plan?.stress ? { who: plan.stress.who, age: plan.stress.age } : null,
     basisStepUp: plan?.basisStepUp ?? def.basisStepUp,
     survivorSpend: plan?.survivorSpend ?? def.survivorSpend,

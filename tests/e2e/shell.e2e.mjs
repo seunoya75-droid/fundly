@@ -124,9 +124,12 @@ const open = async (w = 1280, opts = {}) => {
   await page.waitForTimeout(200);
   await page.getByRole("radio", { name: "Partner", exact: true }).click();
   await page.waitForTimeout(200);
+  await page.locator("#ret-state").selectOption("CA");
+  await page.waitForTimeout(200);
+  const caChecked = (await page.getByRole("radio", { name: "Community prop." }).getAttribute("aria-checked")) === "true";
   const stepVisible = await page.getByRole("radio", { name: "Community prop." }).isVisible();
   const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
-  check("couple mode shows Joint brokerage & savings ($20,000), expandable individual brokerages, and basis step-up", jointVal === "20,000" && indVisible && stepVisible, `${jointVal}, ind=${indVisible}, step=${stepVisible}`);
+  check("couple mode shows Joint brokerage & savings ($20,000), expandable individual brokerages, CA state sync, and basis step-up", jointVal === "20,000" && indVisible && stepVisible && caChecked, `${jointVal}, ind=${indVisible}, step=${stepVisible}, ca=${caChecked}`);
   check("couple mode with joint brokerage + survivor panel has zero horizontal overflow at 320px", sw <= cw, `${sw}/${cw}`);
   check("  no console errors", page.errors.length === 0, page.errors.join("; "));
 }

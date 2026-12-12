@@ -347,4 +347,46 @@ describe("Retirement planner smoke", () => {
     fireEvent.blur(empBox);
     expect(screen.queryByRole("radio", { name: "Automatic" })).toBeNull();
   }, 20000);
+
+  it("State in retirement dropdown prefills 2026 state tax rates, handles retirement-exempt & SS-taxing states, and syncs community-property basis step-up", () => {
+    renderPlanner();
+    const stateSel = screen.getByLabelText("State in retirement");
+    expect(stateSel.value).toBe("");
+    expect(screen.getByText("3% tax")).toBeInTheDocument();
+
+    // Switch to couple and open survivor panel to verify community-property sync
+    fireEvent.click(screen.getByRole("radio", { name: "Me + partner" }));
+    fireEvent.click(screen.getByRole("button", { name: /If one partner dies early/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Partner" }));
+    expect(screen.getByRole("radio", { name: "Common law" })).toHaveAttribute("aria-checked", "true");
+
+    // Texas -> 0% tax + community-property step-up
+    fireEvent.change(stateSel, { target: { value: "TX" } });
+    expect(screen.getByText("0% tax")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Community prop." })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/No state income tax/)).toBeInTheDocument();
+
+    // Illinois -> 0% retirement default (3A) + switches back to Common law + notes 4.95% general rate
+    fireEvent.change(stateSel, { target: { value: "IL" } });
+    expect(screen.getByText("0% tax")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Common law" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/Exempts 401\(k\), IRA, and pension withdrawals/i)).toBeInTheDocument();
+
+    // Colorado -> 4.4% + Social Security tax note
+    fireEvent.change(stateSel, { target: { value: "CO" } });
+    expect(screen.getByText("4.4% tax")).toBeInTheDocument();
+    expect(screen.getByText(/Taxes some Social Security above state thresholds/i)).toBeInTheDocument();
+
+    // California -> 9.3% + Community prop., then manually override to 6% in Assumptions
+    fireEvent.change(stateSel, { target: { value: "CA" } });
+    expect(screen.getByText("9.3% tax")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Community prop." })).toHaveAttribute("aria-checked", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
+    const taxBox = screen.getByLabelText(/State income tax \(California\) \(type a value\)/);
+    fireEvent.change(taxBox, { target: { value: "6" } });
+    fireEvent.blur(taxBox);
+    expect(screen.getByText("6% tax")).toBeInTheDocument();
+    expect(screen.getAllByText(/Using your custom 6% rate for California/i).length).toBeGreaterThan(0);
+  }, 20000);
 });
