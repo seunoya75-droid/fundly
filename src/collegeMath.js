@@ -133,7 +133,7 @@ export function sanitizeBoot(o, isState = () => false) {
       const d = childDefaults(i), k = c && typeof c === "object" ? c : {};
       const go = k.goalOverride == null ? null : num(k.goalOverride, 0, 1e10, null);
       return {
-        name: typeof k.name === "string" ? k.name.slice(0, NAME_MAX) : "",
+        name: typeof k.name === "string" ? k.name.replace(/[\r\n\t\x00-\x1f\x7f]+/g, " ").slice(0, NAME_MAX) : "",
         age: Math.round(num(k.age, 0, 17, d.age)),
         start: Math.round(num(k.start, 0, 1e9, d.start)),
         monthly: Math.round(num(k.monthly, 0, 1e9, d.monthly)),
@@ -163,10 +163,17 @@ export function parseHash(hash, isState) {
   return null;
 }
 
-// One CSV cell: RFC-4180 quoting, and text starting with = + - @ (or tab/CR) is prefixed with '
-// so Excel/Sheets don't run it as a formula. Plain numbers (e.g. -5) stay numbers.
+// One CSV cell: RFC-4180 quoting, and text starting with = + - @ (even after leading
+// whitespace) or a tab/CR/LF is prefixed with ' so Excel/Sheets don't run it as a formula.
+// Plain numbers (e.g. -5) stay numbers.
 export function csvCell(v) {
   let t = String(v ?? "");
-  if (!/^[-+]?\d+(\.\d+)?$/.test(t) && /^[=+\-@\t\r]/.test(t)) t = "'" + t;
+  if (!/^[-+]?\d+(\.\d+)?$/.test(t) && (/^[\s]*[=+\-@]/.test(t) || /^[\t\r\n]/.test(t))) t = "'" + t;
   return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+
+// One CSV "#" metadata row: prepend "# " inside column 0 BEFORE RFC-4180 quoting so commas
+// or newlines in user-supplied names cannot break out of quotes into column B or the next row.
+export function csvCommentRow(cols) {
+  return cols.map((v, i) => csvCell(i === 0 ? "# " + String(v ?? "") : v)).join(",");
 }

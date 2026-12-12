@@ -95,4 +95,93 @@ describe("Retirement planner smoke", () => {
     fireEvent.click(screen.getByRole("button", { name: /Know your monthly Social Security check/ }));
     expect(screen.queryByLabelText(/Final salary/)).toBeNull();
   }, 20000);
+
+  it("does not crash when toggling Couple -> Single -> Couple with Partner selected in the surviving-spouse test", async () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("radio", { name: /Me \+ partner/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /If one partner dies early/ }));
+    const group = await screen.findByRole("radiogroup", { name: "Who dies first in the test" });
+    fireEvent.click(within(group).getByRole("radio", { name: "Partner" }));
+    await waitFor(() => expect(screen.getByText(/Surviving-spouse test is on:/)).toBeInTheDocument(), { timeout: 5000 });
+    fireEvent.click(screen.getByRole("radio", { name: /Just me/ }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /If one partner dies early/ })).toBeNull());
+    fireEvent.click(screen.getByRole("radio", { name: /Me \+ partner/ }));
+    expect(await screen.findByRole("button", { name: /If one partner dies early/ })).toBeInTheDocument();
+  }, 20000);
+
+  it("shows current saving (not future-year draws) for a mixed working/retired couple", async () => {
+    const mixed = {
+      p: {
+        hh: 2,
+        people: [
+          { age: 62, retAge: 62, income: 0, claimAge: 67 },
+          { age: 58, retAge: 67, income: 100000, defPct: 12, matchPct: 4, otherMo: 350, claimAge: 67 },
+        ],
+      },
+      d: 1,
+    };
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(mixed)));
+    renderPlanner();
+    const strip = within(document.querySelector(".stat-strip"));
+    expect(strip.getByText(/Total saving|Saving now/i)).toBeInTheDocument();
+    expect(strip.getByText(/once both retire/i)).toBeInTheDocument();
+    expect(strip.queryByText(/this year’s draw/i)).toBeNull();
+    expect(strip.queryByText(/guaranteed/i)).toBeNull();
+  }, 20000);
+
+  it("neutralizes crafted newline and comma formula payloads in Retirement CSV metadata rows", async () => {
+    const crafted = {
+      p: {
+        hh: 2,
+        people: [
+          { name: "a\r\n=CMD|'/C calc'!A0" },
+          { name: "b,=1+1" },
+        ],
+      },
+      d: 1,
+    };
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(crafted)));
+    renderPlanner();
+    let captured = "";
+    const OrigBlob = globalThis.Blob;
+    const origCreate = URL.createObjectURL, origRevoke = URL.revokeObjectURL;
+    const blobSpy = vi.spyOn(globalThis, "Blob").mockImplementation(function (parts, opts) {
+      if (opts?.type?.startsWith("text/csv")) captured = parts.join("");
+      return new OrigBlob(parts, opts);
+    });
+    URL.createObjectURL = vi.fn(() => "blob:test");
+    URL.revokeObjectURL = vi.fn();
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      fireEvent.click(screen.getByRole("button", { name: /Save \/ Export/ }));
+      fireEvent.click(screen.getByRole("menuitem", { name: /Download CSV/ }));
+      expect(captured).toContain("Fundly retirement projection");
+      const lines = captured.replace(/^\uFEFF/, "").split("\r\n");
+      expect(lines.some((l) => /^["']?=/.test(l))).toBe(false);
+      // Comma in person 2's name must stay inside a quoted Column A comment cell, never leak =1+1 into Column B
+      const p2Line = lines.find((l) => l.includes("b,=1+1"));
+      expect(p2Line).toBeDefined();
+      expect(p2Line.startsWith('"# b,=1+1",')).toBe(true);
+    } finally {
+      blobSpy.mockRestore(); URL.createObjectURL = origCreate; URL.revokeObjectURL = origRevoke; clickSpy.mockRestore();
+    }
+  }, 20000);
+
+  it("omits interactive screen-only Social Security panel instructions from the static print report", async () => {
+    const onTrack = {
+      p: {
+        hh: 1,
+        spend: 55000,
+        people: [{ age: 65, retAge: 65, preTax: 1800000, roth: 400000, taxable: 300000, claimAge: 67, income: 0 }],
+      },
+      d: 1,
+    };
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(onTrack)));
+    renderPlanner();
+    await waitFor(() => expect(document.body.textContent).toMatch(/Waiting from 67 to 70/), { timeout: 25000 });
+    const printEl = document.querySelector(".print-report");
+    expect(printEl).not.toBeNull();
+    expect(printEl.textContent).toMatch(/Waiting from 67 to 70/);
+    expect(printEl.textContent).not.toMatch(/Open .Social Security timing. below/);
+  }, 30000);
 });

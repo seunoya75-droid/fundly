@@ -53,20 +53,21 @@ function renderAppPage({ urlPath, title, description, h1, lead, bullets, faq }) 
       <p style="font-size:16px;margin:0 0 18px">${esc(lead)}</p>
       ${bullets?.length ? `<ul style="margin:0 0 22px;padding-left:20px">${bullets.map((b) => `<li style="margin:6px 0">${esc(b)}</li>`).join("")}</ul>` : ""}
       ${faq?.length ? `<section>${faq.map(([q, a]) => `<h2 style="color:#F4F1EA;font-size:18px;margin:18px 0 6px">${esc(q)}</h2><p style="margin:0 0 10px">${esc(a)}</p>`).join("")}</section>` : ""}
-      <p style="margin-top:24px;font-size:13px"><a href="/" style="color:#E5B567">Open Fundly College &amp; Retirement Planner</a> · <a href="/529-tax-deduction/" style="color:#E5B567">All 50 states’ 529 tax rules</a></p>
+      <p style="margin-top:20px;font-size:12.5px;color:#8B94A5">Educational tool for planning estimates only, not financial or tax advice. Tax rules, caps, and rates change; verify figures for your situation.</p>
+      <p style="margin-top:16px;font-size:13px"><a href="/#college" style="color:#E5B567">Open College Calculator</a> · <a href="/#retirement" style="color:#E5B567">Open Retirement Calculator</a> · <a href="/529-tax-deduction/" style="color:#E5B567">All 50 states’ 529 tax rules</a></p>
     </main>`;
 
   let html = baseHtml;
-  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`);
-  html = html.replace(/<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${esc(description)}" />`);
-  html = html.replace(/<meta\s+property="og:title"[\s\S]*?\/>/, `<meta property="og:title" content="${esc(title)}" />`);
-  html = html.replace(/<meta\s+property="og:description"[\s\S]*?\/>/, `<meta property="og:description" content="${esc(description)}" />`);
-  html = html.replace(/<meta\s+property="og:url"[\s\S]*?\/>/, `<meta property="og:url" content="${esc(canonical)}" />`);
-  html = html.replace(/<meta\s+name="twitter:title"[\s\S]*?\/>/, `<meta name="twitter:title" content="${esc(title)}" />`);
-  html = html.replace(/<meta\s+name="twitter:description"[\s\S]*?\/>/, `<meta name="twitter:description" content="${esc(description)}" />`);
-  html = html.replace(/<link\s+rel="canonical"[\s\S]*?\/>/, `<link rel="canonical" href="${esc(canonical)}" />`);
-  html = html.replace("</head>", `    <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>\n  </head>`);
-  html = html.replace('<div id="root"></div>', `<div id="root">${fallback}</div>`);
+  html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(title)}</title>`);
+  html = html.replace(/<meta\s+name="description"[\s\S]*?\/>/, () => `<meta name="description" content="${esc(description)}" />`);
+  html = html.replace(/<meta\s+property="og:title"[\s\S]*?\/>/, () => `<meta property="og:title" content="${esc(title)}" />`);
+  html = html.replace(/<meta\s+property="og:description"[\s\S]*?\/>/, () => `<meta property="og:description" content="${esc(description)}" />`);
+  html = html.replace(/<meta\s+property="og:url"[\s\S]*?\/>/, () => `<meta property="og:url" content="${esc(canonical)}" />`);
+  html = html.replace(/<meta\s+name="twitter:title"[\s\S]*?\/>/, () => `<meta name="twitter:title" content="${esc(title)}" />`);
+  html = html.replace(/<meta\s+name="twitter:description"[\s\S]*?\/>/, () => `<meta name="twitter:description" content="${esc(description)}" />`);
+  html = html.replace(/<link\s+rel="canonical"[\s\S]*?\/>/, () => `<link rel="canonical" href="${esc(canonical)}" />`);
+  html = html.replace("</head>", () => `    <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>\n  </head>`);
+  html = html.replace('<div id="root"></div>', () => `<div id="root">${fallback}</div>`);
   return html;
 }
 
@@ -99,17 +100,20 @@ function stateCopy(code, info) {
     };
   }
 
+  const agiTag = info.note && /agi|gross income|income-dependent/i.test(info.note) ? " · income limits" : "";
+
   if (info.type === "credit") {
-    const capTxt = info.maxS === info.maxJ
-      ? `up to ${money(info.maxJ)}/yr`
-      : `up to ${money(info.maxS)}/yr single or ${money(info.maxJ)}/yr married filing jointly`;
+    const capRange = info.maxS === info.maxJ
+      ? `${money(info.maxJ)}/yr`
+      : `${money(info.maxS)}/yr single or ${money(info.maxJ)}/yr married filing jointly`;
+    const capTxt = `up to ${capRange}`;
     const perTxt = info.perReturn === false ? "per child" : "per return";
     return {
       title: `${name} 529 Tax Credit Calculator (2026) — ${money(info.maxJ)}/yr Credit | Fundly`,
       h1: `${name} 529 Tax Credit Calculator (2026)`,
       description: `Calculate your ${name} 529 state tax credit (${pctStr(info.pct)} of contributions, ${capTxt} ${perTxt}) and project college fund growth to age 18. Free, private, no signup.`,
       lead: `${name} offers a state income-tax credit of ${pctStr(info.pct)} on 529 contributions, ${capTxt} ${perTxt}.${info.note ? ` Note: ${info.note}.` : ""}`,
-      capShort: info.maxS === info.maxJ ? `${money(info.maxJ)}/yr` : `${money(info.maxS)} / ${money(info.maxJ)}`,
+      capShort: `${info.maxS === info.maxJ ? `${money(info.maxJ)}/yr` : `${money(info.maxS)} / ${money(info.maxJ)}`} credit (${perTxt})${agiTag}`,
       benefitType: `${pctStr(info.pct)} tax credit`,
       planShort: info.parity ? "Any state’s plan" : "In-state plan",
       bullets: [
@@ -119,7 +123,7 @@ function stateCopy(code, info) {
         planRule,
       ],
       faq: [
-        [`How much is the ${name} 529 tax credit in 2026?`, `${name} offers a ${pctStr(info.pct)} state income-tax credit on 529 contributions, capped at ${capTxt} (${perTxt}).${info.note ? ` ${info.note.charAt(0).toUpperCase() + info.note.slice(1)}.` : ""}`],
+        [`How much is the ${name} 529 tax credit in 2026?`, `${name} offers a ${pctStr(info.pct)} state income-tax credit on 529 contributions, capped at ${capRange} (${perTxt}).${info.note ? ` ${info.note.charAt(0).toUpperCase() + info.note.slice(1)}.` : ""}`],
         [`Do I have to use ${name}’s in-state 529 plan for the tax credit?`, planRule],
       ],
     };
@@ -127,6 +131,7 @@ function stateCopy(code, info) {
 
   // Deduction state
   const uncapped = info.capS >= BIG;
+  const scopeShort = info.perReturn ? "per return" : "per child";
   const capTxt = uncapped
     ? "no annual dollar cap"
     : info.capS === info.capJ
@@ -138,8 +143,12 @@ function stateCopy(code, info) {
     title: `${name} 529 Tax Deduction Calculator (2026) — Cap & Savings | Fundly`,
     h1: `${name} 529 Tax Deduction Calculator (2026)`,
     description: `Estimate your ${name} 529 state tax deduction (${uncapped ? "uncapped" : `${money(info.capS)} single / ${money(info.capJ)} married`} ${scope}) and project 529 growth to age 18. Free, private, no signup.`,
-    lead: `${name} lets residents deduct 529 contributions from state taxable income — ${capTxt}. At a representative ${pctStr(info.rate)} state tax rate${maxEstJ ? `, maxing the married cap saves roughly ${money(maxEstJ)}/yr` : ""}.`,
-    capShort: uncapped ? "No cap" : (info.capS === info.capJ ? `${money(info.capJ)}/yr` : `${money(info.capS)} / ${money(info.capJ)}`),
+    lead: uncapped
+      ? `${name} lets residents deduct 529 contributions from state taxable income with no annual dollar cap. At a representative ${pctStr(info.rate)} state tax rate, every $1,000 contributed saves roughly ${money(1000 * info.rate)} in state tax.`
+      : `${name} lets residents deduct 529 contributions from state taxable income — ${capTxt}. At a representative ${pctStr(info.rate)} state tax rate, maxing the married cap saves roughly ${money(maxEstJ)}/yr${info.perReturn ? "" : " per child"}.`,
+    capShort: uncapped
+      ? `No annual cap${agiTag}`
+      : `${info.capS === info.capJ ? `${money(info.capJ)}/yr` : `${money(info.capS)} / ${money(info.capJ)}`} (${scopeShort})${agiTag}`,
     benefitType: "Tax deduction",
     planShort: info.parity ? "Any state’s plan" : "In-state plan",
     bullets: [
@@ -149,9 +158,9 @@ function stateCopy(code, info) {
       ...(info.note ? [`Additional rule: ${info.note}.`] : []),
     ],
     faq: [
-      [`What is the ${name} 529 tax deduction limit in 2026?`, `${name} allows a state income-tax deduction with ${capTxt}.${info.note ? ` Note: ${info.note}.` : ""}`],
+      [`What is the ${name} 529 tax deduction limit in 2026?`, `${name} allows a state income-tax deduction ${uncapped ? "with no annual dollar cap" : `of ${capTxt}`}.${info.note ? ` Note: ${info.note}.` : ""}`],
       [`Does ${name} require using the in-state 529 plan?`, planRule],
-      [`How much tax can I save with a ${name} 529 plan?`, `Multiply your eligible annual contribution (up to ${name}’s cap) by your ${name} marginal state income-tax rate (default estimate ${pctStr(info.rate)}). Use the Fundly calculator above to adjust your bracket and see lifetime tax savings.`],
+      [`How much tax can I save with a ${name} 529 plan?`, `Multiply your eligible annual contribution${uncapped ? "" : ` (up to ${name}’s cap)`} by your ${name} marginal state income-tax rate (default estimate ${pctStr(info.rate)}). Use the Fundly calculator above to adjust your bracket and see lifetime tax savings.`],
     ],
   };
 }
@@ -220,17 +229,17 @@ const hubHtml = `<!DOCTYPE html>
     <header class="top">
       <a class="brand" href="/">◆ FUNDLY</a>
       <nav class="nav" aria-label="Primary">
-        <a href="/">College calculator</a>
+        <a href="/#college">College calculator</a>
         <a href="/#retirement">Retirement calculator</a>
       </nav>
     </header>
     <main>
     <h1>529 Tax Deductions &amp; Credits by State (2026)</h1>
-    <p class="lead">Select your state to open Fundly’s free, private 529 college savings calculator pre-loaded with your state’s 2026 deduction or credit rules — no login, no ads, runs 100% in your browser.</p>
+    <p class="lead">Select your state to open Fundly’s free, private 529 college savings calculator pre-loaded with your state’s 2026 deduction or credit rules — no login, no ads, runs locally in your browser.</p>
     <div class="card">
       <table>
         <thead>
-          <tr><th>State</th><th>2026 Benefit</th><th>Single / Married Cap</th><th class="hide-sm">Plan Rule</th></tr>
+          <tr><th>State</th><th>2026 Benefit</th><th>Single / Married Cap &amp; Scope</th><th class="hide-sm">Plan Rule</th></tr>
         </thead>
         <tbody>
           ${directoryRows.map((r) => `<tr>
@@ -243,7 +252,7 @@ const hubHtml = `<!DOCTYPE html>
       </table>
     </div>
     </main>
-    <footer class="foot">State 529 rules as of 2026 (Tax Foundation &amp; savingforcollege.com). Estimates for planning only, not tax advice. <a href="/">Open College Calculator →</a> · <a href="/#retirement">Open Retirement Calculator →</a></footer>
+    <footer class="foot">State 529 rules as of 2026 (Tax Foundation &amp; savingforcollege.com). Estimates for planning only, not financial or tax advice. Calculations run in your browser; visits are counted with cookieless Cloudflare Web Analytics. <a href="/#college">Open College Calculator →</a> · <a href="/#retirement">Open Retirement Calculator →</a></footer>
   </div>
 </body>
 </html>
@@ -262,7 +271,7 @@ for (const page of RETIREMENT_SEO_PAGES) {
     bullets: [
       "Uses 2027 IRS tax brackets, Social Security PIA & claiming rules, Medicare IRMAA, and RMD tables.",
       "Tests your plan across 500 simulated markets — 100% locally in your browser with no account required.",
-      "Share anonymously via URL or export to a 1-page PDF or CSV.",
+      "Share via link (stored in the URL, never on a server) or export a 1-page PDF or CSV.",
     ],
     faq: page.faq,
   }));

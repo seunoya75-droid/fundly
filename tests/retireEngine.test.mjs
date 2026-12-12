@@ -115,3 +115,7 @@ T("a timeline longer than 90 years still gives finite odds (no reading past the 
   const mc = E.monteCarlo(p, 500);
   return Number.isFinite(mc.success) && mc.bands.every((b) => Number.isFinite(b.p50));
 })());
+T("sanitizePlan strips newlines, tabs, and control characters from names", (() => {
+  const p = E.sanitizePlan({ people: [{ name: "a\r\n=CMD|'/C calc'!A0" }] });
+  return !/[\r\n\t\x00-\x1f\x7f]/.test(p.people[0].name);
+})());

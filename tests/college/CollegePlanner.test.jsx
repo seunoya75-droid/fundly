@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, within, fireEvent, waitFor, act } from "@testing-library/react";
 import CollegePlanner from "../../src/College.jsx";
 import { setActiveTheme } from "../../src/ui.jsx";
@@ -209,5 +209,75 @@ describe("Scrubbing with children of different ages", () => {
     fireEvent.click(viewTab("Child 1"));
     const alone = scrubTo4();
     expect(pct(combined)).toBe(pct(alone)); // child 2 has no point at 4, so it adds neither balance nor goal
+  });
+});
+
+describe("CSV export accuracy and injection hardening", () => {
+  it("combined funded % in CSV matches hero/PDF (nominal basis) in Today's $ for children of different ages", () => {
+    const plan = {
+      c: [
+        { name: "Young", age: 2, start: 0, monthly: 100, lock: false, goalOverride: null },
+        { name: "Older", age: 15, start: 0, monthly: 100, lock: true, goalOverride: null },
+      ],
+      s: "In-state public", r: 7, i: 5, d: true, a: 0,
+    };
+    history.replaceState(null, "", "/#p=" + encodeState(plan));
+    renderPlanner();
+    const heroMatch = document.body.textContent.match(/(\d+)% of your combined goal/);
+    expect(heroMatch).not.toBeNull();
+    const heroPct = Number(heroMatch[1]);
+    let captured = "";
+    const OrigBlob = globalThis.Blob;
+    const origCreate = URL.createObjectURL, origRevoke = URL.revokeObjectURL;
+    const blobSpy = vi.spyOn(globalThis, "Blob").mockImplementation(function (parts, opts) {
+      if (opts?.type?.startsWith("text/csv")) captured = parts.join("");
+      return new OrigBlob(parts, opts);
+    });
+    URL.createObjectURL = vi.fn(() => "blob:test");
+    URL.revokeObjectURL = vi.fn();
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      fireEvent.click(screen.getByRole("button", { name: /Save \/ Export/ }));
+      fireEvent.click(screen.getByRole("menuitem", { name: /Download CSV/ }));
+      const combLine = captured.split("\r\n").find((l) => l.startsWith("# Combined,"));
+      expect(combLine).toBeDefined();
+      const csvPct = Number(/funded (\d+)%/.exec(combLine)[1]);
+      expect(csvPct).toBe(heroPct);
+    } finally {
+      blobSpy.mockRestore(); URL.createObjectURL = origCreate; URL.revokeObjectURL = origRevoke; clickSpy.mockRestore();
+    }
+  });
+
+  it("neutralizes crafted newline and comma formula payloads in College CSV metadata rows", () => {
+    const bad = {
+      c: [
+        { name: "a\r\n=CMD|'/C calc'!A0", age: 4, start: 0, monthly: 200, lock: false },
+        { name: "b,=1+1", age: 9, start: 0, monthly: 200, lock: false },
+      ],
+      s: "In-state public", r: 7, i: 2.5, d: false, a: 0,
+    };
+    history.replaceState(null, "", "/#p=" + btoa(JSON.stringify(bad)));
+    renderPlanner();
+    let captured = "";
+    const OrigBlob = globalThis.Blob;
+    const origCreate = URL.createObjectURL, origRevoke = URL.revokeObjectURL;
+    const blobSpy = vi.spyOn(globalThis, "Blob").mockImplementation(function (parts, opts) {
+      if (opts?.type?.startsWith("text/csv")) captured = parts.join("");
+      return new OrigBlob(parts, opts);
+    });
+    URL.createObjectURL = vi.fn(() => "blob:test");
+    URL.revokeObjectURL = vi.fn();
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      fireEvent.click(screen.getByRole("button", { name: /Save \/ Export/ }));
+      fireEvent.click(screen.getByRole("menuitem", { name: /Download CSV/ }));
+      const lines = captured.replace(/^\uFEFF/, "").split("\r\n");
+      expect(lines.some((l) => /^["']?=/.test(l))).toBe(false);
+      const bLine = lines.find((l) => l.includes("b,=1+1"));
+      expect(bLine).toBeDefined();
+      expect(bLine.startsWith('"# b,=1+1",')).toBe(true);
+    } finally {
+      blobSpy.mockRestore(); URL.createObjectURL = origCreate; URL.revokeObjectURL = origRevoke; clickSpy.mockRestore();
+    }
   });
 });

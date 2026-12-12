@@ -46,7 +46,7 @@ describe("service worker", () => {
     await w.run("install", {});
     const cached = [...[...w.stores.values()][0].keys()];
     expect(cached).toContain(ORIGIN + "/index.html");
-    expect(w.stores.has("fundly-v3")).toBe(true);
+    expect(w.stores.has("fundly-v4")).toBe(true);
   });
 
   it("drops old caches on activate", async () => {
@@ -64,7 +64,7 @@ describe("service worker", () => {
     const res = await w.fire(ORIGIN + "/", "navigate");
     expect(await res.text()).toBe("home");
     await new Promise((r) => setTimeout(r, 0));
-    expect(w.stores.get("fundly-v3").get(ORIGIN + "/index.html")).toBeDefined();
+    expect(w.stores.get("fundly-v4").get(ORIGIN + "/index.html")).toBeDefined();
   });
 
   it("does not cache an error page as the offline shell", async () => {

@@ -157,6 +157,12 @@ describe("CSV", () => {
     expect(csvCell("Ava")).toBe("Ava");
     expect(csvCell(null)).toBe("");
   });
+  it("neutralizes leading whitespace or newline before a formula prefix and strips control chars in sanitizeBoot", () => {
+    expect(csvCell(" =CMD()")).toBe("' =CMD()");
+    expect(csvCell("\n=CMD()")).toBe('"\'\n=CMD()"');
+    const clean = sanitizeBoot({ c: [{ name: "a\r\n=CMD|'/C calc'!A0" }] }, isState);
+    expect(clean.c[0].name).not.toMatch(/[\r\n\t]/);
+  });
 });
 
 describe("chart scale", () => {

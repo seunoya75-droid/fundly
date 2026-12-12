@@ -116,8 +116,10 @@ export default function App() {
     if (g === goal) return;
     kbdFocus.current = !!document.activeElement?.closest?.('[role="radiogroup"][aria-label="What are you saving for?"]');
     try { localStorage.setItem("fundly-goal", g); } catch { /* ignore */ }
-    const basePath = routePreset() ? "/" : location.pathname;
+    const leavingSeo = !!routePreset();
+    const basePath = leavingSeo ? "/" : location.pathname;
     try { history.replaceState(null, "", basePath + location.search + (savedHash.current[g] || "")); } catch { /* ignore */ } // the planner reads it on mount
+    if (leavingSeo) document.title = "Fundly — College & Retirement Savings Planner";
     setGoal(g);
     window.scrollTo({ top: 0 });
   };

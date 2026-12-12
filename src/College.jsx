@@ -12,7 +12,7 @@ import { COLLEGE_DATA_YEAR, collegeStale } from "./dataFreshness.js";
 
 import {
   MAX_KIDS, NAME_MAX, TAX_RATE_MAX, realRate, fourYrFuture as fourYr, project, solveMonthly, clampTaxRate, stateTaxSaving, goalCrossAge,
-  chartPeak, childDefaults, encodeState, parseHash as parseHashStr, csvCell,
+  chartPeak, childDefaults, encodeState, parseHash as parseHashStr, csvCell, csvCommentRow,
 } from "./collegeMath.js";
 import { STATE_TAX, BIG } from "./stateTax.js";
 import { routePreset } from "./seoRoutes.js";
@@ -178,7 +178,7 @@ function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, tota
         )}
         <div style={{ fontSize: "7.5pt", color: P_SUB, lineHeight: 1.45 }}>
           {qr && <div style={{ color: P_INK, fontWeight: 600, fontSize: "8.5pt", marginBottom: 2 }}>Scan to open this exact plan and adjust it.</div>}
-          This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the percentage shown. It is an educational tool, not financial advice.
+          This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the percentage shown. It is an educational tool, not financial or tax advice.
           <div style={{ marginTop: 3 }}>Made with Fundly · fundlysavings.com</div>
         </div>
       </div>
@@ -558,14 +558,14 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       ["College plan", schoolType],
       ["Expected financial aid %", aidPct],
       ...(taxInfo ? [["State tax benefit", `${taxInfo.name} (${taxJoint ? "joint" : "single"}): about $${Math.round(taxSavingYr)}/yr${taxSavingLife > taxSavingYr ? ` (~$${Math.round(taxSavingLife)} over contribution years)` : ""}`]] : []),
-      ["Note", "Long-run estimate: constant return; no fees or market volatility. Educational use only."],
-    ].map((row) => "# " + row.map(cell).join(","));
+      ["Note", "Long-run estimate: constant return; no fees or market volatility. Educational use only, not financial or tax advice."],
+    ].map(csvCommentRow);
     const perChild = computed.map((c) =>
-      "# " + [c.displayName, `age ${c.age}`, `start ${money(c.start)}`, `monthly ${money(c.effMonthly)}`,
+      csvCommentRow([c.displayName, `age ${c.age}`, `start ${money(c.start)}`, `monthly ${money(c.effMonthly)}`,
         `college starts ${c.classYear}`, `4-yr goal ${money(c.goal)}`,
-        `funded ${c.goal > 0 ? Math.round((c.end.balance / c.goal) * 100) : 0}%`, ...(c.need != null ? [`needs ${money(c.need)}/mo to hit goal`] : [])].map(cell).join(","));
+        `funded ${c.goal > 0 ? Math.round((c.end.balance / c.goal) * 100) : 0}%`, ...(c.need != null ? [`needs ${money(c.need)}/mo to hit goal`] : [])]));
     const tGoal = computed.reduce((a, c) => a + (c.goal || 0), 0), tBal = computed.reduce((a, c) => a + c.end.balance, 0);
-    const combined = computed.length > 1 && tGoal > 0 ? ["# " + ["Combined", `balance at 18 ${money(tBal)}`, `goal ${money(tGoal)}`, `funded ${Math.round((tBal / tGoal) * 100)}%`, "each child at their own age 18"].map(cell).join(",")] : [];
+    const combined = computed.length > 1 && tGoal > 0 && printGoalPct != null ? [csvCommentRow(["Combined", `balance at 18 ${money(tBal)}`, `goal ${money(tGoal)}`, `funded ${Math.round(printGoalPct)}%`, "each child at their own age 18"])] : [];
     const year0 = new Date().getFullYear();
     const header = ["child", "age", "calendar_year", "balance", "total_contributed", "compound_growth", "monthly_contribution", "college_goal"];
     const rows = [header];
@@ -993,7 +993,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             </div>
 
             <div style={{ marginTop: 14, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, padding: "0 2px" }}>
-              A long-run estimate — it doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. Educational, not financial advice. <a href="#about" className="no-print" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a>
+              A long-run estimate — it doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. Educational, not financial or tax advice. <a href="#about" className="no-print" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a>
             </div>
 
             {/* Inset-grouped Assumptions + State tax benefit (matches Retirement's PanelGroup). */}
@@ -1155,7 +1155,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 many 529s shift toward bonds as the child nears college — so treat this as a long-run guide, not a guarantee.
               </p>
               <p style={{ margin: "0 0 12px", fontSize: 13.5, color: C.sub, lineHeight: 1.6 }}>
-                Cost estimates are rough national ballparks. This is an educational tool, not financial advice.
+                Cost estimates are rough national ballparks. This is an educational tool, not financial or tax advice.
               </p>
               <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.6 }}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.gold} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-1px", marginRight: 5 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
@@ -1165,7 +1165,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
           </div>
           <p className="no-print" style={{ margin: "28px 0 0", textAlign: "center", fontSize: 12, color: C.sub, fontFamily: F.sans, opacity: 0.85 }}>
             Cost data: College Board, Trends in College Pricing 2026 ·{" "}
-            <a href="/529-tax-deduction/" style={{ color: C.sub }}>50-state 529 tax rules (2026)</a> · Fundly is an educational tool, not financial advice.
+            <a href="/529-tax-deduction/" style={{ color: C.sub }}>50-state 529 tax rules (2026)</a> · Fundly is an educational tool, not financial or tax advice.
           </p>
         </section>
       </div>

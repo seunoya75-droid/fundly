@@ -175,7 +175,7 @@ export function sanitizePlan(o) {
     const q = src[i] && typeof src[i] === "object" ? src[i] : {}, pd = personDefaults(i);
     const age = Math.round(num(q.age, 18, 85, pd.age));
     return {
-      name: typeof q.name === "string" ? q.name.slice(0, NAME_MAX) : "",
+      name: typeof q.name === "string" ? q.name.replace(/[\r\n\t\x00-\x1f\x7f]+/g, " ").slice(0, NAME_MAX) : "",
       age,
       // Retirement age: today's age means already retired; a future retirement is 40–80.
       retAge: (() => {

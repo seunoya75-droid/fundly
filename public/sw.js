@@ -7,7 +7,7 @@
      - other same-origin files (manifest, icons, og image) -> stale-while-revalidate
      - cross-origin (analytics, etc.) -> untouched
 */
-const CACHE = "fundly-v3";
+const CACHE = "fundly-v4";
 const CORE = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon.svg"];
 
 self.addEventListener("install", (e) => {
