@@ -78,7 +78,7 @@ function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, tota
           {goalPct != null && (
             <div style={{ marginTop: 7 }}>
               <div style={{ display: "flex", justifyContent: "space-between", color: P_SUB, marginBottom: 3 }}>
-                <span>{Math.round(goalPct)}% of the {money(totalGoal)} combined college goal{aidPct > 0 ? ` (net of ~${aidPct}% aid)` : " (full sticker price)"}</span>
+                <span>{Math.round(goalPct)}% of the {money(totalGoal)} combined college goal{aidPct > 0 ? ` (after ~${aidPct}% aid)` : " (full sticker price)"}</span>
               </div>
               <div style={{ height: 7, background: "#e6e0d3", borderRadius: 4, overflow: "hidden" }}>
                 <div style={{ height: "100%", width: `${Math.min(100, goalPct)}%`, background: goalPct >= 100 ? "#1F9C7D" : P_GOLD }} />
@@ -151,8 +151,8 @@ function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, tota
         <div>
           <div style={{ fontFamily: serif, fontSize: "11.5pt", fontWeight: 700, marginBottom: 3 }}>Assumptions</div>
           <Row k="Expected annual return" v={`${rate}%`} />
-          <Row k="Inflation" v={`${inflation}% (real return ${rr.toFixed(2)}%)`} />
-          <Row k="Dollar basis" v={realDollars ? "Today’s dollars" : "Future dollars"} />
+          <Row k="Inflation" v={`${inflation}% (${rr.toFixed(2)}% after inflation)`} />
+          <Row k="Shown in" v={realDollars ? "Today’s dollars" : "Future dollars"} />
           <Row k="College plan" v={schoolType} />
           <Row k="Expected financial aid" v={aidPct > 0 ? `${aidPct}% of cost` : "None (sticker price)"} />
         </div>
@@ -200,9 +200,9 @@ function ChildCard({ name, color, textColor = color, age, end, goal }) {
         {years > 0 ? `${years} year${years === 1 ? "" : "s"} of growth left` : "already 18"}
       </div>
       <Row label="Balance at 18" value={fmt(end.balance)} bold color={C.ink} />
-      <Row label="You invested" value={fmt(end.principal)} color={C.sub} />
+      <Row label="You contributed" value={fmt(end.principal)} color={C.sub} />
       {end.interest >= 0
-        ? <Row label="Compounded gains" value={`${fmt(end.interest)} · ${share.toFixed(0)}%`} color={textColor} />
+        ? <Row label="Compound growth" value={`${fmt(end.interest)} · ${share.toFixed(0)}%`} color={textColor} />
         : <Row label="Market loss" value={fmt(-end.interest)} color={C.roseInk} />}
       {goal > 0 && (
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.panelEdge}` }}>
@@ -682,7 +682,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               })}
             </div>
             <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 9, lineHeight: 1.45 }}>
-              {fmt(annualToday)}/yr today, grown ~{Math.round(COLLEGE_INFL * 100)}%/yr{realDollars ? " (shown in today’s $)" : ""} — 4-year {aidPct > 0 ? <strong style={{ color: C.ink }}>net of ~{aidPct}% aid</strong> : "sticker cost before aid"}. College Board 2026.
+              {fmt(annualToday)}/yr today (tuition, housing &amp; food), rising ~{Math.round(COLLEGE_INFL * 100)}%/yr{realDollars ? " (shown in today’s $)" : ""} — 4-year {aidPct > 0 ? <strong style={{ color: C.ink }}>after ~{aidPct}% aid</strong> : "sticker cost before aid"}. College Board 2026.
             </div>
 
             {/* Expected aid (optional) — nets grants/scholarships off the sticker goal. */}
@@ -694,8 +694,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               <input type="range" min={0} max={80} step={5} value={aidPct} onChange={(e) => setAidPct(Number(e.target.value))} aria-label="Expected aid as percent of cost" style={{ width: "100%" }} />
               <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 5, lineHeight: 1.45 }}>
                 {aidPct > 0
-                  ? <>Goals are <strong style={{ color: C.ink }}>net of aid</strong> — sticker cost minus ~{aidPct}%. Grants &amp; scholarships vary widely by school and income; treat this as a rough planning estimate.</>
-                  : "Drag to target net cost after grants & scholarships, instead of full sticker price."}
+                  ? <>Goals reflect <strong style={{ color: C.ink }}>~{aidPct}% off sticker price</strong> for grants &amp; scholarships (not loans). Aid varies widely by school and income, so treat this as a rough guide.</>
+                  : "Slide to subtract expected grants & scholarships from the full sticker price."}
               </div>
             </div>
 
@@ -722,7 +722,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                     onChange={(e) => updateChild(c.i, { name: e.target.value })}
                     style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "10px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, marginBottom: 18, outline: "none" }} />
                   <Field who={c.displayName || `Child ${c.i + 1}`} label="Current age" value={c.age} onChange={(v) => updateChild(c.i, { age: v })} min={0} max={17} step={1} suffix=" yrs" accent={c.color} />
-                  <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Starting balance" hint="one-time, saved already" value={c.start} onChange={(v) => updateChild(c.i, { start: v })} base={50000} step={500} accent={c.color} />
+                  <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Starting balance" hint="already saved" value={c.start} onChange={(v) => updateChild(c.i, { start: v })} base={50000} step={500} accent={c.color} />
                   <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Monthly contribution" hint="every month" value={c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly} onChange={(v) => updateChild(c.i, { monthly: v })} base={2000} step={25} accent={c.color} disabled={c.lock} />
                   {c.need != null && <LockRow on={c.lock} color={c.textColor} need={c.need} onClick={() => updateChild(c.i, { lock: !c.lock })} disabled={false} />}
 
@@ -808,16 +808,16 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                     </div>
                     {!singleView && realDollars && (
                       <div style={{ marginTop: 6, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
-                        Same % as Future $ — each child is measured against their own goal, so the totals here don’t divide exactly.
+                        Same % as Future $ — each child’s balance and goal are adjusted for their own years to college, so the combined totals here don’t divide to this exact %.
                       </div>
                     )}
                     {!heroGoalMet && (
                       <div style={{ marginTop: 7, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
                         {aidPct > 0
-                          ? <>Goal is net of ~{aidPct}% aid — you’re {Math.round(heroGoalPct)}% of the way.</>
-                          : <>Full sticker price; most families pay less.{" "}
+                          ? <>Goal subtracts ~{aidPct}% expected aid — you’re {Math.round(heroGoalPct)}% of the way.</>
+                          : <>Full sticker price — most families pay less after aid.{" "}
                             <button onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
-                              style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>Set expected aid</button>{" "}for net cost.</>}
+                              style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>Set expected aid</button>.</>}
                       </div>
                     )}
                   </div>
@@ -1019,7 +1019,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                       <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} limits={[0, 20]}
                         warn={(v) => v > 8 ? "Well above recent history — treat as a what-if." : null} />
                       <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
-                        Inflation is used only for the “Today’s $” view (real return {rr.toFixed(2)}%).
+                        Used only to translate future amounts into “Today’s $” ({rr.toFixed(2)}% return after inflation).
                       </div>
                     </div>
                   </div>
@@ -1031,7 +1031,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                   <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink, whiteSpace: "nowrap", textAlign: "left" }}>State tax benefit</span>
                   <span className="panel-sum" style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "right", minWidth: 0 }}>
                     {!taxOpen && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: taxState && taxSavingYr > 0 ? C.jade : C.sub, fontWeight: taxState && taxSavingYr > 0 ? 600 : 400 }}>
-                      {taxState && taxSavingYr > 0 ? `≈ ${fmt(taxSavingYr)}/yr` : "estimate your state deduction"}
+                      {taxState && taxSavingYr > 0 ? `≈ ${fmt(taxSavingYr)}/yr` : "estimate your state tax break"}
                     </span>}
                     <Chevron open={taxOpen} />
                   </span>
@@ -1082,7 +1082,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                               onChange={(e) => { setTaxDraft(e.target.value); if (e.target.value !== "") setTaxRate(clampTaxRate(e.target.value)); }}
                               onBlur={() => { if (taxDraft === "") setTaxRate(null); setTaxDraft(null); }}
                               style={{ width: 62, fontFamily: F.mono, fontSize: 13, color: C.ink, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 7, padding: "5px 8px", textAlign: "right" }} />
-                            <span>% state marginal rate — edit to your bracket.</span>
+                            <span>% state tax rate — edit to your bracket.</span>
                           </div>
                         )}
                         <div style={{ marginTop: 10, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
@@ -1115,7 +1115,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <Step n="2" color={C.rose} title="Choose a college plan">
               Pick a school type once. Each child gets their <em>own</em> goal — their projected 4-year cost at the
               year they actually start college, so a 4-year-old’s target is higher than a 12-year-old’s. Fine-tune any
-              child’s goal individually, then flip on the lock to solve — live — for the monthly amount that hits it.
+              child’s goal individually, then turn on the lock to auto-fill the monthly amount that hits it.
             </Step>
             <Step n="3" color={C.jade} title="Read it in your dollars">
               Switch between <em>Future $</em> (what each balance will say when the child turns 18) and <em>Today’s $</em>{" "}
@@ -1127,7 +1127,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <p style={{ margin: "10px 0 0", maxWidth: 760 }}>A $200k balance in 18 years
               buys far less than $200k today. “Today’s $” is just a lens over the same plan: it divides each future
               balance and goal back down by inflation over the years until college, so the numbers reflect real
-              purchasing power. Your monthly deposit and the funding % don’t change — only the magnitudes shrink.</p>
+              purchasing power. Your monthly deposit and the funding % don’t change — only the dollar amounts shrink to match today’s prices.</p>
           </details>
         </section>
 
@@ -1136,13 +1136,12 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
           <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 22 }} className="grid">
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "24px 26px" }}>
               <p style={{ margin: "0 0 14px", fontSize: 15, color: C.ink, lineHeight: 1.65 }}>
-                Fundly is a planning visualizer for parents saving toward college — built to make compound
+                Fundly helps parents plan for college — built to make compound
                 growth, the most powerful force in long-term investing, something you can actually see.
               </p>
               <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
                 It models a 529 plan or index-fund account with monthly contributions and monthly compounding.
-                A 529’s growth is tax-free when used for education — a real edge over a taxable account that
-                a flat return rate here doesn’t capture. Up to four children are shown side by side.
+                A 529’s growth is federal-tax-free when used for qualified education expenses — a major advantage over a regular taxable investment account. Up to four children are shown side by side.
               </p>
               <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.65, paddingTop: 16, borderTop: `1px solid ${C.panelEdge}` }}>
                 Questions or feedback? Reach us at{" "}

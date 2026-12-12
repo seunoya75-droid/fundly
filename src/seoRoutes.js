@@ -31,8 +31,8 @@ export const RETIREMENT_SEO_PAGES = [
     slug: "early-retirement-rule-of-55",
     title: "Early Retirement & Rule of 55 Calculator — 401(k) Penalty & Bridge Modeling | Fundly",
     h1: "Early Retirement & Rule of 55 Calculator",
-    description: "Plan retiring at 55 or earlier: models the 10% early-withdrawal penalty under 59½, Rule of 55 401(k) separation, bridge years before Social Security, and 500-market odds. Free and private.",
-    summary: "See how stopping work at 55 changes your savings runway, healthcare bridge before Medicare at 65, withdrawal order across taxable/Roth/pre-tax accounts, and 500-market success odds.",
+    description: "Plan retiring at 55 or earlier: models the 10% early-withdrawal penalty under 59½, Rule of 55 401(k) separation, bridge years before Social Security, and 500-market stress test. Free and private.",
+    summary: "See how stopping work at 55 changes your savings runway, healthcare bridge before Medicare at 65, withdrawal order across taxable/Roth/pre-tax accounts, and the chance your money lasts across 500 simulated markets.",
     preset: { retAge: 55, openPanel: "taxes" },
     faq: [
       ["How does the Rule of 55 work for 401(k) withdrawals?", "If you leave your job in or after the calendar year you turn 55, IRS rules generally allow penalty-free withdrawals from that employer’s 401(k) or 403(b) plan before age 59½ (ordinary income tax still applies)."],

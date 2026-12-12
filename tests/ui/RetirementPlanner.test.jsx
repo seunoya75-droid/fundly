@@ -31,7 +31,7 @@ describe("Retirement planner smoke", () => {
 
   it("answers 'what do I need to save' in dollars per month, locks to it, and unlocks", async () => {
     renderPlanner();
-    const lock = await screen.findByRole("switch", { name: /lock to the saving that reaches 85% odds · \$[\d,]+\/mo \(\d+% of pay\)/ }, { timeout: 25000 });
+    const lock = await screen.findByRole("switch", { name: /lock to the saving for an 85% chance · \$[\d,]+\/mo \(\d+% of pay\)/ }, { timeout: 25000 });
     fireEvent.click(lock);
     await waitFor(() => expect(screen.getByRole("switch", { name: /locked at \$[\d,]+\/mo/ })).toBeInTheDocument(), { timeout: 25000 });
     // the 401(k) and other-saving inputs are locked while it's on
@@ -76,7 +76,7 @@ describe("Retirement planner smoke", () => {
   it("unnamed-couple wording holds in the insight card and the Social Security table too", async () => {
     history.replaceState(null, "", "/#r=" + btoa(JSON.stringify({ p: { hh: 2, spend: 115000, people: [{ age: 38, claimAge: 65, retAge: 62 }, { age: 42, retAge: 65 }] } })));
     renderPlanner();
-    await waitFor(() => expect(document.body.textContent).toMatch(/(To reach|For) 85% odds:/), { timeout: 40000 });
+    await waitFor(() => expect(document.body.textContent).toMatch(/To reach an 85% chance:/), { timeout: 40000 });
     for (const b of screen.queryAllByRole("button", { name: /Social Security|claim/i })) if (b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
     const txt = document.body.textContent;
     expect(txt).toMatch(/of your pay|you retire at|raises your monthly/);

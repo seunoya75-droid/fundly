@@ -42,7 +42,7 @@ export default function RetirementPrint({ rep }) {
           <div style={{ marginTop: 2 }}>{verdict.detail}</div>
           <div style={{ marginTop: 7 }}>
             <div style={{ display: "flex", justifyContent: "space-between", color: P_SUB, marginBottom: 3 }}>
-              <span>{funded.odds != null ? `Market odds ${funded.oddsLabel} of ${funded.sims} simulated (85% = on track) · steady return ${Math.round(funded.pct)}% of target` : `Steady return: ${money(funded.supports)}/yr lifestyle vs. ${money(funded.target)} target (${Math.round(funded.pct)}%)`}</span>
+              <span>{funded.odds != null ? `Chance money lasts: ${funded.oddsLabel} of ${funded.sims} markets (85%+ = on track) · steady return ${Math.round(funded.pct)}% of target` : `Steady return: ${money(funded.supports)}/yr lifestyle vs. ${money(funded.target)} target (${Math.round(funded.pct)}%)`}</span>
             </div>
             <div style={{ position: "relative", height: 7, background: "#e6e0d3", borderRadius: 4, overflow: "hidden" }}>
               <div style={{ height: "100%", width: `${Math.min(100, funded.odds != null ? funded.odds * 100 : funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "warn" ? P_GOLD : "#B53F51" }} />
@@ -93,7 +93,7 @@ export default function RetirementPrint({ rep }) {
             ))}
           </tbody>
         </table>
-        <div style={{ fontSize: "7.5pt", color: P_SUB, marginTop: 4 }}>Balances are at the start of each year; flows are for that year. {real ? "All amounts are in today’s dollars." : "All amounts are future (nominal) dollars."}</div>
+        <div style={{ fontSize: "7.5pt", color: P_SUB, marginTop: 4 }}>Balances are at the start of each year; the other columns are that year’s totals. {real ? "All amounts are in today’s dollars." : "All amounts are future (nominal) dollars."}</div>
       </div>
 
       <div style={{ breakInside: "avoid", display: "grid", gridTemplateColumns: `repeat(${hh + 1}, 1fr)`, gap: "0 22px", marginBottom: 10 }}>
