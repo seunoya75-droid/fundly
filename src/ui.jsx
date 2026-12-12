@@ -75,14 +75,20 @@ export const P_DASH = [undefined, "7 3", "2 3", "11 3 2 3"];
 
 // ── UI atoms ────────────────────────────────────────────
 // ── UI atoms ────────────────────────────────────────────
-export function Field({ who, label, suffix, value, onChange, min, max, step, accent = C.gold, disabled, limits, warn }) {
+export function Field({ who, label, suffix, value, onChange, min, max, step, accent = C.gold, disabled, limits, warn, decimal = false }) {
   // With `limits`, the value is directly editable and may go beyond the slider's range
   // (the thumb simply pins at its end); the typed number is the source of truth.
   const [draft, setDraft] = useState(null);
+  const justFocused = useRef(false);
+  const allowDec = decimal || (typeof step === "number" && !Number.isInteger(step));
+  const allowNeg = !!limits && limits[0] < 0;
+  const pattern = allowNeg
+    ? (allowDec ? /^-?\d{0,3}(\.\d{0,2})?$/ : /^-?\d{0,3}$/)
+    : (allowDec ? /^\d{0,3}(\.\d{0,2})?$/ : /^\d{0,3}$/);
   const commit = (raw, clamp) => {
     const n = parseFloat(raw);
     if (!Number.isFinite(n)) return;
-    const r = Math.round(n * 100) / 100;
+    const r = allowDec ? Math.round(n * 100) / 100 : Math.round(n);
     // Never clamp partial input mid-typing (e.g. typing "4" on the way to "45" for an age field);
     // wait until blur/Enter to clamp out-of-range entries.
     if (!clamp && (r < limits[0] || r > limits[1])) return;
@@ -96,22 +102,27 @@ export function Field({ who, label, suffix, value, onChange, min, max, step, acc
         <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
         {limits ? (
           <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-            <input className="num-edit" type="text" inputMode="decimal" disabled={disabled}
+            <input className="num-edit" type="text" inputMode={allowDec ? "decimal" : "numeric"} disabled={disabled}
               aria-label={`${who ? who + " — " : ""}${label} (type a value)`}
               value={draft ?? String(value)}
-              onFocus={(e) => e.target.select()}
+              onFocus={(e) => { justFocused.current = true; e.target.select(); }}
+              onMouseUp={(e) => { if (justFocused.current) { e.preventDefault(); justFocused.current = false; } }}
               onChange={(e) => {
                 const v = e.target.value;
-                if (/^-?\d{0,3}(\.\d{0,2})?$/.test(v)) {
+                if (pattern.test(v)) {
                   setDraft(v);
-                  if (!v.endsWith(".")) commit(v, false);
+                  if (v !== "" && v !== "-" && !v.endsWith(".")) commit(v, false);
                 }
               }}
               onBlur={() => {
+                justFocused.current = false;
                 if (draft !== null) commit(draft, true);
                 setDraft(null);
               }}
-              onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") { e.currentTarget.blur(); }
+                else if (e.key === "Escape") { setDraft(null); justFocused.current = false; e.currentTarget.blur(); }
+              }}
               style={{ width: `${Math.max(2.6, (draft ?? String(value)).length + 0.8)}ch` }} />{suffix}
           </span>
         ) : (
@@ -138,11 +149,8 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
   const [draft, setDraft] = useState(null); // what the user is typing (keeps a trailing "." and cents)
   // Accepts "1,200", "$99.50", "  12 " — whole dollars only count, cents are rounded; commas are
   // re-inserted live, and the caret is preserved across the reformat (fixes the mobile cursor jump).
-  const handleType = (e) => {
-    const el = e.target;
-    const prevCaret = el.selectionStart ?? el.value.length;
-    const prevLen = el.value.length;
-    const raw = el.value.replace(/[^0-9.]/g, "");
+  const applyRaw = (rawText, caretInRaw) => {
+    const raw = rawText.replace(/[^0-9.]/g, "");
     const dot = raw.indexOf(".");
     const intDigits = (dot === -1 ? raw : raw.slice(0, dot)).replace(/^0+(?=\d)/, "");
     if (intDigits.length > 10) return; // cap at $9,999,999,999
@@ -154,10 +162,38 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
     requestAnimationFrame(() => {
       const node = ref.current;
       if (!node) return;
-      const delta = node.value.length - prevLen;
-      const pos = Math.max(0, prevCaret + delta);
+      // Place caret after the same count of non-comma characters as before reformatting.
+      let seen = 0, pos = 0;
+      for (; pos < node.value.length && seen < caretInRaw; pos++) {
+        if (node.value[pos] !== ",") seen++;
+      }
       try { node.setSelectionRange(pos, pos); } catch {}
     });
+  };
+  const handleType = (e) => {
+    const el = e.target;
+    const prevCaret = el.selectionStart ?? el.value.length;
+    const nonCommaBeforeCaret = el.value.slice(0, prevCaret).replace(/[^0-9.]/g, "").length;
+    applyRaw(el.value, nonCommaBeforeCaret);
+  };
+  const handleKeyDown = (e) => {
+    if (e.key === "Escape") { setDraft(null); e.currentTarget.blur(); return; }
+    const el = e.currentTarget;
+    const start = el.selectionStart, end = el.selectionEnd;
+    if (start == null || start !== end) return;
+    const v = el.value;
+    // Prevent Backspace/Delete from getting trapped on auto-inserted thousands commas.
+    if (e.key === "Backspace" && start > 1 && v[start - 1] === ",") {
+      e.preventDefault();
+      const next = v.slice(0, start - 2) + v.slice(start);
+      const nonCommaBefore = next.slice(0, start - 2).replace(/[^0-9.]/g, "").length;
+      applyRaw(next, nonCommaBefore);
+    } else if (e.key === "Delete" && start < v.length - 1 && v[start] === ",") {
+      e.preventDefault();
+      const next = v.slice(0, start) + v.slice(start + 2);
+      const nonCommaBefore = next.slice(0, start).replace(/[^0-9.]/g, "").length;
+      applyRaw(next, nonCommaBefore);
+    }
   };
   return (
     <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
@@ -171,7 +207,7 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
           ref={ref} type="text" inputMode="decimal" disabled={disabled}
           aria-label={who ? `${who} — ${label}` : label}
           value={draft ?? (value ? value.toLocaleString("en-US") : "")} placeholder="0"
-          onChange={handleType} onBlur={() => setDraft(null)}
+          onChange={handleType} onKeyDown={handleKeyDown} onBlur={() => setDraft(null)}
           style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none",
             color: C.ink, fontFamily: F.mono, fontSize: 15, fontVariantNumeric: "tabular-nums" }}
         />

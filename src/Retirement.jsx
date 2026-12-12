@@ -236,23 +236,25 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           np.ssPia = Math.min(12000, (p.ssPia * cf(p.claimAge)) / cf(np.claimAge)); // sanitizePlan's cap
         }
         if ("age" in patch && wasRetired && !("retAge" in patch)) np.retAge = np.age;
-        else if (!("retAge" in patch && patch.retAge === np.age) && np.retAge <= np.age) np.retAge = Math.min(Math.max(np.age + 1, 40), Math.max(80, np.age));
+        else if (!("retAge" in patch && patch.retAge === np.age) && np.retAge <= np.age) np.retAge = Math.min(Math.max(np.age + 1, 40), Math.max(80, np.age + 1));
         if (isRetiredNow(np)) np.lock = false;
         return np;
       }
       // Only one "make it last" lock at a time.
       return patch.lock ? { ...p, lock: false } : p;
     });
-    // The surviving-spouse test can't have someone die before their current age.
+    // The surviving-spouse test can't have someone die before their current age, and planTo stays past the youngest age.
     const stress = pl.stress && people[pl.stress.who] && pl.stress.age < people[pl.stress.who].age ? { ...pl.stress, age: people[pl.stress.who].age } : pl.stress;
-    return { ...pl, people, stress };
+    const minAge = Math.min(...people.slice(0, pl.hh).map((q) => q.age));
+    const planTo = pl.planTo <= minAge ? Math.min(110, minAge + 1) : pl.planTo;
+    return { ...pl, people, stress, planTo };
   });
   const setPl = (patch) => setPlan((pl) => ({ ...pl, ...patch }));
   // Names for the live (not deferred) plan, for controls that can render a render before the deferred plan catches up.
   const pn = (i) => plan.people[i]?.name.trim() || (i === 0 ? "You" : "Partner");
   const pdies = (i) => (i === 0 && !plan.people[0]?.name.trim() ? `${pn(i)} die` : `${pn(i)} dies`);
   const setCount = (n) => setPlan((pl) => ({ ...pl, hh: n }));
-  const resetAll = () => { setPlan(planDefaults()); setReal(true); setOpen({}); setSsOpen({}); };
+  const resetAll = () => { setPlan(planDefaults()); setReal(true); setOpen({}); setSsOpen({}); setPin(null); setView("balance"); setScrub(null); };
 
   // ── URL sync, print title, install prompt, sticky bar ──────────────────────────
   useEffect(() => {
@@ -730,7 +732,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         <div style={{ marginBottom: 18 }}>
           <Seg label={`${who} — working or retired`} value={retiredNow ? "ret" : "work"} accent={col} ink={C.ink} tint={C.neutralTint}
             onChange={(v) => {
-              setP(i, v === "ret" ? { retAge: p.age } : { retAge: p.age < 67 ? Math.max(67, p.age + 1) : Math.min(Math.max(80, p.age), p.age + 1) });
+              setP(i, v === "ret" ? { retAge: p.age } : { retAge: p.age < 67 ? Math.max(67, p.age + 1) : Math.min(Math.max(80, p.age + 1), p.age + 1) });
               if (v === "ret") setSsOpen((o) => ({ ...o, [ssKey]: true }));
             }}
             options={[{ v: "work", l: "Still working" }, { v: "ret", l: "Already retired" }]} />
@@ -760,7 +762,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         {!retiredNow && <>
         <div style={{ height: 1, background: C.panelEdge, margin: "6px 0 16px" }} />
         <div style={{ fontFamily: F.sans, fontSize: 11.5, color: C.sub, letterSpacing: ".08em", textTransform: "uppercase", fontWeight: 600, marginBottom: 12 }}>Saving from now</div>
-        <Field who={who} label="401(k) / 403(b) contribution" value={shownDef} onChange={(v) => setP(i, { defPct: v })} min={0} max={40} step={1} suffix="% of pay" accent={col} limits={[0, 100]} disabled={lockedOn}
+        <Field who={who} label="401(k) / 403(b) contribution" value={shownDef} onChange={(v) => setP(i, { defPct: v })} min={0} max={40} step={1} suffix="% of pay" accent={col} limits={[0, 100]} disabled={lockedOn} decimal
           warn={() => (defAnnual > cap ? `That’s ${fmt(defAnnual)}/yr, which is over the ${fmt(cap)} 2027 limit for your age. The excess is still saved in a taxable account.` : null)} />
         {need === null
           ? <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 8 }}>{needTxt}.</div>

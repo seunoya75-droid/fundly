@@ -177,11 +177,11 @@ export function sanitizePlan(o) {
     return {
       name: typeof q.name === "string" ? q.name.replace(/[\r\n\t\x00-\x1f\x7f]+/g, " ").slice(0, NAME_MAX) : "",
       age,
-      // Retirement age: today's age means already retired; a future retirement is 40–80.
+      // Retirement age: today's age means already retired; a future retirement is 40–80 (or age+1 if working past 79).
       retAge: (() => {
-        let ra = Math.round(num(q.retAge, 18, 85, Math.max(age, pd.retAge)));
+        let ra = Math.round(num(q.retAge, 18, 86, Math.max(age, pd.retAge)));
         if (ra <= age) return age;
-        return Math.min(Math.max(ra, 40, age), Math.max(80, age));
+        return Math.min(Math.max(ra, 40, age + 1), Math.max(80, age + 1));
       })(),
       income: Math.round(num(q.income, 0, 5e6, pd.income)),
       preTax: Math.round(num(q.preTax, 0, 1e9, pd.preTax)),
