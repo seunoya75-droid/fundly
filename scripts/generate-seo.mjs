@@ -208,7 +208,7 @@ const hubHtml = `<!DOCTYPE html>
     .nav a:hover { color:var(--ink); }
     h1 { font-family:Georgia,serif; font-size:clamp(28px,4.5vw,42px); line-height:1.1; margin:0 0 12px; letter-spacing:-.02em; }
     .lead { color:var(--sub); font-size:15.5px; max-width:660px; margin:0 0 24px; }
-    .card { background:var(--panel); border:1px solid var(--edge); border-radius:16px; overflow:hidden; }
+    .card { background:var(--panel); border:1px solid var(--edge); border-radius:16px; overflow-x:auto; }
     table { width:100%; border-collapse:collapse; font-size:14px; }
     th { text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--sub); padding:12px 16px; border-bottom:1px solid var(--edge); background:var(--bg); }
     td { padding:12px 16px; border-bottom:1px solid var(--edge); }
@@ -278,7 +278,24 @@ for (const page of RETIREMENT_SEO_PAGES) {
   sitemapUrls.push({ loc: `${SITE}${urlPath}`, priority: "0.85" });
 }
 
-// 4. Write complete sitemap.xml into dist/
+// 4. Build cookieless share landing entrypoints (/s/ and /s/template/) — noindex, not in sitemap.
+// Cloudflare Web Analytics records the /s/ path while the #p=/#r= plan hash stays strictly client-side.
+for (const [rel, shareTitle, shareDesc] of [
+  ["s/index.html", "Shared Plan | Fundly — College & Retirement Savings Planner", "Open a shared Fundly savings plan locally in your browser."],
+  ["s/template/index.html", "Shared Template | Fundly — College & Retirement Savings Planner", "Open a shared Fundly savings template locally in your browser. Personal balances and names were removed."],
+]) {
+  let sHtml = baseHtml;
+  sHtml = sHtml.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(shareTitle)}</title>`);
+  sHtml = sHtml.replace(/<meta\s+name="description"[\s\S]*?\/>/, () => `<meta name="description" content="${esc(shareDesc)}" />`);
+  sHtml = sHtml.replace(/<meta\s+property="og:title"[\s\S]*?\/>/, () => `<meta property="og:title" content="${esc(shareTitle)}" />`);
+  sHtml = sHtml.replace(/<meta\s+property="og:description"[\s\S]*?\/>/, () => `<meta property="og:description" content="${esc(shareDesc)}" />`);
+  sHtml = sHtml.replace(/<meta\s+name="twitter:title"[\s\S]*?\/>/, () => `<meta name="twitter:title" content="${esc(shareTitle)}" />`);
+  sHtml = sHtml.replace(/<meta\s+name="twitter:description"[\s\S]*?\/>/, () => `<meta name="twitter:description" content="${esc(shareDesc)}" />`);
+  sHtml = sHtml.replace("</head>", () => `    <meta name="robots" content="noindex, follow" />\n  </head>`);
+  writeFile(rel, sHtml);
+}
+
+// 5. Write complete sitemap.xml into dist/
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapUrls.map((u) => `  <url><loc>${esc(u.loc)}</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>${u.priority}</priority></url>`).join("\n")}

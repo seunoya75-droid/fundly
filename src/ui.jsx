@@ -184,10 +184,67 @@ export function LockRow({ on, color, need, onClick, disabled, text }) {
       padding: "2px 0", opacity: disabled ? 0.5 : 1, textAlign: "left",
     }}>
       <span style={{ width: 30, height: 16, borderRadius: 99, background: on ? color : C.panelEdge, position: "relative", transition: ".2s", flexShrink: 0 }}>
-        <span style={{ position: "absolute", top: 2, left: on ? 16 : 2, width: 12, height: 12, borderRadius: "50%", background: C.ink, transition: ".2s" }} />
+        <span style={{ position: "absolute", top: 2, left: on ? 16 : 2, width: 12, height: 12, borderRadius: "50%", background: on ? C.bg : C.ink, transition: ".2s" }} />
       </span>
       {label}
     </button>
+  );
+}
+
+export function ShareMenu({ exactUrl, templateUrl, shareTitle = "My Fundly plan" }) {
+  const [open, setOpen] = useState(false);
+  const [copiedMode, setCopiedMode] = useState(null); // "exact" | "template" | null
+  const btnRef = useRef(null);
+  const wrapRef = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e) => { if (!wrapRef.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") { setOpen(false); btnRef.current?.focus(); } };
+    requestAnimationFrame(() => wrapRef.current?.querySelector('[role="menuitem"]')?.focus());
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+  const copyUrl = async (url, mode) => {
+    setOpen(false);
+    btnRef.current?.focus();
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setCopiedMode(mode);
+        setTimeout(() => setCopiedMode((m) => (m === mode ? null : m)), 2200);
+        return;
+      }
+    } catch { /* fall through to Web Share */ }
+    try {
+      if (navigator.share) await navigator.share({ title: shareTitle, url });
+    } catch { /* cancelled or unavailable */ }
+  };
+  const label = copiedMode === "exact" ? "✓ Link copied" : copiedMode === "template" ? "✓ Template copied" : "↗ Share plan ▾";
+  return (
+    <div ref={wrapRef} data-share-menu style={{ position: "relative" }}>
+      <button ref={btnRef} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
+        style={{ background: copiedMode ? C.jadeInk : C.goldInk, border: `1px solid ${copiedMode ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "9px 15px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>
+        {label}
+      </button>
+      {open && (
+        <div role="menu" aria-label="Share options" className="drop-menu" onKeyDown={(e) => menuKeys(e, () => setOpen(false))}
+          style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, width: 276, maxWidth: "calc(100vw - 24px)", zIndex: 45, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
+          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(exactUrl, "exact")}
+            style={{ width: "100%", textAlign: "left", background: "transparent", border: "none", color: C.ink, cursor: "pointer", fontFamily: F.sans, padding: "10px 12px", borderRadius: 8, display: "block" }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+            <div style={{ fontSize: 13.5, fontWeight: 600 }}>Copy link with my numbers</div>
+            <div style={{ fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>For a partner or advisor · lives in the URL</div>
+          </button>
+          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(templateUrl, "template")}
+            style={{ width: "100%", textAlign: "left", background: "transparent", border: "none", color: C.ink, cursor: "pointer", fontFamily: F.sans, padding: "10px 12px", borderRadius: 8, display: "block" }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+            <div style={{ fontSize: 13.5, fontWeight: 600 }}>Copy template (no balances or names)</div>
+            <div style={{ fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>Safe to share with friends · keeps settings only</div>
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -314,7 +371,7 @@ export function TopNav({ theme, setTheme, goalPicker }) {
         <button className="theme-btn" onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
           aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
           title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-          onMouseEnter={(e) => { e.currentTarget.style.background = C.bg; e.currentTarget.style.borderColor = C.gold; e.currentTarget.style.color = C.gold; }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = C.bg; e.currentTarget.style.borderColor = C.gold; e.currentTarget.style.color = C.goldInk; }}
           onMouseLeave={(e) => { e.currentTarget.style.background = C.panel; e.currentTarget.style.borderColor = C.panelEdge; e.currentTarget.style.color = C.ink; }}
           style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, border: `1px solid ${C.panelEdge}`, background: C.panel, color: C.ink, cursor: "pointer", flexShrink: 0, boxShadow: "0 1px 2px rgba(0,0,0,.05)", transition: "background .15s, border-color .15s, color .15s" }}>
           {theme === "light" ? (
@@ -361,7 +418,8 @@ export function decodeB64(str) {
 
 export function baseCss() {
   return `
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; overflow-x: clip; }
+        body { overflow-x: clip; }
         .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         .chart-wrap:focus-visible { outline: 2px solid ${C.goldInk}; outline-offset: 4px; border-radius: 8px; }
         nav a { transition: color .15s; }
@@ -434,6 +492,19 @@ export function baseCss() {
           .show-narrow{ display: inline !important; }
           .panel-head{ flex-wrap: wrap; row-gap: 6px !important; }
           .panel-sum{ width: 100%; justify-content: space-between; text-align: left !important; }
+        }
+        @media (max-width: 720px){
+          .drop-menu{ right: auto !important; left: 0 !important; }
+        }
+        @media (max-width: 360px){
+          .app-root{ padding-left: 12px !important; padding-right: 12px !important; }
+          .grid{ gap: 16px !important; }
+          aside#controls, .panel-card{ padding: 16px !important; min-width: 0 !important; }
+          .topbar{ gap: 8px !important; }
+          .topbar nav.tapnav{ gap: 10px !important; font-size: 12px !important; }
+          .stat-strip{ grid-template-columns: 1fr !important; }
+          .stat-strip > div + div{ border-left: none !important; border-top: 1px solid ${C.panelEdge}; }
+          .head-actions > div:first-child{ gap: 8px !important; }
         }
   `;
 }

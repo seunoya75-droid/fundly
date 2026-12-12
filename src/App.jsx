@@ -30,6 +30,13 @@ class ChunkBoundary extends React.Component {
 // Loaded on demand so college visitors never download the retirement engine.
 const RetirementPlanner = lazy(() => import("./Retirement.jsx"));
 
+function shareLandingMode(pathname = typeof location !== "undefined" ? location.pathname : "/") {
+  const clean = String(pathname || "/").replace(/\/+$/, "");
+  if (clean === "/s") return "plan";
+  if (clean === "/s/template") return "template";
+  return null;
+}
+
 // Fundly shell: owns the theme and the savings-goal choice, and mounts the matching planner.
 // URL: #p=… is a college plan, #r=… a retirement plan, #college / #retirement just pick a goal.
 function initialGoal() {
@@ -93,17 +100,31 @@ export default function App() {
   }, [theme]);
 
   const [goal, setGoal] = useState(initialGoal);
+  const [shareBanner, setShareBanner] = useState(() => { try { return shareLandingMode(); } catch { return null; } });
   // Each planner keeps its plan in the URL hash. Remember the other goal's hash so switching away and back
   // restores what was typed (for this tab's session).
   // Each planner reports its own plan hash whenever the plan changes, so the shell never has to read it back from
   // the URL (which nav anchors like #about or #controls overwrite). Kept for this tab's session.
   const [initialHashes] = useState(() => { try { const o = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}"); const out = {};
     if (o && typeof o === "object" && !Array.isArray(o)) for (const g of ["college", "retirement"]) if (typeof o[g] === "string" && /^(#[pr]=[A-Za-z0-9+/=%_-]*)?$/.test(o[g])) out[g] = o[g];
-    // A full load of a bare #college / #retirement (Back without page cache) restores that goal's remembered plan.
-    const h = location.hash; if ((h === "#college" || h === "#retirement") && out[h.slice(1)]) { try { history.replaceState(null, "", location.pathname + location.search + out[h.slice(1)]); } catch { /* ignore */ } }
+    // A full load of a bare #college / #retirement (Back without page cache) restores that goal's remembered plan,
+    // except on /s/ or /s/template/ share landings (never leak the recipient's own session plan under a shared-link banner).
+    const h = location.hash; if (!shareLandingMode() && (h === "#college" || h === "#retirement") && out[h.slice(1)]) { try { history.replaceState(null, "", location.pathname + location.search + out[h.slice(1)]); } catch { /* ignore */ } }
     return out; } catch { return {}; } });
   const savedHash = React.useRef(initialHashes);
+  const initialShareHash = React.useRef(undefined);
   const remember = (g) => (h) => {
+    if (shareLandingMode()) {
+      if (initialShareHash.current === undefined) {
+        initialShareHash.current = h;
+      } else if (h !== initialShareHash.current) {
+        // Recipient edited a shared plan/template: drop /s/ or /s/template/ from the address bar and dismiss the banner
+        // so copying the URL later can never label their personal plan as a stripped template.
+        try { history.replaceState(null, "", "/" + location.search + h); } catch { /* ignore */ }
+        document.title = "Fundly — College & Retirement Savings Planner";
+        setShareBanner(null);
+      }
+    }
     savedHash.current[g] = h;
     try { sessionStorage.setItem("fundly-hashes", JSON.stringify(savedHash.current)); } catch { /* ignore */ }
   };
@@ -117,9 +138,11 @@ export default function App() {
     kbdFocus.current = !!document.activeElement?.closest?.('[role="radiogroup"][aria-label="What are you saving for?"]');
     try { localStorage.setItem("fundly-goal", g); } catch { /* ignore */ }
     const leavingSeo = !!routePreset();
-    const basePath = leavingSeo ? "/" : location.pathname;
+    const leavingShare = !!shareLandingMode();
+    const basePath = leavingSeo || leavingShare ? "/" : location.pathname;
     try { history.replaceState(null, "", basePath + location.search + (savedHash.current[g] || "")); } catch { /* ignore */ } // the planner reads it on mount
-    if (leavingSeo) document.title = "Fundly — College & Retirement Savings Planner";
+    if (leavingSeo || leavingShare) document.title = "Fundly — College & Retirement Savings Planner";
+    if (leavingShare) setShareBanner(null);
     setGoal(g);
     window.scrollTo({ top: 0 });
   };
@@ -162,6 +185,24 @@ export default function App() {
       transition: "background-color .25s ease, color .25s ease",
     }}>
       <style>{baseCss()}</style>
+      {shareBanner && (
+        <div role="status" className="no-print" style={{
+          maxWidth: 1180, margin: "0 auto 14px", padding: "9px 14px", borderRadius: 10,
+          background: C.panel, border: `1px solid ${C.panelEdge}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
+          fontFamily: F.sans, fontSize: 12.5, color: C.sub, lineHeight: 1.45,
+        }}>
+          <span>
+            <strong style={{ color: C.ink }}>{shareBanner === "template" ? "Shared template." : "Shared plan."}</strong>{" "}
+            {shareBanner === "template"
+              ? "Personal names, balances, and salaries were removed. Enter your own numbers to make it yours."
+              : "Edit any number freely. Everything stays in your browser."}
+          </span>
+          <button type="button" className="tap" onClick={() => setShareBanner(null)}
+            style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, fontWeight: 600, padding: 0, whiteSpace: "nowrap" }}>
+            Dismiss
+          </button>
+        </div>
+      )}
       {goal === "retirement"
         ? <ChunkBoundary key="rb" picker={picker}><Suspense fallback={<div className="screen-view" data-fallback="" style={{ maxWidth: 1180, margin: "0 auto" }}>{picker}<div role="status" style={{ color: C.sub, fontFamily: F.sans, fontSize: 14, padding: "40px 0" }}>Loading the retirement planner…</div></div>}>
             <RetirementPlanner key={`r${rev}`} theme={theme} setTheme={setTheme} goalPicker={picker} onPlanHash={rememberRetirement} />

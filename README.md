@@ -56,8 +56,7 @@ Live: https://fundlysavings.com
 
 ## Both planners
 
-- **Share a plan** with a link. The whole plan (numbers and any names) is encoded in the URL hash; nothing
-  is stored on a server. Shared links are validated and clamped on load.
+- **Share a plan (2 modes):** copy an exact link with your numbers (`/s/#p=…` or `/s/#r=…`, for a partner or advisor) or a template link (`/s/template/…`) that strips personal names, balances, salaries, and pensions while keeping ages, tax rules, and assumptions. The plan stays strictly in the URL hash (never stored on a server), while the `/s/` path lets cookieless Cloudflare Web Analytics count shared-link visits.
 - **Save / Export (`Print / Save PDF`, `Download CSV`):** a dedicated one-page PDF report with a QR code back to the plan, and an RFC-4180 CSV export (BOM + formula-injection guard).
 - **Dedicated SEO landing pages:** 51 state 529 tax pages (`/529-tax-deduction/<state>/`), a 50-state comparison directory (`/529-tax-deduction/`), and 4 focused retirement guides (surviving spouse, Medicare IRMAA, Rule of 55, Social Security claiming), generated at build time with a 57-URL `sitemap.xml`.
 - **Switching goals** keeps what you typed in each planner.

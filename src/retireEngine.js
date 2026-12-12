@@ -222,6 +222,46 @@ export function sanitizePlan(o) {
   };
 }
 
+// Strip personal names, salaries, account balances, savings rates, SSA figures, pensions, gain share,
+// healthcare overrides, and spending for template sharing — builds from planDefaults() with an explicit
+// whitelist of structural/strategy settings (ages, retirement/claim ages, withdrawal order, tax/return
+// assumptions, and surviving-spouse test setup).
+export function stripRetirementTemplate(plan) {
+  const def = planDefaults();
+  const hh = plan?.hh === 2 ? 2 : 1;
+  return {
+    ...def,
+    hh,
+    order: plan?.order ?? def.order,
+    rAcc: plan?.rAcc ?? def.rAcc,
+    rRet: plan?.rRet ?? def.rRet,
+    infl: plan?.infl ?? def.infl,
+    wage: plan?.wage ?? def.wage,
+    vol: plan?.vol ?? def.vol,
+    planTo: plan?.planTo ?? def.planTo,
+    drift: plan?.drift ?? def.drift,
+    healthPremium: plan?.healthPremium ?? def.healthPremium,
+    stateTax: plan?.stateTax ?? def.stateTax,
+    stress: hh === 2 && plan?.stress ? { who: plan.stress.who, age: plan.stress.age } : null,
+    survivorSpend: plan?.survivorSpend ?? def.survivorSpend,
+    people: (Array.isArray(plan?.people) ? plan.people : def.people).map((p, i) => {
+      const pd = personDefaults(i);
+      const retiredNow = isRetiredNow(p);
+      return {
+        ...pd,
+        age: p.age,
+        retAge: p.retAge,
+        claimAge: p.claimAge,
+        otherDest: p.otherDest,
+        // Keep default final-salary placeholder for already-retired people (wages=0 when retired; used only for default SS estimate).
+        defPct: retiredNow ? 0 : pd.defPct,
+        matchPct: retiredNow ? 0 : pd.matchPct,
+        otherMo: retiredNow ? 0 : pd.otherMo,
+      };
+    }),
+  };
+}
+
 // PIA (monthly, today's $) actually used for a person.
 export const piaOf = (p) => (p.ssMode === "manual" ? p.ssPia : estimatePIA(p.income, p.retAge));
 

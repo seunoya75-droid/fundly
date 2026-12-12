@@ -167,3 +167,30 @@ T("terminal row has finite numeric flow defaults (never undefined/NaN)", (() => 
     (v) => typeof v === "number" && Number.isFinite(v) && v === 0
   );
 })());
+
+T("stripRetirementTemplate removes personal names, balances, salary, SSA checks, pensions, gain share, healthcare overrides, and spending while preserving ages/strategy", (() => {
+  const p = E.sanitizePlan({
+    hh: 2, spend: 145000, order: "smart", stateTax: 6, gainPct: 80, pensionSurv: 75, healthPre: 22000, healthMed: 11000, stress: { who: 1, age: 78 },
+    people: [
+      { name: "Alex", age: 62, retAge: 62, income: 0, preTax: 1900000, roth: 300000, taxable: 400000, ssMode: "manual", ssPia: 3800, claimAge: 70, pension: 2500 },
+      { name: "Sam", age: 58, retAge: 65, income: 210000, preTax: 900000, roth: 100000, taxable: 50000, defPct: 20, matchPct: 6, otherMo: 800, claimAge: 67, pension: 1200 },
+    ],
+  });
+  const tpl = E.stripRetirementTemplate(p);
+  const def = E.planDefaults();
+  const sim = E.simulate(tpl);
+  return tpl.hh === 2
+    && tpl.order === "smart"
+    && tpl.stateTax === 6
+    && tpl.gainPct === def.gainPct
+    && tpl.pensionSurv === def.pensionSurv
+    && tpl.healthPre === def.healthPre && tpl.healthMed === def.healthMed
+    && tpl.stress.who === 1 && tpl.stress.age === 78
+    && tpl.spend === def.spend
+    && tpl.people[0].name === "" && tpl.people[1].name === ""
+    && tpl.people[0].age === 62 && tpl.people[0].retAge === 62 && tpl.people[0].pension === 0
+    && tpl.people[0].preTax === def.people[0].preTax && tpl.people[0].ssMode === "est"
+    && sim.pia[0] > 0 && sim.rows[0].wages === def.people[1].income
+    && tpl.people[1].age === 58 && tpl.people[1].retAge === 65 && tpl.people[1].income === def.people[1].income
+    && tpl.people[1].preTax === def.people[1].preTax && tpl.people[1].pension === 0;
+})());

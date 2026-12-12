@@ -292,4 +292,41 @@ describe("CSV export accuracy and injection hardening", () => {
     expect(document.body.textContent).toMatch(/loss after inflation/i);
     expect(document.body.textContent).not.toMatch(/market loss/i);
   });
+
+  it("2-mode Share menu copies exact /s/ link or stripped /s/template/ link without names or balances", async () => {
+    const plan = {
+      c: [{ name: "SecretName", age: 3, start: 88888, monthly: 777, lock: false, goalOverride: 300000 }],
+      s: "Private", r: 7, i: 2.5, d: false, a: 10, ts: "NY", tj: true,
+    };
+    history.replaceState(null, "", "/#p=" + encodeState(plan));
+    renderPlanner();
+    const copiedUrls = [];
+    const origClipboard = navigator.clipboard;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn(async (u) => { copiedUrls.push(u); }) },
+    });
+    try {
+      const shareBtn = screen.getByRole("button", { name: /Share plan/ });
+      fireEvent.click(shareBtn);
+      fireEvent.click(screen.getByRole("menuitem", { name: /Copy link with my numbers/ }));
+      await waitFor(() => expect(copiedUrls.length).toBe(1));
+      expect(copiedUrls[0]).toContain("/s/#p=");
+
+      fireEvent.click(shareBtn);
+      fireEvent.click(screen.getByRole("menuitem", { name: /Copy template/ }));
+      await waitFor(() => expect(copiedUrls.length).toBe(2));
+      expect(copiedUrls[1]).toContain("/s/template/#p=");
+      const hash = copiedUrls[1].split("#p=")[1];
+      const decoded = JSON.parse(decodeURIComponent(atob(hash)));
+      expect(decoded.c[0].name).toBe("");
+      expect(decoded.c[0].start).not.toBe(88888);
+      expect(decoded.c[0].monthly).not.toBe(777);
+      expect(decoded.c[0].goalOverride).toBeNull();
+      expect(decoded.ts).toBe("NY");
+      expect(decoded.s).toBe("Private");
+    } finally {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: origClipboard });
+    }
+  });
 });

@@ -3,13 +3,13 @@ import {
   ComposedChart, Area, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot,
 } from "recharts";
 import {
-  C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, MenuItem, menuKeys, Chevron, arrowNav, BasisToggle, BarStat, Step,
+  C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, MenuItem, ShareMenu, menuKeys, Chevron, arrowNav, BasisToggle, BarStat, Step,
   SectionLabel, Legend, TopNav, useQr, encodeB64, decodeB64, StaleNote,
 } from "./ui.jsx";
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
 import { routePreset } from "./seoRoutes.js";
 import {
-  LIMITS, SS, planDefaults, sanitizePlan, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX, ownMonthly, withSaving,
+  LIMITS, SS, planDefaults, sanitizePlan, stripRetirementTemplate, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX, ownMonthly, withSaving,
 } from "./retireEngine.js";
 import { computeOdds } from "./oddsWorker.js";
 import { csvCell, csvCommentRow } from "./collegeMath.js";
@@ -218,7 +218,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   };
   useEffect(() => measureTable(true), [tableYears, open.table]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ssOpen, setSsOpen] = useState(() => (preset?.openPanel === "ss" ? { on: true } : {}));
-  const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtnRef = React.useRef(null);
   const [showBar, setShowBar] = useState(false);
@@ -264,10 +263,14 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     } catch { /* ignore */ }
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#r=${enc}`); // the shell restores it after a goal switch
   }, [plan, real]); // eslint-disable-line react-hooks/exhaustive-deps
-  const planUrl = useMemo(() => {
+  const { planUrl, templateUrl } = useMemo(() => {
     const enc = encodePlan(plan, real);
+    const tEnc = encodePlan(stripRetirementTemplate(plan), real);
     const base = typeof window !== "undefined" ? window.location.origin + "/" : "https://fundlysavings.com/";
-    return !enc || enc === DEFAULT_ENCODED ? base + "#retirement" : `${base}#r=${enc}`;
+    return {
+      planUrl: !enc || enc === DEFAULT_ENCODED ? `${base}s/#retirement` : `${base}s/#r=${enc}`,
+      templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#retirement` : `${base}s/template/#r=${tEnc}`,
+    };
   }, [plan, real]);
   const qr = useQr(planUrl);
   const isDefaultPlan = useMemo(() => encodePlan(plan, real) === DEFAULT_ENCODED, [plan, real]);
@@ -299,11 +302,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     return () => { window.removeEventListener("beforeinstallprompt", onBIP); window.removeEventListener("appinstalled", onInstalled); };
   }, []);
   async function handleInstall() { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; setInstallPrompt(null); }
-  async function sharePlan() {
-    const url = planUrl;
-    try { if (navigator.share) { await navigator.share({ title: "My Fundly retirement plan", url }); return; } } catch { /* cancelled */ }
-    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* blocked */ }
-  }
 
   // ── The model. Heavy work runs on a deferred copy so sliders stay responsive. ──
   const dplan = useDeferredValue(plan);
@@ -847,14 +845,14 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           </div>
           <div className="no-print head-actions">
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button onClick={sharePlan} style={{ background: copied ? C.jadeInk : C.goldInk, border: `1px solid ${copied ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "9px 16px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>{copied ? "✓ Link copied" : "↗ Share plan"}</button>
+              <ShareMenu exactUrl={planUrl} templateUrl={templateUrl} shareTitle="My Fundly retirement plan" />
               <div data-menu style={{ position: "relative" }}>
                 <button ref={menuBtnRef} onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.panelEdge}`, color: C.ink, borderRadius: 10, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Save / Export ▾</button>
                 {menuOpen && (
                   <div role="menu" aria-label="Export" onKeyDown={(e) => menuKeys(e, () => setMenuOpen(false))} style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, minWidth: 215, zIndex: 40, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
                     <MenuItem onClick={() => { setMenuOpen(false); window.print(); }}>⎙&nbsp;&nbsp;Print / Save PDF</MenuItem>
                     <MenuItem onClick={() => { setMenuOpen(false); exportCSV(); }}>↓&nbsp;&nbsp;Download CSV</MenuItem>
-                    {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jade}>⬇&nbsp;&nbsp;Install app</MenuItem>}
+                    {installPrompt && <MenuItem onClick={() => { setMenuOpen(false); handleInstall(); }} accent={C.jadeInk}>⬇&nbsp;&nbsp;Install app</MenuItem>}
                   </div>
                 )}
               </div>
@@ -1352,19 +1350,19 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           <SectionLabel color={C.goldInk}>How it works</SectionLabel>
           <h2 style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(24px,3.5vw,34px)", margin: "4px 0 28px", letterSpacing: "-.01em" }}>Save, claim, spend — and see if it lasts.</h2>
           <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
-            <Step n="1" color={C.gold} title="Enter what you have and save">
+            <Step n="1" color={C.goldInk} title="Enter what you have and save">
               Add each person’s age, pay, and balances in pre-tax, Roth and taxable accounts, plus 401(k) saving, employer match and any other monthly saving. Contribution limits and the Roth IRA income limit are applied for you.
             </Step>
-            <Step n="2" color={C.rose} title="Tell it how you’ll retire">
+            <Step n="2" color={C.roseInk} title="Tell it how you’ll retire">
               Choose when each of you retires, when to claim Social Security, any pension, and what you’ll spend. Healthcare, taxes, required minimum distributions and the early-withdrawal penalty are worked out year by year.
             </Step>
-            <Step n="3" color={C.jade} title="Check it lasts — then tune it">
+            <Step n="3" color={C.jadeInk} title="Check it lasts — then tune it">
               See whether the money reaches your plan age, how it holds up across 500 simulated markets, the earliest you could retire and the least you must save. Compare withdrawal orders and claim ages.
             </Step>
           </div>
           <details className="no-print" style={{ marginTop: 14, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>
             <summary style={{ cursor: "pointer", color: C.goldInk, fontWeight: 600, fontSize: 13.5 }}>Future vs. today’s dollars: what’s the difference?</summary>
-            <p style={{ margin: "10px 0 0", maxWidth: 760 }}>Retirement spans decades, so a figure in 2060 is hard to judge. “Today’s $” is only a lens over the same plan: it divides each future amount back by inflation, so you can read everything in today’s purchasing power. The plan — your savings rate, taxes and chance of lasting — doesn’t change between views.</p>
+            <p style={{ margin: "10px 0 0", maxWidth: 760 }}>Retirement spans decades, so a dollar figure in 2060 is hard to picture. “Today’s $” is a lens over the same plan: it divides each future amount back by inflation so you can read everything in today’s purchasing power. Your savings rate, taxes, and chance of lasting stay the same in both views.</p>
           </details>
         </section>
 
@@ -1395,8 +1393,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 Social Security is estimated from today’s pay unless you enter your own figure from ssa.gov. This is an educational tool, not financial or tax advice.
               </p>
               <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.6 }}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.gold} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-1px", marginRight: 5 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                <strong style={{ fontWeight: 600 }}>Private by design.</strong> <span style={{ color: C.sub }}>Your numbers stay in your browser — never sent to a server or seen by anyone, not even us. Your plan lives in the page link, which is also how sharing works. We use privacy-friendly, cookieless analytics to count visits, which never sees anything you enter.</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.goldInk} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-1px", marginRight: 5 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                <strong style={{ fontWeight: 600 }}>Your numbers stay in your browser.</strong> <span style={{ color: C.sub }}>Nothing you enter is sent to a server or stored by us. Sharing works by packing your plan (or a template without names and balances) into the page link itself. We count page visits with cookieless Cloudflare Web Analytics, which never sees anything you enter.</span>
               </p>
             </div>
           </div>

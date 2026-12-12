@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   realRate, fourYrFuture, project, finalBalance, solveMonthly, stateTaxSaving, clampTaxRate,
-  encodeState, parseHash, sanitizeBoot, csvCell, chartPeak, childDefaults, NAME_MAX,
+  encodeState, stripCollegeTemplate, parseHash, sanitizeBoot, csvCell, chartPeak, childDefaults, NAME_MAX,
 } from "../../src/collegeMath.js";
 import { COLLEGE, COLLEGE_INFL, STATE_TAX } from "../../src/College.jsx";
 import { fmt } from "../../src/ui.jsx";
@@ -137,6 +137,24 @@ describe("share links", () => {
     expect(back.c).toEqual(plan.c);
     expect([back.s, back.r, back.i, back.d, back.a]).toEqual(["Private", 6.5, 3, true, 25]);
     expect([back.ts, back.tj, back.tr]).toEqual(["MN", false, 7.85]);
+  });
+
+  it("stripCollegeTemplate removes personal names, balances, deposits, and custom goals while keeping structure and state tax", () => {
+    const plan = {
+      c: [
+        { name: "Maya", age: 3, start: 42000, monthly: 950, lock: true, goalOverride: 250000 },
+        { name: "Leo", age: 12, start: 85000, monthly: 1200, lock: false, goalOverride: 180000 },
+      ],
+      s: "Private", r: 6.5, i: 3, d: true, a: 25, ts: "NY", tj: false, tr: 7,
+    };
+    const tpl = stripCollegeTemplate(plan);
+    expect(tpl.c.map((k) => k.name)).toEqual(["", ""]);
+    expect(tpl.c.map((k) => k.age)).toEqual([3, 12]);
+    expect(tpl.c.map((k) => k.lock)).toEqual([true, false]);
+    expect(tpl.c.map((k) => k.goalOverride)).toEqual([null, null]);
+    expect(tpl.c[0].start).toBe(childDefaults(0).start);
+    expect(tpl.c[0].monthly).toBe(childDefaults(0).monthly);
+    expect([tpl.s, tpl.r, tpl.i, tpl.d, tpl.a, tpl.ts, tpl.tj, tpl.tr]).toEqual(["Private", 6.5, 3, true, 25, "NY", false, 7]);
   });
 
   it("old URI-escaped links still decode", () => {

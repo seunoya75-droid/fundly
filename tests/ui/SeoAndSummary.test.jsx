@@ -77,5 +77,45 @@ describe("SEO routes", () => {
     const surv = fs.readFileSync(path.join(dist, "surviving-spouse-retirement-calculator/index.html"), "utf8");
     expect(surv).not.toContain("Share anonymously via URL");
     expect(surv).toMatch(/not financial or tax advice/i);
+
+    const sharePlan = fs.readFileSync(path.join(dist, "s/index.html"), "utf8");
+    const shareTpl = fs.readFileSync(path.join(dist, "s/template/index.html"), "utf8");
+    const sitemap = fs.readFileSync(path.join(dist, "sitemap.xml"), "utf8");
+    expect(sharePlan).toContain('content="noindex, follow"');
+    expect(shareTpl).toContain('content="noindex, follow"');
+    expect(sitemap).not.toContain("/s/");
   });
+
+  it("shows and dismisses the shared-template banner on /s/template/ and resets path/title on goal switch", async () => {
+    history.replaceState(null, "", "/s/template/#college");
+    document.title = "Shared Template | Fundly — College & Retirement Savings Planner";
+    render(<App />);
+    expect(screen.getByText(/Shared template\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /^Retirement savings:/ }));
+    await waitFor(() => expect(document.title).toBe("Fundly — College & Retirement Savings Planner"));
+    expect(location.pathname).toBe("/");
+    expect(screen.queryByText(/Shared template\./)).toBeNull();
+  }, 20000);
+
+  it("editing on /s/template/ drops the template path and banner, and never restores a prior sessionStorage plan onto /s/template/", async () => {
+    const personal = { c: [{ name: "PrivateKid", age: 5, start: 99999, monthly: 500, lock: false }], s: "Private", r: 7, i: 2.5, d: false, a: 0 };
+    sessionStorage.setItem("fundly-hashes", JSON.stringify({ college: "#p=" + btoa(JSON.stringify(personal)) }));
+    history.replaceState(null, "", "/s/template/#college");
+    document.title = "Shared Template | Fundly — College & Retirement Savings Planner";
+    try {
+      render(<App />);
+      // Must not restore the personal sessionStorage plan under the template banner
+      expect(screen.getByText(/Shared template\./)).toBeInTheDocument();
+      expect(document.body.textContent).not.toContain("PrivateKid");
+      expect(location.pathname).toBe("/s/template/");
+
+      // Editing any input immediately moves off /s/template/ and clears the banner
+      fireEvent.click(screen.getByRole("button", { name: "Private" }));
+      await waitFor(() => expect(location.pathname).toBe("/"));
+      expect(screen.queryByText(/Shared template\./)).toBeNull();
+      expect(document.title).toBe("Fundly — College & Retirement Savings Planner");
+    } finally {
+      sessionStorage.removeItem("fundly-hashes");
+    }
+  }, 20000);
 });

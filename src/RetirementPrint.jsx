@@ -7,7 +7,7 @@ import { F, fmt, niceTicks, P_INK, P_SUB, P_RULE, P_GOLD, P_TINT, P_COLORS } fro
 const money = (n) => fmt(n);
 const short = (n) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${Math.round(n)}`);
 
-export default function RetirementPrint({ rep }) {
+export default React.memo(function RetirementPrint({ rep }) {
   const { people, hh, hero, verdict, funded, chart, years, assume, notes, qr, real } = rep;
   const sans = F.sans, mono = F.mono, serif = F.serif;
   const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -124,4 +124,4 @@ export default function RetirementPrint({ rep }) {
       </div>
     </div>
   );
-}
+});

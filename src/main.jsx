@@ -5,8 +5,8 @@ import App from "./App.jsx";
 // Self-hosted fonts via Fontsource — bundled into the site, so there is no
 // third-party (Google Fonts) request and nothing about the visitor leaves
 // their browser. Fraunces (display), Geist (UI/body), IBM Plex Mono (numbers).
-import "@fontsource-variable/fraunces/full.css";
-import "@fontsource-variable/fraunces/full-italic.css";
+import "@fontsource-variable/fraunces/wght.css";
+import "@fontsource-variable/fraunces/wght-italic.css";
 import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/geist/wght-italic.css";
 import "@fontsource/ibm-plex-mono/400.css";

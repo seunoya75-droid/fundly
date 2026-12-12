@@ -138,6 +138,24 @@ export function encodeState(s) {
   } catch { return ""; }
 }
 
+// Strip personal names, starting balances, monthly deposits, and custom dollar goals for
+// template sharing — keeps household shape (ages, lock, school tier, assumptions, state tax rules).
+export function stripCollegeTemplate(s) {
+  return {
+    ...s,
+    c: (Array.isArray(s.c) ? s.c : []).map((k, i) => {
+      const d = childDefaults(i);
+      return {
+        ...k,
+        name: "",
+        start: d.start,
+        monthly: d.monthly,
+        goalOverride: null,
+      };
+    }),
+  };
+}
+
 // Shared/hand-edited links are untrusted: coerce every field into its valid range.
 // isState(code) says whether a state code exists in the tax table.
 export function sanitizeBoot(o, isState = () => false) {
