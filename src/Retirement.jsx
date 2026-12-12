@@ -642,7 +642,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       ["State tax rate %", eff.stateTax],
       ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name || eff.order],
       ...(eff.stress && n === 2 ? [["Surviving-spouse test", `${dies(eff.stress.who)} at ${eff.stress.age}; spending ${eff.survivorSpend}% of the couple's afterwards${eff.pensionSurv > 0 ? `; ${eff.pensionSurv}% of a deceased spouse's pension continues` : ""}`]] : []),
-      ["Note", "2027 tax and Social Security rules indexed for inflation; constant return; both spouses to plan age unless a surviving-spouse test is listed; includes Medicare IRMAA and the net investment income tax. Educational use only, not financial or tax advice."],
+      ["Note", "Planning estimate using 2027 tax and Social Security rules indexed for inflation, a steady return, Medicare IRMAA, and the net investment income tax. Both spouses are modeled to plan age unless a surviving-spouse test is listed. Educational use only, not financial, investment, tax, or legal advice."],
     ].map(csvCommentRow);
     const who = people.map((p, i) => csvCommentRow([
       nm(i), `age ${p.age}`, isRetiredNow(p) ? "retired" : `retires ${p.retAge}`,
@@ -1444,7 +1444,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <a href="/529-tax-deduction/" style={{ color: C.sub }}>50-state 529 tax rules</a>
           </p>
           <p className="no-print" style={{ margin: "10px auto 0", maxWidth: 780, textAlign: "center", fontSize: 11.5, lineHeight: 1.55, color: C.sub, fontFamily: F.sans }}>
-            Fundly provides hypothetical estimates for educational purposes only—not financial, investment, tax, or legal advice, and using it does not create an advisory or fiduciary relationship. Tax laws, benefit formulas, and costs change; results are provided “as is” with no guarantee of accuracy, so verify figures with a qualified professional before making financial decisions.
+            Fundly produces hypothetical estimates for educational use only. Nothing here is financial, investment, tax, or legal advice, and using the site does not create an advisory or fiduciary relationship. Tax laws, benefit formulas, and costs change over time, and all results are provided “as is” with no guarantee of accuracy, so check your numbers with a qualified professional before making financial decisions.
           </p>
         </section>
       </div>

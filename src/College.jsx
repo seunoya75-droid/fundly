@@ -553,7 +553,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       ["College plan", schoolType],
       ["Expected financial aid %", aidPct],
       ...(taxInfo ? [["State tax benefit", `${taxInfo.name} (${taxJoint ? "joint" : "single"}): about $${Math.round(taxSavingYr)}/yr${taxSavingLife > taxSavingYr ? ` (~$${Math.round(taxSavingLife)} over contribution years)` : ""}`]] : []),
-      ["Note", "Long-run estimate: constant return; no fees or market volatility. Educational use only, not financial or tax advice."],
+      ["Note", "Long-run estimate assuming a steady return with no fees or market ups and downs. Educational use only, not financial, investment, tax, or legal advice."],
     ].map(csvCommentRow);
     const perChild = computed.map((c) =>
       csvCommentRow([c.displayName, `age ${c.age}`, `start ${money(c.start)}`, `monthly ${money(c.effMonthly)}`,
@@ -1169,7 +1169,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <a href="/licenses.txt" style={{ color: C.sub }}>Licenses</a>
           </p>
           <p className="no-print" style={{ margin: "10px auto 0", maxWidth: 780, textAlign: "center", fontSize: 11.5, lineHeight: 1.55, color: C.sub, fontFamily: F.sans }}>
-            Fundly provides hypothetical estimates for educational purposes only—not financial, investment, tax, or legal advice, and using it does not create an advisory or fiduciary relationship. Tax laws, benefit formulas, and costs change; results are provided “as is” with no guarantee of accuracy, so verify figures with a qualified professional before making financial decisions.
+            Fundly produces hypothetical estimates for educational use only. Nothing here is financial, investment, tax, or legal advice, and using the site does not create an advisory or fiduciary relationship. Tax laws, benefit formulas, and costs change over time, and all results are provided “as is” with no guarantee of accuracy, so check your numbers with a qualified professional before making financial decisions.
           </p>
         </section>
       </div>
