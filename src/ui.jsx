@@ -8,7 +8,7 @@ export const DARK = {
   ink: "#F4F1EA", sub: "#9AA3B3",
   gold: "#E5B567", jade: "#4FC2A3", steel: "#7C8698", rose: "#D98C96", warn: "#F09B42",
   goldInk: "#E5B567", jadeInk: "#4FC2A3", steelInk: "#7C8698", roseInk: "#D98C96", warnInk: "#F09B42",
-  goldTint: "rgba(229,181,103,.12)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
+  goldTint: "rgba(229,181,103,.12)", jadeTint: "rgba(79,194,163,.13)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
   goalTrack: "#0B0E14", goalThumb: "#232B3A",
   tipBg: "#0B0E12", barBg: "rgba(14,17,22,.82)",
   palette: ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"],
@@ -21,7 +21,7 @@ export const LIGHT = {
   gold: "#B5801A", jade: "#17876B", steel: "#6B7483", rose: "#C65F6E", warn: "#C45A0A",
   // Text-safe (WCAG AA, >=4.5:1 on bg, panel, and tints) twins of the accents; fills/lines keep the brighter tokens.
   goldInk: "#895F12", jadeInk: "#157D63", steelInk: "#666F7D", roseInk: "#B53F51", warnInk: "#A84900",
-  goldTint: "rgba(229,181,103,.12)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
+  goldTint: "rgba(229,181,103,.12)", jadeTint: "rgba(23,135,107,.10)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
   goalTrack: "rgba(23,22,20,.055)", goalThumb: "#FFFFFF",
   tipBg: "#FFFFFF", barBg: "rgba(246,244,239,.85)",
   palette: ["#C0871E", "#1F9C7D", "#D14E3A", "#6A5AE0"],

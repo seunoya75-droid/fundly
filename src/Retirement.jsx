@@ -57,9 +57,29 @@ function parseHash() {
 }
 
 const ORDERS = [
-  { id: "conv", name: "Conventional", desc: "Spend taxable money first, then pre-tax, then Roth." },
-  { id: "smart", name: "Pre-tax first (to 22%)", desc: "Draw pre-tax accounts up to the 22% federal tax bracket each year (before required withdrawals push you higher), then taxable, then Roth, then any remaining pre-tax." },
-  { id: "prop", name: "Proportional", desc: "Draw from every account in proportion to its size." },
+  {
+    id: "conv",
+    name: "Conventional",
+    steps: [["Taxable", "X"], ["Pre-tax", "P"], ["Roth", "R"]],
+    desc: "Spend brokerage savings first, then pre-tax accounts, saving tax-free Roth for last.",
+  },
+  {
+    id: "smart",
+    name: "Pre-tax first (to 22%)",
+    steps: [["Pre-tax ≤22%", "P"], ["Taxable", "X"], ["Roth", "R"]],
+    desc: "Fill up to the 22% bracket with pre-tax withdrawals before RMDs rise, then draw taxable and Roth.",
+  },
+  {
+    id: "prop",
+    name: "Proportional",
+    steps: null,
+    desc: "Draw proportionally from taxable, pre-tax, and Roth each year to keep taxes steady.",
+  },
+];
+const SPEND_PRESETS = [
+  { id: "lean", label: "Lean", pct: 50 },
+  { id: "typical", label: "Typical", pct: 65 },
+  { id: "comfortable", label: "Comfortable", pct: 80 },
 ];
 // Fidelity's age-based savings guideline (multiples of salary): 1× at 30, 3× at 40, 6× at 50, 8× at 60, 10× at 67.
 const GUIDE = [[30, 1], [40, 3], [50, 6], [60, 8], [67, 10]];
@@ -1026,7 +1046,29 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               : { marginTop: 18, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
               <div style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600, marginBottom: 14 }}>Life in retirement</div>
               <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $, household" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} />
-              <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, margin: "-8px 0 16px", lineHeight: 1.5 }}>
+              {totalIncome > 0 && (
+                <div role="group" aria-label="Lifestyle spending presets" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, margin: "-10px 0 14px" }}>
+                  {SPEND_PRESETS.map((pr) => {
+                    const amt = Math.max(1000, Math.round((totalIncome * pr.pct / 100) / 1000) * 1000);
+                    const active = Math.abs(plan.spend - amt) <= 500;
+                    return (
+                      <button key={pr.id} type="button" aria-pressed={active} onClick={() => setPl({ spend: amt })} className="tap-ctrl"
+                        style={{
+                          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1,
+                          padding: "6px 4px", borderRadius: 8, cursor: "pointer",
+                          border: `1px solid ${active ? C.jade : C.controlEdge}`,
+                          background: active ? C.jadeTint : C.bg,
+                          color: active ? C.jadeInk : C.ink,
+                          fontFamily: F.sans, lineHeight: 1.25, transition: "background .15s, border-color .15s",
+                        }}>
+                        <span style={{ fontSize: 11.5, fontWeight: active ? 600 : 500 }}>{pr.label}</span>
+                        <span style={{ fontSize: 10.5, fontFamily: F.mono, color: active ? C.jadeInk : C.sub, fontVariantNumeric: "tabular-nums" }}>{pr.pct}% · {fmtK(amt)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, margin: totalIncome > 0 ? "-4px 0 16px" : "-8px 0 16px", lineHeight: 1.5 }}>
                 About <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(plan.spend / 12)}/mo</strong>{totalIncome > 0 ? <> ({Math.round((plan.spend / totalIncome) * 100)}% of today’s pay)</> : null}. Housing, food, and travel, <strong style={{ color: C.ink }}>not</strong> healthcare or taxes (the plan adds those on top).
               </div>
               <Field label="Plan to age" value={plan.planTo} onChange={(v) => setPl({ planTo: v })} min={80} max={105} step={1} suffix=" yrs" accent={C.jade} limits={[70, 110]}
@@ -1309,24 +1351,81 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 14 }}>
                 Which account you draw from first changes the tax you pay. All three cover the same spending, and whichever you pick applies across the whole plan.
               </div>
-              <div role="radiogroup" aria-label="Withdrawal order" onKeyDown={arrowNav} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
-                {orders.map((o) => {
-                  const active = eff.order === o.id;
-                  const shown = (q) => Math.round(lifeTax(q.r));
-                  const best = orders.every((q) => shown(o) <= shown(q)) && orders.some((q) => shown(q) > shown(o));
-                  return (
-                    <button key={o.id} onClick={() => setPl({ order: o.id })} role="radio" aria-checked={active} tabIndex={active ? 0 : -1} className="goal-card"
-                      style={{ textAlign: "left", cursor: "pointer", padding: "14px 15px", borderRadius: 14, border: `1.5px solid ${active ? C.gold : C.controlEdge}`, background: active ? C.goldTint : "transparent", color: C.ink, fontFamily: F.sans }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                        <span style={{ fontFamily: F.serif, fontSize: 15.5, fontWeight: 600 }}>{o.name}</span>
-                        {best && <span style={{ fontSize: 11, color: C.jadeInk, fontWeight: 600 }}>lowest tax</span>}
-                      </div>
-                      <div style={{ fontSize: 12, color: C.sub, lineHeight: 1.45, margin: "5px 0 10px" }}>{o.desc}</div>
-                      <div style={{ fontFamily: F.mono, fontSize: 13, display: "flex", justifyContent: "space-between" }}><span style={{ color: C.sub, fontFamily: F.sans }}>Tax in retirement</span><span>{fmt(lifeTax(o.r))}</span></div>
-                      <div style={{ fontFamily: F.mono, fontSize: 13, display: "flex", justifyContent: "space-between", marginTop: 3 }}><span style={{ color: C.sub, fontFamily: F.sans }}>Left at {eff.planTo}</span><span>{fmt(o.r.endTotal * dfl(res.T))}</span></div>
-                    </button>
-                  );
-                })}
+              <div role="radiogroup" aria-label="Withdrawal order" onKeyDown={arrowNav} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12, alignItems: "stretch" }}>
+                {(() => {
+                  const taxVals = orders.map((q) => Math.round(lifeTax(q.r)));
+                  const minTax = Math.min(...taxVals), maxTax = Math.max(...taxVals), taxSpread = maxTax - minTax;
+                  const dotCol = { X: C.steel, P: C.palette[3], R: C.palette[1] };
+                  return orders.map((o, idx) => {
+                    const active = eff.order === o.id;
+                    const best = taxVals[idx] === minTax && maxTax > minTax;
+                    return (
+                      <button key={o.id} onClick={() => setPl({ order: o.id })} role="radio" aria-checked={active} tabIndex={active ? 0 : -1} className="goal-card"
+                        style={{
+                          display: "flex", flexDirection: "column", height: "100%", textAlign: "left", cursor: "pointer",
+                          padding: "15px 16px", borderRadius: 14,
+                          border: `1.5px solid ${active ? C.gold : C.controlEdge}`,
+                          background: active ? C.goldTint : C.bg,
+                          color: C.ink, fontFamily: F.sans,
+                          transition: "border-color .15s, background .15s",
+                        }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+                          <span style={{ fontFamily: F.serif, fontSize: 16, fontWeight: 600, lineHeight: 1.2 }}>{o.name}</span>
+                          <span aria-hidden="true" style={{
+                            width: 16, height: 16, borderRadius: "50%", flexShrink: 0, marginTop: 2, boxSizing: "border-box",
+                            border: `1.5px solid ${active ? C.gold : C.controlEdge}`,
+                            background: active ? C.gold : "transparent",
+                            display: "inline-flex", alignItems: "center", justifyContent: "center",
+                          }}>
+                            {active && <span style={{ width: 6, height: 6, borderRadius: "50%", background: C.bg }} />}
+                          </span>
+                        </div>
+                        {best && (
+                          <div style={{ marginTop: 6 }}>
+                            <span style={{
+                              display: "inline-block", fontSize: 11, fontWeight: 600, color: C.jadeInk,
+                              background: C.jadeTint, border: `1px solid ${C.jade}`, borderRadius: 999,
+                              padding: "1px 8px", fontFamily: F.sans, lineHeight: 1.5,
+                            }}>
+                              Lowest tax{taxSpread >= 1000 ? ` · saves ${fmtK(taxSpread)}` : ""}
+                            </span>
+                          </div>
+                        )}
+                        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "4px 6px", marginTop: 10, fontSize: 11, color: C.sub, fontFamily: F.sans }}>
+                          {o.steps ? o.steps.map(([lbl, key], si) => (
+                            <React.Fragment key={lbl}>
+                              {si > 0 && <span aria-hidden="true" style={{ opacity: 0.55 }}>→</span>}
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: C.ink, fontWeight: 500 }}>
+                                <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 2, background: dotCol[key], flexShrink: 0 }} />
+                                {lbl}
+                              </span>
+                            </React.Fragment>
+                          )) : (
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: C.ink, fontWeight: 500 }}>
+                              <span aria-hidden="true" style={{ display: "inline-flex", gap: 2 }}>
+                                <span style={{ width: 6, height: 6, borderRadius: 2, background: dotCol.X }} />
+                                <span style={{ width: 6, height: 6, borderRadius: 2, background: dotCol.P }} />
+                                <span style={{ width: 6, height: 6, borderRadius: 2, background: dotCol.R }} />
+                              </span>
+                              All buckets proportionally
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 12, color: C.sub, lineHeight: 1.5, margin: "8px 0 12px", flex: 1 }}>{o.desc}</div>
+                        <div style={{ borderTop: `1px solid ${C.panelEdge}`, paddingTop: 10, marginTop: "auto" }}>
+                          <div style={{ fontFamily: F.mono, fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                            <span style={{ color: C.sub, fontFamily: F.sans, fontSize: 12 }}>Tax in retirement</span>
+                            <span style={{ fontWeight: 600, color: best ? C.jadeInk : C.ink, fontVariantNumeric: "tabular-nums" }}>{fmt(lifeTax(o.r))}</span>
+                          </div>
+                          <div style={{ fontFamily: F.mono, fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginTop: 4 }}>
+                            <span style={{ color: C.sub, fontFamily: F.sans, fontSize: 12 }}>Left at {eff.planTo}</span>
+                            <span style={{ fontWeight: 600, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{fmt(o.r.endTotal * dfl(res.T))}</span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  });
+                })()}
               </div>
               <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 12, lineHeight: 1.5 }}>Tax in retirement counts the years after the first person retires, in {real ? "today’s" : "future"} dollars. Required minimum distributions start at {rmdAge} and are always taken first.</div>
             </Panel>

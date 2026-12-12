@@ -389,4 +389,37 @@ describe("Retirement planner smoke", () => {
     expect(screen.getByText("6% tax")).toBeInTheDocument();
     expect(screen.getAllByText(/Using your custom 6% rate for California/i).length).toBeGreaterThan(0);
   }, 20000);
+
+  it("Lifestyle spending quick-fill pills update spend cleanly and Withdrawal strategy cards show bucket order and selection", () => {
+    renderPlanner();
+    const spendInput = screen.getByLabelText("Lifestyle spending per year");
+    // Default $90k salary -> Lean 50% ($45k), Typical 65% ($59k), Comfortable 80% ($72k)
+    const leanBtn = screen.getByRole("button", { name: /Lean/ });
+    const typBtn = screen.getByRole("button", { name: /Typical/ });
+    const comfBtn = screen.getByRole("button", { name: /Comfortable/ });
+    expect(leanBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(typBtn);
+    expect(spendInput.value).toBe("59,000");
+    expect(typBtn).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(comfBtn);
+    expect(spendInput.value).toBe("72,000");
+    expect(comfBtn).toHaveAttribute("aria-pressed", "true");
+
+    // Typing a custom amount clears preset highlight
+    fireEvent.change(spendInput, { target: { value: "63500" } });
+    fireEvent.blur(spendInput);
+    expect(comfBtn).toHaveAttribute("aria-pressed", "false");
+    expect(typBtn).toHaveAttribute("aria-pressed", "false");
+
+    // Open Withdrawal strategy panel and verify all 3 strategy cards + bucket flow indicators
+    fireEvent.click(screen.getByRole("button", { name: /Withdrawal strategy/ }));
+    expect(screen.getByRole("radio", { name: /Conventional/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/Pre-tax ≤22%/)).toBeInTheDocument();
+    expect(screen.getByText(/All buckets proportionally/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: /Pre-tax first/ }));
+    expect(screen.getByRole("radio", { name: /Pre-tax first/ })).toHaveAttribute("aria-checked", "true");
+  }, 20000);
 });
