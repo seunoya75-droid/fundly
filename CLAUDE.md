@@ -29,12 +29,12 @@ stylesheet (`baseCss()` in `ui.jsx`). Hosted on Cloudflare Workers static assets
 (`https://<branch>-fundly.seunoya75.workers.dev`). Cookieless Cloudflare Web Analytics.
 
 Commands: `npm run dev`, `npm run build`, `npm run preview` (use `--port 4789 --strictPort`
-when testing). `npm test` = retirement engine and cross-checks (`node:test`, `tests/*.test.mjs`; `crosscheck.test.mjs` compares
-against independent arithmetic and published tables) + Vitest (`tests/college/`, `tests/ui/`, `tests/pwa/sw.test.js` runs `public/sw.js` in a fake worker scope: unit tests of
+when testing), `npm run gate` (`npm run build && npm test`). `npm test` = retirement engine and cross-checks (`node:test`, `tests/*.test.mjs`; `crosscheck.test.mjs` compares
+against independent arithmetic and published tables) + Vitest (`tests/college/`, `tests/ui/` incl. `InputControls.test.jsx`, `tests/pwa/sw.test.js` runs `public/sw.js` in a fake worker scope: unit tests of
 `collegeMath.js` and React Testing Library tests of both planners). `npm run e2e` runs two real-browser checks against a
 running preview: the college chart's y-scale (`college-chart.e2e.mjs`) and the app shell / retirement controls
 (`shell.e2e.mjs`: focus on goal switch with a slow chunk, pasted plan links, nav on one row at 390px, lock clearing,
-Apply hidden when on track, the Saved column).
+Apply hidden when on track, the Saved column, age textbox typing + Example plan pill, couple joint brokerage + CA state sync + basis step-up, and 320px zero-overflow across College, Retirement, and `/legal/`).
 
 ## Layout
 
@@ -44,22 +44,23 @@ Apply hidden when on track, the Saved column).
   retirement, `#college` / `#retirement` pick a goal only), else `routePreset()` (SEO landing routes), else `localStorage["fundly-goal"]`, else college.
   Switching goals saves the current planner's hash and restores the other's (`sessionStorage["fundly-hashes"]`),
   so typed inputs survive a round trip.
-- `src/ui.jsx` — shared design system: `LIGHT`/`DARK` themes, live-binding `C` (set via `setActiveTheme`),
-  `F` fonts, formatters (`fmt` writes negatives as "−$"), `Field`/`CurrencyInput`/`LockRow`/`BasisToggle`/`Chevron`/`menuKeys`/… atoms, `TopNav`,
-  `useQr`, `encodeB64/decodeB64`, and `baseCss()` (the one shared stylesheet).
+- `src/ui.jsx` — shared design system: `LIGHT`/`DARK` themes (incl. `jadeTint`, `goldTint`, `roseTint`, `neutralTint`), live-binding `C` (set via `setActiveTheme`),
+  `F` fonts (Fraunces `standard.css` subset), formatters (`fmt` writes negatives as "−$"), `Field` (blur/Enter clamping, `justFocused` selection guard, Escape cancel), `CurrencyInput` (comma Backspace/Delete handling), `LockRow`, `ShareMenu` (3-mode copy: Exact / Anonymized / Blank template), `BasisToggle`, `Chevron`, `menuKeys`, `TopNav`,
+  `useQr`/`preloadQr`, `encodeB64/decodeB64`, and `baseCss()` (the one shared stylesheet).
 - `src/College.jsx` — the 529 planner UI and College Board cost table (`COLLEGE`); imports/re-exports `STATE_TAX` and `BIG` from `src/stateTax.js`. Since the Dec 2026
   review fixes it intentionally differs from the old site (negative-return chart, tax in links, a11y); the
   default plan's hero and chart are unchanged.
-- `src/stateTax.js` — single source of truth for all 50 states + DC 529 tax rules (`STATE_TAX`, `BIG`, slug helpers), shared by `College.jsx`, `seoRoutes.js`, and `scripts/generate-seo.mjs`.
-- `src/seoRoutes.js` + `scripts/generate-seo.mjs` — maps clean SEO paths (`/529-tax-deduction/<state>/` and 4 niche retirement guides) to live planner presets, and runs post-build (`npm run build`) to emit 56 pre-rendered static HTML pages, 6 noindex/no-referrer share & activation entrypoints (`/s/`, `/s/plan/`, `/s/anon/`, `/s/template/`, `/s/qr/`, `/start/from-share/`), and the 57-URL `dist/sitemap.xml`.
+- `src/stateTax.js` — single source of truth for all 50 states + DC: 529 tax rules (`STATE_TAX`, `BIG`, slug helpers) plus retirement state income-tax metadata (`RETIREMENT_STATES`, `retirementStateInfo`, `NO_INCOME_TAX_STATES`, `RETIREMENT_EXEMPT_STATES`, `COMMUNITY_PROPERTY_STATES`, `SS_TAXING_STATES`, and 2026 rates for non-529 taxed states CA/HI/KY/NC), shared by `College.jsx`, `Retirement.jsx`, `retireEngine.js`, `seoRoutes.js`, and `scripts/generate-seo.mjs`.
+- `src/seoRoutes.js` + `scripts/generate-seo.mjs` — maps clean SEO paths (`/529-tax-deduction/<state>/` and 4 niche retirement guides) to live planner presets, and runs post-build (`npm run build`) to emit 56 pre-rendered static HTML pages, 6 noindex/no-referrer share & activation entrypoints (`/s/`, `/s/plan/`, `/s/anon/`, `/s/template/`, `/s/qr/`, `/start/from-share/`), and the 58-URL `dist/sitemap.xml` (including `/legal/`).
 - `src/collegeMath.js` — pure college math and share-link encoding (`project`, `solveMonthly`, `fourYrFuture`,
   `stateTaxSaving`, `clampTaxRate`, `encodeState`/`parseHash`/`sanitizeBoot`, `csvCell`, `chartPeak`). Unit-tested.
 - `src/Retirement.jsx` + `src/RetirementPrint.jsx` — the retirement planner UI and its one-page print report.
 - `src/retireEngine.js` — pure retirement engine (no React): tax/SS/RMD/IRMAA/NIIT constants, `simulate`, `monteCarlo`,
-  solvers (`sustainableSpend`, `savingForOdds`, `earliestForOdds`, `spendForOdds`), `sanitizePlan`.
-- `public/` — manifest, `sw.js` service worker, `_headers` (CSP + security headers + `/s/*` `no-referrer`/`noindex`), `licenses.txt` (OFL-1.1 / MIT third-party notices), icons, `og.png` (link preview, 1200×630),
+  solvers (`sustainableSpend`, `savingForOdds`, `earliestForOdds`, `spendForOdds`), `sanitizePlan`, `stripRetirementAnon`, `stripRetirementTemplate`.
+- `public/` — manifest, `sw.js` service worker, `_headers` (CSP + security headers + `/s/*` & `/start/from-share/*` `no-referrer`/`noindex`), `legal/index.html` (humanized Terms of Use & Privacy Policy, zero inline scripts / strict CSP clean, linked from all app and SEO footers), `licenses.txt` (OFL-1.1 / MIT third-party notices), icons, `og.png` (link preview, 1200×630),
   `thumbnail.png` (16:9) and `thumbnail-43.png` (4:3) for directory listings,
   `robots.txt` (`dist/sitemap.xml` is generated at build time by `scripts/generate-seo.mjs`).
+- `vite.config.js` — Vite build config with `react-vendor` and `charts-vendor` manual chunk splitting.
 - `index.html` — meta/OG tags (title/description/`og.png` cover both planners), theme-flash script, service
   worker registration. Cloudflare Web Analytics is auto-injected at the edge for `fundlysavings.com`; do not hardcode a manual beacon token.
 - `/mnt/user-data/outputs/CollegeFundVisualizer.jsx` may exist as a synced copy of an old monolithic
@@ -113,18 +114,19 @@ Apply hidden when on track, the Saved column).
 ## Retirement planner — key behavior to preserve
 
 - **Engine model:** one canonical plan in **nominal** dollars, annual steps (monthly-compounding convention
-  `(1+r/12)^12`, mid-year contribution timing), pooled pre-tax / Roth / taxable buckets with taxable basis, up
+  `(1+r/12)^12`, mid-year contribution timing), pooled pre-tax / Roth / taxable buckets (tracking joint `plan.jointTaxable` and per-person `people[i].taxable` sub-buckets & cost basis separately for IRC §1014 step-up while pooling withdrawals/growth), up
   to 2 people, timeline ends when the younger person reaches the plan age. Tax-year constants are the
-  announced **2027** figures (t=0 ↔ 2027) indexed at the plan's inflation. Includes SS (PIA bend points,
+  announced **2027** figures (t=0 ↔ 2027) indexed at the plan's inflation. Includes employer contribution modes (`p.matchMode`: `"match"` default capped by actual 401(k) deferral `min(def, matchPct% of pay)` vs `"auto"` non-elective `% of pay`), SS (PIA bend points,
   claim factors, spousal excess, start never before retirement if claiming < 67 — capped at FRA 67 when the earnings test ends), pensions, healthcare,
   RMDs (Uniform Lifetime Table; 73/75 by birth year; applied to the pooled pre-tax balance using the older living spouse's age), 10% early-withdrawal penalty (Rule-of-55 approx.; both `conv` and `smart` avoid pre-tax while `penaltyOn`),
   federal tax with SS taxation + LTCG stacking + senior deduction (through 2028) + the 3.8% NIIT (on realized
-  gains only; threshold not indexed), flat state %, FICA, Medicare IRMAA (CMS 2027 tiers on income two years
+  gains only; threshold not indexed), flat state % (optionally prefilled from `plan.retState`), FICA, Medicare IRMAA (CMS 2027 tiers on income two years
   earlier, per retired person 65+, counted inside healthcare), three withdrawal orders (`conv` / `smart` /
   `prop`, with `smart` solving exact 22% bracket room via `federalTax` and drawing `Pfill → X → R → P` so Roth is used before >22% pre-tax). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, state-specific rules (incl. states that
   tax Social Security), taxable interest/dividends.
+- **Couples joint & individual brokerage (Option 1+):** In `Just me` mode (`hh=1`), `Taxable (brokerage, savings)` lives in your card. In `Me + partner` mode (`hh=2`), individual cards hold `Pre-tax` and `Roth`, followed by a `C.steel`-accented **`Joint & taxable savings`** card with `Joint brokerage` (`plan.jointTaxable`) up front and a 1-click **`Separate individual brokerages`** disclosure for `Your individual` and `Partner's individual` (`people[i].taxable`). Switching `1 → 2` on untouched defaults moves `$15k+$5k` into `$20k` joint; switching with edited balances preserves them and auto-expands individual brokerages; switching `2 → 1` carries `jointTaxable` into `people[0].taxable` so nothing typed is lost. `stripRetirementTemplate` strips `jointTaxable` to `0`.
 - **Surviving-spouse test** (couples, off by default): `plan.stress = { who, age }` + `survivorSpend` (% of couple
-  spending, default 75). The person is alive through the year they reach `age`; from the next year the survivor
+  spending, default 75) + `basisStepUp` (`"common"` default: 50% joint, 100% deceased's individual, 0% survivor's individual; `"community"`: 100% across taxable accounts; `"none"`: 0% conservative; applied once at the start of the first widowed year). The person is alive through the year they reach `age`; from the next year the survivor
   keeps the larger SS check (the smaller stops, no spousal top-up; the survivor benefit is claimed once with its reduction locked (`survStart`/`survLock`, `survivorFactor`: 71.5% at 60 → 100% at 67): early from 60 only when the survivor's own check is the bigger one, otherwise at 67; never before a still-working survivor stops, if under 67), healthcare of the deceased stops and so does their pension unless `plan.pensionSurv` (% continuing, 0–100) is set,
   and the household files as single (`jointY`). It is a what-if, not a probability; the hero shows a banner while
   it's on and the print/CSV say so. Controls use the live `plan` (`pn()`), never the deferred `nm()`, because the
@@ -133,6 +135,13 @@ Apply hidden when on track, the Saved column).
   (their PIA, and so the survivor's check, stop there) and never counts as the first retiree; one who dies before
   claiming leaves the survivor their PIA with no early-claiming cut and no delayed credits. IRMAA's two-year lookback
   uses the filing status of the year it looks back to (`row.joint`). `earliestForOdds` stops at the death age.
+- **`State in retirement` (`plan.retState`):** 100% browser-local 50-state + DC dropdown synced between **Setup → Life in retirement** (`#ret-state`) and **Assumptions → State income tax** (`#assume-state`). Picking a state prefills `stateTax` from 2026 rates (`0%` for the 9 no-income-tax states and 4 retirement-exempt states `IL, IA, MS, PA`), syncs `basisStepUp` (`"community"` for `AZ, CA, ID, LA, NV, NM, TX, WA, WI`, `"common"` otherwise), preserves custom rate slider overrides while keeping the state selected, and shows concise contextual notes (retirement exemptions, Social Security taxation for `CO, CT, MN, MT, NM, RI, UT, VT`, community-property step-up). Kept independent from College's 529 state selector.
+- **Lifestyle spending quick-fill pills:** Under `Lifestyle spending per year` in `Life in retirement` (when `totalIncome > 0`), three compact pills (`Lean 50%` · `Typical 65%` · `Comfortable 80%` of gross pay, rounded to nearest $1k) prefill `plan.spend` while leaving exact typing/sliding completely open.
+- **Employer contribution mode (`p.matchMode`):** Inside `More saving options`, `Employer contribution` (`% of pay`) reveals a `Match | Automatic` toggle when `> 0%`, plus a live warning on `401(k) / 403(b) contribution` if `defPct < matchPct` in `Match` mode.
+- **Locked saving breakdown:** When `Lock` is active (`lockedOn`), the lock label (`✓ locked at $X/mo · Y% of pay (hits 85% chance)`) shows the `401(k) + other saving` split below the toggle when overflow exists, and the greyed-out `Other saving` input displays the exact arithmetic caption (`$defMo + $otherMo = $total/mo`).
+- **Withdrawal strategy cards:** Equal-height flex-column cards in `#strategy` with baseline-pinned `Tax in retirement` & `Left at <planTo>` rows, color-coded bucket draw-order strips (`Taxable → Pre-tax → Roth`, `Pre-tax ≤22% → Taxable → Roth`, `All buckets proportionally`), radio indicators, and a jade `Lowest tax · saves $X` pill.
+- **Example plan pill:** Shown on untouched default plans (`isExampleNumbers`, ignoring the Today's $/Future $ toggle) and hidden on first edit.
+- **Legal & disclaimer copy:** All app footers, CSV metadata notes, `/legal/`, and generated SEO pages use humanized (zero em dashes, zero semicolons) educational / non-fiduciary / as-is disclaimers linked to `/legal/`.
 - **Market-return regime:** `simulate` accepts `growth` as an array or a function `(t, retired) => multiplier`;
   `monteCarlo` and `successRate` pass the function so a path's returns switch from accumulation to retirement exactly
   when `simulate` does (a zero-volatility run matches `simulate`). Don't go back to a precomputed array keyed on retAge.
@@ -214,7 +223,7 @@ Apply hidden when on track, the Saved column).
 
 ## Data refresh
 
-College-cost figures (College Board) live in `src/College.jsx` (`COLLEGE`), state 529 tax rules live in `src/stateTax.js` (`STATE_TAX`, which also drives the 51 generated state SEO pages), and the retirement constants live in `src/retireEngine.js`. A scheduled annual task opens a PR to update them; review the diff
+College-cost figures (College Board) live in `src/College.jsx` (`COLLEGE`), state 529 tax rules and retirement state income-tax rates/exemptions (`STATE_TAX`, `EXTRA_INCOME_RATES` for CA/HI/KY/NC, `RETIREMENT_EXEMPT_STATES`, `SS_TAXING_STATES`) live in `src/stateTax.js` (which also drives the 51 generated state SEO pages), and the retirement constants live in `src/retireEngine.js`. A scheduled annual task opens a PR to update them; review the diff
 and merge only on the owner's approval, like any other change.
 
 ## Roadmap notes
