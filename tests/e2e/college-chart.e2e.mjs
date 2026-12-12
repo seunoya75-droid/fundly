@@ -19,7 +19,7 @@ const cases = [
   ["default plan, focused", "", "Child 2"],
 ];
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || undefined });
 let failed = 0;
 for (const [name, hash, focus] of cases) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, serviceWorkers: "block" });

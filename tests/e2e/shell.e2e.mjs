@@ -6,7 +6,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || "/opt/npm-tools/node_modu
 const BASE = process.env.BASE_URL || "http://localhost:4789/";
 const rlink = (plan) => "#r=" + Buffer.from(JSON.stringify({ p: plan, d: 1 })).toString("base64");
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || undefined });
 let failed = 0;
 const check = (name, ok, extra = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${extra ? " — " + extra : ""}`); if (!ok) failed++; };
 const open = async (w = 1280, opts = {}) => {
@@ -84,6 +84,29 @@ const open = async (w = 1280, opts = {}) => {
       return el ? el.getBoundingClientRect().bottom : 9999;
     });
     check(`${name} hero number is above the fold at 390x844`, bottom < 780, `${Math.round(bottom)}px`);
+  }
+}
+{ // Clicking an age textbox highlights it so typing a 2-digit age replaces cleanly without switching to Already retired; Example plan pill hides on edit.
+  const page = await open();
+  await page.goto(BASE + "#retirement", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1200);
+  check("Example plan pill visible on untouched Retirement default", (await page.locator('text="Example plan"').count()) > 0);
+  const retBox = page.getByLabel(/Retire at \(type a value\)/);
+  await retBox.click();
+  await page.keyboard.type("55");
+  await retBox.press("Enter");
+  await page.waitForTimeout(300);
+  check("typing 55 in Retire at keeps Still working and sets 55", (await retBox.inputValue()) === "55" && (await page.getByRole("radio", { name: "Still working" }).getAttribute("aria-checked")) === "true");
+  check("Example plan pill hides after editing", (await page.locator('text="Example plan"').count()) === 0);
+  check("  no console errors", page.errors.length === 0, page.errors.join("; "));
+}
+{ // 320px reflow floor: zero horizontal overflow in both planners.
+  for (const [name, hash] of [["college", "#college"], ["retirement", "#retirement"]]) {
+    const page = await open(320);
+    await page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(1200);
+    const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    check(`${name} has zero horizontal overflow at 320px`, sw <= cw, `${sw}/${cw}`);
   }
 }
 await browser.close();

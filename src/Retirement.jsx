@@ -981,7 +981,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 )}
                 {/* The bar is the market odds (what the verdict is based on), with a tick at the on-track bar. */}
                 <div style={{ marginTop: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6, gap: 12, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6, gap: "4px 8px", flexWrap: "wrap" }}>
                     <span>Chance money lasts <strong style={{ color: verdict.color, fontFamily: F.mono }}>{succLabel}</strong> · target {BAR_PCT}%+</span>
                     {!pin && (
                       <button className="no-print tap-inline" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}

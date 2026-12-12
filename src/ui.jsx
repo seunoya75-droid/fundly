@@ -608,7 +608,7 @@ export function baseCss() {
           .head-privacy{ display: none !important; }
           .stat-strip{ grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; }
           .stat-strip > div{ padding: 8px 7px !important; }
-          .stat-strip .stat-label{ font-size: 11px !important; letter-spacing: .02em !important; }
+          .stat-strip .stat-label{ font-size: 10.5px !important; letter-spacing: 0 !important; }
           .stat-strip .stat-sub{ font-size: 11px !important; line-height: 1.25 !important; }
           .stat-strip .stat-val{ font-size: clamp(12.5px, 3.5vw, 14.5px) !important; }
           .show-narrow{ display: inline !important; }
