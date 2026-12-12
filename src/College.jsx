@@ -301,15 +301,16 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
   // Share links route through /s/plan/, /s/anon/, /s/template/, or /s/qr/ so Cloudflare Web Analytics
   // can count shared-link visits cookielessly without seeing the hash.
-  const { planUrl, anonUrl, templateUrl, qrUrl, isDefaultPlan } = useMemo(() => {
+  const { planUrl, anonUrl, templateUrl, qrUrl, isExampleNumbers } = useMemo(() => {
     const stateObj = { c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate };
     const enc = encodeState(stateObj);
+    const encNom = encodeState({ ...stateObj, d: false });
     const aEnc = encodeState(stripCollegeAnon(stateObj));
     const tEnc = encodeState(stripCollegeTemplate(stateObj));
     const base = typeof window !== "undefined" ? window.location.origin + "/" : "https://fundlysavings.com/";
     const isDef = !enc || enc === DEFAULT_ENCODED;
     return {
-      isDefaultPlan: isDef,
+      isExampleNumbers: !encNom || encNom === DEFAULT_ENCODED,
       planUrl: isDef ? `${base}s/plan/#college` : `${base}s/plan/#p=${enc}`,
       anonUrl: !aEnc || aEnc === DEFAULT_ENCODED ? `${base}s/anon/#college` : `${base}s/anon/#p=${aEnc}`,
       templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#college` : `${base}s/template/#p=${tEnc}`,
@@ -571,7 +572,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const a = document.createElement("a");
     a.href = url; a.download = `fundly-college-${realDollars ? "todays-dollars" : "future-dollars"}-${today}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL?.(url), 1000);
   }
 
   return (
@@ -611,7 +612,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
           <div className="no-print head-actions">
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               {/* Share modes: full plan, anonymized (numbers only), or blank template */}
-              <ShareMenu exactUrl={planUrl} anonUrl={anonUrl} templateUrl={templateUrl} shareTitle="My Fundly college plan" primary={!isDefaultPlan} />
+              <ShareMenu exactUrl={planUrl} anonUrl={anonUrl} templateUrl={templateUrl} shareTitle="My Fundly college plan" primary={!isExampleNumbers} />
               {/* Everything else folds into one menu */}
               <div data-menu style={{ position: "relative" }}>
                 <button ref={menuBtnRef} className="tap-ctrl" onMouseEnter={() => setQrRequested(true)} onFocus={() => setQrRequested(true)} onClick={() => { setQrRequested(true); setMenuOpen((o) => !o); }} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.controlEdge}`, color: C.ink, borderRadius: 8, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Save / Export ▾</button>
@@ -754,7 +755,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               border: `1.5px solid ${C.gold}`, background: C.goldTint,
               alignItems: "center", justifyContent: "space-between", gap: 12,
             }}>
-              <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>{isDefaultPlan ? "Enter your own numbers" : "Adjust your numbers"}</span>
+              <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>{isExampleNumbers ? "Enter your own numbers" : "Adjust your numbers"}</span>
               <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 18, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
             <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
@@ -776,10 +777,15 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "22px 10px 14px" }}>
               {/* HERO — the projected number is the headline and tracks the scrub (Robinhood-style). */}
               <div style={{ padding: "0 10px 14px" }}>
+                {isExampleNumbers && (
+                  <div className="no-print" style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <span style={{ fontFamily: F.sans, fontSize: 11.5, color: C.goldInk, background: C.goldTint, border: `1px solid ${C.gold}`, borderRadius: 999, padding: "2px 10px", whiteSpace: "nowrap", fontWeight: 600 }}>Example plan</span>
+                    <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>Sample numbers loaded. Edit any input to model your own plan.</span>
+                  </div>
+                )}
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                   <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(heroTotal)}</span>
                   <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>{heroContext}</span>
-                  {isDefaultPlan && <span className="no-print" style={{ fontFamily: F.sans, fontSize: 11.5, color: C.goldInk, background: C.goldTint, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "2px 9px", whiteSpace: "nowrap", fontWeight: 600 }}>Example plan</span>}
                 </div>
                 <div style={{ marginTop: 8, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
                   <span style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · {heroInterest >= 0

@@ -205,4 +205,49 @@ describe("Retirement planner smoke", () => {
     expect(document.body.textContent).toMatch(/older living spouse’s age/);
     expect(document.body.textContent).toMatch(/traditional IRA workplace-plan deductibility phase-outs/i);
   }, 20000);
+
+  it("typing multi-digit ages in Field textboxes never clamps on the first digit or switches to Already retired, and shows Example plan pill until edited", () => {
+    renderPlanner();
+    expect(screen.getByText("Example plan")).toBeInTheDocument();
+    // Toggling the Future $ / Today's $ display lens keeps the Example plan pill visible
+    fireEvent.click(screen.getByRole("button", { name: /Future \$/ }));
+    expect(screen.getByText("Example plan")).toBeInTheDocument();
+
+    const ageIn = screen.getByLabelText(/Current age \(type a value\)/);
+    const retIn = screen.getByLabelText(/Retire at \(type a value\)/);
+    const planToIn = screen.getByLabelText(/Plan to age \(type a value\)/);
+
+    // First keystroke "4" (on the way to "45") must NOT snap to "18"
+    fireEvent.change(ageIn, { target: { value: "4" } });
+    expect(ageIn.value).toBe("4");
+    fireEvent.change(ageIn, { target: { value: "45" } });
+    expect(ageIn.value).toBe("45");
+    fireEvent.blur(ageIn);
+    expect(ageIn.value).toBe("45");
+
+    // First keystroke "5" in Retire at (on the way to "55") must NOT snap to age/40 or flip to Already retired
+    fireEvent.change(retIn, { target: { value: "5" } });
+    expect(retIn.value).toBe("5");
+    expect(screen.getByRole("radio", { name: "Still working" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.change(retIn, { target: { value: "55" } });
+    fireEvent.blur(retIn);
+    expect(retIn.value).toBe("55");
+    expect(screen.getByRole("radio", { name: "Still working" })).toHaveAttribute("aria-checked", "true");
+
+    // Typing "9" -> "90" in Plan to age must NOT snap to "70"
+    fireEvent.change(planToIn, { target: { value: "9" } });
+    expect(planToIn.value).toBe("9");
+    fireEvent.change(planToIn, { target: { value: "90" } });
+    fireEvent.blur(planToIn);
+    expect(planToIn.value).toBe("90");
+
+    // Out-of-range value clamps on blur (not mid-typing)
+    fireEvent.change(planToIn, { target: { value: "20" } });
+    expect(planToIn.value).toBe("20");
+    fireEvent.blur(planToIn);
+    expect(planToIn.value).toBe("70");
+
+    // Once numbers are edited, Example plan pill disappears
+    expect(screen.queryByText("Example plan")).toBeNull();
+  }, 20000);
 });

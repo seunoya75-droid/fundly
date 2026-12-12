@@ -263,14 +263,16 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     } catch { /* ignore */ }
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#r=${enc}`); // the shell restores it after a goal switch
   }, [plan, real]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { planUrl, anonUrl, templateUrl, qrUrl, isDefaultPlan } = useMemo(() => {
+  const { planUrl, anonUrl, templateUrl, qrUrl, isDefaultPlan, isExampleNumbers } = useMemo(() => {
     const enc = encodePlan(plan, real);
+    const encReal = encodePlan(plan, true);
     const aEnc = encodePlan(stripRetirementAnon(plan), real);
     const tEnc = encodePlan(stripRetirementTemplate(plan), real);
     const base = typeof window !== "undefined" ? window.location.origin + "/" : "https://fundlysavings.com/";
     const isDef = !enc || enc === DEFAULT_ENCODED;
     return {
       isDefaultPlan: isDef,
+      isExampleNumbers: !encReal || encReal === DEFAULT_ENCODED,
       planUrl: isDef ? `${base}s/plan/#retirement` : `${base}s/plan/#r=${enc}`,
       anonUrl: !aEnc || aEnc === DEFAULT_ENCODED ? `${base}s/anon/#retirement` : `${base}s/anon/#r=${aEnc}`,
       templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#retirement` : `${base}s/template/#r=${tEnc}`,
@@ -657,7 +659,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const a = document.createElement("a");
     a.href = url; a.download = `fundly-retirement-${real ? "todays-dollars" : "future-dollars"}-${today}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL?.(url), 1000);
   }
 
   // ── Print report model ──
@@ -733,7 +735,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             }}
             options={[{ v: "work", l: "Still working" }, { v: "ret", l: "Already retired" }]} />
         </div>
-        {!retiredNow && <Field who={who} label="Retire at" value={p.retAge} onChange={(v) => setP(i, { retAge: v })} min={Math.max(p.age, 40)} max={Math.max(75, p.age)} step={1} suffix=" yrs" accent={col} limits={[Math.max(p.age, 40), 80]}
+        {!retiredNow && <Field who={who} label="Retire at" value={p.retAge} onChange={(v) => setP(i, { retAge: v })} min={Math.max(p.age + 1, 40)} max={Math.max(75, p.age + 1)} step={1} suffix=" yrs" accent={col} limits={[Math.max(p.age + 1, 40), Math.max(80, p.age + 1)]}
           warn={(v) => (v < 59.5 && v >= 55 ? "Under 59½, pre-tax withdrawals normally carry a 10% penalty. Leaving work at 55 or later is modeled as exempt for the 401(k)." : v < 55 ? "Under 55, pre-tax withdrawals carry a 10% penalty in this model, so it draws taxable and Roth money first." : null)} />}
         {(!retiredNow || p.ssMode === "est") && (
           <>
@@ -862,7 +864,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           </div>
           <div className="no-print head-actions">
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <ShareMenu exactUrl={planUrl} anonUrl={anonUrl} templateUrl={templateUrl} shareTitle="My Fundly retirement plan" primary={!isDefaultPlan} />
+              <ShareMenu exactUrl={planUrl} anonUrl={anonUrl} templateUrl={templateUrl} shareTitle="My Fundly retirement plan" primary={!isExampleNumbers} />
               <div data-menu style={{ position: "relative" }}>
                 <button ref={menuBtnRef} className="tap-ctrl" onMouseEnter={() => setQrRequested(true)} onFocus={() => setQrRequested(true)} onClick={() => { setQrRequested(true); setMenuOpen((o) => !o); }} aria-expanded={menuOpen} aria-haspopup="menu" style={{ background: "transparent", border: `1px solid ${C.controlEdge}`, color: C.ink, borderRadius: 8, padding: "9px 14px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap" }}>Save / Export ▾</button>
                 {menuOpen && (
@@ -911,7 +913,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
           <main style={{ minWidth: 0 }}>
             <a href="#controls" className="mobile-only no-print m-banner" style={{ textDecoration: "none", marginBottom: 14, padding: "9px 14px", borderRadius: 999, border: `1.5px solid ${C.gold}`, background: C.goldTint, alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>{isDefaultPlan ? "Enter your own numbers" : "Adjust your numbers"}</span>
+              <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>{isExampleNumbers ? "Enter your own numbers" : "Adjust your numbers"}</span>
               <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 18, fontWeight: 700, flexShrink: 0 }}>↓</span>
             </a>
             <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
@@ -928,12 +930,17 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
             <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "22px 10px 14px" }}>
               <div style={{ padding: "0 10px 14px" }}>
+                {isExampleNumbers && (
+                  <div className="no-print" style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <span style={{ fontFamily: F.sans, fontSize: 11.5, color: C.goldInk, background: C.goldTint, border: `1px solid ${C.gold}`, borderRadius: 999, padding: "2px 10px", whiteSpace: "nowrap", fontWeight: 600 }}>Example plan</span>
+                    <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>Sample numbers loaded. Edit any input to model your own plan.</span>
+                  </div>
+                )}
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                   <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
                   <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>
                     {scrubRow ? `saved at ${n === 2 ? own + " " : ""}age ${scrubRow.age}, ${scrubRow.year}` : !retired ? "at the end of the plan" : atToday ? `saved today · ${n === 2 ? own + " " : ""}age ${fr.age}` : `at retirement · ${n === 2 ? own + " " : ""}age ${fr.age}, ${retYear}`}
                   </span>
-                  {isDefaultPlan && <span className="no-print" style={{ fontFamily: F.sans, fontSize: 11.5, color: C.goldInk, background: C.goldTint, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "2px 9px", whiteSpace: "nowrap", fontWeight: 600 }}>Example plan</span>}
                 </div>
                 <div style={{ marginTop: 8, fontFamily: F.sans, fontSize: 14, color: C.sub, opacity: mcStale && res.ok ? 0.6 : 1, transition: "opacity .2s" }}>
                   <span style={{ color: verdict.color, fontWeight: 700 }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "warn" ? "≈ " : "! "}{verdict.label}.</span> {verdict.detail}

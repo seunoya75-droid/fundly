@@ -79,12 +79,15 @@ export function Field({ who, label, suffix, value, onChange, min, max, step, acc
   // With `limits`, the value is directly editable and may go beyond the slider's range
   // (the thumb simply pins at its end); the typed number is the source of truth.
   const [draft, setDraft] = useState(null);
-  const commit = (raw) => {
+  const commit = (raw, clamp) => {
     const n = parseFloat(raw);
     if (!Number.isFinite(n)) return;
-    const c = Math.min(limits[1], Math.max(limits[0], Math.round(n * 100) / 100));
+    const r = Math.round(n * 100) / 100;
+    // Never clamp partial input mid-typing (e.g. typing "4" on the way to "45" for an age field);
+    // wait until blur/Enter to clamp out-of-range entries.
+    if (!clamp && (r < limits[0] || r > limits[1])) return;
+    const c = Math.min(limits[1], Math.max(limits[0], r));
     onChange(c);
-    return c !== n ? String(c) : null; // typed past a limit -> show the value actually used
   };
   const note = warn ? warn(value) : null;
   return (
@@ -97,10 +100,19 @@ export function Field({ who, label, suffix, value, onChange, min, max, step, acc
               aria-label={`${who ? who + " — " : ""}${label} (type a value)`}
               value={draft ?? String(value)}
               onFocus={(e) => e.target.select()}
-              onChange={(e) => { const v = e.target.value; if (/^-?\d{0,3}(\.\d{0,2})?$/.test(v)) { const snap = commit(v); setDraft(snap ?? v); } }}
-              onBlur={() => setDraft(null)}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (/^-?\d{0,3}(\.\d{0,2})?$/.test(v)) {
+                  setDraft(v);
+                  if (!v.endsWith(".")) commit(v, false);
+                }
+              }}
+              onBlur={() => {
+                if (draft !== null) commit(draft, true);
+                setDraft(null);
+              }}
               onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-              style={{ width: `${Math.max(2, (draft ?? String(value)).length + 0.5)}ch` }} />{suffix}
+              style={{ width: `${Math.max(2.6, (draft ?? String(value)).length + 0.8)}ch` }} />{suffix}
           </span>
         ) : (
           <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
