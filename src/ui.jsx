@@ -4,21 +4,25 @@ import React, { useState, useEffect, useRef } from "react";
 // Two themes. Series palettes are each validated colorblind-safe for their surface
 // (dark on #161B22, light on #FFFFFF): normal-vision ΔE≥16, CVD ΔE≥8, contrast ≥3:1.
 export const DARK = {
-  bg: "#0E1116", panel: "#161B22", panelEdge: "#222A35",
+  bg: "#0E1116", panel: "#161B22", panelEdge: "#222A35", controlEdge: "#5E6B7E",
   ink: "#F4F1EA", sub: "#9AA3B3",
-  gold: "#E5B567", jade: "#4FC2A3", steel: "#7C8698", rose: "#D98C96",
-  goldInk: "#E5B567", jadeInk: "#4FC2A3", steelInk: "#7C8698", roseInk: "#D98C96",
+  gold: "#E5B567", jade: "#4FC2A3", steel: "#7C8698", rose: "#D98C96", warn: "#F09B42",
+  goldInk: "#E5B567", jadeInk: "#4FC2A3", steelInk: "#7C8698", roseInk: "#D98C96", warnInk: "#F09B42",
+  goldTint: "rgba(229,181,103,.12)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
+  goalTrack: "#0B0E14", goalThumb: "#232B3A",
   tipBg: "#0B0E12", barBg: "rgba(14,17,22,.82)",
   palette: ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"],
   palInk: ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"],
   glow: "radial-gradient(1200px 500px at 80% -10%, rgba(229,181,103,.08), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(95,180,156,.07), transparent 60%)",
 };
 export const LIGHT = {
-  bg: "#F6F4EF", panel: "#FFFFFF", panelEdge: "#E7E2D7",
+  bg: "#F6F4EF", panel: "#FFFFFF", panelEdge: "#E7E2D7", controlEdge: "#85827A",
   ink: "#1C1E24", sub: "#5F6672",
-  gold: "#B5801A", jade: "#17876B", steel: "#6B7483", rose: "#C65F6E",
-  // Text-safe (WCAG AA, 4.5:1 on the page bg) twins of the accents; fills/lines keep the brighter tokens.
-  goldInk: "#906615", jadeInk: "#157D63", steelInk: "#666F7D", roseInk: "#B53F51",
+  gold: "#B5801A", jade: "#17876B", steel: "#6B7483", rose: "#C65F6E", warn: "#C45A0A",
+  // Text-safe (WCAG AA, >=4.5:1 on bg, panel, and tints) twins of the accents; fills/lines keep the brighter tokens.
+  goldInk: "#895F12", jadeInk: "#157D63", steelInk: "#666F7D", roseInk: "#B53F51", warnInk: "#A84900",
+  goldTint: "rgba(229,181,103,.12)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
+  goalTrack: "rgba(23,22,20,.055)", goalThumb: "#FFFFFF",
   tipBg: "#FFFFFF", barBg: "rgba(246,244,239,.85)",
   palette: ["#C0871E", "#1F9C7D", "#D14E3A", "#6A5AE0"],
   palInk: ["#906617", "#197C63", "#C3412E", "#6A5AE0"],
@@ -108,7 +112,7 @@ export function Field({ who, label, suffix, value, onChange, min, max, step, acc
         aria-label={who ? `${who} — ${label}` : label}
         onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
         style={{ width: "100%", accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
-      {note && <div role="status" style={{ fontSize: 11.5, color: C.goldInk, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>{note}</div>}
+      {note && <div role="status" style={{ fontSize: 11.5, color: C.warnInk, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>{note}</div>}
     </div>
   );
 }
@@ -149,7 +153,7 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
         <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
         {hint && <span style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, fontStyle: "italic" }}>{hint}</span>}
       </div>
-      <div style={{ display: "flex", alignItems: "center", background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: "9px 12px" }}>
+      <div style={{ display: "flex", alignItems: "center", background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: "9px 12px" }}>
         <span style={{ color: C.sub, fontFamily: F.mono, fontSize: 15, marginRight: 4 }}>$</span>
         <input
           ref={ref} type="text" inputMode="decimal" disabled={disabled}
@@ -174,26 +178,26 @@ export function LockRow({ on, color, need, onClick, disabled, text }) {
   const label = text ? text : disabled
     ? "no saving years left"
     : on
-      ? `✓ locked — ${fmt(need)}/mo hits this goal`
+      ? `✓ locked (${fmt(need)}/mo hits this goal)`
       : `lock to hit goal · needs ${fmt(need)}/mo`;
   return (
-    <button onClick={onClick} disabled={disabled} role="switch" aria-checked={!!on} style={{
+    <button className="tap-ctrl" onClick={onClick} disabled={disabled} role="switch" aria-checked={!!on} style={{
       marginTop: -4, marginBottom: 4, width: "100%", display: "flex", alignItems: "center", gap: 8,
       background: "transparent", border: "none", cursor: disabled ? "not-allowed" : "pointer",
       color: disabled ? C.sub : (on ? color : C.sub), fontFamily: F.sans, fontSize: 12.5,
-      padding: "2px 0", opacity: disabled ? 0.5 : 1, textAlign: "left",
+      padding: "4px 0", opacity: disabled ? 0.5 : 1, textAlign: "left",
     }}>
-      <span style={{ width: 30, height: 16, borderRadius: 99, background: on ? color : C.panelEdge, position: "relative", transition: ".2s", flexShrink: 0 }}>
-        <span style={{ position: "absolute", top: 2, left: on ? 16 : 2, width: 12, height: 12, borderRadius: "50%", background: on ? C.bg : C.ink, transition: ".2s" }} />
+      <span className="sw-track" style={{ width: 32, height: 18, borderRadius: 999, background: on ? color : C.panelEdge, border: `1px solid ${on ? color : C.controlEdge}`, position: "relative", transition: ".2s", flexShrink: 0, boxSizing: "border-box" }}>
+        <span className="sw-knob" style={{ position: "absolute", top: 2, left: on ? 16 : 2, width: 12, height: 12, borderRadius: "50%", background: on ? C.bg : C.ink, border: "1px solid transparent", transition: ".2s", boxSizing: "border-box" }} />
       </span>
       {label}
     </button>
   );
 }
 
-export function ShareMenu({ exactUrl, templateUrl, shareTitle = "My Fundly plan" }) {
+export function ShareMenu({ exactUrl, anonUrl, templateUrl, shareTitle = "My Fundly plan", primary = true }) {
   const [open, setOpen] = useState(false);
-  const [copiedMode, setCopiedMode] = useState(null); // "exact" | "template" | null
+  const [copiedMode, setCopiedMode] = useState(null); // "exact" | "anon" | "template" | null
   const btnRef = useRef(null);
   const wrapRef = useRef(null);
   useEffect(() => {
@@ -217,31 +221,48 @@ export function ShareMenu({ exactUrl, templateUrl, shareTitle = "My Fundly plan"
       }
     } catch { /* fall through to Web Share */ }
     try {
-      if (navigator.share) await navigator.share({ title: shareTitle, url });
+      if (navigator.share) {
+        await navigator.share({ title: shareTitle, url });
+        return;
+      }
     } catch { /* cancelled or unavailable */ }
+    setCopiedMode("failed");
+    setTimeout(() => setCopiedMode((m) => (m === "failed" ? null : m)), 2600);
   };
-  const label = copiedMode === "exact" ? "✓ Link copied" : copiedMode === "template" ? "✓ Template copied" : "↗ Share plan ▾";
+  const label = copiedMode === "exact" ? "✓ Link copied"
+    : copiedMode === "anon" ? "✓ Anon link copied"
+    : copiedMode === "template" ? "✓ Template copied"
+    : copiedMode === "failed" ? "Copy unavailable"
+    : "↗ Share plan ▾";
+  const filled = (!!copiedMode && copiedMode !== "failed") || primary;
+  const itemStyle = { width: "100%", textAlign: "left", background: "transparent", border: "none", color: C.ink, cursor: "pointer", fontFamily: F.sans, padding: "10px 12px", borderRadius: 8, display: "block" };
   return (
     <div ref={wrapRef} data-share-menu style={{ position: "relative" }}>
-      <button ref={btnRef} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
-        style={{ background: copiedMode ? C.jadeInk : C.goldInk, border: `1px solid ${copiedMode ? C.jadeInk : C.goldInk}`, color: C.bg, borderRadius: 10, padding: "9px 15px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>
+      <button ref={btnRef} className="tap-ctrl" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
+        style={{ background: copiedMode && copiedMode !== "failed" ? C.jadeInk : filled ? C.goldInk : "transparent", border: `1px solid ${copiedMode && copiedMode !== "failed" ? C.jadeInk : filled ? C.goldInk : C.controlEdge}`, color: filled ? C.bg : C.ink, borderRadius: 8, padding: "9px 14px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>
         {label}
       </button>
       {open && (
         <div role="menu" aria-label="Share options" className="drop-menu" onKeyDown={(e) => menuKeys(e, () => setOpen(false))}
-          style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 12, padding: 6, width: 276, maxWidth: "calc(100vw - 24px)", zIndex: 45, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
-          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(exactUrl, "exact")}
-            style={{ width: "100%", textAlign: "left", background: "transparent", border: "none", color: C.ink, cursor: "pointer", fontFamily: F.sans, padding: "10px 12px", borderRadius: 8, display: "block" }}
+          style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.controlEdge}`, borderRadius: 14, padding: 6, width: 286, maxWidth: "calc(100vw - 24px)", zIndex: 45, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
+          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(exactUrl, "exact")} style={itemStyle}
             onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-            <div style={{ fontSize: 13.5, fontWeight: 600 }}>Copy link with my numbers</div>
-            <div style={{ fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>For a partner or advisor · lives in the URL</div>
+            <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Copy full plan link</span>
+            <span style={{ display: "block", fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>For a partner or advisor · includes names &amp; numbers</span>
           </button>
-          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(templateUrl, "template")}
-            style={{ width: "100%", textAlign: "left", background: "transparent", border: "none", color: C.ink, cursor: "pointer", fontFamily: F.sans, padding: "10px 12px", borderRadius: 8, display: "block" }}
+          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(anonUrl, "anon")} style={itemStyle}
             onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-            <div style={{ fontSize: 13.5, fontWeight: 600 }}>Copy template (no balances or names)</div>
-            <div style={{ fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>Safe to share with friends · keeps settings only</div>
+            <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Copy anonymized link</span>
+            <span style={{ display: "block", fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>For forums or peers · strips names, keeps numbers</span>
           </button>
+          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(templateUrl, "template")} style={itemStyle}
+            onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+            <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Copy blank template</span>
+            <span style={{ display: "block", fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>Strips names, balances &amp; income · keeps setup only</span>
+          </button>
+          <div style={{ margin: "4px 6px 2px", padding: "7px 6px 2px", borderTop: `1px solid ${C.panelEdge}`, fontSize: 11, color: C.sub, lineHeight: 1.4 }}>
+            Your plan lives in the link itself, not on our servers. Anyone with the link can see the figures inside it.
+          </div>
         </div>
       )}
     </div>
@@ -297,17 +318,17 @@ export function arrowNav(e) {
 export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
   const opt = (label, sub, active, onClick) => (
     <button className="basis-opt" onClick={onClick} aria-pressed={active} style={{
-      padding: "6px 14px", borderRadius: 8, border: "none", cursor: "pointer",
+      padding: "6px 14px", borderRadius: 8, border: "1px solid transparent", cursor: "pointer",
       background: active ? C.ink : "transparent", color: active ? C.bg : C.sub,
       fontFamily: F.sans, transition: ".15s", display: "flex", flexDirection: "column",
       alignItems: "center", gap: 1, lineHeight: 1.15,
     }}>
       <span style={{ fontSize: 13, fontWeight: active ? 600 : 500 }}>{label}</span>
-      <span style={{ fontSize: 10, opacity: active ? 0.85 : 1, fontWeight: 400 }}>{sub}</span>
+      <span style={{ fontSize: 11, opacity: active ? 0.9 : 1, fontWeight: 400 }}>{sub}</span>
     </button>
   );
   return (
-    <div className="basis-toggle" style={{ display: "inline-flex", gap: 2, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 10, padding: 3 }}>
+    <div className="basis-toggle" style={{ display: "inline-flex", gap: 2, background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: 3 }}>
       {opt("Future $", futureSub, !real, () => onChange(false))}
       {opt("Today’s $", "in today’s money", real, () => onChange(true))}
     </div>
@@ -372,8 +393,8 @@ export function TopNav({ theme, setTheme, goalPicker }) {
           aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
           title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
           onMouseEnter={(e) => { e.currentTarget.style.background = C.bg; e.currentTarget.style.borderColor = C.gold; e.currentTarget.style.color = C.goldInk; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = C.panel; e.currentTarget.style.borderColor = C.panelEdge; e.currentTarget.style.color = C.ink; }}
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, border: `1px solid ${C.panelEdge}`, background: C.panel, color: C.ink, cursor: "pointer", flexShrink: 0, boxShadow: "0 1px 2px rgba(0,0,0,.05)", transition: "background .15s, border-color .15s, color .15s" }}>
+          onMouseLeave={(e) => { e.currentTarget.style.background = C.panel; e.currentTarget.style.borderColor = C.controlEdge; e.currentTarget.style.color = C.ink; }}
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 8, border: `1px solid ${C.controlEdge}`, background: C.panel, color: C.ink, cursor: "pointer", flexShrink: 0, boxShadow: "0 1px 2px rgba(0,0,0,.05)", transition: "background .15s, border-color .15s, color .15s" }}>
           {theme === "light" ? (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
           ) : (
@@ -385,22 +406,58 @@ export function TopNav({ theme, setTheme, goalPicker }) {
   );
 }
 
-// QR code for the printed report: points at this exact plan. Library loads lazily (not in the main bundle).
-export function useQr(planUrl) {
+// QR code for the printed report: preloads during browser idle time after mount (so Ctrl/Cmd+P always
+// has it ready without blocking FCP/LCP) and loads immediately when the Export menu is hovered/opened.
+// Keyed by planUrl so a stale QR from an earlier edit can never print under "Scan to open this exact plan".
+let qrModPromise = null;
+let qrModLoaded = null;
+export function preloadQr() {
+  if (!qrModPromise) {
+    qrModPromise = import("qrcode-generator")
+      .then((m) => { qrModLoaded = m.default || m; return qrModLoaded; })
+      .catch(() => { qrModPromise = null; return null; });
+  }
+  return qrModPromise;
+}
+function buildQr(gen, planUrl) {
+  try {
+    const q = gen(0, "L"); q.addData(planUrl); q.make();
+    const n = q.getModuleCount(); let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c},${r}h1v1h-1z`;
+    return { url: planUrl, d, n };
+  } catch {
+    return null;
+  }
+}
+export function useQr(planUrl, urgent = false) {
   const [qr, setQr] = useState(null);
   useEffect(() => {
     let dead = false;
-    const t = setTimeout(() => {
-      import("qrcode-generator").then((m) => {
-        const q = (m.default || m)(0, "L"); q.addData(planUrl); q.make();
-        const n = q.getModuleCount(); let d = "";
-        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c},${r}h1v1h-1z`;
-        if (!dead) setQr({ d, n });
-      }).catch(() => {});
-    }, 500);
+    const render = () => {
+      if (qrModLoaded) {
+        if (!dead) setQr(buildQr(qrModLoaded, planUrl));
+        return;
+      }
+      preloadQr().then((gen) => {
+        if (dead || !gen) return;
+        setQr(buildQr(gen, planUrl));
+      });
+    };
+    if (urgent) { render(); return () => { dead = true; }; }
+    // Once the module is loaded, update quickly (150ms debounce during slider drags) so Ctrl+P stays current;
+    // on initial mount before the chunk is fetched, wait for browser idle so FCP/LCP stay unblocked.
+    if (qrModLoaded) {
+      const t = setTimeout(render, 150);
+      return () => { dead = true; clearTimeout(t); };
+    }
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(render, { timeout: 1500 });
+      return () => { dead = true; window.cancelIdleCallback?.(id); };
+    }
+    const t = setTimeout(render, 1200);
     return () => { dead = true; clearTimeout(t); };
-  }, [planUrl]);
-  return qr;
+  }, [planUrl, urgent]);
+  return qr && qr.url === planUrl ? qr : null;
 }
 
 // Share links: plain-ASCII JSON → base64 (compact); anything else is URI-escaped first. The decoder
@@ -413,7 +470,10 @@ export function encodeB64(s) {
   } catch { return ""; }
 }
 export function decodeB64(str) {
-  try { return JSON.parse(decodeURIComponent(atob(str))); } catch { return null; }
+  try {
+    if (typeof str !== "string" || str.length > 8192) return null;
+    return JSON.parse(decodeURIComponent(atob(str)));
+  } catch { return null; }
 }
 
 export function baseCss() {
@@ -426,14 +486,21 @@ export function baseCss() {
         nav a:hover { color: ${C.ink} !important; }
         a[href="#controls"]:hover { color: ${C.ink} !important; border-color: ${C.gold} !important; }
         a[href^="mailto"]:hover { text-decoration: underline !important; }
-        input[type=range]{ -webkit-appearance:none; height:4px; background:${C.panelEdge}; border-radius:99px; }
+        .app-root { overflow-wrap: anywhere; }
+        input[type=range]{ -webkit-appearance:none; height:4px; background:${C.controlEdge}; border-radius:999px; }
         input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
         .chart-wrap { height: 468px; }
         @media (max-width: 600px) { nav.tapnav { gap: 12px !important; } }
-        @media (pointer: coarse) { .tap { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; padding-right: 8px; box-sizing: border-box; } nav.tapnav { gap: 0 !important; } nav.tapnav .tap { padding-left: 6px; padding-right: 6px; } }
-        .num-edit{ font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed transparent; padding: 0 1px; margin: 0; text-align: right; outline: none; border-radius: 0; }
+        @media (pointer: coarse) {
+          .tap { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; padding-right: 8px; box-sizing: border-box; }
+          .tap-ctrl, .theme-btn, .basis-opt, [role="tab"], summary { min-height: 44px !important; box-sizing: border-box; }
+          .theme-btn { width: 44px !important; height: 44px !important; }
+          .tap-inline { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; margin: -10px -8px !important; padding: 10px 8px !important; box-sizing: border-box; vertical-align: baseline; }
+          nav.tapnav { gap: 0 !important; } nav.tapnav .tap { padding-left: 6px; padding-right: 6px; }
+        }
+        .num-edit{ font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed ${C.controlEdge}; padding: 0 1px; margin: 0; text-align: right; outline: none; border-radius: 0; }
         .num-edit:hover:not(:disabled){ border-bottom-color: currentColor; }
-        .num-edit:focus{ border-bottom: 1px solid #b07a1e; }
+        .num-edit:focus{ border-bottom: 1px solid ${C.goldInk}; }
         @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } .basis-toggle{ display: flex !important; width: 100%; } .basis-opt{ flex: 1; padding: 10px 8px !important; } .basis-lead{ width: 100%; } }
         @media print {
           @page { size: letter; margin: 0; } /* 0 margin hides the browser's own date/URL header+footer; spacing comes from .print-report padding */
@@ -445,12 +512,17 @@ export function baseCss() {
         .print-report { display: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .mobile-only { display: none; }
         @media (max-width: 880px){ .mobile-only { display: flex; } }
-        /* Desktop: the sticky controls column scrolls on its own, below the summary bar when it shows. */
+        /* Desktop: the sticky controls column scrolls on its own, below the summary bar when it shows, with a subtle bottom scroll fade. */
         @media (min-width: 881px){
-          aside#controls { box-sizing: border-box; max-height: calc(100vh - var(--aside-top, 20px) - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: ${C.panelEdge} transparent; }
+          aside#controls { box-sizing: border-box; max-height: calc(100vh - var(--aside-top, 20px) - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: ${C.controlEdge} transparent; mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), rgba(0,0,0,.55) 100%); -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), rgba(0,0,0,.55) 100%); }
           aside#controls::-webkit-scrollbar { width: 6px; }
           aside#controls::-webkit-scrollbar-track { background: transparent; margin: 12px 0; }
-          aside#controls::-webkit-scrollbar-thumb { background: ${C.panelEdge}; border-radius: 99px; }
+          aside#controls::-webkit-scrollbar-thumb { background: ${C.controlEdge}; border-radius: 999px; }
+        }
+        @media (forced-colors: active) {
+          [aria-checked="true"], [aria-pressed="true"], [aria-selected="true"] { border: 2px solid Highlight !important; forced-color-adjust: auto; }
+          .sw-track { border: 1px solid CanvasText !important; }
+          .sw-knob { border: 2px solid CanvasText !important; }
         }
         @keyframes bob { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(4px); } }
         .bob-arrow { animation: bob 1.3s ease-in-out infinite; }
@@ -462,8 +534,8 @@ export function baseCss() {
         .goal-card:not([aria-checked=true]):hover { color: ${C.ink} !important; }
         .show-narrow { display: none; }
         .head-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
-        .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); border-radius: 12px; background: ${C.bg}; border: 1px solid ${C.panelEdge}; overflow: hidden; }
-        .stat-strip > div + div { border-left: 1px solid ${C.panelEdge}; }
+        .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; border-radius: 14px; background: ${C.panelEdge}; border: 1px solid ${C.panelEdge}; overflow: hidden; }
+        .stat-strip > div { background: ${C.bg}; }
         @media (max-width: 720px){
           .topbar { flex-wrap: wrap; gap: 10px 12px !important; }
           .topbar .brand-link { order: 1; }
@@ -478,16 +550,18 @@ export function baseCss() {
           .hide-narrow{ display: none !important; }
           .basis-toggle{ display: flex !important; } .basis-opt{ flex: 1; padding: 6px 8px !important; }
           /* First screen on a phone: get to the hero number without scrolling past a wall of explanation. */
-          .topbar{ margin-bottom: 14px !important; }
-          .m-head{ margin-bottom: 14px !important; gap: 10px !important; }
-          .m-title{ font-size: 27px !important; line-height: 1.12 !important; margin-top: 0 !important; }
-          .m-banner{ margin-bottom: 10px !important; padding: 10px 14px !important; }
-          .m-basis{ margin-bottom: 8px !important; }
+          .topbar{ margin-bottom: 10px !important; }
+          .m-head{ margin-bottom: 10px !important; gap: 8px !important; }
+          .m-title{ font-size: 25px !important; line-height: 1.12 !important; margin-top: 0 !important; }
+          .m-banner{ margin-bottom: 8px !important; padding: 8px 12px !important; }
+          .m-basis{ margin-bottom: 6px !important; }
           .m-head > div:last-child{ margin-top: 0 !important; }
+          .head-actions{ flex-direction: row !important; align-items: center !important; justify-content: space-between; gap: 8px !important; }
+          .head-privacy{ display: none !important; }
           .stat-strip{ grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; }
           .stat-strip > div{ padding: 8px 7px !important; }
-          .stat-strip .stat-label{ font-size: 9.5px !important; letter-spacing: .03em !important; }
-          .stat-strip .stat-sub{ font-size: 10px !important; line-height: 1.25 !important; }
+          .stat-strip .stat-label{ font-size: 11px !important; letter-spacing: .02em !important; }
+          .stat-strip .stat-sub{ font-size: 11px !important; line-height: 1.25 !important; }
           .stat-strip .stat-val{ font-size: clamp(12.5px, 3.5vw, 14.5px) !important; }
           .show-narrow{ display: inline !important; }
           .panel-head{ flex-wrap: wrap; row-gap: 6px !important; }
@@ -503,7 +577,6 @@ export function baseCss() {
           .topbar{ gap: 8px !important; }
           .topbar nav.tapnav{ gap: 10px !important; font-size: 12px !important; }
           .stat-strip{ grid-template-columns: 1fr !important; }
-          .stat-strip > div + div{ border-left: none !important; border-top: 1px solid ${C.panelEdge}; }
           .head-actions > div:first-child{ gap: 8px !important; }
         }
   `;
@@ -513,8 +586,8 @@ export function baseCss() {
 export function StaleNote({ stale, what, year }) {
   if (!stale) return null;
   return (
-    <div role="note" className="no-print" style={{ margin: "0 0 18px", maxWidth: 640, padding: "10px 14px", borderRadius: 10, border: `1px solid ${C.gold}`,
-      background: "rgba(229,181,103,.12)", fontFamily: F.sans, fontSize: 13, color: C.ink, lineHeight: 1.5 }}>
+    <div role="note" className="no-print" style={{ margin: "0 0 18px", maxWidth: 640, padding: "10px 14px", borderRadius: 14, border: `1px solid ${C.warn}`,
+      background: C.goldTint, fontFamily: F.sans, fontSize: 13, color: C.ink, lineHeight: 1.5 }}>
       <strong>Numbers may be out of date.</strong> This calculator’s {what} are for {year}. Newer figures haven’t been loaded yet, so treat results as rough until they are.
     </div>
   );

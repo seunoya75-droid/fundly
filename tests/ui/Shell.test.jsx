@@ -27,7 +27,7 @@ describe("Retirement hero and setup stay uncluttered", () => {
     const how = document.querySelector("details.how-to-read");
     expect(how).toBeTruthy();
     expect(how.open).toBe(false);
-    expect(how.textContent).toMatch(/steady return your plan supports/);
+    expect(how.textContent).toMatch(/steady return,? your plan supports/);
     expect(document.body.textContent).not.toMatch(/steady return supports/); // the old second metric beside the bar is gone
   });
 

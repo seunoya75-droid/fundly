@@ -293,7 +293,7 @@ describe("CSV export accuracy and injection hardening", () => {
     expect(document.body.textContent).not.toMatch(/market loss/i);
   });
 
-  it("2-mode Share menu copies exact /s/ link or stripped /s/template/ link without names or balances", async () => {
+  it("3-mode Share menu copies full /s/plan/, anonymized /s/anon/, or stripped /s/template/ link", async () => {
     const plan = {
       c: [{ name: "SecretName", age: 3, start: 88888, monthly: 777, lock: false, goalOverride: 300000 }],
       s: "Private", r: 7, i: 2.5, d: false, a: 10, ts: "NY", tj: true,
@@ -309,15 +309,24 @@ describe("CSV export accuracy and injection hardening", () => {
     try {
       const shareBtn = screen.getByRole("button", { name: /Share plan/ });
       fireEvent.click(shareBtn);
-      fireEvent.click(screen.getByRole("menuitem", { name: /Copy link with my numbers/ }));
+      fireEvent.click(screen.getByRole("menuitem", { name: /Copy full plan link/ }));
       await waitFor(() => expect(copiedUrls.length).toBe(1));
-      expect(copiedUrls[0]).toContain("/s/#p=");
+      expect(copiedUrls[0]).toContain("/s/plan/#p=");
 
       fireEvent.click(shareBtn);
-      fireEvent.click(screen.getByRole("menuitem", { name: /Copy template/ }));
+      fireEvent.click(screen.getByRole("menuitem", { name: /Copy anonymized link/ }));
       await waitFor(() => expect(copiedUrls.length).toBe(2));
-      expect(copiedUrls[1]).toContain("/s/template/#p=");
-      const hash = copiedUrls[1].split("#p=")[1];
+      expect(copiedUrls[1]).toContain("/s/anon/#p=");
+      const anonDecoded = JSON.parse(decodeURIComponent(atob(copiedUrls[1].split("#p=")[1])));
+      expect(anonDecoded.c[0].name).toBe("");
+      expect(anonDecoded.c[0].start).toBe(88888);
+      expect(anonDecoded.c[0].monthly).toBe(777);
+
+      fireEvent.click(shareBtn);
+      fireEvent.click(screen.getByRole("menuitem", { name: /Copy blank template/ }));
+      await waitFor(() => expect(copiedUrls.length).toBe(3));
+      expect(copiedUrls[2]).toContain("/s/template/#p=");
+      const hash = copiedUrls[2].split("#p=")[1];
       const decoded = JSON.parse(decodeURIComponent(atob(hash)));
       expect(decoded.c[0].name).toBe("");
       expect(decoded.c[0].start).not.toBe(88888);
@@ -328,5 +337,12 @@ describe("CSV export accuracy and injection hardening", () => {
     } finally {
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: origClipboard });
     }
+  });
+
+  it("shows in-state plan requirement for non-parity credit states like Indiana", () => {
+    const plan = { c: [childDefaults(0)], s: "In-state public", r: 7, i: 2.5, d: false, a: 0, ts: "IN", tj: true };
+    history.replaceState(null, "", "/#p=" + encodeState(plan));
+    renderPlanner();
+    expect(document.body.textContent).toContain("Requires the in-state plan.");
   });
 });

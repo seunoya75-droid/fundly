@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   realRate, fourYrFuture, project, finalBalance, solveMonthly, stateTaxSaving, clampTaxRate,
-  encodeState, stripCollegeTemplate, parseHash, sanitizeBoot, csvCell, chartPeak, childDefaults, NAME_MAX,
+  encodeState, stripCollegeAnon, stripCollegeTemplate, parseHash, sanitizeBoot, csvCell, chartPeak, childDefaults, NAME_MAX,
 } from "../../src/collegeMath.js";
 import { COLLEGE, COLLEGE_INFL, STATE_TAX } from "../../src/College.jsx";
 import { fmt } from "../../src/ui.jsx";
@@ -155,6 +155,20 @@ describe("share links", () => {
     expect(tpl.c[0].start).toBe(childDefaults(0).start);
     expect(tpl.c[0].monthly).toBe(childDefaults(0).monthly);
     expect([tpl.s, tpl.r, tpl.i, tpl.d, tpl.a, tpl.ts, tpl.tj, tpl.tr]).toEqual(["Private", 6.5, 3, true, 25, "NY", false, 7]);
+  });
+
+  it("stripCollegeAnon removes child names while keeping balances, deposits, and custom goals", () => {
+    const plan = {
+      c: [{ name: "Maya", age: 3, start: 42000, monthly: 950, lock: true, goalOverride: 250000 }],
+      s: "Private", r: 6.5, i: 3, d: true, a: 25, ts: "NY", tj: false, tr: 7,
+    };
+    const anon = stripCollegeAnon(plan);
+    expect(anon.c[0]).toEqual({ ...plan.c[0], name: "" });
+    expect([anon.s, anon.ts, anon.tr]).toEqual(["Private", "NY", 7]);
+  });
+
+  it("rejects oversized #p= hashes (>8192 chars)", () => {
+    expect(parseHash("#p=" + "A".repeat(9000), isState)).toBeNull();
   });
 
   it("old URI-escaped links still decode", () => {

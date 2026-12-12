@@ -222,6 +222,14 @@ export function sanitizePlan(o) {
   };
 }
 
+// Strip only personal names for anonymized peer/forum sharing (keeps numbers & strategy).
+export function stripRetirementAnon(plan) {
+  return {
+    ...plan,
+    people: (Array.isArray(plan?.people) ? plan.people : planDefaults().people).map((p) => ({ ...p, name: "" })),
+  };
+}
+
 // Strip personal names, salaries, account balances, savings rates, SSA figures, pensions, gain share,
 // healthcare overrides, and spending for template sharing — builds from planDefaults() with an explicit
 // whitelist of structural/strategy settings (ages, retirement/claim ages, withdrawal order, tax/return
@@ -309,7 +317,6 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
   const spendToday = over?.spend ?? plan.spend;
   const minAge = Math.min(...P.map((p) => p.age));
   const T = Math.max(1, plan.planTo - minAge); // years simulated; ends when the younger person reaches planTo
-  const curYear = new Date().getFullYear();
 
   // Someone who dies before their retirement age only worked until then (their record, and so the survivor's benefit, stops there).
   const diesBeforeRet = (i) => !!st && st.who === i && st.age < P[i].retAge;
@@ -318,7 +325,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
   const ssStart = P.map(ssStartAge);
   const firstRetT = Math.min(...P.map((p, i) => (diesBeforeRet(i) ? Infinity : Math.max(0, p.retAge - p.age)))); // a person who dies first never retires
   const oldest = P.reduce((a, b) => (a.age >= b.age ? a : b));
-  const birthYearOldest = curYear - oldest.age;
+  const birthYearOldest = BASE_YEAR - oldest.age;
   const rmdAge = rmdAgeForBirthYear(birthYearOldest);
 
   // Survivor benefit (SSA rules, simplified): the survivor claims once, and an early claim locks its reduction for life.
@@ -478,8 +485,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     }
 
     // ---- 10% early-withdrawal penalty on pre-tax money before 59½ (waived at 55+ separation: Rule of 55, approx.)
-    const youngestRetired = Math.min(...P.map((p, i) => (alive[i] && !working[i] ? ages[i] : 999)));
-    const penaltyOn = anyRet && youngestRetired < 59.5 && !P.some((p, i) => alive[i] && !working[i] && p.retAge >= 55);
+    // Only apply the penalty when NO living retired spouse has penalty-free access (age >= 59.5 or retAge >= 55).
+    const penaltyOn = anyRet && !P.some((p, i) => alive[i] && !working[i] && (ages[i] >= 59.5 || p.retAge >= 55));
     const gainFrac = bX > 0 ? Math.max(0, 1 - basis / bX) : 0;
 
     // Pre-tax room up to the top of the 22% bracket (only for "smart" order when no early-withdrawal penalty applies).
@@ -512,7 +519,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         const tot = (bP - wP) + bR + bX;
         if (tot > 0) { const k = Math.min(1, rest / tot); wP += (bP - wP) * k; wR = bR * k; wX = bX * k; }
       } else {
-        const seq = penaltyOn ? ["X", "R", "P"] : (plan.order === "smart" ? ["Pfill", "X", "P", "R"] : ["X", "P", "R"]);
+        const seq = penaltyOn ? ["X", "R", "P"] : (plan.order === "smart" ? ["Pfill", "X", "R", "P"] : ["X", "P", "R"]);
         for (const s of seq) {
           if (rest <= 0) break;
           if (s === "X") { const w = Math.min(bX, rest); wX += w; rest -= w; }
@@ -711,20 +718,26 @@ export function savingForOdds(plan, k, bar = ODDS_BAR, sims = 250) {
     const annual = (sp.defPct / 100) * p.income + sp.otherMo * 12; // what the rounded pair really saves
     return { annual, monthly: Math.round(annual / 12), ...sp };
   };
-  const at = (m) => {
+  const at = (m, sCount = sims) => {
     const b = build(m);
     const d = plan.people.map((q) => q.defPct), o = plan.people.map((q) => q.otherMo);
     d[k] = b.defPct; o[k] = b.otherMo;
-    return successRate(plan, sims, { defPct: d, otherMo: o });
+    return successRate(plan, sCount, { defPct: d, otherMo: o });
   };
   const top = Math.ceil(p.income / 12 / STEP);
   let lo = 0, hi = top;
   if (at(0) >= bar) hi = 0;
   else if (at(top) < bar) {
-    // Success is not always rising in saving (a retired partner's draws, tax friction), so before giving up
-    // look at a coarse grid and bisect below the first point that works.
-    const G = 48; let first = -1;
-    for (let g = 1; g < G; g++) { const m = Math.round((top * g) / G); if (m > lo && at(m) >= bar) { first = m; break; } }
+    // Non-monotonicity only arises when a retired partner is already drawing down during person k's working years
+    // (extra saving pulls netWork down while retired-partner draws trigger tax friction). Screen coarse first, then verify at full sims.
+    const hasRetiredPartner = plan.hh === 2 && plan.people.some((q, idx) => idx !== k && Math.max(0, q.retAge - q.age) < Math.max(0, p.retAge - p.age));
+    if (!hasRetiredPartner) return null;
+    const G = 24, fastSims = Math.min(sims, 100);
+    let first = -1;
+    for (let g = 1; g < G; g++) {
+      const m = Math.round((top * g) / G);
+      if (m > lo && at(m, fastSims) >= bar - 0.08 && at(m, sims) >= bar) { first = m; break; }
+    }
     if (first < 0) return null;
     hi = first;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (at(mid) >= bar) hi = mid; else lo = mid; }

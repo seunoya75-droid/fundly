@@ -5,14 +5,14 @@ import { STATE_TAX, stateSlug, stateCodeBySlug } from "./stateTax.js";
 export const RETIREMENT_SEO_PAGES = [
   {
     slug: "surviving-spouse-retirement-calculator",
-    title: "Surviving Spouse Retirement Calculator — Widow Social Security & Single-Filer Tax | Fundly",
+    title: "Surviving Spouse Retirement Calculator: Widow Social Security & Single-Filer Tax | Fundly",
     h1: "Surviving Spouse Retirement Calculator",
-    description: "Model what happens to your retirement plan if one partner dies early: survivor Social Security check, single-filer tax brackets, Medicare IRMAA, and pension continuation. Free, private, no signup.",
-    summary: "Compare how a couple’s plan holds up if one spouse dies early — the survivor keeps the higher Social Security benefit, files as a single taxpayer, and adjusts household spending.",
+    description: "Model what happens to your retirement plan if one partner dies early: survivor Social Security, single-filer tax brackets, Medicare IRMAA, and pension continuation. Free and private, with no signup.",
+    summary: "Compare how a couple’s plan holds up if one spouse dies early. The survivor keeps the higher Social Security benefit, files as a single taxpayer, and adjusts household spending.",
     preset: { hh: 2, openPanel: "survivor" },
     faq: [
       ["What happens to Social Security when a spouse dies?", "The surviving spouse keeps the larger of the two Social Security benefits and the smaller check stops. Survivor benefits can be claimed as early as age 60 at a permanently reduced rate, or in full at full retirement age (67)."],
-      ["Why do taxes often rise after a spouse passes away?", "Starting the year after death, the surviving spouse files as a Single taxpayer instead of Married Filing Jointly, which cuts tax bracket widths and standard deductions roughly in half — often called the widow’s tax penalty."],
+      ["Why do taxes often rise after a spouse passes away?", "Starting the year after death, the surviving spouse files as a Single taxpayer instead of Married Filing Jointly, which cuts tax bracket widths and standard deductions roughly in half (often called the widow’s tax penalty)."],
     ],
   },
   {
@@ -29,9 +29,9 @@ export const RETIREMENT_SEO_PAGES = [
   },
   {
     slug: "early-retirement-rule-of-55",
-    title: "Early Retirement & Rule of 55 Calculator — 401(k) Penalty & Bridge Modeling | Fundly",
+    title: "Early Retirement & Rule of 55 Calculator: 401(k) Penalty & Bridge Modeling | Fundly",
     h1: "Early Retirement & Rule of 55 Calculator",
-    description: "Plan retiring at 55 or earlier: models the 10% early-withdrawal penalty under 59½, Rule of 55 401(k) separation, bridge years before Social Security, and 500-market stress test. Free and private.",
+    description: "Plan retiring at 55 or earlier: models the 10% early-withdrawal penalty under 59½, Rule of 55 401(k) withdrawals, bridge years before Social Security, and 500 simulated markets. Free and private.",
     summary: "See how stopping work at 55 changes your savings runway, healthcare bridge before Medicare at 65, withdrawal order across taxable/Roth/pre-tax accounts, and the chance your money lasts across 500 simulated markets.",
     preset: { retAge: 55, openPanel: "taxes" },
     faq: [
@@ -41,13 +41,13 @@ export const RETIREMENT_SEO_PAGES = [
   },
   {
     slug: "social-security-claiming-age-calculator",
-    title: "Social Security Claiming Age Calculator — Compare 62 vs 65 vs 67 vs 70 | Fundly",
+    title: "Social Security Claiming Age Calculator: Compare 62 vs 65 vs 67 vs 70 | Fundly",
     h1: "Social Security Claiming Age Calculator (62 vs 67 vs 70)",
-    description: "Compare claiming Social Security at 62, 65, 67, or 70 inside your full retirement plan — including 2027 PIA bend points, spousal benefits, taxes on SS, and sustainable spending.",
+    description: "Compare claiming Social Security at 62, 65, 67, or 70 inside your full retirement plan, including 2027 PIA bend points, spousal benefits, taxes on SS, and sustainable spending.",
     summary: "See how delaying Social Security raises your inflation-adjusted monthly check for life (~8%/yr from 67 to 70) and changes the annual spending your full portfolio can sustain.",
     preset: { openPanel: "ss" },
     faq: [
-      ["How much more do I get by waiting until 70 to claim Social Security?", "For anyone born in 1960 or later (full retirement age 67), claiming at 62 permanently reduces your monthly check to 70% of full benefit, while waiting until 70 raises it to 124% — a 77% higher monthly check for life."],
+      ["How much more do I get by waiting until 70 to claim Social Security?", "For anyone born in 1960 or later (full retirement age 67), claiming at 62 permanently reduces your monthly check to 70% of full benefit, while waiting until 70 raises it to 124%. That works out to a 77% higher monthly check for life."],
       ["Does claiming Social Security early affect my taxes or spouse?", "Yes. Up to 85% of Social Security can be federally taxable depending on combined income, and for couples, a higher earner delaying to 70 also locks in a larger survivor benefit if they pass away first."],
     ],
   },

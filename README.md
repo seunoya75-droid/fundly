@@ -56,7 +56,7 @@ Live: https://fundlysavings.com
 
 ## Both planners
 
-- **Share a plan (2 modes):** copy an exact link with your numbers (`/s/#p=…` or `/s/#r=…`, for a partner or advisor) or a template link (`/s/template/…`) that strips personal names, balances, salaries, and pensions while keeping ages, tax rules, and assumptions. The plan stays strictly in the URL hash (never stored on a server), while the `/s/` path lets cookieless Cloudflare Web Analytics count shared-link visits.
+- **Share a plan (3 modes):** copy a full plan link (`/s/plan/#p=…` or `/s/plan/#r=…`, for a partner or advisor), an anonymized link (`/s/anon/…`, strips names while keeping numbers for forums or peer review), or a blank template (`/s/template/…`, strips names, balances, salaries, and pensions while keeping setup and assumptions). Printed PDF QR codes route through `/s/qr/…`, and recipients can click **Start your own plan** (`/start/from-share/`). Plans stay strictly in the URL hash (never stored on a server), while the `/s/*` paths let cookieless Cloudflare Web Analytics count shared-link visits.
 - **Save / Export (`Print / Save PDF`, `Download CSV`):** a dedicated one-page PDF report with a QR code back to the plan, and an RFC-4180 CSV export (BOM + formula-injection guard).
 - **Dedicated SEO landing pages:** 51 state 529 tax pages (`/529-tax-deduction/<state>/`), a 50-state comparison directory (`/529-tax-deduction/`), and 4 focused retirement guides (surviving spouse, Medicare IRMAA, Rule of 55, Social Security claiming), generated at build time with a 57-URL `sitemap.xml`.
 - **Switching goals** keeps what you typed in each planner.
@@ -113,7 +113,7 @@ fundly/
 ├── index.html               # meta/OG tags, theme-flash script, service worker registration (analytics auto-injected by Cloudflare)
 ├── wrangler.jsonc           # Cloudflare Worker + static assets config
 ├── vite.config.js / vitest.config.js
-├── public/                  # manifest, sw.js, icons, og.png, thumbnails, robots.txt
+├── public/                  # manifest, sw.js, _headers (CSP + security headers), licenses.txt, icons, og.png, thumbnails, robots.txt
 ├── scripts/
 │   └── generate-seo.mjs     # post-build generator for 51 state 529 pages, hub, 4 retirement guides, and dist/sitemap.xml
 ├── src/

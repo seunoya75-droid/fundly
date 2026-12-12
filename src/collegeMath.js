@@ -138,6 +138,14 @@ export function encodeState(s) {
   } catch { return ""; }
 }
 
+// Strip only personal names for anonymized peer/forum sharing (keeps numbers & assumptions).
+export function stripCollegeAnon(s) {
+  return {
+    ...s,
+    c: (Array.isArray(s.c) ? s.c : []).map((k) => ({ ...k, name: "" })),
+  };
+}
+
 // Strip personal names, starting balances, monthly deposits, and custom dollar goals for
 // template sharing — keeps household shape (ages, lock, school tier, assumptions, state tax rules).
 export function stripCollegeTemplate(s) {
@@ -187,7 +195,7 @@ export function sanitizeBoot(o, isState = () => false) {
 // Decode "#p=…" (new compact or old URI-escaped links); null for anything else or malformed.
 export function parseHash(hash, isState) {
   try {
-    if (typeof hash === "string" && hash.startsWith("#p=")) {
+    if (typeof hash === "string" && hash.startsWith("#p=") && hash.length <= 8192) {
       const o = JSON.parse(decodeURIComponent(atob(hash.slice(3))));
       if (o && typeof o === "object" && Array.isArray(o.c) && o.c.length >= 1 && o.c.length <= MAX_KIDS) return sanitizeBoot(o, isState);
     }

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { STATE_TAX, BIG, stateSlug } from "../src/stateTax.js";
 import { RETIREMENT_SEO_PAGES } from "../src/seoRoutes.js";
+import { STATE_TAX_DATA_YEAR, RETIREMENT_DATA_YEAR } from "../src/dataFreshness.js";
 
 const DIST = path.resolve("dist");
 const SITE = "https://fundlysavings.com";
@@ -53,7 +54,7 @@ function renderAppPage({ urlPath, title, description, h1, lead, bullets, faq }) 
       <p style="font-size:16px;margin:0 0 18px">${esc(lead)}</p>
       ${bullets?.length ? `<ul style="margin:0 0 22px;padding-left:20px">${bullets.map((b) => `<li style="margin:6px 0">${esc(b)}</li>`).join("")}</ul>` : ""}
       ${faq?.length ? `<section>${faq.map(([q, a]) => `<h2 style="color:#F4F1EA;font-size:18px;margin:18px 0 6px">${esc(q)}</h2><p style="margin:0 0 10px">${esc(a)}</p>`).join("")}</section>` : ""}
-      <p style="margin-top:20px;font-size:12.5px;color:#8B94A5">Educational tool for planning estimates only, not financial or tax advice. Tax rules, caps, and rates change; verify figures for your situation.</p>
+      <p style="margin-top:20px;font-size:12.5px;color:#8B94A5">Educational tool for planning estimates only, not financial or tax advice. Tax rules, caps, and rates change, so verify figures for your situation.</p>
       <p style="margin-top:16px;font-size:13px"><a href="/#college" style="color:#E5B567">Open College Calculator</a> · <a href="/#retirement" style="color:#E5B567">Open Retirement Calculator</a> · <a href="/529-tax-deduction/" style="color:#E5B567">All 50 states’ 529 tax rules</a></p>
     </main>`;
 
@@ -73,29 +74,29 @@ function renderAppPage({ urlPath, title, description, h1, lead, bullets, faq }) 
 
 function stateCopy(code, info) {
   const name = info.name;
-  const scope = info.perReturn ? "per tax return" : "per beneficiary (child)";
+  const scope = info.perReturn ? "per tax return" : "per child";
   const planRule = info.parity
-    ? `${name} offers tax parity, meaning contributions to any state’s 529 plan qualify.`
+    ? `${name} has tax parity: contributions to any state’s 529 plan qualify.`
     : `Contributions generally must go to ${name}’s in-state 529 plan to qualify.`;
 
   if (info.type === "none") {
     const why = info.note || "no state 529 deduction";
     return {
-      title: `${name} 529 Plan Calculator (2026) — Tax Rules & Growth | Fundly`,
+      title: `${name} 529 Plan Calculator (${STATE_TAX_DATA_YEAR}): Tax Rules & Growth | Fundly`,
       h1: `${name} 529 Plan & College Savings Calculator`,
-      description: `Model your ${name} 529 college savings plan to age 18. ${name} has ${why}, but earnings still grow federal-tax-free for qualified education expenses. Free, private, no signup.`,
-      lead: `${name} offers no state income-tax deduction for 529 contributions (${why}), so you are free to choose any state’s low-fee 529 plan while enjoying federal tax-free compounding.`,
+      description: `Model your ${name} 529 college savings plan to age 18. ${name} has ${why}, but earnings still grow federal-tax-free for qualified education expenses. Free and private, with no signup.`,
+      lead: `${name} doesn’t offer a state income-tax deduction for 529 contributions (${why}), so you’re free to pick any state’s low-fee 529 plan and still get federal tax-free compounding.`,
       capShort: "None",
       benefitType: "No state deduction",
       planShort: "Any state’s plan",
       bullets: [
         `State tax benefit: None (${why}).`,
         "Federal tax benefit: Earnings grow tax-free and qualified withdrawals are federal-tax-free.",
-        "Compare up to 4 children side by side in future or today’s dollars — 100% in your browser.",
+        "Compare up to 4 children side by side in future or today’s dollars, all in your browser.",
       ],
       faq: [
-        [`Does ${name} offer a 529 plan tax deduction in 2026?`, `No. ${name} offers no state income-tax deduction or credit for 529 contributions (${why}). However, 529 accounts still provide tax-free federal growth and withdrawals for qualified education costs.`],
-        [`Can ${name} residents open a 529 plan in another state?`, `Yes. Because ${name} has no in-state tax deduction requirement, residents can open any state’s 529 plan — such as a low-cost index plan — without giving up a state tax break.`],
+        [`Does ${name} offer a 529 plan tax deduction in ${STATE_TAX_DATA_YEAR}?`, `No. ${name} offers no state income-tax deduction or credit for 529 contributions (${why}). Your 529 earnings still grow federal-tax-free, and withdrawals for qualified education costs are free of federal tax.`],
+        [`Can ${name} residents open a 529 plan in another state?`, `Yes. Because ${name} has no in-state tax deduction requirement, residents can open any state’s 529 plan (such as a low-cost index plan) without giving up a state tax break.`],
       ],
     };
   }
@@ -109,10 +110,10 @@ function stateCopy(code, info) {
     const capTxt = `up to ${capRange}`;
     const perTxt = info.perReturn === false ? "per child" : "per return";
     return {
-      title: `${name} 529 Tax Credit Calculator (2026) — ${money(info.maxJ)}/yr Credit | Fundly`,
-      h1: `${name} 529 Tax Credit Calculator (2026)`,
-      description: `Calculate your ${name} 529 state tax credit (${pctStr(info.pct)} of contributions, ${capTxt} ${perTxt}) and project college fund growth to age 18. Free, private, no signup.`,
-      lead: `${name} offers a state income-tax credit of ${pctStr(info.pct)} on 529 contributions, ${capTxt} ${perTxt}.${info.note ? ` Note: ${info.note}.` : ""}`,
+      title: `${name} 529 Tax Credit Calculator (${STATE_TAX_DATA_YEAR}): ${money(info.maxJ)}/yr Credit | Fundly`,
+      h1: `${name} 529 Tax Credit Calculator (${STATE_TAX_DATA_YEAR})`,
+      description: `Calculate your ${name} 529 state tax credit (${pctStr(info.pct)} of contributions, ${capTxt} ${perTxt}) and project college fund growth to age 18. Free and private, with no signup.`,
+      lead: `${name} gives a ${pctStr(info.pct)} state income-tax credit on 529 contributions, ${capTxt} ${perTxt}${info.note ? ` (${info.note})` : ""}.`,
       capShort: `${info.maxS === info.maxJ ? `${money(info.maxJ)}/yr` : `${money(info.maxS)} / ${money(info.maxJ)}`} credit (${perTxt})${agiTag}`,
       benefitType: `${pctStr(info.pct)} tax credit`,
       planShort: info.parity ? "Any state’s plan" : "In-state plan",
@@ -123,7 +124,7 @@ function stateCopy(code, info) {
         planRule,
       ],
       faq: [
-        [`How much is the ${name} 529 tax credit in 2026?`, `${name} offers a ${pctStr(info.pct)} state income-tax credit on 529 contributions, capped at ${capRange} (${perTxt}).${info.note ? ` ${info.note.charAt(0).toUpperCase() + info.note.slice(1)}.` : ""}`],
+        [`How much is the ${name} 529 tax credit in ${STATE_TAX_DATA_YEAR}?`, `${name} gives a ${pctStr(info.pct)} state income-tax credit on 529 contributions, ${capTxt} (${perTxt}).${info.note ? ` ${info.note.charAt(0).toUpperCase() + info.note.slice(1)}.` : ""}`],
         [`Do I have to use ${name}’s in-state 529 plan for the tax credit?`, planRule],
       ],
     };
@@ -140,12 +141,12 @@ function stateCopy(code, info) {
   const maxEstJ = uncapped ? null : Math.round(info.capJ * info.rate);
 
   return {
-    title: `${name} 529 Tax Deduction Calculator (2026) — Cap & Savings | Fundly`,
-    h1: `${name} 529 Tax Deduction Calculator (2026)`,
-    description: `Estimate your ${name} 529 state tax deduction (${uncapped ? "uncapped" : `${money(info.capS)} single / ${money(info.capJ)} married`} ${scope}) and project 529 growth to age 18. Free, private, no signup.`,
+    title: `${name} 529 Tax Deduction Calculator (${STATE_TAX_DATA_YEAR}): Cap & Savings | Fundly`,
+    h1: `${name} 529 Tax Deduction Calculator (${STATE_TAX_DATA_YEAR})`,
+    description: `Estimate your ${name} 529 state tax deduction (${uncapped ? "no annual cap" : info.capS === info.capJ ? `up to ${money(info.capJ)}/yr` : `${money(info.capS)} single / ${money(info.capJ)} married`}, ${scope}) and project 529 growth to age 18. Free and private, with no signup.`,
     lead: uncapped
-      ? `${name} lets residents deduct 529 contributions from state taxable income with no annual dollar cap. At a representative ${pctStr(info.rate)} state tax rate, every $1,000 contributed saves roughly ${money(1000 * info.rate)} in state tax.`
-      : `${name} lets residents deduct 529 contributions from state taxable income — ${capTxt}. At a representative ${pctStr(info.rate)} state tax rate, maxing the married cap saves roughly ${money(maxEstJ)}/yr${info.perReturn ? "" : " per child"}.`,
+      ? `${name} lets residents deduct 529 contributions from state taxable income, with no annual dollar cap. Using a sample ${pctStr(info.rate)} state tax rate, every $1,000 contributed saves roughly ${money(1000 * info.rate)} in state tax.`
+      : `${name} lets residents deduct 529 contributions from state taxable income, with ${capTxt}. Using a sample ${pctStr(info.rate)} state tax rate, maxing the married cap saves roughly ${money(maxEstJ)}/yr${info.perReturn ? "" : " per child"}.`,
     capShort: uncapped
       ? `No annual cap${agiTag}`
       : `${info.capS === info.capJ ? `${money(info.capJ)}/yr` : `${money(info.capS)} / ${money(info.capJ)}`} (${scopeShort})${agiTag}`,
@@ -153,12 +154,12 @@ function stateCopy(code, info) {
     planShort: info.parity ? "Any state’s plan" : "In-state plan",
     bullets: [
       `Annual deduction limit: ${capTxt}.`,
-      `Representative state marginal rate: ${pctStr(info.rate)} (editable in the calculator to your exact bracket).`,
+      `Default state marginal rate: ${pctStr(info.rate)} (editable in the calculator to match your bracket).`,
       planRule,
       ...(info.note ? [`Additional rule: ${info.note}.`] : []),
     ],
     faq: [
-      [`What is the ${name} 529 tax deduction limit in 2026?`, `${name} allows a state income-tax deduction ${uncapped ? "with no annual dollar cap" : `of ${capTxt}`}.${info.note ? ` Note: ${info.note}.` : ""}`],
+      [`What is the ${name} 529 tax deduction limit in ${STATE_TAX_DATA_YEAR}?`, `${uncapped ? `${name} allows a state income-tax deduction with no annual dollar cap.` : `${name} allows a state income-tax deduction of ${capTxt}.`}${info.note ? ` ${info.note.charAt(0).toUpperCase() + info.note.slice(1)}.` : ""}`],
       [`Does ${name} require using the in-state 529 plan?`, planRule],
       [`How much tax can I save with a ${name} 529 plan?`, `Multiply your eligible annual contribution${uncapped ? "" : ` (up to ${name}’s cap)`} by your ${name} marginal state income-tax rate (default estimate ${pctStr(info.rate)}). Use the Fundly calculator above to adjust your bracket and see lifetime tax savings.`],
     ],
@@ -234,12 +235,12 @@ const hubHtml = `<!DOCTYPE html>
       </nav>
     </header>
     <main>
-    <h1>529 Tax Deductions &amp; Credits by State (2026)</h1>
-    <p class="lead">Select your state to open Fundly’s free, private 529 college savings calculator pre-loaded with your state’s 2026 deduction or credit rules — no login, no ads, runs locally in your browser.</p>
+    <h1>529 Tax Deductions &amp; Credits by State (${STATE_TAX_DATA_YEAR})</h1>
+    <p class="lead">Pick your state to open Fundly’s free, private 529 calculator pre-loaded with your state’s ${STATE_TAX_DATA_YEAR} deduction or credit rules. It runs in your browser with no login and no ads.</p>
     <div class="card">
       <table>
         <thead>
-          <tr><th>State</th><th>2026 Benefit</th><th>Single / Married Cap &amp; Scope</th><th class="hide-sm">Plan Rule</th></tr>
+          <tr><th>State</th><th>${STATE_TAX_DATA_YEAR} Benefit</th><th>Single / Married Cap &amp; Scope</th><th class="hide-sm">Plan Rule</th></tr>
         </thead>
         <tbody>
           ${directoryRows.map((r) => `<tr>
@@ -252,7 +253,7 @@ const hubHtml = `<!DOCTYPE html>
       </table>
     </div>
     </main>
-    <footer class="foot">State 529 rules as of 2026 (Tax Foundation &amp; savingforcollege.com). Estimates for planning only, not financial or tax advice. Calculations run in your browser; visits are counted with cookieless Cloudflare Web Analytics. <a href="/#college">Open College Calculator →</a> · <a href="/#retirement">Open Retirement Calculator →</a></footer>
+    <footer class="foot">State 529 rules as of ${STATE_TAX_DATA_YEAR} (Tax Foundation &amp; savingforcollege.com). Estimates for planning only, not financial or tax advice. Calculations run in your browser, and visits are counted with cookieless Cloudflare Web Analytics. <a href="/#college">Open College Calculator →</a> · <a href="/#retirement">Open Retirement Calculator →</a> · <a href="/licenses.txt">Licenses</a></footer>
   </div>
 </body>
 </html>
@@ -269,8 +270,8 @@ for (const page of RETIREMENT_SEO_PAGES) {
     h1: page.h1,
     lead: page.summary,
     bullets: [
-      "Uses 2027 IRS tax brackets, Social Security PIA & claiming rules, Medicare IRMAA, and RMD tables.",
-      "Tests your plan across 500 simulated markets — 100% locally in your browser with no account required.",
+      `Uses ${RETIREMENT_DATA_YEAR} IRS tax brackets, Social Security PIA & claiming rules, Medicare IRMAA, and RMD tables.`,
+      "Tests your plan across 500 simulated markets, all locally in your browser with no account required.",
       "Share via link (stored in the URL, never on a server) or export a 1-page PDF or CSV.",
     ],
     faq: page.faq,
@@ -278,11 +279,15 @@ for (const page of RETIREMENT_SEO_PAGES) {
   sitemapUrls.push({ loc: `${SITE}${urlPath}`, priority: "0.85" });
 }
 
-// 4. Build cookieless share landing entrypoints (/s/ and /s/template/) — noindex, not in sitemap.
-// Cloudflare Web Analytics records the /s/ path while the #p=/#r= plan hash stays strictly client-side.
+// 4. Build cookieless share & activation landing entrypoints — noindex, nofollow, no-referrer, not in sitemap.
+// Cloudflare Web Analytics records the pathname while the #p=/#r= plan hash stays strictly client-side.
 for (const [rel, shareTitle, shareDesc] of [
-  ["s/index.html", "Shared Plan | Fundly — College & Retirement Savings Planner", "Open a shared Fundly savings plan locally in your browser."],
-  ["s/template/index.html", "Shared Template | Fundly — College & Retirement Savings Planner", "Open a shared Fundly savings template locally in your browser. Personal balances and names were removed."],
+  ["s/index.html", "Shared Plan | Fundly: College & Retirement Savings Planner", "Open a shared Fundly savings plan locally in your browser."],
+  ["s/plan/index.html", "Shared Plan | Fundly: College & Retirement Savings Planner", "Open a shared Fundly savings plan locally in your browser."],
+  ["s/anon/index.html", "Anonymized Shared Plan | Fundly: College & Retirement Savings Planner", "Open an anonymized shared Fundly savings plan locally in your browser. Personal names were removed."],
+  ["s/template/index.html", "Shared Template | Fundly: College & Retirement Savings Planner", "Open a shared Fundly savings template locally in your browser. Personal balances and names were removed."],
+  ["s/qr/index.html", "Shared Plan (QR) | Fundly: College & Retirement Savings Planner", "Open a printed Fundly savings plan locally in your browser."],
+  ["start/from-share/index.html", "Start Your Plan | Fundly: College & Retirement Savings Planner", "Start your own college or retirement savings plan locally in your browser."],
 ]) {
   let sHtml = baseHtml;
   sHtml = sHtml.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(shareTitle)}</title>`);
@@ -291,7 +296,7 @@ for (const [rel, shareTitle, shareDesc] of [
   sHtml = sHtml.replace(/<meta\s+property="og:description"[\s\S]*?\/>/, () => `<meta property="og:description" content="${esc(shareDesc)}" />`);
   sHtml = sHtml.replace(/<meta\s+name="twitter:title"[\s\S]*?\/>/, () => `<meta name="twitter:title" content="${esc(shareTitle)}" />`);
   sHtml = sHtml.replace(/<meta\s+name="twitter:description"[\s\S]*?\/>/, () => `<meta name="twitter:description" content="${esc(shareDesc)}" />`);
-  sHtml = sHtml.replace("</head>", () => `    <meta name="robots" content="noindex, follow" />\n  </head>`);
+  sHtml = sHtml.replace("</head>", () => `    <meta name="robots" content="noindex, nofollow" />\n    <meta name="referrer" content="no-referrer" />\n  </head>`);
   writeFile(rel, sHtml);
 }
 

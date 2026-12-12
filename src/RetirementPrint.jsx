@@ -21,7 +21,7 @@ export default React.memo(function RetirementPrint({ rep }) {
   const yMax = Math.max(1, ...chart.map((d) => d.P + d.R + d.X));
   const ticks = niceTicks(yMax);
   const tickTop = ticks.length ? ticks[ticks.length - 1] : yMax;
-  const vcol = verdict.kind === "ok" ? "#157D63" : verdict.kind === "warn" ? P_GOLD : "#B53F51";
+  const vcol = verdict.kind === "ok" ? "#157D63" : verdict.kind === "warn" ? "#A84900" : "#B53F51";
   return (
     <div className="print-report" style={{ fontFamily: sans, color: P_INK, fontSize: "9pt", lineHeight: 1.35 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", borderBottom: `2px solid ${P_INK}`, paddingBottom: 8 }}>
@@ -45,7 +45,7 @@ export default React.memo(function RetirementPrint({ rep }) {
               <span>{funded.odds != null ? `Chance money lasts: ${funded.oddsLabel} of ${funded.sims} markets (85%+ = on track) · steady return ${Math.round(funded.pct)}% of target` : `Steady return: ${money(funded.supports)}/yr lifestyle vs. ${money(funded.target)} target (${Math.round(funded.pct)}%)`}</span>
             </div>
             <div style={{ position: "relative", height: 7, background: "#e6e0d3", borderRadius: 4, overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.min(100, funded.odds != null ? funded.odds * 100 : funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "warn" ? P_GOLD : "#B53F51" }} />
+              <div style={{ height: "100%", width: `${Math.min(100, funded.odds != null ? funded.odds * 100 : funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "warn" ? "#C45A0A" : "#B53F51" }} />
               {funded.odds != null && <div style={{ position: "absolute", left: `${funded.bar * 100}%`, top: 0, bottom: 0, width: 1.5, background: P_INK }} />}
             </div>
           </div>
@@ -61,7 +61,7 @@ export default React.memo(function RetirementPrint({ rep }) {
               <span style={{ width: 10, height: 10, background: c, borderRadius: 2 }} />{l}
             </span>
           ))}
-          <span style={{ color: P_SUB }}>Account balances by {hh === 2 ? (people[0].name === "You" ? "your age" : `${people[0].name}’s age`) : "age"}; {hero.label === "savings today" ? "already retired" : `retirement at ${hero.retAge}`}.</span>
+          <span style={{ color: P_SUB }}>Account balances by {hh === 2 ? (people[0].name === "You" ? "your age" : `${people[0].name}’s age`) : "age"} ({hero.label === "savings today" ? "already retired" : hero.label === "savings at plan end" ? "working through the plan" : `retirement at ${hero.retAge}`}).</span>
         </div>
         <ComposedChart width={700} height={122} data={chart} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
           <CartesianGrid stroke="#e4ded2" vertical={false} />
@@ -93,7 +93,7 @@ export default React.memo(function RetirementPrint({ rep }) {
             ))}
           </tbody>
         </table>
-        <div style={{ fontSize: "7.5pt", color: P_SUB, marginTop: 4 }}>Balances are at the start of each year; the other columns are that year’s totals. {real ? "All amounts are in today’s dollars." : "All amounts are future (nominal) dollars."}</div>
+        <div style={{ fontSize: "7.5pt", color: P_SUB, marginTop: 4 }}>Balances are at the start of each year, and the other columns are that year’s totals. {real ? "All amounts are in today’s dollars." : "All amounts are future (nominal) dollars."}</div>
       </div>
 
       <div style={{ breakInside: "avoid", display: "grid", gridTemplateColumns: `repeat(${hh + 1}, 1fr)`, gap: "0 22px", marginBottom: 10 }}>
@@ -118,7 +118,7 @@ export default React.memo(function RetirementPrint({ rep }) {
         )}
         <div style={{ fontSize: "7.5pt", color: P_SUB, lineHeight: 1.45 }}>
           {qr && <div style={{ color: P_INK, fontWeight: 600, fontSize: "8.5pt", marginBottom: 2 }}>Scan to open this exact plan and adjust it.</div>}
-          A planning estimate using 2027 tax and Social Security rules indexed for inflation. It assumes a steady return and a flat state tax, includes Medicare IRMAA and the net investment income tax, and leaves out long-term care and state-specific rules. Both spouses are assumed to live to the plan age unless a surviving-spouse test is listed. Educational, not financial or tax advice.
+          This is a planning estimate using 2027 tax and Social Security rules indexed for inflation. It assumes a steady return and a flat state tax, includes Medicare IRMAA and the net investment income tax, and leaves out long-term care and state-specific rules. Both spouses are assumed to live to the plan age unless a surviving-spouse test is listed. It’s an educational tool, not financial or tax advice.
           <div style={{ marginTop: 3 }}>Made with Fundly · fundlysavings.com</div>
         </div>
       </div>

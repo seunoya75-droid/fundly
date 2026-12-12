@@ -51,13 +51,13 @@ Apply hidden when on track, the Saved column).
   review fixes it intentionally differs from the old site (negative-return chart, tax in links, a11y); the
   default plan's hero and chart are unchanged.
 - `src/stateTax.js` — single source of truth for all 50 states + DC 529 tax rules (`STATE_TAX`, `BIG`, slug helpers), shared by `College.jsx`, `seoRoutes.js`, and `scripts/generate-seo.mjs`.
-- `src/seoRoutes.js` + `scripts/generate-seo.mjs` — maps clean SEO paths (`/529-tax-deduction/<state>/` and 4 niche retirement guides) to live planner presets, and runs post-build (`npm run build`) to emit 56 pre-rendered static HTML pages + the 57-URL `dist/sitemap.xml`.
+- `src/seoRoutes.js` + `scripts/generate-seo.mjs` — maps clean SEO paths (`/529-tax-deduction/<state>/` and 4 niche retirement guides) to live planner presets, and runs post-build (`npm run build`) to emit 56 pre-rendered static HTML pages, 6 noindex/no-referrer share & activation entrypoints (`/s/`, `/s/plan/`, `/s/anon/`, `/s/template/`, `/s/qr/`, `/start/from-share/`), and the 57-URL `dist/sitemap.xml`.
 - `src/collegeMath.js` — pure college math and share-link encoding (`project`, `solveMonthly`, `fourYrFuture`,
   `stateTaxSaving`, `clampTaxRate`, `encodeState`/`parseHash`/`sanitizeBoot`, `csvCell`, `chartPeak`). Unit-tested.
 - `src/Retirement.jsx` + `src/RetirementPrint.jsx` — the retirement planner UI and its one-page print report.
 - `src/retireEngine.js` — pure retirement engine (no React): tax/SS/RMD/IRMAA/NIIT constants, `simulate`, `monteCarlo`,
   solvers (`sustainableSpend`, `savingForOdds`, `earliestForOdds`, `spendForOdds`), `sanitizePlan`.
-- `public/` — manifest, `sw.js` service worker, icons, `og.png` (link preview, 1200×630),
+- `public/` — manifest, `sw.js` service worker, `_headers` (CSP + security headers + `/s/*` `no-referrer`/`noindex`), `licenses.txt` (OFL-1.1 / MIT third-party notices), icons, `og.png` (link preview, 1200×630),
   `thumbnail.png` (16:9) and `thumbnail-43.png` (4:3) for directory listings,
   `robots.txt` (`dist/sitemap.xml` is generated at build time by `scripts/generate-seo.mjs`).
 - `index.html` — meta/OG tags (title/description/`og.png` cover both planners), theme-flash script, service
@@ -91,8 +91,8 @@ Apply hidden when on track, the Saved column).
 - **College a11y:** segmented buttons use `aria-pressed`; `LockRow` is a `switch`; drawers have `aria-expanded`;
   the `Save / Export` menu (both planners: `Print / Save PDF` and `Download CSV`) is a `menu` with arrow keys and Escape back to the button; the chart is a
   keyboard `slider` over age; plan changes are announced in a polite live region.
-- **Text colors:** light-mode text uses the AA-contrast `…Ink` tokens (`goldInk`, `jadeInk`, `steelInk`, `roseInk`, `palInk`); base accents are for fills/marks only. Re-run axe after color changes.
-- **Touch targets:** `.tap` gives 44px on `pointer: coarse` (nav uses `.tapnav` to stay on one line); add it to new small links/buttons.
+- **Text colors & controls:** light-mode text uses the AA-contrast `…Ink` tokens (`goldInk`, `jadeInk`, `steelInk`, `roseInk`, `warnInk`, `palInk`); `warn`/`warnInk` stays distinct from brand `gold`/`goldInk` and `rose`/`roseInk`; interactive borders use `controlEdge` (≥3:1 non-text contrast); base accents are for fills/marks only. Re-run axe after color changes.
+- **Touch targets:** `.tap`, `.tap-ctrl`, and `.tap-inline` give 44px on `pointer: coarse` (nav uses `.tapnav` to stay on one line); add them to new small links/buttons.
 - **Assumption inputs** accept typed values beyond the slider range (slider pins at its
   end) with soft what-if warnings.
 - **Mobile first screen (≤600px):** the eyebrow, subtitle, basis note, "Plan your real cost" row, and the Assuming row's inflation/plan tail are `hide-narrow`; the privacy line has a one-line `show-narrow` version; `.m-head/.m-title/.m-banner/.m-basis/.goal-wrap` tighten spacing (all in `baseCss`). The hero number must stay above the fold at 390x844 (`shell.e2e.mjs` checks both planners). Desktop is unchanged.
@@ -121,7 +121,7 @@ Apply hidden when on track, the Saved column).
   federal tax with SS taxation + LTCG stacking + senior deduction (through 2028) + the 3.8% NIIT (on realized
   gains only; threshold not indexed), flat state %, FICA, Medicare IRMAA (CMS 2027 tiers on income two years
   earlier, per retired person 65+, counted inside healthcare), three withdrawal orders (`conv` / `smart` /
-  `prop`, with `smart` solving exact 22% bracket room via `federalTax`). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, state-specific rules (incl. states that
+  `prop`, with `smart` solving exact 22% bracket room via `federalTax` and drawing `Pfill → X → R → P` so Roth is used before >22% pre-tax). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, state-specific rules (incl. states that
   tax Social Security), taxable interest/dividends.
 - **Surviving-spouse test** (couples, off by default): `plan.stress = { who, age }` + `survivorSpend` (% of couple
   spending, default 75). The person is alive through the year they reach `age`; from the next year the survivor

@@ -194,3 +194,42 @@ T("stripRetirementTemplate removes personal names, balances, salary, SSA checks,
     && tpl.people[1].age === 58 && tpl.people[1].retAge === 65 && tpl.people[1].income === def.people[1].income
     && tpl.people[1].preTax === def.people[1].preTax && tpl.people[1].pension === 0;
 })());
+
+T("smart withdrawal order draws Roth before >22% pre-tax when taxable is exhausted", (() => {
+  const p = E.sanitizePlan({
+    hh: 1, spend: 180000, order: "smart", stateTax: 0, infl: 0,
+    people: [{ age: 66, retAge: 66, income: 0, preTax: 2000000, roth: 500000, taxable: 0, defPct: 0, matchPct: 0, otherMo: 0, ssMode: "manual", ssPia: 0, claimAge: 70 }],
+  });
+  const r0 = E.simulate(p).rows[0];
+  const check = E.federalTax({ ordinary: r0.wP, ltcg: 0, ssGross: 0, joint: false, f: 1, year: E.BASE_YEAR, nSeniors: 1 });
+  return r0.wP > 0 && r0.wR > 0 && check.marginal <= 0.22;
+})());
+
+T("couple penaltyOn is exempt once an older retired spouse is 59.5+ even if younger retired before 55", (() => {
+  const p = E.sanitizePlan({
+    hh: 2, spend: 60000, order: "conv", stateTax: 0, infl: 0,
+    people: [
+      { age: 52, retAge: 52, income: 0, preTax: 500000, roth: 0, taxable: 0, ssMode: "manual", ssPia: 0, claimAge: 67 },
+      { age: 61, retAge: 61, income: 0, preTax: 500000, roth: 0, taxable: 0, ssMode: "manual", ssPia: 0, claimAge: 67 },
+    ],
+  });
+  return E.simulate(p).rows[0].penalty === 0;
+})());
+
+T("RMD start age anchors to BASE_YEAR (age 67 in 2027 => born 1960 => RMD at 75)", (() => {
+  const p = E.sanitizePlan({ hh: 1, people: [{ age: 67, retAge: 67 }] });
+  return E.simulate(p).rmdAge === 75;
+})());
+
+T("stripRetirementAnon strips names while keeping balances, salaries, pensions, and spending", (() => {
+  const p = E.sanitizePlan({
+    hh: 2, spend: 145000, order: "smart",
+    people: [
+      { name: "Alex", age: 62, retAge: 62, preTax: 1900000, pension: 2500 },
+      { name: "Sam", age: 58, retAge: 65, income: 210000, preTax: 900000 },
+    ],
+  });
+  const anon = E.stripRetirementAnon(p);
+  return anon.people[0].name === "" && anon.people[1].name === ""
+    && anon.spend === 145000 && anon.people[0].preTax === 1900000 && anon.people[1].income === 210000;
+})());

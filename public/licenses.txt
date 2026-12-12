@@ -1,0 +1,32 @@
+Fundly: Third-Party Software & Font Notices
+===========================================
+
+Fundly self-hosts the following open-source fonts and bundles the following
+open-source libraries. Full license texts are available from each upstream
+project.
+
+Fonts
+-----
+- Fraunces (via @fontsource-variable/fraunces)
+  Copyright 2020 The Fraunces Project Authors (Undercase Type)
+  License: SIL Open Font License 1.1 (OFL-1.1)
+  https://scripts.sil.org/OFL
+
+- Geist (via @fontsource-variable/geist)
+  Copyright Vercel Inc.
+  License: SIL Open Font License 1.1 (OFL-1.1)
+  https://scripts.sil.org/OFL
+
+- IBM Plex Mono (via @fontsource/ibm-plex-mono)
+  Copyright 2017 IBM Corp.
+  License: SIL Open Font License 1.1 (OFL-1.1)
+  https://scripts.sil.org/OFL
+
+Runtime Libraries
+-----------------
+- react, react-dom (Meta Platforms, Inc.): MIT License
+- recharts: MIT License
+- qrcode-generator (Kazuhiko Arase): MIT License
+- d3-scale, d3-shape, d3-interpolate, d3-path, d3-array, d3-color, d3-format,
+  d3-time, d3-time-format: ISC / BSD-3-Clause License
+- lodash / es-toolkit / clsx / decimal.js-light: MIT License
