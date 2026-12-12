@@ -9,7 +9,7 @@ import {
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
 import { routePreset } from "./seoRoutes.js";
 import {
-  LIMITS, SS, planDefaults, sanitizePlan, stripRetirementAnon, stripRetirementTemplate, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX, ownMonthly, withSaving,
+  LIMITS, SS, personDefaults, planDefaults, sanitizePlan, stripRetirementAnon, stripRetirementTemplate, simulate, sustainableSpend, claimFactor, isRetiredNow, ODDS_BAR, NAME_MAX, ownMonthly, withSaving,
 } from "./retireEngine.js";
 import { computeOdds } from "./oddsWorker.js";
 import { csvCell, csvCommentRow } from "./collegeMath.js";
@@ -194,7 +194,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const base = planDefaults();
     if (!preset || preset.goal !== "retirement") return base;
     const next = { ...base };
-    if (preset.hh === 2) next.hh = 2;
+    if (preset.hh === 2) {
+      next.hh = 2;
+      next.jointTaxable = base.people[0].taxable + base.people[1].taxable;
+      next.people = next.people.map((p, idx) => (idx < 2 ? { ...p, taxable: 0 } : p));
+    }
     if (preset.retAge != null) next.people = base.people.map((p, idx) => (idx === 0 ? { ...p, retAge: preset.retAge } : p));
     return next;
   });
@@ -217,6 +221,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   };
   useEffect(() => measureTable(true), [tableYears, open.table]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ssOpen, setSsOpen] = useState(() => (preset?.openPanel === "ss" ? { on: true } : {}));
+  const [indivTaxOpen, setIndivTaxOpen] = useState(() => !!(plan.hh === 2 && (plan.people[0].taxable > 0 || plan.people[1].taxable > 0)));
   const [menuOpen, setMenuOpen] = useState(false);
   const [qrRequested, setQrRequested] = useState(false);
   const menuBtnRef = React.useRef(null);
@@ -253,8 +258,39 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   // Names for the live (not deferred) plan, for controls that can render a render before the deferred plan catches up.
   const pn = (i) => plan.people[i]?.name.trim() || (i === 0 ? "You" : "Partner");
   const pdies = (i) => (i === 0 && !plan.people[0]?.name.trim() ? `${pn(i)} die` : `${pn(i)} dies`);
-  const setCount = (n) => setPlan((pl) => ({ ...pl, hh: n }));
-  const resetAll = () => { setPlan(planDefaults()); setReal(true); setOpen({}); setSsOpen({}); setPin(null); setView("balance"); setScrub(null); };
+  const setCount = (nextN) => {
+    if (nextN === plan.hh) return;
+    const def0 = personDefaults(0).taxable, def1 = personDefaults(1).taxable;
+    if (nextN === 2) {
+      const isFreshDefault = (plan.jointTaxable || 0) === 0 && plan.people[0].taxable === def0 && plan.people[1].taxable === def1;
+      setIndivTaxOpen(!isFreshDefault && (plan.people[0].taxable > 0 || plan.people[1].taxable > 0));
+      setPlan((pl) => {
+        if ((pl.jointTaxable || 0) === 0 && pl.people[0].taxable === def0 && pl.people[1].taxable === def1) {
+          return {
+            ...pl, hh: 2, jointTaxable: def0 + def1,
+            people: pl.people.map((q, j) => (j < 2 ? { ...q, taxable: 0 } : q)),
+          };
+        }
+        return { ...pl, hh: 2 };
+      });
+      return;
+    }
+    setIndivTaxOpen(false);
+    setPlan((pl) => {
+      if (pl.jointTaxable === def0 + def1 && pl.people[0].taxable === 0 && pl.people[1].taxable === 0) {
+        return {
+          ...pl, hh: 1, jointTaxable: 0,
+          people: pl.people.map((q, j) => (j === 0 ? { ...q, taxable: def0 } : j === 1 ? { ...q, taxable: def1 } : q)),
+        };
+      }
+      const carry = pl.people[0].taxable + (pl.jointTaxable || 0);
+      return {
+        ...pl, hh: 1, jointTaxable: 0,
+        people: pl.people.map((q, j) => (j === 0 ? { ...q, taxable: carry } : q)),
+      };
+    });
+  };
+  const resetAll = () => { setPlan(planDefaults()); setReal(true); setOpen({}); setSsOpen({}); setIndivTaxOpen(false); setPin(null); setView("balance"); setScrub(null); };
 
   // ── URL sync, print title, install prompt, sticky bar ──────────────────────────
   useEffect(() => {
@@ -520,7 +556,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   // Total outflow = lifestyle spending + healthcare + tax (the dashed line in the Income view).
   const outflow = fyRow ? ((fyRow.need || 0) + (fyRow.tax || 0)) * dfl(ft) : 0;
   const avgAge = Math.round(people.reduce((a, p) => a + p.age, 0) / n);
-  const totalBal = people.reduce((a, p) => a + p.preTax + p.roth + p.taxable, 0);
+  const totalBal = people.reduce((a, p) => a + p.preTax + p.roth + p.taxable, 0) + (n === 2 ? (eff.jointTaxable || 0) : 0);
   const multiple = totalIncome > 0 ? totalBal / totalIncome : null;
   const gMult = guideMultiple(avgAge);
   const overflowYr = saveRow ? saveRow.overflow : 0;
@@ -641,7 +677,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       ["Plan runs to age", eff.planTo],
       ["State tax rate %", eff.stateTax],
       ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name || eff.order],
-      ...(eff.stress && n === 2 ? [["Surviving-spouse test", `${dies(eff.stress.who)} at ${eff.stress.age}; spending ${eff.survivorSpend}% of the couple's afterwards${eff.pensionSurv > 0 ? `; ${eff.pensionSurv}% of a deceased spouse's pension continues` : ""}`]] : []),
+      ...(n === 2 ? [["Joint brokerage & savings", eff.jointTaxable || 0]] : []),
+      ...(eff.stress && n === 2 ? [["Surviving-spouse test", `${dies(eff.stress.who)} at ${eff.stress.age}, spending ${eff.survivorSpend}% of the couple's afterwards, ${eff.basisStepUp === "community" ? "community-property 100% basis step-up" : eff.basisStepUp === "none" ? "no basis step-up" : "common-law basis step-up"}${eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% of a deceased spouse's pension continues` : ""}`]] : []),
       ["Note", "Planning estimate using 2027 tax and Social Security rules indexed for inflation, a steady return, Medicare IRMAA, and the net investment income tax. Both spouses are modeled to plan age unless a surviving-spouse test is listed. Educational use only, not financial, investment, tax, or legal advice."],
     ].map(csvCommentRow);
     const who = people.map((p, i) => csvCommentRow([
@@ -679,7 +716,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         ...(isRetiredNow(p)
           ? [["Age", `${p.age} · retired`]]
           : [["Age → retires", `${p.age} / ${p.retAge}`], ["Salary", fmt(p.income)]]),
-        ["Pre-tax · Roth · taxable", `${fmtK(p.preTax)} · ${fmtK(p.roth)} · ${fmtK(p.taxable)}`],
+        ...(n === 1
+          ? [["Pre-tax · Roth · taxable", `${fmtK(p.preTax)} · ${fmtK(p.roth)} · ${fmtK(p.taxable)}`]]
+          : [["Pre-tax · Roth", `${fmtK(p.preTax)} · ${fmtK(p.roth)}`], ...(p.taxable > 0 ? [["Individual taxable", fmtK(p.taxable)]] : [])]),
         ...(isRetiredNow(p) ? [] : [[p.otherMo > 0 ? "401(k) · match · other" : "401(k) · match", `${p.defPct}% · ${p.matchPct}%${p.otherMo > 0 ? ` · ${fmt(p.otherMo)}/mo` : ""}`]]),
         ["Social Security", `${fmt(res.pia[i] * claimFactor(res.ssStart[i]))}/mo ${p.claimAge <= p.age ? "now" : `@ ${res.ssStart[i]}`}`],
         ...(p.pension > 0 ? [["Pension", `${fmt(p.pension)}/mo @ ${p.pensionAge}`]] : []),
@@ -690,9 +729,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       funded: { supports: lensSpend(sustain), target: lensSpend(target), pct: fundedPct, odds: succ, oddsLabel: succLabel, sims: mcSims, bar: ODDS_BAR, way: nodeText(insight) },
       chart: chartData, years: yrs,
       assume: [[allRetiredNow ? "Return" : "Return before/after", allRetiredNow ? `${eff.rRet}%` : `${eff.rAcc}% / ${eff.rRet}%`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
+        ...(n === 2 ? [["Joint brokerage", fmtK(eff.jointTaxable || 0)]] : []),
         ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", `${eff.stateTax}% flat`],
         ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name], ["Chance money lasts", succLabel]],
-      notes: `Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modeled.${eff.stress && eff.hh === 2 ? ` Test: ${dies(eff.stress.who)} at ${eff.stress.age}${eff.pensionSurv > 0 ? ` (${eff.pensionSurv}% pension continues)` : ""}.` : ""}`,
+      notes: `Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modeled.${eff.stress && eff.hh === 2 ? ` Test: ${dies(eff.stress.who)} at ${eff.stress.age} (${eff.basisStepUp === "community" ? "community-property 100% basis step-up" : eff.basisStepUp === "none" ? "no basis step-up" : "common-law basis step-up"}${eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% pension continues` : ""}).` : ""}`,
     };
   }, [res, rows, eff, real, qr, heroValue, sustain, fundedPct, succLabel, chartData, insight]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -757,7 +797,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         <div style={{ fontFamily: F.sans, fontSize: 11.5, color: C.sub, letterSpacing: ".08em", textTransform: "uppercase", fontWeight: 600, marginBottom: 12 }}>Saved so far</div>
         <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setP(i, { preTax: v })} base={1000000} step={5000} accent={C.palette[3]} noSlider />
         <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setP(i, { roth: v })} base={500000} step={2500} accent={C.palette[1]} noSlider />
-        <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setP(i, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
+        {n === 1 && <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setP(i, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />}
 
         {!retiredNow && <>
         <div style={{ height: 1, background: C.panelEdge, margin: "6px 0 16px" }} />
@@ -899,6 +939,37 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             {/* iterate the deferred count so cards never outrun the deferred results they read */}
             {plan.people.slice(0, n).map((p, i) => personCard(p, i))}
 
+            {n === 2 && (() => {
+              const ind0 = plan.people[0].taxable || 0, ind1 = plan.people[1].taxable || 0, indSum = ind0 + ind1;
+              const jTax = plan.jointTaxable || 0, allTax = jTax + indSum;
+              const indSummary = indSum > 0 ? `${fmtK(indSum)} total` : "none set";
+              return (
+                <div style={{ marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${C.steel}`, borderRadius: 14, padding: "15px 16px 17px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 14 }}>
+                    <span style={{ width: 9, height: 9, borderRadius: "50%", background: C.steel, flexShrink: 0 }} />
+                    <span style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600 }}>Joint &amp; taxable savings</span>
+                  </div>
+                  <CurrencyInput label="Joint brokerage" hint="shared taxable" value={jTax} onChange={(v) => setPl({ jointTaxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
+                  <button type="button" onClick={() => setIndivTaxOpen((o) => !o)} aria-expanded={indivTaxOpen} className="tap"
+                    style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: "transparent", border: "none", cursor: "pointer", padding: "2px 0 6px", textAlign: "left", fontFamily: F.sans, fontSize: 13, color: C.goldInk, fontWeight: 600 }}>
+                    <span>Separate individual brokerages</span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 6, color: C.sub, fontWeight: 400, fontSize: 11.5 }}>{!indivTaxOpen && indSummary}<Chevron open={indivTaxOpen} /></span>
+                  </button>
+                  {indivTaxOpen && (
+                    <div style={{ marginTop: 10, paddingTop: 12, borderTop: `1px solid ${C.panelEdge}` }}>
+                      <CurrencyInput who={pn(0)} label={`${pn(0) === "You" ? "Your" : `${pn(0)}’s`} individual`} hint="non-joint" value={ind0} onChange={(v) => setP(0, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
+                      <CurrencyInput who={pn(1)} label={`${pn(1)}’s individual`} hint="non-joint" value={ind1} onChange={(v) => setP(1, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
+                    </div>
+                  )}
+                  {jTax > 0 && indSum > 0 && (
+                    <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>
+                      Total taxable savings: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(allTax)}</strong> combined.
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             <div style={n === 2
               ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${C.jade}`, borderRadius: 14, padding: "15px 16px 17px" }
               : { marginTop: 18, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
@@ -950,7 +1021,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 {eff.stress && n === 2 && (
                   <div role="note" style={{ marginTop: 10, padding: "9px 12px", borderRadius: 14, background: C.goldTint, border: `1px solid ${C.warn}`, fontFamily: F.sans, fontSize: 12.5, color: C.ink, lineHeight: 1.45, display: "flex", alignItems: "flex-start", gap: 12 }}>
                     <div style={{ flex: 1 }}>
-                      <strong>Surviving-spouse test is on:</strong> {dies(eff.stress.who)} at age {eff.stress.age}{eff.stress.who !== 0 ? ` (${own} age ${eff.stress.age + people[0].age - people[eff.stress.who].age})` : ""} (single filer, larger SS check, {Math.round(eff.survivorSpend)}% spending{eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% deceased’s pension` : ", deceased’s pension stops"}).
+                      <strong>Surviving-spouse test is on:</strong> {dies(eff.stress.who)} at age {eff.stress.age}{eff.stress.who !== 0 ? ` (${own} age ${eff.stress.age + people[0].age - people[eff.stress.who].age})` : ""} (single filer, larger SS check, {Math.round(eff.survivorSpend)}% spending, {eff.basisStepUp === "community" ? "100% community-property basis step-up" : eff.basisStepUp === "none" ? "no basis step-up" : "common-law basis step-up"}{eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% deceased’s pension` : ", deceased’s pension stops"}).
                     </div>
                     <button className="tap-inline" onClick={() => setPl({ stress: null })} style={{ flexShrink: 0, background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, fontWeight: 600, textDecoration: "underline", padding: 0 }}>Turn off</button>
                   </div>
@@ -1275,7 +1346,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 summary={plan.stress ? `${pdies(plan.stress.who)} at ${plan.stress.age}` : "surviving-spouse test · off"}
                 summaryColor={plan.stress ? C.goldInk : undefined}>
                 <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, marginBottom: 14, lineHeight: 1.55, maxWidth: 620 }}>
-                  By default, both of you live to the plan age. Turn this on to see what happens if one partner dies early: the survivor keeps the larger Social Security check (the smaller one stops), files taxes as single instead of married, and household spending adjusts. A deceased spouse’s pension stops unless you set a continuing share below. Survivor Social Security can start at 60 (permanently reduced) or in full at 67.
+                  By default, both of you live to the plan age. Turn this on to see what happens if one partner dies early: the survivor keeps the larger Social Security check (the smaller one stops), files taxes as single instead of married, household spending adjusts, and taxable brokerage accounts can receive a cost-basis step-up at death. A deceased spouse’s pension stops unless you set a continuing share below. Survivor Social Security can start at 60 (permanently reduced) or in full at 67.
                 </div>
                 <div style={{ maxWidth: 420, marginBottom: 12 }}>
                   <Seg label="Who dies first in the test" value={plan.stress ? plan.stress.who : -1}
@@ -1283,11 +1354,27 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                     options={[{ v: -1, l: "Off" }, { v: 0, l: pn(0) }, { v: 1, l: pn(1) }]} />
                 </div>
                 {plan.stress && (
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
-                    <Field label={`Age at death (${pn(plan.stress.who)})`} value={plan.stress.age} onChange={(v) => setPl({ stress: { ...plan.stress, age: Math.round(v) } })} min={Math.max(55, plan.people[plan.stress.who].age)} max={95} step={1} accent={C.rose} limits={[Math.max(50, plan.people[plan.stress.who].age), 100]} />
-                    <Field label="Spending after a death" value={plan.survivorSpend} onChange={(v) => setPl({ survivorSpend: v })} min={50} max={100} step={5} suffix="% of before" accent={C.jade} limits={[40, 100]} />
-                    {plan.people.slice(0, 2).some((p) => p.pension > 0) && <Field label="Pension that continues to the survivor" value={plan.pensionSurv || 0} onChange={(v) => setPl({ pensionSurv: Math.round(v) })} min={0} max={100} step={25} suffix="% (0 = stops)" accent={C.steel} limits={[0, 100]} />}
-                  </div>
+                  <>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
+                      <Field label={`Age at death (${pn(plan.stress.who)})`} value={plan.stress.age} onChange={(v) => setPl({ stress: { ...plan.stress, age: Math.round(v) } })} min={Math.max(55, plan.people[plan.stress.who].age)} max={95} step={1} accent={C.rose} limits={[Math.max(50, plan.people[plan.stress.who].age), 100]} />
+                      <Field label="Spending after a death" value={plan.survivorSpend} onChange={(v) => setPl({ survivorSpend: v })} min={50} max={100} step={5} suffix="% of before" accent={C.jade} limits={[40, 100]} />
+                      {plan.people.slice(0, 2).some((p) => p.pension > 0) && <Field label="Pension that continues to the survivor" value={plan.pensionSurv || 0} onChange={(v) => setPl({ pensionSurv: Math.round(v) })} min={0} max={100} step={25} suffix="% (0 = stops)" accent={C.steel} limits={[0, 100]} />}
+                    </div>
+                    <div style={{ marginTop: 4, maxWidth: 500 }}>
+                      <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 6 }}>Taxable brokerage basis step-up at death</div>
+                      <Seg label="Taxable brokerage basis step-up at death" value={plan.basisStepUp || "common"}
+                        onChange={(v) => setPl({ basisStepUp: v })}
+                        accent={C.steel} ink={C.ink} tint={C.neutralTint}
+                        options={[{ v: "common", l: "Common law" }, { v: "community", l: "Community prop." }, { v: "none", l: "None (0%)" }]} />
+                      <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 6, lineHeight: 1.5 }}>
+                        {plan.basisStepUp === "community"
+                          ? "All joint and community brokerage accounts get a 100% step-up in cost basis at death, erasing unrealized gains (AZ, CA, ID, LA, NV, NM, TX, WA, and WI)."
+                          : plan.basisStepUp === "none"
+                            ? "No basis step-up at death. Unrealized gains keep their original cost basis as a conservative estimate."
+                            : "Joint brokerage accounts get a 50% step-up in cost basis at death, the deceased’s individual brokerage gets 100%, and the survivor’s individual brokerage stays unchanged (41 states and DC)."}
+                      </div>
+                    </div>
+                  </>
                 )}
               </Panel>
             )}
@@ -1401,7 +1488,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 The retirement planner follows your household from today until the plan age: saving while you work, then drawing down in the order you choose.
               </p>
               <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
-                It uses the announced 2027 contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, Social Security formula, and IRS life-expectancy table for required withdrawals, all indexed for inflation. We pool accounts by type (pre-tax, Roth, and taxable), so for couples, required minimum distributions apply to the pooled pre-tax balance using the older living spouse’s age, and Rule of 55 exemption applies to pooled pre-tax savings once a retired spouse qualifies. It also models the 3.8% net investment income tax and Medicare income-related surcharges (IRMAA, based on income two years earlier and counted with healthcare). Both partners are assumed to live to the plan age unless you turn on the surviving-spouse test, and state tax is one flat rate.
+                It uses the announced 2027 contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, Social Security formula, and IRS life-expectancy table for required withdrawals, all indexed for inflation. We pool accounts by type (pre-tax, Roth, and taxable, combining joint and individual brokerage accounts for couples), so required minimum distributions apply to the pooled pre-tax balance using the older living spouse’s age, and Rule of 55 exemption applies to pooled pre-tax savings once a retired spouse qualifies. It also models the 3.8% net investment income tax and Medicare income-related surcharges (IRMAA, based on income two years earlier and counted with healthcare). Both partners are assumed to live to the plan age unless you turn on the surviving-spouse test (which also models common-law or community-property cost-basis step-up on taxable brokerage accounts at death), and state tax is one flat rate.
               </p>
               <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
                 The model leaves out long-term care costs (plan for them inside your healthcare and spending assumptions), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (traditional IRA contributions under “other saving” are treated as deductible up to the annual IRA limit), state-specific tax rules, taxable interest and dividends, home equity, and part-time work. The surviving-spouse test is a single what-if, not a probability.

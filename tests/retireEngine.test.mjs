@@ -223,7 +223,7 @@ T("RMD start age anchors to BASE_YEAR (age 67 in 2027 => born 1960 => RMD at 75)
 
 T("stripRetirementAnon strips names while keeping balances, salaries, pensions, and spending", (() => {
   const p = E.sanitizePlan({
-    hh: 2, spend: 145000, order: "smart",
+    hh: 2, spend: 145000, order: "smart", jointTaxable: 250000, basisStepUp: "community",
     people: [
       { name: "Alex", age: 62, retAge: 62, preTax: 1900000, pension: 2500 },
       { name: "Sam", age: 58, retAge: 65, income: 210000, preTax: 900000 },
@@ -231,5 +231,58 @@ T("stripRetirementAnon strips names while keeping balances, salaries, pensions, 
   });
   const anon = E.stripRetirementAnon(p);
   return anon.people[0].name === "" && anon.people[1].name === ""
-    && anon.spend === 145000 && anon.people[0].preTax === 1900000 && anon.people[1].income === 210000;
+    && anon.spend === 145000 && anon.jointTaxable === 250000 && anon.basisStepUp === "community"
+    && anon.people[0].preTax === 1900000 && anon.people[1].income === 210000;
+})());
+
+T("jointTaxable pools with individual taxable for couples, clamps to 0 for single, and is stripped from templates", (() => {
+  const single = E.sanitizePlan({ hh: 1, jointTaxable: 120000, basisStepUp: "bogus" });
+  const coupleJoint = E.sanitizePlan({
+    hh: 2, jointTaxable: 100000, basisStepUp: "community",
+    people: [{ age: 66, retAge: 66, income: 0, preTax: 0, roth: 0, taxable: 0 }, { age: 66, retAge: 66, income: 0, preTax: 0, roth: 0, taxable: 0 }],
+  });
+  const coupleSplit = E.sanitizePlan({
+    hh: 2, jointTaxable: 0, basisStepUp: "community",
+    people: [{ age: 66, retAge: 66, income: 0, preTax: 0, roth: 0, taxable: 60000 }, { age: 66, retAge: 66, income: 0, preTax: 0, roth: 0, taxable: 40000 }],
+  });
+  const rJ = E.simulate(coupleJoint), rS = E.simulate(coupleSplit);
+  const tpl = E.stripRetirementTemplate(coupleJoint);
+  return single.jointTaxable === 0 && single.basisStepUp === "common"
+    && rJ.rows[0].X === 100000 && rS.rows[0].X === 100000
+    && approx(rJ.endTotal, rS.endTotal, 1e-6) && approx(rJ.lifetimeTax, rS.lifetimeTax, 1e-6)
+    && tpl.jointTaxable === 0 && tpl.basisStepUp === "community";
+})());
+
+T("IRC 1014 basis step-up on surviving-spouse death: community (100%) < common-law joint (50%) < none (0%) tax", (() => {
+  const mk = (basisStepUp, jointTaxable, ind0, ind1) => E.simulate(E.sanitizePlan({
+    hh: 2, spend: 120000, order: "conv", rRet: 0, infl: 0, stateTax: 5, gainPct: 80,
+    jointTaxable, basisStepUp, stress: { who: 0, age: 70 }, survivorSpend: 100,
+    people: [
+      { age: 70, retAge: 70, income: 0, preTax: 0, roth: 0, taxable: ind0, ssMode: "manual", ssPia: 0, claimAge: 70 },
+      { age: 70, retAge: 70, income: 0, preTax: 0, roth: 0, taxable: ind1, ssMode: "manual", ssPia: 0, claimAge: 70 },
+    ],
+  }));
+  const noneJoint = mk("none", 1500000, 0, 0).rows[1];
+  const commonJoint = mk("common", 1500000, 0, 0).rows[1];
+  const commJoint = mk("community", 1500000, 0, 0).rows[1];
+  const commonDeceasedInd = mk("common", 0, 1500000, 0).rows[1];
+  const commonSurvivorInd = mk("common", 0, 0, 1500000).rows[1];
+  return commJoint.tax === 0
+    && commonDeceasedInd.tax === 0
+    && commonJoint.tax > 0 && commonJoint.tax < noneJoint.tax
+    && approx(commonSurvivorInd.tax, noneJoint.tax, 1e-6);
+})());
+
+T("basis step-up applies only once at death so post-death market growth creates new taxable gains later", (() => {
+  const r = E.simulate(E.sanitizePlan({
+    hh: 2, spend: 150000, order: "conv", rRet: 10, infl: 0, stateTax: 5, gainPct: 80,
+    jointTaxable: 3000000, basisStepUp: "community", stress: { who: 0, age: 70 }, survivorSpend: 100,
+    people: [
+      { age: 70, retAge: 70, income: 0, preTax: 0, roth: 0, taxable: 0, ssMode: "manual", ssPia: 0, claimAge: 70 },
+      { age: 70, retAge: 70, income: 0, preTax: 0, roth: 0, taxable: 0, ssMode: "manual", ssPia: 0, claimAge: 70 },
+    ],
+  }));
+  // Year 1 (first widowed year): 100% stepped up to FMV -> $0 capital-gains tax.
+  // Year 5 (after 4 years of 10% growth post-death): new unrealized gains accrued -> positive tax.
+  return r.rows[1].tax === 0 && r.rows[5].tax > 0;
 })());

@@ -250,4 +250,68 @@ describe("Retirement planner smoke", () => {
     // Once numbers are edited, Example plan pill disappears
     expect(screen.queryByText("Example plan")).toBeNull();
   }, 20000);
+
+  it("shows shared Joint & taxable savings card for couples with expandable individual brokerages and basis step-up in surviving-spouse test", () => {
+    renderPlanner();
+    // Single mode shows Taxable inside You, no Joint card
+    expect(screen.getByLabelText(/Taxable \(brokerage, savings\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/Joint & taxable savings/)).toBeNull();
+
+    // Switch to Me + partner -> moves default $15k+$5k cleanly into Joint brokerage & savings ($20,000)
+    fireEvent.click(screen.getByRole("radio", { name: "Me + partner" }));
+    expect(screen.getByText(/Joint & taxable savings/)).toBeInTheDocument();
+    const jointBox = screen.getByLabelText(/Joint brokerage/);
+    expect(jointBox.value).toBe("20,000");
+
+    // Expand Separate individual brokerages and enter individual amounts
+    const indivBtn = screen.getByRole("button", { name: /Separate individual brokerages/ });
+    expect(indivBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(indivBtn);
+    expect(indivBtn).toHaveAttribute("aria-expanded", "true");
+    const yourInd = screen.getByLabelText(/Your individual/);
+    const partnerInd = screen.getByLabelText(/Partner’s individual/);
+    expect(yourInd.value).toBe("");
+    expect(partnerInd.value).toBe("");
+
+    fireEvent.change(jointBox, { target: { value: "100000" } });
+    fireEvent.blur(jointBox);
+    fireEvent.change(yourInd, { target: { value: "25000" } });
+    fireEvent.blur(yourInd);
+    expect(screen.getByText(/\$125,000/)).toBeInTheDocument();
+
+    // Open Surviving-spouse panel, enable test, and verify basis step-up options update banner & print report
+    fireEvent.click(screen.getByRole("button", { name: /If one partner dies early/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Partner" }));
+    expect(screen.getByRole("radio", { name: "Common law" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("note").textContent).toMatch(/common-law basis step-up/i);
+    expect(document.querySelector(".print-report").textContent).toMatch(/common-law basis step-up/i);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Community prop." }));
+    expect(screen.getByRole("note").textContent).toMatch(/100% community-property basis step-up/i);
+
+    fireEvent.click(screen.getByRole("radio", { name: "None (0%)" }));
+    expect(screen.getByRole("note").textContent).toMatch(/no basis step-up/i);
+
+    // Switching back to Just me carries joint + your individual ($125,000) so nothing typed is lost
+    fireEvent.click(screen.getByRole("radio", { name: "Just me" }));
+    expect(screen.getByLabelText(/Taxable \(brokerage, savings\)/).value).toBe("125,000");
+  }, 20000);
+
+  it("auto-expands Separate individual brokerages when loading a couple share link with nonzero individual taxable balances", () => {
+    const legacy = {
+      p: {
+        hh: 2,
+        people: [
+          { age: 55, retAge: 65, taxable: 60000 },
+          { age: 53, retAge: 65, taxable: 40000 },
+        ],
+      },
+      d: 1,
+    };
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(legacy)));
+    renderPlanner();
+    expect(screen.getByRole("button", { name: /Separate individual brokerages/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText(/Your individual/).value).toBe("60,000");
+    expect(screen.getByLabelText(/Partner’s individual/).value).toBe("40,000");
+  }, 20000);
 });

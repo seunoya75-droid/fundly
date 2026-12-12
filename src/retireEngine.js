@@ -162,7 +162,9 @@ export const planDefaults = () => ({
   stateTax: 3,         // % on retirement income other than Social Security
   order: "conv",       // withdrawal order: conv | smart | prop
   gainPct: 25,         // share of today's taxable balance that is unrealized gain (taxed as LTCG when sold)
+  jointTaxable: 0,     // couples only: joint brokerage & savings balance (pooled with any individual taxable balances)
   stress: null,        // couples only: { who, age } — that person dies at that age (surviving-spouse test)
+  basisStepUp: "common", // couples survivor test: "common" (50% joint, 100% deceased indiv., 0% survivor indiv.) | "community" (100% all) | "none" (0%)
   pensionSurv: 0,      // % of a deceased spouse's pension that continues to the survivor (joint-and-survivor); 0 = stops
   survivorSpend: 75,   // spending after a death, as % of the couple's spending
 });
@@ -215,8 +217,10 @@ export function sanitizePlan(o) {
     stateTax: num(o?.stateTax, 0, 15, d.stateTax),
     order: ["conv", "smart", "prop"].includes(o?.order) ? o.order : d.order,
     gainPct: num(o?.gainPct, 0, 100, d.gainPct),
+    jointTaxable: hh === 2 ? Math.round(num(o?.jointTaxable, 0, 1e9, d.jointTaxable)) : 0,
     stress: hh === 2 && o?.stress && [0, 1, "0", "1"].includes(o.stress.who)
       ? { who: Number(o.stress.who), age: Math.max(people[Number(o.stress.who)].age, Math.round(num(o.stress.age ?? 80, 50, 100, 80))) } : null,
+    basisStepUp: ["common", "community", "none"].includes(o?.basisStepUp) ? o.basisStepUp : d.basisStepUp,
     survivorSpend: num(o?.survivorSpend, 40, 100, d.survivorSpend),
     pensionSurv: Math.round(num(o?.pensionSurv, 0, 100, 0)),
   };
@@ -251,6 +255,7 @@ export function stripRetirementTemplate(plan) {
     healthPremium: plan?.healthPremium ?? def.healthPremium,
     stateTax: plan?.stateTax ?? def.stateTax,
     stress: hh === 2 && plan?.stress ? { who: plan.stress.who, age: plan.stress.age } : null,
+    basisStepUp: plan?.basisStepUp ?? def.basisStepUp,
     survivorSpend: plan?.survivorSpend ?? def.survivorSpend,
     people: (Array.isArray(plan?.people) ? plan.people : def.people).map((p, i) => {
       const pd = personDefaults(i);
@@ -344,8 +349,14 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
 
   let bP = P.reduce((s, p) => s + p.preTax, 0);
   let bR = P.reduce((s, p) => s + p.roth, 0);
-  let bX = P.reduce((s, p) => s + p.taxable, 0);
-  let basis = bX * (1 - (plan.gainPct ?? 0) / 100); // cost basis of today's taxable balance; the rest is unrealized gain
+  const keepBasis = 1 - (plan.gainPct ?? 0) / 100;
+  let bXJ = joint ? (plan.jointTaxable || 0) : 0;
+  let bXInd = P.map((p) => p.taxable);
+  let basJ = bXJ * keepBasis;
+  let basInd = bXInd.map((v) => v * keepBasis);
+  let bX = bXJ + bXInd.reduce((s, v) => s + v, 0);
+  let basis = basJ + basInd.reduce((s, v) => s + v, 0); // cost basis of today's taxable balance; the rest is unrealized gain
+  let wasWidowed = false;
 
   const rows = [];
   let depletedT = null, lifetimeTax = 0, lifetimeNeed = 0, firstRet = null, shortfallTotal = 0;
@@ -360,6 +371,20 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const alive = P.map((p, i) => !(st && st.who === i && ages[i] > st.age));
     const widowed = alive.some((a) => !a);
     const jointY = joint && !widowed;
+    // Step-up in cost basis at date of death (IRC §1014), applied once at the start of the first widowed year.
+    if (widowed && !wasWidowed) {
+      const mode = plan.basisStepUp ?? "common";
+      if (mode === "community") {
+        basJ = bXJ;
+        basInd = bXInd.slice();
+      } else if (mode === "common") {
+        const d = st.who;
+        if (bXJ > 0) basJ = basJ + 0.5 * (bXJ - basJ);
+        if (bXInd[d] > 0) basInd[d] = bXInd[d];
+      }
+      basis = basJ + basInd.reduce((s, v) => s + v, 0);
+      wasWidowed = true;
+    }
     const working = P.map((p, i) => alive[i] && ages[i] < p.retAge);
     const anyRet = P.some((p, i) => alive[i] && !working[i]);
     const row = { t, year, age: ages[0], age2: n === 2 ? ages[1] : null, P: bP, R: bR, X: bX, total: bP + bR + bX, retired: anyRet, joint: jointY };
@@ -558,11 +583,15 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     lifetimeTax += tx.total; lifetimeNeed += need; shortfallTotal += shortfall;
     ssLife += ssGross; ssTaxableLife += tx.taxableSS || 0;
 
-    // taxable-account basis bookkeeping
-    if (a.wX > 0 && bX > 0) basis -= basis * Math.min(1, a.wX / bX);
-    bP -= a.wP; bR -= a.wR; bX -= a.wX;
+    // taxable-account basis bookkeeping (proportional draw across joint & individual sub-buckets)
+    if (a.wX > 0 && bX > 0) {
+      const keep = Math.max(0, 1 - a.wX / bX);
+      bXJ *= keep; basJ *= keep;
+      for (let i = 0; i < bXInd.length; i++) { bXInd[i] *= keep; basInd[i] *= keep; }
+    }
+    bP -= a.wP; bR -= a.wR;
     const cTaxAll = cTax + surplus;
-    basis += cTaxAll;
+    if (joint) basJ += cTaxAll; else basInd[0] += cTaxAll;
 
     // grow the year
     const rAnn = anyRet ? plan.rRet : plan.rAcc;
@@ -570,7 +599,15 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const g = growth ? (typeof growth === "function" ? growth(t, anyRet) : growth[t]) : gDet; // a function gets (year, anyRet) so market returns follow the same accumulation/retirement regime as the plan
     const rm = Math.pow(g, 1 / 12) - 1;
     const fv = Math.abs(rm) < 1e-12 ? 1 : (g - 1) / (12 * rm);
-    bP = bP * g + cPre * fv; bR = bR * g + cRoth * fv; bX = bX * g + cTaxAll * fv;
+    bP = bP * g + cPre * fv; bR = bR * g + cRoth * fv;
+    if (joint) {
+      bXJ = bXJ * g + cTaxAll * fv;
+      for (let i = 0; i < bXInd.length; i++) bXInd[i] *= g;
+    } else {
+      bXInd[0] = bXInd[0] * g + cTaxAll * fv;
+    }
+    bX = bXJ + bXInd.reduce((s, v) => s + v, 0);
+    basis = basJ + basInd.reduce((s, v) => s + v, 0);
 
     Object.assign(row, {
       wages: hhWages, contribPre: cPre - employer, contribRoth: cRoth, contribTaxable: cTax, employer, overflow,

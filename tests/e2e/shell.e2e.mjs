@@ -110,5 +110,25 @@ const open = async (w = 1280, opts = {}) => {
     check(`  ${name} has no console errors`, page.errors.length === 0, page.errors.join("; "));
   }
 }
+{ // Couple mode: Joint & taxable savings card + expandable individual brokerages + surviving-spouse basis step-up, 0 overflow at 320px.
+  const page = await open(320);
+  await page.goto(BASE + "#retirement", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1200);
+  await page.getByRole("radio", { name: "Me + partner" }).click();
+  await page.waitForTimeout(400);
+  const jointVal = await page.getByLabel(/Joint brokerage/).inputValue();
+  await page.getByRole("button", { name: /Separate individual brokerages/ }).click();
+  await page.waitForTimeout(200);
+  const indVisible = await page.getByLabel(/Your individual/).isVisible();
+  await page.getByRole("button", { name: /If one partner dies early/ }).click();
+  await page.waitForTimeout(200);
+  await page.getByRole("radio", { name: "Partner", exact: true }).click();
+  await page.waitForTimeout(200);
+  const stepVisible = await page.getByRole("radio", { name: "Community prop." }).isVisible();
+  const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+  check("couple mode shows Joint brokerage & savings ($20,000), expandable individual brokerages, and basis step-up", jointVal === "20,000" && indVisible && stepVisible, `${jointVal}, ind=${indVisible}, step=${stepVisible}`);
+  check("couple mode with joint brokerage + survivor panel has zero horizontal overflow at 320px", sw <= cw, `${sw}/${cw}`);
+  check("  no console errors", page.errors.length === 0, page.errors.join("; "));
+}
 await browser.close();
 if (failed) { console.error(`${failed} shell check(s) failed`); process.exit(1); }
