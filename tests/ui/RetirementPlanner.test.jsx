@@ -314,4 +314,37 @@ describe("Retirement planner smoke", () => {
     expect(screen.getByLabelText(/Your individual/).value).toBe("60,000");
     expect(screen.getByLabelText(/Partner’s individual/).value).toBe("40,000");
   }, 20000);
+
+  it("supports Match vs Automatic employer contribution mode and warns when deferral leaves match on the table", () => {
+    renderPlanner();
+    const moreBtn = screen.getByRole("button", { name: /More saving options/ });
+    expect(moreBtn.textContent).toMatch(/4% match/);
+
+    // Lower 401(k) contribution to 0% -> shows match-left-on-the-table warning while in Match mode
+    const defBox = screen.getByLabelText(/401\(k\) \/ 403\(b\) contribution \(type a value\)/);
+    fireEvent.change(defBox, { target: { value: "0" } });
+    fireEvent.blur(defBox);
+    expect(screen.getByText(/only captures 0% of your 4% match/i)).toBeInTheDocument();
+
+    // Open More saving options -> Match is active, shows capped note, switching to Automatic clears warning & updates pill
+    fireEvent.click(moreBtn);
+    expect(screen.getByRole("radio", { name: "Match" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/Capped at your 0% deferral/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Automatic" }));
+    expect(screen.getByRole("radio", { name: "Automatic" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/Non-elective: paid as a % of pay even if you contribute 0%/i)).toBeInTheDocument();
+    expect(screen.queryByText(/only captures 0% of your 4% match/i)).toBeNull();
+
+    // Collapse More saving options -> summary shows "4% auto"
+    fireEvent.click(moreBtn);
+    expect(moreBtn.textContent).toMatch(/4% auto/);
+
+    // Setting Employer contribution to 0% hides the Match / Automatic toggle
+    fireEvent.click(moreBtn);
+    const empBox = screen.getByLabelText(/Employer contribution \(type a value\)/);
+    fireEvent.change(empBox, { target: { value: "0" } });
+    fireEvent.blur(empBox);
+    expect(screen.queryByRole("radio", { name: "Automatic" })).toBeNull();
+  }, 20000);
 });

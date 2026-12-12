@@ -683,7 +683,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     ].map(csvCommentRow);
     const who = people.map((p, i) => csvCommentRow([
       nm(i), `age ${p.age}`, isRetiredNow(p) ? "retired" : `retires ${p.retAge}`,
-      `salary ${p.income}`, ...(isRetiredNow(p) ? [] : [`401k ${p.defPct}%`, `match ${p.matchPct}%`, ...(p.otherMo > 0 ? [`other ${p.otherMo}/mo to ${({ roth: "Roth IRA", trad: "traditional IRA", taxable: "taxable" })[p.otherDest] || p.otherDest}`] : [])]),
+      `salary ${p.income}`, ...(isRetiredNow(p) ? [] : [`401k ${p.defPct}%`, `${p.matchMode === "auto" ? "employer auto" : "match"} ${p.matchPct}%`, ...(p.otherMo > 0 ? [`other ${p.otherMo}/mo to ${({ roth: "Roth IRA", trad: "traditional IRA", taxable: "taxable" })[p.otherDest] || p.otherDest}`] : [])]),
       `claims SS ${res.ssStart[i]}`, ...(p.pension > 0 ? [`pension ${p.pension}/mo @ ${p.pensionAge}`] : []),
     ]));
     const header = ["calendar_year", people.length === 2 ? `age_${nm(0)}` : "age", ...(n === 2 ? [`age_${nm(1)}`] : []), "pretax_balance", "roth_balance", "taxable_balance", "total_balance",
@@ -719,7 +719,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         ...(n === 1
           ? [["Pre-tax · Roth · taxable", `${fmtK(p.preTax)} · ${fmtK(p.roth)} · ${fmtK(p.taxable)}`]]
           : [["Pre-tax · Roth", `${fmtK(p.preTax)} · ${fmtK(p.roth)}`], ...(p.taxable > 0 ? [["Individual taxable", fmtK(p.taxable)]] : [])]),
-        ...(isRetiredNow(p) ? [] : [[p.otherMo > 0 ? "401(k) · match · other" : "401(k) · match", `${p.defPct}% · ${p.matchPct}%${p.otherMo > 0 ? ` · ${fmt(p.otherMo)}/mo` : ""}`]]),
+        ...(isRetiredNow(p) ? [] : [[p.otherMo > 0 ? `401(k) · ${p.matchMode === "auto" ? "auto" : "match"} · other` : `401(k) · ${p.matchMode === "auto" ? "auto" : "match"}`, `${p.defPct}% · ${p.matchPct}%${p.otherMo > 0 ? ` · ${fmt(p.otherMo)}/mo` : ""}`]]),
         ["Social Security", `${fmt(res.pia[i] * claimFactor(res.ssStart[i]))}/mo ${p.claimAge <= p.age ? "now" : `@ ${res.ssStart[i]}`}`],
         ...(p.pension > 0 ? [["Pension", `${fmt(p.pension)}/mo @ ${p.pensionAge}`]] : []),
       ] })),
@@ -803,17 +803,34 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         <div style={{ height: 1, background: C.panelEdge, margin: "6px 0 16px" }} />
         <div style={{ fontFamily: F.sans, fontSize: 11.5, color: C.sub, letterSpacing: ".08em", textTransform: "uppercase", fontWeight: 600, marginBottom: 12 }}>Saving from now</div>
         <Field who={who} label="401(k) / 403(b) contribution" value={shownDef} onChange={(v) => setP(i, { defPct: v })} min={0} max={40} step={1} suffix="% of pay" accent={col} limits={[0, 100]} disabled={lockedOn} decimal
-          warn={() => (defAnnual > cap ? `That’s ${fmt(defAnnual)}/yr, which is over the ${fmt(cap)} 2027 limit for your age. The excess is still saved in a taxable account.` : null)} />
+          warn={() => (defAnnual > cap
+            ? `That’s ${fmt(defAnnual)}/yr, which is over the ${fmt(cap)} 2027 limit for your age. The excess is still saved in a taxable account.`
+            : p.matchPct > 0 && p.matchMode !== "auto" && shownDef < p.matchPct
+              ? `Contributing ${shownDef}% only captures ${shownDef}% of your ${p.matchPct}% match. If your employer’s ${p.matchPct}% is automatic, switch it under More saving options.`
+              : null)} />
         {need === null
           ? <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 8 }}>{needTxt}.</div>
           : <LockRow on={lockedOn} color={pink(i)} need={need?.monthly ?? 0} onClick={() => setP(i, { lock: !p.lock })} disabled={(need?.monthly === 0 || need === undefined) && !p.lock} text={needTxt} />}
         <button onClick={() => setSsOpen((o) => ({ ...o, [ssKey + "more"]: !o[ssKey + "more"] }))} aria-expanded={!!ssOpen[ssKey + "more"]} className="tap"
           style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: "transparent", border: "none", cursor: "pointer", padding: "4px 0 8px", textAlign: "left", fontFamily: F.sans, fontSize: 13, color: C.goldInk, fontWeight: 600 }}>
           <span>More saving options</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6, color: C.sub, fontWeight: 400, fontSize: 11.5 }}>{!ssOpen[ssKey + "more"] && [p.matchPct > 0 && `${p.matchPct}% match`, p.rothShare > 0 && `${p.rothShare}% Roth`, shownOther > 0 && `${fmt(shownOther)}/mo other`].filter(Boolean).join(" · ") || (!ssOpen[ssKey + "more"] ? "none set" : "")}<Chevron open={!!ssOpen[ssKey + "more"]} /></span>
+          <span style={{ display: "flex", alignItems: "center", gap: 6, color: C.sub, fontWeight: 400, fontSize: 11.5 }}>{!ssOpen[ssKey + "more"] && [p.matchPct > 0 && `${p.matchPct}% ${p.matchMode === "auto" ? "auto" : "match"}`, p.rothShare > 0 && `${p.rothShare}% Roth`, shownOther > 0 && `${fmt(shownOther)}/mo other`].filter(Boolean).join(" · ") || (!ssOpen[ssKey + "more"] ? "none set" : "")}<Chevron open={!!ssOpen[ssKey + "more"]} /></span>
         </button>
         {ssOpen[ssKey + "more"] && <div>
-        <Field who={who} label="Employer match" value={p.matchPct} onChange={(v) => setP(i, { matchPct: v })} min={0} max={10} step={0.5} suffix="% of pay" accent={col} limits={[0, 30]} />
+        <Field who={who} label="Employer contribution" value={p.matchPct} onChange={(v) => setP(i, { matchPct: v })} min={0} max={10} step={0.5} suffix="% of pay" accent={col} limits={[0, 30]} />
+        {p.matchPct > 0 && (
+          <div style={{ margin: "-6px 0 18px" }}>
+            <Seg label={`${who} — employer contribution type`} value={p.matchMode || "match"} onChange={(v) => setP(i, { matchMode: v })} accent={col} ink={C.ink} tint={C.neutralTint}
+              options={[{ v: "match", l: "Match" }, { v: "auto", l: "Automatic" }]} />
+            <div style={{ fontSize: 11.5, color: p.matchMode !== "auto" && shownDef < p.matchPct ? C.goldInk : C.sub, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>
+              {p.matchMode === "auto"
+                ? "Non-elective: paid as a % of pay even if you contribute 0%."
+                : shownDef < p.matchPct
+                  ? `Capped at your ${shownDef}% deferral (needs ${p.matchPct}%+ to get the full ${p.matchPct}%).`
+                  : "Matches your 401(k) deferral dollar-for-dollar up to this % of pay."}
+            </div>
+          </div>
+        )}
         <Field who={who} label="Roth share of contribution" value={p.rothShare} onChange={(v) => setP(i, { rothShare: v })} min={0} max={100} step={10} suffix="%" accent={C.palette[1]} limits={[0, 100]} />
         <CurrencyInput who={who} label="Other saving, per month" hint="IRA or brokerage" value={shownOther} onChange={(v) => setP(i, { otherMo: v })} base={2000} step={25} accent={col} disabled={lockedOn} />
         {shownOther > 0 && (
@@ -1488,7 +1505,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 The retirement planner follows your household from today until the plan age: saving while you work, then drawing down in the order you choose.
               </p>
               <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
-                It uses the announced 2027 contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, Social Security formula, and IRS life-expectancy table for required withdrawals, all indexed for inflation. We pool accounts by type (pre-tax, Roth, and taxable, combining joint and individual brokerage accounts for couples), so required minimum distributions apply to the pooled pre-tax balance using the older living spouse’s age, and Rule of 55 exemption applies to pooled pre-tax savings once a retired spouse qualifies. It also models the 3.8% net investment income tax and Medicare income-related surcharges (IRMAA, based on income two years earlier and counted with healthcare). Both partners are assumed to live to the plan age unless you turn on the surviving-spouse test (which also models common-law or community-property cost-basis step-up on taxable brokerage accounts at death), and state tax is one flat rate.
+                It uses the announced 2027 contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, Social Security formula, and IRS life-expectancy table for required withdrawals, all indexed for inflation. Employer contributions can be set as a deferral-dependent match (capped by your 401(k) contribution) or an automatic non-elective % of pay. We pool accounts by type (pre-tax, Roth, and taxable, combining joint and individual brokerage accounts for couples), so required minimum distributions apply to the pooled pre-tax balance using the older living spouse’s age, and Rule of 55 exemption applies to pooled pre-tax savings once a retired spouse qualifies. It also models the 3.8% net investment income tax and Medicare income-related surcharges (IRMAA, based on income two years earlier and counted with healthcare). Both partners are assumed to live to the plan age unless you turn on the surviving-spouse test (which also models common-law or community-property cost-basis step-up on taxable brokerage accounts at death), and state tax is one flat rate.
               </p>
               <p style={{ margin: "0 0 16px", fontSize: 14, color: C.sub, lineHeight: 1.65 }}>
                 The model leaves out long-term care costs (plan for them inside your healthcare and spending assumptions), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (traditional IRA contributions under “other saving” are treated as deductible up to the annual IRA limit), state-specific tax rules, taxable interest and dividends, home equity, and part-time work. The surviving-spouse test is a single what-if, not a probability.

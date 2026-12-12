@@ -144,10 +144,10 @@ const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ?
 
 export const personDefaults = (i) => (i === 0
   ? { name: "", age: 40, retAge: 67, income: 90000, preTax: 120000, roth: 20000, taxable: 15000,
-      defPct: 10, rothShare: 0, matchPct: 4, otherMo: 300, otherDest: "roth",
+      defPct: 10, rothShare: 0, matchPct: 4, matchMode: "match", otherMo: 300, otherDest: "roth",
       ssMode: "est", ssPia: 2600, claimAge: 67, pension: 0, pensionAge: 65, pensionCola: false, lock: false }
   : { name: "", age: 38, retAge: 67, income: 70000, preTax: 60000, roth: 10000, taxable: 5000,
-      defPct: 8, rothShare: 0, matchPct: 3, otherMo: 0, otherDest: "roth",
+      defPct: 8, rothShare: 0, matchPct: 3, matchMode: "match", otherMo: 0, otherDest: "roth",
       ssMode: "est", ssPia: 2200, claimAge: 67, pension: 0, pensionAge: 65, pensionCola: false, lock: false });
 
 export const planDefaults = () => ({
@@ -192,6 +192,7 @@ export function sanitizePlan(o) {
       defPct: num(q.defPct, 0, 100, pd.defPct),
       rothShare: num(q.rothShare, 0, 100, pd.rothShare),
       matchPct: num(q.matchPct, 0, 30, pd.matchPct),
+      matchMode: q.matchMode === "auto" ? "auto" : "match",
       otherMo: Math.round(num(q.otherMo, 0, 1e6, pd.otherMo)),
       otherDest: ["roth", "trad", "taxable"].includes(q.otherDest) ? q.otherDest : pd.otherDest,
       ssMode: q.ssMode === "manual" ? "manual" : "est",
@@ -269,6 +270,7 @@ export function stripRetirementTemplate(plan) {
         // Keep default final-salary placeholder for already-retired people (wages=0 when retired; used only for default SS estimate).
         defPct: retiredNow ? 0 : pd.defPct,
         matchPct: retiredNow ? 0 : pd.matchPct,
+        matchMode: p.matchMode === "auto" ? "auto" : "match",
         otherMo: retiredNow ? 0 : pd.otherMo,
       };
     }),
@@ -424,7 +426,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       if (!d) return;
       cPre += d.def - d.rothDef; cRoth += d.rothDef; defPreTotal += d.def - d.rothDef;
       outOfPay += d.want; cTax += d.want - d.def; overflow += d.want - d.def;
-      employer += (P[i].matchPct / 100) * wages[i];
+      const empMax = (P[i].matchPct / 100) * wages[i];
+      employer += P[i].matchMode === "auto" ? empMax : Math.min(d.def, empMax);
     });
     // pass 2 — other monthly saving (IRA limits; Roth IRA income phase-out on modified AGI)
     const magi = Math.max(0, hhWages - defPreTotal);

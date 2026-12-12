@@ -33,9 +33,9 @@ describe("Retirement hero and setup stay uncluttered", () => {
 
   it("hides the secondary saving fields until asked", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
-    expect(screen.queryByLabelText(/Employer match/)).toBeNull();
+    expect(screen.queryByLabelText(/Employer contribution/)).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: /More saving options/ })[0]);
-    expect(screen.getAllByLabelText(/Employer match/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/Employer contribution/).length).toBeGreaterThan(0);
   });
 
   it("saved balances are typed, with no slider under them", () => {

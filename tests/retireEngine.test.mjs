@@ -286,3 +286,22 @@ T("basis step-up applies only once at death so post-death market growth creates 
   // Year 5 (after 4 years of 10% growth post-death): new unrealized gains accrued -> positive tax.
   return r.rows[1].tax === 0 && r.rows[5].tax > 0;
 })());
+
+T("employer matchMode: 'match' caps employer contribution by actual 401(k) deferral while 'auto' pays full % even at 0% deferral", (() => {
+  const mk = (defPct, matchPct, matchMode) => E.simulate(E.sanitizePlan({
+    hh: 1, infl: 0, wage: 0,
+    people: [{ age: 40, retAge: 67, income: 100000, defPct, matchPct, matchMode, otherMo: 0, preTax: 0, roth: 0, taxable: 0 }],
+  })).rows[0].employer;
+  const zeroMatch = mk(0, 4, "match");
+  const partialMatch = mk(2, 4, "match");
+  const fullMatch = mk(10, 4, "match");
+  const autoAtZero = mk(0, 4, "auto");
+  const tpl = E.stripRetirementTemplate(E.sanitizePlan({ people: [{ matchPct: 8, matchMode: "auto" }] }));
+  const bad = E.sanitizePlan({ people: [{ matchMode: "bogus" }] });
+  return zeroMatch === 0
+    && approx(partialMatch, 2000, 1)
+    && approx(fullMatch, 4000, 1)
+    && approx(autoAtZero, 4000, 1)
+    && tpl.people[0].matchMode === "auto" && tpl.people[0].matchPct === E.personDefaults(0).matchPct
+    && bad.people[0].matchMode === "match";
+})());
