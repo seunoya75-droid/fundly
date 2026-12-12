@@ -385,6 +385,12 @@ describe("Retirement planner smoke", () => {
     expect(screen.getByRole("radio", { name: "Community prop." })).toHaveAttribute("aria-checked", "true");
 
     fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
+    const assumeState = screen.getByLabelText("State in retirement (Assumptions)");
+    expect(assumeState.value).toBe("CA");
+    fireEvent.change(assumeState, { target: { value: "NY" } });
+    expect(stateSel.value).toBe("NY");
+    expect(screen.getByText("6.85% tax")).toBeInTheDocument();
+    fireEvent.change(assumeState, { target: { value: "CA" } });
     const taxBox = screen.getByLabelText(/State income tax \(California\) \(type a value\)/);
     fireEvent.change(taxBox, { target: { value: "6" } });
     fireEvent.blur(taxBox);

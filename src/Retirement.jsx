@@ -1595,10 +1595,21 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 <div>
                   <Field label={`State income tax${retStateInfo ? ` (${retStateInfo.name})` : ""}`} value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
                     warn={(v) => (v > 10 ? "Higher than any US state’s top rate. Treat this as a what-if." : null)} />
-                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>
+                  <div style={{ marginTop: -10, marginBottom: 10 }}>
+                    <select id="assume-state" aria-label="State in retirement (Assumptions)" value={plan.retState || ""} onChange={(e) => applyRetState(e.target.value)}
+                      style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: "7px 10px", color: C.ink, fontFamily: F.sans, fontSize: 13, cursor: "pointer", outline: "none" }}>
+                      <option value="">Select state to prefill 2026 rate…</option>
+                      {RETIREMENT_STATES.map((s) => (
+                        <option key={s.code} value={s.code}>
+                          {s.name} ({s.noIncomeTax ? "0% · no income tax" : s.retExempt ? "0% on retirement" : `${s.ratePct}%`})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginBottom: 16, lineHeight: 1.5 }}>
                     {retStateInfo
                       ? stateSummaryNote(retStateInfo, plan.hh === 2, plan.stateTax)
-                      : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Pick a state under Life in retirement to prefill a 2026 state rate (including 0% for no-income-tax and retirement-exempt states)."}
+                      : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Select a state above to prefill a 2026 rate (including 0% for no-income-tax and retirement-exempt states)."}
                   </div>
                 </div>
                 <div>
