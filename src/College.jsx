@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import {
   C, F, LIGHT, fmt, fmtK, niceTicks, numIn, P_INK, P_SUB, P_RULE, P_GOLD, P_TINT, P_COLORS, P_DASH,
-  Field, CurrencyInput, LockRow, MenuItem, ShareMenu, menuKeys, Chevron, BasisToggle, ChartTabs, SectionGroup, BarStat, Step, SectionLabel, Legend, Row,
+  Field, CurrencyInput, LockRow, MenuItem, ShareMenu, menuKeys, Chevron, BasisToggle, ChartTabs, SectionGroup, HeroContext, BarStat, Step, SectionLabel, Legend, Row,
   TopNav, useQr, preloadQr, StaleNote,
 } from "./ui.jsx";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
@@ -468,8 +468,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const heroGoalNom = heroRows.reduce((s, r) => s + (r.c.goalNom || 0), 0);
   const heroGoalPct = heroGoalNom > 0 ? (heroNomBal / heroGoalNom) * 100 : null;
   const heroGoalMet = heroGoalNom > 0 && heroNomBal >= heroGoalNom - Math.max(1, heroGoalNom * 0.001);
-  const combinedLabel = singleView ? "projected at age 18" : "combined, each at age 18";
-  const heroContext = scrub == null ? combinedLabel : `when ${singleView ? "age" : "each is"} ${Math.round(scrub)}`;
+  const heroContext = singleView
+    ? `At age ${scrub == null ? 18 : Math.round(scrub)}`
+    : scrub == null ? "Combined balance when each child turns 18" : `Combined balance at age ${Math.round(scrub)}`;
   // Keyboard scrub over the chart (ages are whole years from the youngest shown child to 18).
   const minShownAge = Math.min(...shown.map((c) => c.age));
   const chartKeys = (e) => {
@@ -783,10 +784,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                     <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>Sample numbers loaded. Edit any input to model your own plan.</span>
                   </div>
                 )}
-                <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(heroTotal)}</span>
-                  <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>{heroContext}</span>
-                </div>
+                <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(heroTotal)}</span>
+                <HeroContext>{heroContext}</HeroContext>
                 <div style={{ marginTop: 8, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
                   <span style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · {heroInterest >= 0
                     ? <><span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)</>

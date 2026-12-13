@@ -393,6 +393,10 @@ export function SectionGroup({ label, children, className = "" }) {
   );
 }
 
+export function HeroContext({ children }) {
+  return <div style={{ marginTop: 5, fontFamily: F.sans, fontSize: 12.5, color: C.sub, lineHeight: 1.4 }}>{children}</div>;
+}
+
 export function ChartTabs({ label = "Show", ariaLabel, options, value, onChange }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 6px 2px", flexWrap: "wrap" }}>

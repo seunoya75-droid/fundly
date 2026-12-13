@@ -3,7 +3,7 @@ import {
   ComposedChart, Area, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot,
 } from "recharts";
 import {
-  C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, MenuItem, ShareMenu, menuKeys, Chevron, arrowNav, BasisToggle, ChartTabs, SectionGroup, BarStat, Step,
+  C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, MenuItem, ShareMenu, menuKeys, Chevron, arrowNav, BasisToggle, ChartTabs, SectionGroup, HeroContext, BarStat, Step,
   SectionLabel, Legend, TopNav, useQr, preloadQr, encodeB64, decodeB64, StaleNote,
 } from "./ui.jsx";
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
@@ -976,6 +976,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const xAxis = <XAxis dataKey="age" {...(barView ? { ticks: ageTicks(incomeData[0]?.age ?? fr.age, incomeData[incomeData.length - 1]?.age ?? fr.age), interval: 0 } : { type: "number", domain: xDomain, allowDecimals: false, ticks: ageTicks(xDomain[0], xDomain[1]) })} tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} tickLine={false}
     label={{ value: `${own} age`, position: "insideBottom", offset: -2, fill: C.sub, fontSize: 11 }} />;
   const yAxis = <YAxis domain={[0, yTop]} ticks={ticksFor} tickFormatter={fmtK} axisLine={false} tickLine={false} tick={{ fill: C.sub, fontSize: 11, fontFamily: F.mono }} width={46} />;
+  const heroContext = scrubRow
+    ? `${n === 2 ? "Combined household balance" : "Savings"} · ${n === 2 ? (youI(0) ? `when you are ${scrubRow.age}` : `when ${nm(0)} is ${scrubRow.age}`) : `at age ${scrubRow.age}`} (${scrubRow.year})`
+    : !retired
+      ? n === 2 ? "Combined household savings · at the end of the plan" : "Savings at the end of the plan"
+      : atToday
+        ? n === 2 ? "Combined household savings · today" : "Savings today"
+        : `${n === 2 ? "Combined household savings" : "Retirement savings"} · ${youI(0) ? `when you turn ${fr.age}` : `when ${nm(0)} turns ${fr.age}`} (${retYear})`;
 
   return (
     <>
@@ -1149,13 +1156,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                     <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>Sample numbers loaded. Edit any input to model your own plan.</span>
                   </div>
                 )}
-                <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
-                  {n === 2 && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>Household total</span>}
-                  <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>
-                    {scrubRow ? `Saved at ${n === 2 ? own + " " : ""}age ${scrubRow.age} in ${scrubRow.year}` : !retired ? "at the end of the plan" : atToday ? `Saved today · ${n === 2 ? own + " " : ""}age ${fr.age}` : `Retirement · ${n === 2 ? own + " " : ""}age ${fr.age} in ${retYear}`}
-                  </span>
-                </div>
+                <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
+                <HeroContext>{heroContext}</HeroContext>
                 <div style={{ marginTop: 8, fontFamily: F.sans, fontSize: 14, color: C.sub, opacity: mcStale && res.ok ? 0.6 : 1, transition: "opacity .2s" }}>
                   <span style={{ color: verdict.color, fontWeight: 700 }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "warn" ? "≈ " : "! "}{verdict.label}.</span> {verdict.detail}
                 </div>
