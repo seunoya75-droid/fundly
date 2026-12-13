@@ -1151,6 +1151,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 )}
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                   <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
+                  {n === 2 && <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>Household total</span>}
                   <span style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "3px 11px", whiteSpace: "nowrap" }}>
                     {scrubRow ? `Saved at ${n === 2 ? own + " " : ""}age ${scrubRow.age} in ${scrubRow.year}` : !retired ? "at the end of the plan" : atToday ? `Saved today · ${n === 2 ? own + " " : ""}age ${fr.age}` : `Retirement · ${n === 2 ? own + " " : ""}age ${fr.age} in ${retYear}`}
                   </span>
