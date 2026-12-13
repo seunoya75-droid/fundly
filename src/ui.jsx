@@ -367,19 +367,52 @@ export function arrowNav(e) {
 export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
   const opt = (label, sub, active, onClick) => (
     <button className="basis-opt" onClick={onClick} aria-pressed={active} style={{
-      padding: "6px 14px", borderRadius: 8, border: "1px solid transparent", cursor: "pointer",
+      padding: "4px 10px", borderRadius: 8, border: "1px solid transparent", cursor: "pointer",
       background: active ? C.ink : "transparent", color: active ? C.bg : C.sub,
       fontFamily: F.sans, transition: ".15s", display: "flex", flexDirection: "column",
       alignItems: "center", gap: 1, lineHeight: 1.15,
     }}>
       <span style={{ fontSize: 13, fontWeight: active ? 600 : 500 }}>{label}</span>
-      <span style={{ fontSize: 11, opacity: active ? 0.9 : 1, fontWeight: 400 }}>{sub}</span>
+      <span style={{ fontSize: 10.5, opacity: active ? 0.9 : 1, fontWeight: 400 }}>{sub}</span>
     </button>
   );
   return (
-    <div className="basis-toggle" style={{ display: "inline-flex", gap: 2, background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: 3 }}>
+    <div className="basis-toggle" style={{ display: "inline-grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", width: 208, boxSizing: "border-box", gap: 2, background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: 3 }}>
       {opt("Future $", futureSub, !real, () => onChange(false))}
-      {opt("Today’s $", "in today’s money", real, () => onChange(true))}
+      {opt("Today’s $", "today’s value", real, () => onChange(true))}
+    </div>
+  );
+}
+
+export function SectionGroup({ label, children, className = "" }) {
+  return (
+    <section className={`no-print ${className}`.trim()} style={{ marginTop: 26 }}>
+      <div className="group-label" style={{ marginBottom: 8, paddingLeft: 2, fontFamily: F.sans, fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>{label}</div>
+      {children}
+    </section>
+  );
+}
+
+export function ChartTabs({ label = "Show", ariaLabel, options, value, onChange }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 6px 2px", flexWrap: "wrap" }}>
+      <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, textTransform: "uppercase", letterSpacing: ".06em" }}>{label}</span>
+      <div role="tablist" aria-label={ariaLabel} onKeyDown={arrowNav} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: 3, flexWrap: "wrap" }}>
+        {options.map((option) => {
+          const active = value === option.value;
+          return (
+            <button key={String(option.value)} type="button" role="tab" aria-selected={active} tabIndex={active ? 0 : -1}
+              onClick={() => onChange(option.value)} className="seg-btn"
+              style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500,
+                color: active ? C.ink : C.sub, background: active ? C.panel : "transparent",
+                border: `1px solid ${active ? C.panelEdge : "transparent"}`, boxShadow: active ? "0 1px 2px rgba(0,0,0,.07)" : "none",
+                borderRadius: 999, padding: "6px 13px", cursor: "pointer", transition: "background .15s, color .15s, box-shadow .15s" }}>
+              {option.color && <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: option.color, flexShrink: 0 }} />}
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -550,7 +583,7 @@ export function baseCss() {
         .num-edit{ font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed ${C.controlEdge}; padding: 0 1px; margin: 0; text-align: right; outline: none; border-radius: 0; }
         .num-edit:hover:not(:disabled){ border-bottom-color: currentColor; }
         .num-edit:focus{ border-bottom: 1px solid ${C.goldInk}; }
-        @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } .basis-toggle{ display: flex !important; width: 100%; } .basis-opt{ flex: 1; padding: 10px 8px !important; } .basis-lead{ width: 100%; } }
+        @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } .basis-toggle{ display: flex !important; width: 100% !important; } .basis-opt{ flex: 1; padding: 10px 8px !important; } .basis-lead{ width: 100%; } }
         @media print {
           @page { size: letter; margin: 0; } /* 0 margin hides the browser's own date/URL header+footer; spacing comes from .print-report padding */
           html, body { background: #fff !important; }

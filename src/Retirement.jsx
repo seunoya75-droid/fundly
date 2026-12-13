@@ -3,7 +3,7 @@ import {
   ComposedChart, Area, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot,
 } from "recharts";
 import {
-  C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, MenuItem, ShareMenu, menuKeys, Chevron, arrowNav, BasisToggle, BarStat, Step,
+  C, F, fmt, fmtK, niceTicks, Field, CurrencyInput, LockRow, MenuItem, ShareMenu, menuKeys, Chevron, arrowNav, BasisToggle, ChartTabs, SectionGroup, BarStat, Step,
   SectionLabel, Legend, TopNav, useQr, preloadQr, encodeB64, decodeB64, StaleNote,
 } from "./ui.jsx";
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
@@ -117,8 +117,7 @@ function Stat({ label, value, sub, color, title }) {
 function PanelGroup({ label, children }) {
   const items = React.Children.toArray(children).filter(Boolean);
   return (
-    <div className="no-print" style={{ marginTop: 26 }}>
-      <div className="group-label" style={{ marginBottom: 8, paddingLeft: 2, fontFamily: F.sans, fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>{label}</div>
+    <SectionGroup label={label}>
       <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, overflow: "hidden" }}>
         {items.map((child, idx) => (
           <div key={child.props.id || idx} style={idx > 0 ? { borderTop: `1px solid ${C.panelEdge}` } : undefined}>
@@ -126,7 +125,7 @@ function PanelGroup({ label, children }) {
           </div>
         ))}
       </div>
-    </div>
+    </SectionGroup>
   );
 }
 
@@ -1239,6 +1238,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 )}
               </div>
 
+              <ChartTabs label="Show" ariaLabel="Chart view" value={view} onChange={setView}
+                options={viewTabs.map((t) => ({ value: t.v, label: t.l }))} />
               <div className="chart-wrap" style={view === "odds" && mcStale ? { opacity: 0.5, transition: "opacity .2s" } : undefined} role="img" aria-label={chartSummary}>
                 <ResponsiveContainer width="100%" height="100%">
                   {view === "balance" ? (
@@ -1293,19 +1294,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                 </ResponsiveContainer>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 6px 2px", flexWrap: "wrap" }}>
-                <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, textTransform: "uppercase", letterSpacing: ".06em" }}>View</span>
-                <div role="tablist" aria-label="Chart view" onKeyDown={arrowNav} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: 3, flexWrap: "wrap" }}>
-                  {viewTabs.map((t) => {
-                    const active = view === t.v;
-                    return (
-                      <button key={t.v} role="tab" aria-selected={active} tabIndex={active ? 0 : -1} onClick={() => setView(t.v)} className="seg-btn"
-                        style={{ fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500, color: active ? C.ink : C.sub, background: active ? C.panel : "transparent",
-                          border: `1px solid ${active ? C.panelEdge : "transparent"}`, boxShadow: active ? "0 1px 2px rgba(0,0,0,.07)" : "none", borderRadius: 999, padding: "6px 13px", cursor: "pointer", transition: "background .15s, color .15s" }}>{t.l}</button>
-                    );
-                  })}
-                </div>
-              </div>
               <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
                 {view === "balance" && <>{hasB.P && <Legend color={bucket.P} label="pre-tax" />}{hasB.R && <Legend color={bucket.R} label="Roth" />}{hasB.X && <Legend color={bucket.X} label="taxable" />}</>}
                 {view === "income" && <>{hasI.ss && <Legend color={C.palette[0]} label="Social Security" />}{hasI.pension && <Legend color={C.palette[2]} label="pension" />}{hasI.earn && <Legend color={earnColor} label="earnings" />}{hasI.wP && <Legend color={C.palette[3]} label="pre-tax savings" />}{hasI.wR && <Legend color={C.palette[1]} label="Roth savings" />}{hasI.wX && <Legend color={C.steel} label="taxable savings" />}<Legend color={C.ink} label="total outflow (lifestyle + healthcare + tax)" dashed />{hasI.gap && <Legend color={C.rose} label="unfunded gap" />}</>}

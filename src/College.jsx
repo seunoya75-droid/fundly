@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import {
   C, F, LIGHT, fmt, fmtK, niceTicks, numIn, P_INK, P_SUB, P_RULE, P_GOLD, P_TINT, P_COLORS, P_DASH,
-  Field, CurrencyInput, LockRow, MenuItem, ShareMenu, menuKeys, Chevron, BasisToggle, arrowNav, BarStat, Step, SectionLabel, Legend, Row,
+  Field, CurrencyInput, LockRow, MenuItem, ShareMenu, menuKeys, Chevron, BasisToggle, ChartTabs, SectionGroup, BarStat, Step, SectionLabel, Legend, Row,
   TopNav, useQr, preloadQr, StaleNote,
 } from "./ui.jsx";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
@@ -839,6 +839,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               </div>
               <p id="college-chart-summary" className="sr-only">{chartSummary}</p>
               <div className="sr-only" aria-live="polite">{liveText}</div>
+              {multi && <ChartTabs label="Show" ariaLabel="Chart view" value={focus}
+                onChange={setFocus} options={[{ value: null, label: "Combined" }, ...computed.map((c) => ({ value: c.i, label: c.displayName, color: c.color }))]} />}
               {/* Keyboard: the chart is a slider over age — arrows step the scrub, the hero follows. */}
               <div className="chart-wrap" tabIndex={0} role="slider" aria-label="Fund growth by age. Use the arrow keys to step through ages."
                 aria-describedby="college-chart-summary" aria-valuemin={minShownAge} aria-valuemax={18} aria-valuenow={scrub ?? 18}
@@ -941,41 +943,14 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                   ))}
                 </ComposedChart>
               </ResponsiveContainer></div>
-              {/* Below the chart: a segmented control (enclosed track + raised active segment)
-                  so it reads unmistakably as a tappable switch, not a legend — tap to isolate
-                  a child and see its contributions-vs-growth split. A "View" label reinforces
-                  it. Single child needs no switch, so just a legend. */}
-              {multi ? (
-                <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 6px 2px", flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, textTransform: "uppercase", letterSpacing: ".06em" }}>View</span>
-                  <div role="tablist" aria-label="Chart view" onKeyDown={arrowNav} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: 3, flexWrap: "wrap" }}>
-                    {[{ i: null, label: "Combined", color: null }, ...computed.map((c) => ({ i: c.i, label: c.displayName, color: c.color }))].map((opt) => {
-                      const active = focus === opt.i;
-                      return (
-                        <button key={opt.i == null ? "all" : opt.i} onClick={() => setFocus(opt.i)}
-                          role="tab" aria-selected={active} tabIndex={active ? 0 : -1}
-                          onMouseEnter={(e) => { if (!active) e.currentTarget.style.color = C.ink; }}
-                          onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = C.sub; }}
-                          style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500,
-                            color: active ? C.ink : C.sub, background: active ? C.panel : "transparent",
-                            border: `1px solid ${active ? C.panelEdge : "transparent"}`, boxShadow: active ? "0 1px 2px rgba(0,0,0,.07)" : "none",
-                            borderRadius: 999, padding: "6px 13px", cursor: "pointer", transition: "background .15s, color .15s, box-shadow .15s" }}>
-                          {opt.color && <span style={{ width: 8, height: 8, borderRadius: "50%", background: opt.color, flexShrink: 0 }} />}
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {lossView && <Legend color={C.steel} label="contributed" dashed />}
-                  {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
-                </div>
-              ) : (
-                <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
+                {!multi && <>
                   <Legend color={C.steel} label="contributed" dashed={lossView} />
                   <Legend color={computed[0]?.color || C.gold} label={lossView ? "balance" : "compound growth"} />
-                  {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
-                </div>
-              )}
+                </>}
+                {multi && lossView && <Legend color={C.steel} label="contributed" dashed />}
+                {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
+              </div>
             </div>
             {multi && !realDollars && focus == null && (
               <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.45, padding: "0 4px" }}>
@@ -993,8 +968,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. It’s an educational tool, not financial or tax advice. <a href="#about" className="no-print" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a>
             </div>
 
-            {/* Inset-grouped Assumptions + State tax benefit (matches Retirement's PanelGroup). */}
-            <div className="panel-card no-print" style={{ marginTop: 20, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, overflow: "hidden" }}>
+            <SectionGroup label="Inputs and data">
+            <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, overflow: "hidden" }}>
               <div style={{ padding: showAdvanced ? "17px 22px 20px" : "15px 22px" }}>
                 <button id="assumptions" onClick={() => setShowAdvanced((v) => !v)} aria-expanded={showAdvanced} className="panel-head" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "transparent", border: "none", cursor: "pointer", padding: 0, scrollMarginTop: 16 }}>
                   <span style={{ fontFamily: F.serif, fontSize: 16, color: C.ink }}>Assumptions</span>
@@ -1098,6 +1073,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               )}
               </div>
             </div>
+            </SectionGroup>
           </main>
         </div>
 
