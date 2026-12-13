@@ -133,5 +133,32 @@ const open = async (w = 1280, opts = {}) => {
   check("couple mode with joint brokerage + survivor panel has zero horizontal overflow at 320px", sw <= cw, `${sw}/${cw}`);
   check("  no console errors", page.errors.length === 0, page.errors.join("; "));
 }
+{ // Saver’s Match eligibility is a quiet opt-in inside the existing savings disclosure.
+  const page = await open();
+  await page.goto(BASE + "#retirement", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: /More saving options/ }).click();
+  const optIn = page.getByLabel("You — Assume Saver’s Match eligibility");
+  check("Saver’s Match estimate is hidden until More saving options opens and starts off", await optIn.isVisible() && !(await optIn.isChecked()));
+  await optIn.check();
+  check("Saver’s Match eligibility can be enabled without a browser error", await optIn.isChecked() && page.errors.length === 0, page.errors.join("; "));
+}
+{ // The retirement report stays on one Letter page for single people and long-name couples.
+  const page = await open();
+  const cases = [
+    ["single", { hh: 1, people: [{ name: "", age: 40, retAge: 67 }] }],
+    ["long-name couple", { hh: 2, people: [
+      { name: "Alexandria-Fredericka Verylongsurname-Windsor III", age: 40, retAge: 67 },
+      { name: "Christopher Emmanuel Longer-Name IV", age: 38, retAge: 67 },
+    ] }],
+  ];
+  for (const [label, plan] of cases) {
+    await page.goto(BASE + rlink(plan), { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(1400);
+    const pdf = await page.pdf({ format: "Letter", preferCSSPageSize: true });
+    const pageCount = [...pdf.toString("latin1").matchAll(/\/Type\s*\/Page\b/g)].length;
+    check(`retirement PDF for ${label} fits one Letter page`, pageCount === 1, `${pageCount} page(s)`);
+  }
+}
 await browser.close();
 if (failed) { console.error(`${failed} shell check(s) failed`); process.exit(1); }

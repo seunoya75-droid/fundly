@@ -14,7 +14,7 @@ export default React.memo(function RetirementPrint({ rep }) {
   const th = { textAlign: "right", fontWeight: 600, fontSize: "7.5pt", color: P_SUB, padding: "5px 6px", borderBottom: `1.5px solid ${P_INK}`, textTransform: "uppercase", letterSpacing: ".04em", whiteSpace: "nowrap" };
   const td = { textAlign: "right", padding: "3px 6px", borderBottom: `1px solid ${P_RULE}`, fontFamily: mono, fontSize: "8.5pt", whiteSpace: "nowrap" };
   const Row = ({ k, v }) => (
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "3.5px 0", borderBottom: `1px solid ${P_RULE}`, fontSize: "8.5pt" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: hh === 2 ? "2.2px 0" : "3.5px 0", borderBottom: `1px solid ${P_RULE}`, fontSize: "8.5pt" }}>
       <span style={{ color: P_SUB }}>{k}</span><span style={{ fontWeight: 600, textAlign: "right" }}>{v}</span>
     </div>
   );
@@ -61,9 +61,9 @@ export default React.memo(function RetirementPrint({ rep }) {
               <span style={{ width: 10, height: 10, background: c, borderRadius: 2 }} />{l}
             </span>
           ))}
-          <span style={{ color: P_SUB }}>Account balances by {hh === 2 ? (people[0].name === "You" ? "your age" : `${people[0].name}’s age`) : "age"} ({hero.label === "savings today" ? "already retired" : hero.label === "savings at plan end" ? "working through the plan" : `retirement at ${hero.retAge}`}).</span>
+          <span style={{ color: P_SUB }}>Account balances by {hh === 2 ? "the first person’s age" : "age"} ({hero.label === "savings today" ? "already retired" : hero.label === "savings at plan end" ? "working through the plan" : `retirement at ${hero.retAge}`}).</span>
         </div>
-        <ComposedChart width={700} height={122} data={chart} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
+        <ComposedChart width={700} height={hh === 2 ? 100 : 122} data={chart} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
           <CartesianGrid stroke="#e4ded2" vertical={false} />
           <XAxis dataKey="age" type="number" domain={["dataMin", "dataMax"]} tick={{ fontSize: 10, fill: P_SUB }} tickLine={false} axisLine={{ stroke: P_SUB }} />
           <YAxis domain={[0, tickTop]} ticks={ticks} tickFormatter={short} tick={{ fontSize: 10, fill: P_SUB }} tickLine={false} axisLine={false} width={46} />

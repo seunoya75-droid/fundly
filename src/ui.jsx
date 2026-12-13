@@ -75,7 +75,7 @@ export const P_DASH = [undefined, "7 3", "2 3", "11 3 2 3"];
 
 // ── UI atoms ────────────────────────────────────────────
 // ── UI atoms ────────────────────────────────────────────
-export function Field({ who, label, suffix, value, onChange, min, max, step, accent = C.gold, disabled, limits, warn, decimal = false }) {
+export function Field({ who, label, hint, suffix, value, onChange, min, max, step, accent = C.gold, disabled, limits, warn, decimal = false }) {
   // With `limits`, the value is directly editable and may go beyond the slider's range
   // (the thumb simply pins at its end); the typed number is the source of truth.
   const [draft, setDraft] = useState(null);
@@ -98,8 +98,9 @@ export function Field({ who, label, suffix, value, onChange, min, max, step, acc
   const note = warn ? warn(value) : null;
   return (
     <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
         <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
+        {hint && <span style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, fontStyle: "italic", textAlign: "right" }}>{hint}</span>}
         {limits ? (
           <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
             <input className="num-edit" type="text" inputMode={allowDec ? "decimal" : "numeric"} disabled={disabled}
@@ -555,7 +556,7 @@ export function baseCss() {
           html, body { background: #fff !important; }
           .screen-view, .no-print { display: none !important; }
           .app-root { background: #fff !important; background-image: none !important; padding: 0 !important; min-height: 0 !important; }
-          .print-report { display: block !important; padding: 12mm; box-sizing: border-box; }
+          .print-report { display: block !important; padding: 8mm; box-sizing: border-box; }
         }
         .print-report { display: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .mobile-only { display: none; }

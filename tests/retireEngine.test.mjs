@@ -130,6 +130,13 @@ T("ssStartAge caps earnings-test deferral at FRA 67 when retiring past 67", (() 
     && E.ssStartAge({ age: 55, retAge: 65, claimAge: 62 }) === 65
     && E.ssStartAge({ age: 55, retAge: 70, claimAge: 69 }) === 69;
 })());
+T("SSA salary estimate can use the user's covered-work years, including zero years", (() => {
+  const tenYears = E.estimatePIA(100000, 67, 10);
+  const noCoveredYears = E.estimatePIA(100000, 67, 0);
+  const defaultEstimate = E.estimatePIA(100000, 67);
+  return approx(tenYears, 0.9 * 1340 + 0.32 * ((100000 / 12) * (10 / 35) - 1340), 0.01)
+    && noCoveredYears === 0 && approx(defaultEstimate, E.estimatePIA(100000, 67, 35), 0.01);
+})());
 
 T("smart withdrawal order avoids 10% early-withdrawal penalty under 55 when taxable/Roth can cover need", (() => {
   const p = E.sanitizePlan({
@@ -307,6 +314,20 @@ T("employer matchMode: 'match' caps employer contribution by actual 401(k) defer
     && bad.people[0].matchMode === "match";
 })());
 
+T("2027 Saver's Match uses IRS phaseout rates, caps eligible contributions, and defaults off", (() => {
+  const full = E.saversMatch(20500, false, 3000);
+  const irsExample = E.saversMatch(30000, false, 1500);
+  const jointExample = E.saversMatch(63000, true, 2000);
+  const none = E.saversMatch(35500, false, 2000);
+  const nonfinite = E.saversMatch(Number.NaN, false, Infinity) === 1000 && E.saversMatch(Infinity, false, 2000) === 0;
+  const cleanDefault = E.sanitizePlan({});
+  const single = E.sanitizePlan({ infl: 0, wage: 0, planTo: 41, people: [{ age: 40, retAge: 41, income: 20000, defPct: 10, matchPct: 0, otherMo: 0, preTax: 0, roth: 0, taxable: 0, saverMatchEligible: true }] });
+  const row = E.simulate(single).rows[0];
+  const disabled = E.simulate({ ...single, people: single.people.map((p) => ({ ...p, saverMatchEligible: false })) }).rows[0];
+  return full === 1000 && irsExample === 285 && jointExample === 280 && none === 0 && nonfinite
+    && cleanDefault.people[0].saverMatchEligible === false && row.saverMatch === 1000 && disabled.saverMatch === 0;
+})());
+
 T("retirementStateInfo covers all 50 states + DC (no-tax, retirement-exempt, CA/HI/KY/NC, community-property, SS-taxing) and sanitizePlan guards retState", (() => {
   const ca = retirementStateInfo("CA"), hi = retirementStateInfo("HI"), ky = retirementStateInfo("KY"), nc = retirementStateInfo("NC");
   const tx = retirementStateInfo("TX"), il = retirementStateInfo("IL"), pa = retirementStateInfo("PA"), co = retirementStateInfo("CO");
@@ -324,4 +345,49 @@ T("retirementStateInfo covers all 50 states + DC (no-tax, retirement-exempt, CA/
     && co.ratePct === 4.4 && co.taxesSS
     && clean.retState === "CA" && bad1.retState === "" && bad2.retState === ""
     && tpl.retState === "CA" && tpl.stateTax === 9.3;
+})());
+
+T("retirement-exempt state presets still tax working wages at their general rate", (() => {
+  const working = E.simulate(E.sanitizePlan({ retState: "IL", stateTax: 0, planTo: 41, wage: 0,
+    people: [{ age: 40, retAge: 41, income: 100000, defPct: 0, matchPct: 0, otherMo: 0, preTax: 0, roth: 0, taxable: 0 }] })).rows[0];
+  const custom = E.simulate(E.sanitizePlan({ retState: "IL", stateTax: 2, planTo: 41, wage: 0,
+    people: [{ age: 40, retAge: 41, income: 100000, defPct: 0, matchPct: 0, otherMo: 0, preTax: 0, roth: 0, taxable: 0 }] })).rows[0];
+  return approx(working.stateTax, 4950, 0.01) && approx(custom.stateTax, 2000, 0.01);
+})());
+T("IA, MS, and PA retirement-income presets do not exempt modeled pre-tax distributions before the qualifying-age proxy", (() => {
+  const distributionTax = (state, age) => E.simulate(E.sanitizePlan({ retState: state, stateTax: 0, planTo: age + 1, spend: 10000, healthPre: 0, healthMed: 0,
+    people: [{ age, retAge: age, income: 0, preTax: 100000, roth: 0, taxable: 0, defPct: 0, matchPct: 0, otherMo: 0, ssMode: "manual", ssPia: 0 }] })).rows[0].stateTax;
+  return retirementStateInfo("IA").retExemptAge === 55
+    && retirementStateInfo("MS").retExemptAge === 60 && retirementStateInfo("PA").retExemptAge === 60
+    && distributionTax("IA", 50) > 0 && distributionTax("IA", 55) === 0
+    && distributionTax("MS", 58) > 0 && distributionTax("MS", 60) === 0
+    && distributionTax("PA", 58) > 0 && distributionTax("PA", 60) === 0;
+})());
+
+T("Rule of 55 exempts the eligible current-employer balance after separation at 55", (() => {
+  const p = E.sanitizePlan({ planTo: 56, infl: 0, wage: 0, rAcc: 0, rRet: 0, spend: 9000, healthPre: 0, healthMed: 0,
+    people: [{ age: 54, retAge: 55, income: 0, preTax: 100000, rule55: 100000, roth: 0, taxable: 0, defPct: 0, otherMo: 0, matchPct: 0, ssMode: "manual", ssPia: 0 }] });
+  return E.simulate(p).rows.find((r) => r.age === 55).penalty === 0;
+})());
+T("Rule of 55 does not exempt IRA balances", (() => {
+  const p = E.sanitizePlan({ planTo: 56, infl: 0, wage: 0, rAcc: 0, rRet: 0, spend: 9000, healthPre: 0, healthMed: 0,
+    people: [{ age: 54, retAge: 55, income: 0, preTax: 100000, rule55: 0, roth: 0, taxable: 0, defPct: 0, otherMo: 0, matchPct: 0, ssMode: "manual", ssPia: 0 }] });
+  return E.simulate(p).rows.find((r) => r.age === 55).penalty > 0;
+})());
+T("Rule of 55 eligibility does not transfer to a spouse's pre-tax assets", (() => {
+  const p = E.sanitizePlan({ hh: 2, planTo: 56, infl: 0, wage: 0, rAcc: 0, rRet: 0, spend: 9000, healthPre: 0, healthMed: 0,
+    people: [
+      { age: 54, retAge: 55, income: 0, preTax: 5000, rule55: 5000, roth: 0, taxable: 0, defPct: 0, otherMo: 0, matchPct: 0, ssMode: "manual", ssPia: 0 },
+      { age: 54, retAge: 55, income: 0, preTax: 100000, rule55: 0, roth: 0, taxable: 0, defPct: 0, otherMo: 0, matchPct: 0, ssMode: "manual", ssPia: 0 },
+    ] });
+  const penalty = E.simulate(p).rows.find((r) => r.age === 55).penalty;
+  return penalty > 0 && penalty < 900;
+})());
+T("Age 59½ removes the early-withdrawal penalty even while the account owner is still working", (() => {
+  const p = E.sanitizePlan({ hh: 2, planTo: 56, infl: 0, wage: 0, rAcc: 0, rRet: 0, spend: 9000, healthPre: 0, healthMed: 0,
+    people: [
+      { age: 54, retAge: 55, income: 0, preTax: 0, roth: 0, taxable: 0, defPct: 0, otherMo: 0, matchPct: 0, ssMode: "manual", ssPia: 0 },
+      { age: 60, retAge: 67, income: 0, preTax: 100000, roth: 0, taxable: 0, defPct: 0, otherMo: 0, matchPct: 0, ssMode: "manual", ssPia: 0 },
+    ] });
+  return E.simulate(p).rows.find((r) => r.age === 55).penalty === 0;
 })());

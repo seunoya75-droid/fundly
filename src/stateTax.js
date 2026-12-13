@@ -108,6 +108,8 @@ export function retirementStateInfo(code) {
     wageRatePct,
     noIncomeTax,
     retExempt,
+    // Iowa's age threshold is 55; age 60 is a conservative proxy for early-distribution/plan tests in MS and PA.
+    retExemptAge: k === "IA" ? 55 : (k === "MS" || k === "PA" ? 60 : null),
     communityProp: COMMUNITY_PROPERTY_STATES.has(k),
     taxesSS: SS_TAXING_STATES.has(k),
   };

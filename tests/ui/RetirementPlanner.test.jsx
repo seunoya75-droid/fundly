@@ -253,6 +253,21 @@ describe("Retirement planner smoke", () => {
     expect(screen.queryByText("Example plan")).toBeNull();
   }, 20000);
 
+  it("shows the Rule of 55 eligible-plan input for retirement at 55–59 and caps it at pre-tax savings", () => {
+    renderPlanner();
+    expect(screen.queryByLabelText(/eligible current-employer 401\(k\)/i)).toBeNull();
+    const retIn = screen.getByLabelText(/Retire at \(type a value\)/);
+    fireEvent.change(retIn, { target: { value: "55" } });
+    fireEvent.blur(retIn);
+    const eligible = screen.getByLabelText(/eligible current-employer 401\(k\)/i);
+    fireEvent.change(eligible, { target: { value: "200000" } });
+    fireEvent.blur(eligible);
+    expect(eligible.value).toBe("120,000");
+    fireEvent.change(screen.getByLabelText(/Pre-tax \(401\(k\), traditional IRA\)/), { target: { value: "50000" } });
+    fireEvent.blur(screen.getByLabelText(/Pre-tax \(401\(k\), traditional IRA\)/));
+    expect(screen.getByLabelText(/eligible current-employer 401\(k\)/i).value).toBe("50,000");
+  }, 20000);
+
   it("shows shared Joint & taxable savings card for couples with expandable individual brokerages and basis step-up in surviving-spouse test", () => {
     renderPlanner();
     // Single mode shows Taxable inside You, no Joint card
@@ -350,6 +365,33 @@ describe("Retirement planner smoke", () => {
     expect(screen.queryByRole("radio", { name: "Automatic" })).toBeNull();
   }, 20000);
 
+  it("keeps the Saver’s Match eligibility assumption inside More saving options and off by default", () => {
+    renderPlanner();
+    expect(screen.queryByLabelText(/Assume Saver’s Match eligibility/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /More saving options/ }));
+    const optIn = screen.getByLabelText(/Assume Saver’s Match eligibility/);
+    expect(optIn).not.toBeChecked();
+    expect(optIn).toHaveAccessibleName("You — Assume Saver’s Match eligibility");
+    fireEvent.click(optIn);
+    expect(optIn).toBeChecked();
+  });
+
+  it("lets the salary based Social Security estimate use covered-work years", () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("button", { name: /Social Security & pension/ }));
+    const years = screen.getByLabelText(/Years of covered earnings \(type a value\)/);
+    fireEvent.change(years, { target: { value: "0" } });
+    fireEvent.blur(years);
+    expect(screen.getByText(/Estimated benefit at 67:/).textContent).toContain("$0/mo");
+  });
+
+  it("sets the Rule of 55 SEO preset's default covered years to match its retirement age", () => {
+    history.replaceState(null, "", "/early-retirement-rule-of-55/");
+    renderPlanner();
+    fireEvent.click(screen.getByRole("button", { name: /Social Security & pension/ }));
+    expect(screen.getByLabelText(/Years of covered earnings \(type a value\)/).value).toBe("33");
+  });
+
   it("State in retirement dropdown prefills 2026 state tax rates, handles retirement-exempt & SS-taxing states, and syncs community-property basis step-up", () => {
     renderPlanner();
     const stateSel = screen.getByLabelText("State in retirement");
@@ -372,7 +414,7 @@ describe("Retirement planner smoke", () => {
     fireEvent.change(stateSel, { target: { value: "IL" } });
     expect(screen.getByText("0% tax")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Common law" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText(/Exempts 401\(k\), IRA, and pension withdrawals/i)).toBeInTheDocument();
+    expect(screen.getByText(/Qualifying retirement withdrawals are modeled tax-free.*4\.95% general rate applies to wages and realized gains/i)).toBeInTheDocument();
 
     // Colorado -> 4.4% + Social Security tax note
     fireEvent.change(stateSel, { target: { value: "CO" } });
@@ -395,7 +437,7 @@ describe("Retirement planner smoke", () => {
     fireEvent.change(taxBox, { target: { value: "6" } });
     fireEvent.blur(taxBox);
     expect(screen.getByText("6% tax")).toBeInTheDocument();
-    expect(screen.getAllByText(/Using your custom 6% rate for California/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Using your custom 6% rate for wages, retirement income, and realized gains in California/i).length).toBeGreaterThan(0);
   }, 20000);
 
   it("Lifestyle spending quick-fill pills update spend cleanly and Withdrawal strategy cards show bucket order and selection", () => {
