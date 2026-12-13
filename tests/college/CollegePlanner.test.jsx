@@ -223,7 +223,7 @@ describe("CSV export accuracy and injection hardening", () => {
     };
     history.replaceState(null, "", "/#p=" + encodeState(plan));
     renderPlanner();
-    const heroMatch = document.body.textContent.match(/(\d+)% of your combined goal/);
+    const heroMatch = screen.getByText(/% of your combined goal/).textContent.match(/(\d+)%/);
     expect(heroMatch).not.toBeNull();
     const heroPct = Number(heroMatch[1]);
     let captured = "";

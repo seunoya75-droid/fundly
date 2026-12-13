@@ -536,12 +536,12 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const verdict = !res.ok
     ? { kind: "short", color: C.roseInk, label: "Short of the goal", detail: `Savings run out around ${n === 2 ? `${own} age` : "age"} ${depletedAge}, at ${fmt(lensSpend(target))}/yr of lifestyle spending.` }
     : succ == null
-      ? { kind: "ok", color: C.jadeInk, label: "Lasts at a steady return", detail: `Lasts ${untilDetail}. Checking how it holds up in bad markets…` }
+      ? { kind: "ok", color: C.jadeInk, label: "Checking market odds", detail: `At a steady return, lasts ${untilDetail}.` }
       : succ >= ODDS_BAR
-      ? { kind: "ok", color: C.jadeInk, label: "On track", detail: `Lasts ${untilDetail} at a steady return, and in ${succLabel} of 500 simulated markets.` }
+      ? { kind: "ok", color: C.jadeInk, label: "On track", detail: `At a steady return, lasts ${untilDetail}.` }
       : succ >= RISK_BAR
-      ? { kind: "warn", color: C.warnInk, label: "Borderline", detail: `Lasts ${untilDetail} at a steady return, and in ${succLabel} of 500 simulated markets.` }
-      : { kind: "risk", color: C.roseInk, label: "At risk in bad markets", detail: `Lasts ${untilDetail} at a steady return, but only in ${succLabel} of 500 simulated markets.` };
+      ? { kind: "warn", color: C.warnInk, label: "Borderline", detail: `At a steady return, lasts ${untilDetail}.` }
+      : { kind: "risk", color: C.roseInk, label: "At risk in bad markets", detail: `At a steady return, lasts ${untilDetail}.` };
   const verdictFill = verdict.kind === "ok" ? C.jade : verdict.kind === "warn" ? C.warn : C.rose;
   const verdictPlain = verdict.label;
   const p0Working = !isRetiredNow(people[0]);
@@ -1169,6 +1169,25 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                     <button className="tap-inline" onClick={() => setPl({ stress: null })} style={{ flexShrink: 0, background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, fontWeight: 600, textDecoration: "underline", padding: 0 }}>Turn off</button>
                   </div>
                 )}
+                {/* The progress bar directly follows the result status; metrics sit below it. */}
+                <div style={{ marginTop: 12 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6, gap: "4px 8px", flexWrap: "wrap" }}>
+                    <span>Chance money lasts <strong style={{ color: verdict.color, fontFamily: F.mono }}>{succLabel}</strong> · target {BAR_PCT}%+</span>
+                    {!pin && (
+                      <button className="no-print tap-inline" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}
+                        style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: succ == null || mcStale ? "default" : "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline" }}>
+                        Pin to compare
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ position: "relative", opacity: mcStale ? 0.6 : 1, transition: "opacity .2s" }}
+                    role="img" aria-label={succ == null ? "Chance money lasts: checking" : `Chance money lasts ${succLabel}; ${BAR_PCT}% or higher is on track.`}>
+                    <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: `${succ == null ? 0 : Math.min(100, succ * 100)}%`, background: verdictFill, borderRadius: 999, transition: "width .3s" }} />
+                    </div>
+                    <span aria-hidden="true" style={{ position: "absolute", left: `${BAR_PCT}%`, top: -3, width: 2, height: 14, marginLeft: -1, background: C.ink, opacity: 0.55, borderRadius: 1 }} />
+                  </div>
+                </div>
                 {retired && (
                   <div className="stat-row stat-strip" style={{ marginTop: 12 }}>
                     {workingNow ? (
@@ -1193,25 +1212,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
                     )}
                   </div>
                 )}
-                {/* The bar is the market odds (what the verdict is based on), with a tick at the on-track bar. */}
-                <div style={{ marginTop: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6, gap: "4px 8px", flexWrap: "wrap" }}>
-                    <span>Chance money lasts <strong style={{ color: verdict.color, fontFamily: F.mono }}>{succLabel}</strong> · target {BAR_PCT}%+</span>
-                    {!pin && (
-                      <button className="no-print tap-inline" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}
-                        style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: succ == null || mcStale ? "default" : "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline" }}>
-                        Pin to compare
-                      </button>
-                    )}
-                  </div>
-                  <div style={{ position: "relative", opacity: mcStale ? 0.6 : 1, transition: "opacity .2s" }}
-                    role="img" aria-label={succ == null ? "Chance money lasts: checking" : `Chance money lasts ${succLabel}; ${BAR_PCT}% or higher is on track.`}>
-                    <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
-                      <div style={{ height: "100%", width: `${succ == null ? 0 : Math.min(100, succ * 100)}%`, background: verdictFill, borderRadius: 999, transition: "width .3s" }} />
-                    </div>
-                    <span aria-hidden="true" style={{ position: "absolute", left: `${BAR_PCT}%`, top: -3, width: 2, height: 14, marginLeft: -1, background: C.ink, opacity: 0.55, borderRadius: 1 }} />
-                  </div>
-                </div>
                 {pin && (() => {
                   const dv = heroValue - pin.total * dfl(pin.t);
                   const dOdds = succ != null && pin.succ != null ? Math.round(succ * 100) - Math.round(pin.succ * 100) : null;

@@ -786,13 +786,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 )}
                 <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(heroTotal)}</span>
                 <HeroContext>{heroContext}</HeroContext>
-                <div style={{ marginTop: 8, fontFamily: F.sans, fontSize: 14, color: C.sub }}>
-                  <span style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</span> contributed · {heroInterest >= 0
-                    ? <><span style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroInterest)}</span> compound growth ({heroShare.toFixed(0)}%)</>
-                    : <><span style={{ color: C.roseInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(Math.abs(heroInterest))}</span> {rate < 0 ? "market loss" : "loss after inflation"}</>}
-                </div>
                 {heroGoalPct != null && (
-                  <div style={{ marginTop: 12, maxWidth: 480 }}>
+                  <div style={{ marginTop: 14, maxWidth: 480 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6 }}>
                       <span>{heroGoalMet
                         ? <span style={{ color: C.jadeInk, fontWeight: 600 }}>✓ {singleView ? "goal reached" : "all goals reached"}</span>
@@ -802,35 +797,31 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                     <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${Math.min(100, heroGoalPct)}%`, background: heroGoalMet ? C.jade : C.gold, borderRadius: 999, transition: "width .2s ease" }} />
                     </div>
-                    {!singleView && realDollars && (
-                      <div style={{ marginTop: 6, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
-                        Same % as Future $. Each child’s balance and goal adjust for their own years until college, so the combined totals here don’t divide to this exact %.
-                      </div>
-                    )}
-                    {!heroGoalMet && (
-                      <div style={{ marginTop: 7, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
-                        {aidPct > 0
-                          ? <>Goal subtracts ~{aidPct}% expected aid. You’re {Math.min(99, Math.floor(heroGoalPct))}% of the way there.</>
-                          : <>Full sticker price. Most families pay less after aid.{" "}
-                            <button className="tap-inline" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
-                              style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>Set expected aid</button>.</>}
-                      </div>
-                    )}
+                    <div style={{ marginTop: 7, fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>
+                      {aidPct > 0 ? `Goal includes ~${aidPct}% expected aid` : "Goal uses full sticker price"} ·{" "}
+                      <button className="tap-inline" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
+                        style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
+                    </div>
                   </div>
                 )}
+                <div style={{ marginTop: 12, fontFamily: F.sans, fontSize: 13, color: C.sub }}>
+                  Contributed <strong style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</strong> · {heroInterest >= 0 ? "Growth" : rate < 0 ? "Market loss" : "Loss after inflation"} <strong style={{ color: heroInterest >= 0 ? C.goldInk : C.roseInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(Math.abs(heroInterest))}</strong>{heroInterest > 0 ? ` (${heroShare.toFixed(0)}%)` : ""}
+                </div>
+                <details className="no-print" style={{ marginTop: 8, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
+                  <summary style={{ cursor: "pointer", color: C.goldInk, fontWeight: 600 }}>How this estimate works</summary>
+                  {!singleView && realDollars && <p style={{ margin: "6px 0 0" }}>The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
+                  <p style={{ margin: "6px 0 0" }}>{aidPct > 0 ? `The goal includes about ${aidPct}% expected aid.` : "The goal uses the full college sticker price; grants and aid may lower what you pay."}</p>
+                </details>
                 {insight && (
-                  <div className="no-print" style={{ marginTop: 12, padding: "10px 14px", borderRadius: 14, background: C.bg, border: `1px solid ${C.panelEdge}`, display: "flex", gap: 10, alignItems: "flex-start" }}>
+                  <div className="no-print insight-strip" style={{ marginTop: 12, padding: "10px 14px", borderRadius: 14, background: C.bg, border: `1px solid ${C.panelEdge}`, display: "flex", gap: 10, alignItems: "flex-start" }}>
                     <span style={{ color: C.goldInk, fontSize: 10, lineHeight: 2, flexShrink: 0 }}>◆</span>
                     <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.5 }}>
                       {insight.type === "compare" ? (
-                        <>Every <strong>$1</strong> you save for <strong style={{ color: insight.young.textColor }}>{insight.young.displayName}</strong> grows to{" "}
-                        <strong style={{ color: insight.young.textColor }}>${insight.ym.toFixed(2)}</strong> by age 18, compared with{" "}
-                        <strong style={{ color: insight.old.textColor }}>${insight.om.toFixed(2)}</strong> for <strong style={{ color: insight.old.textColor }}>{insight.old.displayName}</strong>.{" "}
-                        <span style={{ color: C.sub }}>{insight.young.displayName} has {insight.young.yrs - insight.old.yrs} more year{insight.young.yrs - insight.old.yrs === 1 ? "" : "s"} to compound.</span></>
+                        <>Each $1 for <strong style={{ color: insight.young.textColor }}>{insight.young.displayName}</strong> grows to{" "}
+                        <strong style={{ color: insight.young.textColor }}>${insight.ym.toFixed(2)}</strong> by 18, vs. <strong style={{ color: insight.old.textColor }}>${insight.om.toFixed(2)}</strong> for{" "}
+                        <strong style={{ color: insight.old.textColor }}>{insight.old.displayName}</strong>. {insight.young.displayName} has {insight.young.yrs - insight.old.yrs} extra years to grow.</>
                       ) : (
-                        <>Every <strong>$1</strong> you save for <strong style={{ color: insight.c.textColor }}>{insight.c.displayName}</strong> grows to{" "}
-                        <strong style={{ color: insight.c.textColor }}>${insight.mult.toFixed(2)}</strong> by age 18.{" "}
-                        <span style={{ color: C.sub }}>The earlier you start, the more each dollar compounds.</span></>
+                        <>Each $1 for <strong style={{ color: insight.c.textColor }}>{insight.c.displayName}</strong> grows to <strong style={{ color: insight.c.textColor }}>${insight.mult.toFixed(2)}</strong> by 18.</>
                       )}
                     </p>
                   </div>
