@@ -469,8 +469,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const heroGoalPct = heroGoalNom > 0 ? (heroNomBal / heroGoalNom) * 100 : null;
   const heroGoalMet = heroGoalNom > 0 && heroNomBal >= heroGoalNom - Math.max(1, heroGoalNom * 0.001);
   const heroContext = singleView
-    ? `At age ${scrub == null ? 18 : Math.round(scrub)}`
-    : scrub == null ? "Combined balance when each child turns 18" : `Combined balance at age ${Math.round(scrub)}`;
+    ? `College savings · ${scrub == null ? `when ${shown[0]?.displayName || "your child"} turns 18` : `at age ${Math.round(scrub)}`}`
+    : scrub == null ? "Combined college savings · when each child turns 18" : `Combined college savings · at age ${Math.round(scrub)}`;
   // Keyboard scrub over the chart (ages are whole years from the youngest shown child to 18).
   const minShownAge = Math.min(...shown.map((c) => c.age));
   const chartKeys = (e) => {
