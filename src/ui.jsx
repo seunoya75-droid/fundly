@@ -644,8 +644,8 @@ export function baseCss() {
           .head-actions{ flex-direction: row !important; align-items: center !important; justify-content: space-between; gap: 8px !important; }
           .head-privacy{ display: none !important; }
           .stat-strip{ grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; }
-          .stat-strip > div{ padding: 8px 7px !important; }
-          .stat-strip .stat-label{ font-size: 11px !important; letter-spacing: 0 !important; }
+          .stat-strip > div{ padding: 8px 5px !important; }
+          .stat-strip .stat-label{ font-size: 11px !important; letter-spacing: -0.03em !important; }
           .stat-strip .stat-sub{ font-size: 12px !important; line-height: 1.25 !important; }
           .stat-strip .stat-val{ font-size: clamp(12.5px, 3.5vw, 14.5px) !important; }
           .show-narrow{ display: inline !important; }
