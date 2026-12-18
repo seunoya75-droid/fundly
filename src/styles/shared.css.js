@@ -101,6 +101,16 @@ export function sharedCss(C, F) {
 .chart-meta-note{display:inline}
 .chart-meta-link{color:${C.goldInk};text-decoration:none;font-weight:500;white-space:nowrap;margin-left:4px}
 .chart-meta-link:hover{text-decoration:underline}
-@media (pointer: coarse){.chart-meta-link{margin-left:8px}}
+.site-foot{margin-top:48px;padding:24px 0 20px;border-top:1px solid ${C.panelEdge};scroll-margin-top:20px;font-family:${F.sans}}
+.site-foot-bar{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.site-foot-priv{margin:0;display:inline-flex;align-items:center;gap:7px;font-size:13px;color:${C.sub};line-height:1.5}
+.site-foot-priv strong{color:${C.ink};font-weight:500}
+.site-foot-links{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px}
+.site-foot-link{color:${C.goldInk};text-decoration:none;font-weight:600;white-space:nowrap}
+.site-foot-link:hover{text-decoration:underline}
+.site-foot-sub{color:${C.sub};text-decoration:none;font-weight:500;white-space:nowrap}
+.site-foot-sub:hover{color:${C.ink};text-decoration:underline}
+@media (hover: hover) and (pointer: fine){.site-foot-link,.site-foot-sub{display:inline-flex;align-items:center;min-height:26px}}
+@media (pointer: coarse){.chart-meta-link{margin-left:8px}.site-foot-links{gap:18px}}
 `;
 }

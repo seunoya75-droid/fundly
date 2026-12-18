@@ -762,7 +762,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       </div>
 
       <div className="screen-view u-Retirement-6" >
-        <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} />
+        <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} aboutHref="/about/#retirement" />
         <StaleNote stale={retirementStale()} what="tax rules, Social Security and Medicare figures" year={RETIREMENT_DATA_YEAR} />
 
         <PageHeader anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
@@ -790,7 +790,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <ResultCard accBreakdown={accBreakdown} age0={age0} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} infl={infl} insight={insight} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} pin={pin} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPin={setPin} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
 
             <div className="no-print tap-tail chart-meta">
-              <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="#about" className="tap-inline chart-meta-link">About →</a></span>
+              <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="/about/#retirement" target="_blank" rel="noopener noreferrer" className="tap-inline chart-meta-link">About &amp; FAQ →</a></span>
             </div>
 
             <PanelGroup label="Strengthen your plan">

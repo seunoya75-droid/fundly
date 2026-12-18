@@ -437,7 +437,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
       <div className="screen-view u-College-6" >
 
-        <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} />
+        <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} aboutHref="/about/#college" />
         <StaleNote stale={collegeStale() || (!!taxState && stateTaxStale())} what="college costs and state 529 rules" year={`${COLLEGE_DATA_YEAR}–${String(COLLEGE_DATA_YEAR + 1).slice(2)}`} />
 
         <PageHeader anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
@@ -480,7 +480,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             </div>
 
             <div className="no-print tap-tail chart-meta">
-              <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="#about" className="tap-inline chart-meta-link">About →</a></span>
+              <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="/about/#college" target="_blank" rel="noopener noreferrer" className="tap-inline chart-meta-link">About &amp; FAQ →</a></span>
             </div>
 
             <SectionGroup label="Inputs and data">

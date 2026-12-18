@@ -18,7 +18,7 @@ const open = async (path, opts = {}) => {
   await page.waitForTimeout(path.startsWith("#") ? 3500 : 600);
   return { ctx, page };
 };
-const PAGES = ["#college", "#retirement", "legal/", "529-tax-deduction/", "529-tax-deduction/texas/", "early-retirement-rule-of-55/"];
+const PAGES = ["#college", "#retirement", "about/", "legal/", "529-tax-deduction/", "529-tax-deduction/texas/", "early-retirement-rule-of-55/"];
 
 { // 1. The header sits on the same edges on every page type.
   const edges = [];
@@ -36,7 +36,7 @@ const PAGES = ["#college", "#retirement", "legal/", "529-tax-deduction/", "529-t
 }
 
 { // 2. Landmarks: one main, a header, every visible region named.
-  for (const p of ["#college", "#retirement", "legal/"]) {
+  for (const p of ["#college", "#retirement", "about/", "legal/"]) {
     const { ctx, page } = await open(p);
     const r = await page.evaluate(() => ({
       mains: document.querySelectorAll("main, [role=main]").length,
@@ -67,7 +67,7 @@ const PAGES = ["#college", "#retirement", "legal/", "529-tax-deduction/", "529-t
 }
 
 { // 4. Touch: every visible control is at least 44px in both directions on a coarse pointer.
-  for (const p of ["#college", "#retirement", "legal/"]) {
+  for (const p of ["#college", "#retirement", "about/", "legal/"]) {
     const { ctx, page } = await open(p, { ...devices["Pixel 7"], serviceWorkers: "block" });
     const small = await page.evaluate(() => [...document.querySelectorAll("a[href], button, select, input:not([type=hidden]):not([type=range]), summary, [role=tab], [role=radio], [role=switch]")]
       .filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && !e.closest("[hidden], .print-report, .sr-only"); })

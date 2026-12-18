@@ -106,7 +106,20 @@ describe("SEO routes", () => {
     expect(legalMain).not.toContain("—");
     expect(legalMain.replace(/&amp;/g, "&")).not.toContain(";");
 
+    const about = fs.readFileSync(path.join(dist, "about/index.html"), "utf8");
+    expect(about).toContain('"@type":"FAQPage"');
+    expect(about).toContain('<script src="/theme.js"></script>');
+    expect(about).toContain('id="retirement"');
+    expect(about).toContain('id="college"');
+    expect(about).toContain('id="privacy"');
+    expect(about).toContain("older living spouse’s age");
+    expect(about).toMatch(/traditional IRA workplace-plan deductibility phase-outs/i);
+    const aboutMain = about.match(/<main>([\s\S]*?)<\/main>/)?.[1] || "";
+    expect(aboutMain).not.toContain("—");
+    expect(aboutMain.replace(/&amp;/g, "&")).not.toContain(";");
+
     const sitemap = fs.readFileSync(path.join(dist, "sitemap.xml"), "utf8");
+    expect(sitemap).toContain("https://fundlysavings.com/about/");
     expect(sitemap).toContain("https://fundlysavings.com/legal/");
     for (const rel of ["s/index.html", "s/plan/index.html", "s/anon/index.html", "s/template/index.html", "s/qr/index.html", "start/from-share/index.html"]) {
       const html = fs.readFileSync(path.join(dist, rel), "utf8");

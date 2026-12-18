@@ -490,7 +490,7 @@ export function Row({ label, value, color, bold }) {
 }
 
 // ── Shell pieces shared by every planner ─────────────────
-export function TopNav({ theme, setTheme, goalPicker }) {
+export function TopNav({ theme, setTheme, goalPicker, aboutHref = "/about/" }) {
   return (
     <header className="no-print topbar u-ui-45" >
       <a className="tap brand-link u-ui-46" href="/" aria-label="Fundly home" >◆ FUNDLY</a>
@@ -498,7 +498,7 @@ export function TopNav({ theme, setTheme, goalPicker }) {
       {goalPicker}
       <nav className="tapnav u-ui-48" >
         <a className="tap u-ui-49" href="#how" >How it works</a>
-        <a className="tap u-ui-49" href="#about" >About</a>
+        <a className="tap u-ui-49" href={aboutHref} target="_blank" rel="noopener noreferrer" >About</a>
         <button className="theme-btn u-ui-50" onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
           aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
           title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}

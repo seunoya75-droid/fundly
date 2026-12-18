@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { STATE_TAX, BIG, stateSlug } from "../src/stateTax.js";
 import { RETIREMENT_SEO_PAGES } from "../src/seoRoutes.js";
-import { STATE_TAX_DATA_YEAR, RETIREMENT_DATA_YEAR } from "../src/dataFreshness.js";
+import { STATE_TAX_DATA_YEAR, RETIREMENT_DATA_YEAR, COLLEGE_DATA_YEAR } from "../src/dataFreshness.js";
 
 const DIST = path.resolve("dist");
 const SITE = "https://fundlysavings.com";
@@ -260,7 +260,7 @@ const hubHtml = `<!DOCTYPE html>
     </div>
     </main>
     <footer class="foot">
-      <p style="margin:0 0 8px">State 529 rules as of ${STATE_TAX_DATA_YEAR} (Tax Foundation &amp; savingforcollege.com). Calculations run in your browser, and visits are counted with cookieless Cloudflare Web Analytics. <a href="/#college">Open College Calculator →</a> · <a href="/#retirement">Open Retirement Calculator →</a> · <a href="/legal/">Terms &amp; Privacy</a> · <a href="/licenses.txt">Licenses</a></p>
+      <p style="margin:0 0 8px">State 529 rules as of ${STATE_TAX_DATA_YEAR} (Tax Foundation &amp; savingforcollege.com). Calculations run in your browser, and visits are counted with cookieless Cloudflare Web Analytics. <a href="/#college">Open College Calculator →</a> · <a href="/#retirement">Open Retirement Calculator →</a> · <a href="/about/">About &amp; FAQ</a> · <a href="/legal/">Terms &amp; Privacy</a> · <a href="/licenses.txt">Licenses</a></p>
       <p style="margin:0 auto;max-width:68ch;font-size:12px;line-height:1.55">Fundly produces hypothetical estimates for educational use only. Nothing here is financial, investment, tax, or legal advice, and using the site does not create an advisory or fiduciary relationship. Tax laws, caps, and rates change over time, and all results are provided “as is” with no guarantee of accuracy, so check your numbers with a qualified professional before making financial decisions.</p>
     </footer>
   </div>
@@ -309,7 +309,200 @@ for (const [rel, shareTitle, shareDesc] of [
   writeFile(rel, sHtml);
 }
 
+// 4.5 Build dedicated About & FAQ page (/about/index.html)
+const aboutFaqs = {
+  retirement: [
+    [
+      "How does the retirement calculator project my savings and spending?",
+      `We follow your household year by year from today to your plan age, saving while you work and drawing down in retirement in the order you pick. The math uses the announced ${RETIREMENT_DATA_YEAR} contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, 3.8% net investment income tax, and Medicare IRMAA surcharges (based on income two years earlier and counted with healthcare), all indexed for inflation. You can set employer contributions as a match or an automatic percent of pay, and add the Saver’s Match estimate or annual investment fees if you want. State tax uses one flat rate.`,
+    ],
+    [
+      "Why does “Good vs. bad markets” differ from the main Savings curve?",
+      "The main Savings curve uses one steady average return every year. Real markets don’t grow in a straight line, and a drop right around the year you retire hurts much more than one later because you’re pulling money out while balances are down. “Good vs. bad markets” and the “Chance money lasts” score test your plan across 500 simulated markets. You can also flip on the −25% crash test to see how a rough first year of retirement hits your plan.",
+    ],
+    [
+      "How do you handle Social Security, RMDs, Rule of 55, and couples?",
+      "We estimate Social Security from your current pay and covered work years, or you can type in your age-67 benefit from ssa.gov for a closer number. We pool accounts by type (pre-tax, Roth, and taxable, combining joint and individual brokerage accounts for couples), so required minimum distributions apply to the pooled pre-tax balance using the older living spouse’s age. Before 59½, the Rule of 55 covers only the eligible current-employer 401(k) or 403(b) balance you enter for someone retiring at 55 or later. Traditional IRAs and a spouse’s accounts don’t qualify through them. We assume both partners live to your plan age unless you turn on the surviving-spouse test, which adds single filing, the larger Social Security check, survivor spending, optional pension continuation, and common-law or community-property cost-basis step-up.",
+    ],
+    [
+      "What does the retirement model leave out?",
+      "We leave out long-term-care costs (build them into your healthcare or spending inputs), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (we treat traditional IRA contributions under “other saving” as deductible up to the annual IRA limit), state-specific tax rules beyond the flat rate, taxable interest and dividends, home equity, and part-time work. The optional Saver’s Match estimate assumes you qualify and doesn’t reduce contributions for recent account distributions. The surviving-spouse test is one what-if scenario, not a probability.",
+    ],
+  ],
+  college: [
+    [
+      "How does the 529 college fund calculator work?",
+      `It projects a 529 plan or index-fund account with monthly deposits and monthly compounding (net of any expense ratio you enter in Assumptions) for up to four children side by side. Unlike a regular taxable account, 529 growth is federal-tax-free when you spend it on qualified education costs. School-tier targets start from College Board ${COLLEGE_DATA_YEAR} to ${COLLEGE_DATA_YEAR + 1} national averages and rise around 5% a year.`,
+    ],
+    [
+      "Why do projections stop at age 18 with a steady return?",
+      "Each child’s target is the projected four-year cost (minus any expected aid you enter) saved by age 18. We don’t count growth during the college years, which errs on the safe side. Projections assume one steady return every year. Real markets don’t move in straight lines, and many 529 plans shift toward bonds as college gets closer, so treat these numbers as a long-run guide rather than a guarantee.",
+    ],
+    [
+      "How do you estimate state 529 tax deductions and credits?",
+      `We use ${STATE_TAX_DATA_YEAR} state deduction caps, tax credit rates, per-child or per-return limits, and tax-parity rules across all 50 states and DC. You can edit the default state tax rate in the calculator to match your bracket, or check every state on our 50-state 529 rules page.`,
+    ],
+    [
+      "What’s the difference between Future $ and Today’s $?",
+      "Future $ shows the actual balances in the year each child turns 18 (or when you retire). Today’s $ divides those future numbers back by inflation so you can read everything in today’s buying power. Switching views never changes your underlying savings plan, monthly deposit needed, or chance of lasting.",
+    ],
+  ],
+  privacy: [
+    [
+      "Do my numbers ever leave my browser?",
+      "No. Fundly has no accounts, logins, or backend database. Every calculation, market run, chart, CSV export, and printable PDF happens locally on your device. We count aggregate page visits with cookieless Cloudflare Web Analytics, which strips URL fragments and never sees anything you type.",
+    ],
+    [
+      "How do share links work without a server?",
+      "When you copy a share link, we put your inputs right into the URL after #p= or #r=. Browsers don’t send that part of a link to web servers. For public posts, pick Anonymized (removes personal names) or Blank template (removes names and personal balances). Full legal and privacy terms live on our Terms & Privacy page.",
+    ],
+  ],
+};
+const allAboutFaqs = [...aboutFaqs.retirement, ...aboutFaqs.college, ...aboutFaqs.privacy];
+const aboutJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: allAboutFaqs.map(([q, a]) => ({
+    "@type": "Question",
+    name: q,
+    acceptedAnswer: { "@type": "Answer", text: a },
+  })),
+};
+const renderFaqList = (items, openFirst = false) => items.map(([q, a], i) => `        <details class="faq"${openFirst && i === 0 ? " open" : ""}>
+          <summary><span>${esc(q)}</span><span class="chev" aria-hidden="true">▾</span></summary>
+          <p>${esc(a)}</p>
+        </details>`).join("\n");
+
+const aboutHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Fundly &amp; Frequently Asked Questions | Fundly</title>
+  <meta name="description" content="How Fundly’s college 529 and retirement calculators work, what tax and Social Security rules they model, common FAQs, official sources, and privacy details." />
+  <link rel="canonical" href="${SITE}/about/" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta property="og:title" content="About Fundly &amp; Frequently Asked Questions | Fundly" />
+  <meta property="og:description" content="Methodology, assumptions, official sources, and FAQs for Fundly’s browser-local college and retirement planners." />
+  <meta property="og:url" content="${SITE}/about/" />
+  <meta property="og:image" content="${SITE}/og.png" />
+  <script type="application/ld+json">${JSON.stringify(aboutJsonLd).replace(/</g, "\\u003c")}</script>
+  <script src="/theme.js"></script>
+  <style>
+    :root { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#895F12; --jade:#127159; --pill:#F0ECE2; }
+    :root[data-theme="dark"] { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --jade:#4FC2A3; --pill:#1C232D; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --jade:#4FC2A3; --pill:#1C232D; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,sans-serif; line-height:1.6; }
+    .wrap { max-width:1218px; margin:0 auto; padding:28px 20px 64px; }
+    main { max-width:740px; }
+    .top { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px; flex-wrap:wrap; }
+    .brand { color:var(--gold); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-weight:700; font-size:13px; text-decoration:none; letter-spacing:.06em; }
+    .nav { display:flex; flex-wrap:wrap; gap:10px 18px; }
+    .nav a { color:var(--sub); text-decoration:none; font-size:13.5px; }
+    .nav a:hover { color:var(--ink); }
+    h1 { font-family:Georgia,serif; font-size:clamp(28px,4.5vw,40px); line-height:1.12; margin:0 0 10px; letter-spacing:-.02em; }
+    .lead { font-size:15px; color:var(--sub); margin:0 0 20px; max-width:62ch; }
+    .jump { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 28px; }
+    .jump a { display:inline-block; padding:6px 12px; border-radius:8px; background:var(--pill); border:1px solid var(--edge); color:var(--ink); font-size:13px; font-weight:500; text-decoration:none; }
+    .jump a:hover { border-color:var(--gold); color:var(--gold); }
+    .sec { margin-bottom:28px; scroll-margin-top:20px; }
+    h2 { font-family:Georgia,serif; font-size:22px; line-height:1.25; margin:0 0 12px; letter-spacing:-.01em; }
+    .card { background:var(--panel); border:1px solid var(--edge); border-radius:14px; overflow:hidden; }
+    details.faq { border-top:1px solid var(--edge); }
+    details.faq:first-child { border-top:none; }
+    details.faq summary { list-style:none; cursor:pointer; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; gap:14px; font-size:15px; font-weight:600; color:var(--ink); line-height:1.4; }
+    details.faq summary::-webkit-details-marker { display:none; }
+    details.faq summary:hover { color:var(--gold); }
+    details.faq .chev { color:var(--sub); font-size:13px; transition:transform .18s; flex-shrink:0; }
+    details.faq[open] .chev { transform:rotate(180deg); }
+    details.faq p { margin:0; padding:0 20px 18px; font-size:14.5px; color:var(--sub); line-height:1.65; }
+    .src-card { background:var(--panel); border:1px solid var(--edge); border-radius:14px; padding:20px 22px; }
+    .src-card ul { margin:0 0 14px; padding-left:20px; color:var(--sub); font-size:14px; }
+    .src-card li { margin:6px 0; }
+    .src-card p { margin:0; font-size:14px; color:var(--sub); }
+    a { color:var(--gold); }
+    .foot { margin-top:32px; font-size:12.5px; color:var(--sub); text-align:center; }
+    .foot p { margin:0 auto 8px; max-width:68ch; line-height:1.55; }
+    .foot a { color:var(--gold); text-decoration:underline; text-underline-offset:2px; }
+    @media (hover: hover) and (pointer: fine) { .foot a { display:inline-flex; align-items:center; min-height:26px; } }
+    @media (pointer: coarse) { .brand, .nav a, .jump a, .foot a, details.faq summary { min-height:44px; } .brand, .nav a, .jump a, .foot a { display:inline-flex; align-items:center; } .src-card a { display:inline-flex; align-items:center; min-height:44px; margin:-10px 0; padding:10px 0; box-sizing:border-box; } }
+    @media (max-width:520px) { details.faq summary { padding:14px 16px; } details.faq p { padding:0 16px 16px; } .src-card { padding:18px 16px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/">◆ FUNDLY</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/#college">College calculator</a>
+        <a href="/#retirement">Retirement calculator</a>
+        <a href="/529-tax-deduction/">529 state rules</a>
+        <a href="/legal/">Terms &amp; Privacy</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>About Fundly &amp; FAQs</h1>
+      <p class="lead">How our college 529 and retirement planners work, what the math includes and leaves out, and how your numbers stay private in your browser.</p>
+
+      <nav class="jump" aria-label="On this page">
+        <a href="#retirement">Retirement FAQs</a>
+        <a href="#college">College 529 FAQs</a>
+        <a href="#privacy">Privacy &amp; sharing</a>
+        <a href="#sources">Sources &amp; contact</a>
+      </nav>
+
+      <section id="retirement" class="sec" aria-labelledby="ret-h">
+        <h2 id="ret-h">Retirement calculator FAQs</h2>
+        <div class="card">
+${renderFaqList(aboutFaqs.retirement, true)}
+        </div>
+      </section>
+
+      <section id="college" class="sec" aria-labelledby="col-h">
+        <h2 id="col-h">College 529 calculator FAQs</h2>
+        <div class="card">
+${renderFaqList(aboutFaqs.college, true)}
+        </div>
+      </section>
+
+      <section id="privacy" class="sec" aria-labelledby="priv-h">
+        <h2 id="priv-h">Privacy &amp; sharing</h2>
+        <div class="card">
+${renderFaqList(aboutFaqs.privacy, true)}
+        </div>
+      </section>
+
+      <section id="sources" class="sec" aria-labelledby="src-h">
+        <h2 id="src-h">Official sources &amp; contact</h2>
+        <div class="src-card">
+          <ul>
+            <li><a href="https://www.irs.gov/newsroom/401k-limit-increases-to-25500-for-2027-ira-limit-remains-7500" target="_blank" rel="noopener noreferrer">IRS 2027 contribution limits</a> &amp; <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noopener noreferrer">IRS Pub. 590-B (RMDs)</a></li>
+            <li><a href="https://www.ssa.gov/news/en/cola/factsheets/2027.html" target="_blank" rel="noopener noreferrer">SSA 2027 fact sheet</a> &amp; <a href="https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles" target="_blank" rel="noopener noreferrer">CMS 2027 Medicare premiums</a></li>
+            <li><a href="https://www.fidelity.com/viewpoints/retirement/how-much-do-i-need-to-retire" target="_blank" rel="noopener noreferrer">Fidelity retirement savings guidelines</a></li>
+            <li><a href="https://research.collegeboard.org/trends/college-pricing" target="_blank" rel="noopener noreferrer">College Board, Trends in College Pricing ${COLLEGE_DATA_YEAR}</a></li>
+            <li><a href="/529-tax-deduction/">50-state 529 tax rules (${STATE_TAX_DATA_YEAR})</a> via <a href="https://www.savingforcollege.com/article/how-much-is-your-state-s-529-plan-tax-deduction-really-worth" target="_blank" rel="noopener noreferrer">Saving for College</a> &amp; <a href="https://taxfoundation.org/data/all/state/state-income-tax-rates/" target="_blank" rel="noopener noreferrer">Tax Foundation</a></li>
+          </ul>
+          <p>Questions or feedback? Email <a href="mailto:fundlysavings@gmail.com">fundlysavings@gmail.com</a>. Full legal terms and open-source notices live in <a href="/legal/">Terms &amp; Privacy</a> and <a href="/licenses.txt">Licenses</a>.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p><a href="/#college">Open College Calculator →</a> · <a href="/#retirement">Open Retirement Calculator →</a> · <a href="/529-tax-deduction/">50-state 529 rules</a> · <a href="/legal/">Terms &amp; Privacy</a></p>
+      <p>Fundly produces hypothetical estimates for educational use only. Nothing here is financial, investment, tax, or legal advice, and using the site does not create an advisory or fiduciary relationship. Tax laws, benefit formulas, and costs change over time, and all results are provided “as is” with no guarantee of accuracy, so check your numbers with a qualified professional before making financial decisions.</p>
+    </footer>
+  </div>
+</body>
+</html>
+`;
+writeFile("about/index.html", aboutHtml);
+
 // 5. Write complete sitemap.xml into dist/
+sitemapUrls.push({ loc: `${SITE}/about/`, priority: "0.7" });
 sitemapUrls.push({ loc: `${SITE}/legal/`, priority: "0.3" });
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

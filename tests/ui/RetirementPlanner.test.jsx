@@ -204,8 +204,7 @@ describe("Retirement planner smoke", () => {
     fireEvent.click(screen.getByRole("button", { name: /Taxes in retirement/ }));
     fireEvent.click(screen.getByRole("button", { name: /Readiness checkpoints/ }));
     expect(document.body.textContent).not.toMatch(/\bNaN\b/);
-    expect(document.body.textContent).toMatch(/older living spouse’s age/);
-    expect(document.body.textContent).toMatch(/traditional IRA workplace-plan deductibility phase-outs/i);
+    expect(screen.getAllByRole("link", { name: /About & FAQ/i }).length).toBeGreaterThan(0);
   }, 20000);
 
   it("typing multi-digit ages in Field textboxes never clamps on the first digit or switches to Already retired, and shows Example plan pill until edited", () => {
