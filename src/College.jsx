@@ -377,7 +377,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
   return (
     <>
-      <div className="no-print u-College-1" style={{ transform: showBar ? "translateY(0)" : "translateY(-100%)" }}>
+      <div role="region" aria-label="Plan summary" className="no-print u-College-1" style={{ transform: showBar ? "translateY(0)" : "translateY(-100%)" }}>
         <div className="u-College-2">
           <span className="u-College-3">◆</span>
           {computed.map((c) => (

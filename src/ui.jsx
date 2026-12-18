@@ -465,7 +465,7 @@ export function Row({ label, value, color, bold }) {
 // ── Shell pieces shared by every planner ─────────────────
 export function TopNav({ theme, setTheme, goalPicker }) {
   return (
-    <div className="no-print topbar u-ui-45" >
+    <header className="no-print topbar u-ui-45" >
       <a className="tap brand-link u-ui-46" href="/" aria-label="Fundly home" >◆ FUNDLY</a>
       {goalPicker && <span className="nav-sep u-ui-47" aria-hidden="true"  />}
       {goalPicker}
@@ -485,7 +485,7 @@ export function TopNav({ theme, setTheme, goalPicker }) {
           )}
         </button>
       </nav>
-    </div>
+    </header>
   );
 }
 

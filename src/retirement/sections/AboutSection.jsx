@@ -2,7 +2,7 @@ import { C, F, SectionLabel } from "../../ui.jsx";
 
 export function AboutSection({  }) {
   return (
-    <section id="about" className="u-retirement-sections-AboutSection-1">
+    <section id="about" aria-label="About" className="u-retirement-sections-AboutSection-1">
           <SectionLabel color={C.jadeInk}>About</SectionLabel>
           <div  className="grid u-retirement-sections-AboutSection-2">
             <div className="panel-card u-retirement-sections-AboutSection-3" >

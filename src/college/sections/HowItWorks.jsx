@@ -2,7 +2,7 @@ import { C, F, SectionLabel, Step } from "../../ui.jsx";
 
 export function HowItWorks({  }) {
   return (
-    <section id="how" className="u-college-sections-HowItWorks-1">
+    <section id="how" aria-label="How it works" className="u-college-sections-HowItWorks-1">
           <SectionLabel color={C.goldInk}>How it works</SectionLabel>
           <h2 className="u-college-sections-HowItWorks-2">One plan, a goal for each child.</h2>
           <div className="u-college-sections-HowItWorks-3">

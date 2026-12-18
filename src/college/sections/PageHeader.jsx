@@ -2,7 +2,7 @@ import { C, F, MenuItem, ShareMenu, menuKeys, preloadQr } from "../../ui.jsx";
 
 export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, isExampleNumbers, menuBtnRef, menuOpen, planUrl, setMenuOpen, setQrRequested, templateUrl }) {
   return (
-    <header id="calculator" className="m-head u-college-sections-PageHeader-1" >
+    <section id="calculator" aria-label="Calculator" className="m-head u-college-sections-PageHeader-1" >
           <div className="u-college-sections-PageHeader-2">
             <div className="hide-narrow u-college-sections-PageHeader-3" >Long-term growth projection</div>
             <h1 className="m-title u-college-sections-PageHeader-4" >
@@ -34,6 +34,6 @@ export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, i
               <span className="show-narrow">Nothing is stored on a server.</span>
             </div>
           </div>
-        </header>
+        </section>
   );
 }

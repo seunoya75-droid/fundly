@@ -220,7 +220,7 @@ const hubHtml = `<!DOCTYPE html>
     .badge.ok { color:var(--jade); border-color:currentColor; }
     .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; }
     .foot { margin-top:28px; font-size:12.5px; color:var(--sub); text-align:center; }
-    .foot a { color:var(--gold); text-decoration:none; }
+    .foot a { color:var(--gold); text-decoration:underline; text-underline-offset:2px; }
     @media (pointer: coarse) { .brand, .nav a, td a, .foot a { display:inline-flex; align-items:center; min-height:44px; } td { padding-top:4px; padding-bottom:4px; } }
     @media (max-width:640px) { .hide-sm { display:none; } td, th { padding:10px 12px; } }
   </style>

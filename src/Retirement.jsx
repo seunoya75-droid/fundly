@@ -629,7 +629,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
   return (
     <>
-      <div className="no-print u-Retirement-2" style={{ transform: showBar ? "translateY(0)" : "translateY(-100%)" }}>
+      <div role="region" aria-label="Plan summary" className="no-print u-Retirement-2" style={{ transform: showBar ? "translateY(0)" : "translateY(-100%)" }}>
         <div className="u-Retirement-3">
           <span className="u-Retirement-4">◆</span>
           <BarStat color={C.palette[3]} label={<span className="hide-narrow">{atToday && retired ? "Saved today" : "At retirement"}</span>} value={fmt(heroValue)} strong />
