@@ -52,7 +52,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   });
   const [real, setReal] = useState(() => (boot ? boot.real : true));
   const [view, setView] = useState("balance");
-  const [scrub, setScrub] = useState(null); // age under the pointer on the Savings chart (the hero follows it)
+  const [scrub, setScrub] = useState(null); // age under the pointer or keyboard slider
+  const switchView = (next) => { setView(next); setScrub(null); };
   const [open, setOpen] = useState(() => {
     const p = preset?.openPanel;
     return p && p !== "ss" ? { [p]: true } : {};
@@ -358,16 +359,17 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   // balance chart data
   const chartData = useMemo(() => rows.map((r) => {
     const d = dfl(r.t);
-    return { age: r.age, year: r.year, P: r.P * d, R: r.R * d, X: r.X * d };
-  }), [rows, real, infl]);
+    return { age: r.age, age2: n === 2 ? r.age2 : undefined, year: r.year, P: r.P * d, R: r.R * d, X: r.X * d };
+  }), [rows, real, infl, n]);
   const incomeData = useMemo(() => rows.filter((r) => r.t >= fr.t && r.need > 0).map((r) => {
     const d = dfl(r.t);
-    return { age: r.age, ss: r.ss * d, pension: r.pension * d, earn: Math.max(0, r.netWork) * d, wP: r.wP * d, wR: r.wR * d, wX: r.wX * d, gap: r.shortfall * d, surplus: r.surplus || 0, line: (r.need + r.tax) * d, tax: r.tax * d, fed: r.fedTax * d, state: r.stateTax * d, pen: r.penalty * d };
-  }), [rows, real, infl, fr.t]);
+    return { age: r.age, age2: n === 2 ? r.age2 : undefined, year: r.year, ss: r.ss * d, pension: r.pension * d, earn: Math.max(0, r.netWork) * d, wP: r.wP * d, wR: r.wR * d, wX: r.wX * d, gap: r.shortfall * d, surplus: r.surplus || 0, line: (r.need + r.tax) * d, tax: r.tax * d, fed: r.fedTax * d, state: r.stateTax * d, pen: r.penalty * d };
+  }), [rows, real, infl, fr.t, n]);
   const mcData = useMemo(() => (mc?.bands ?? []).map((b, t) => {
     const d = dfl(t);
-    return { age: age0 + t, base: b.p10 * d, lo: (b.p50 - b.p10) * d, hi: (b.p90 - b.p50) * d, p50: b.p50 * d };
-  }), [mc, real, infl, age0]);
+    const r = rows[t];
+    return { age: age0 + t, age2: n === 2 ? (r ? r.age2 : people[1].age + t) : undefined, year: r ? r.year : undefined, base: b.p10 * d, lo: (b.p50 - b.p10) * d, hi: (b.p90 - b.p50) * d, p50: b.p50 * d };
+  }), [mc, real, infl, age0, rows, n, people]);
 
   const scrubRow = view === "balance" && scrub != null ? chartData.find((d) => d.age === scrub) : null;
   const hasB = { P: chartData.some((d) => d.P > 0.5), R: chartData.some((d) => d.R > 0.5), X: chartData.some((d) => d.X > 0.5) };
@@ -396,6 +398,64 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     });
     return out;
   })();
+
+  // Direct labels on the Market range chart (Strong / Typical / Weak), placed where the bands are widest away from edges.
+  const mcLabels = (() => {
+    if (!mcData.length) return [];
+    const lo = age0 + res.T * 0.25, hi = age0 + res.T * 0.85, gapYrs = Math.max(3, Math.round(res.T * 0.08));
+    const cands = mcData.filter((d) => d.age >= lo && d.age <= hi && !(retired && Math.abs(d.age - fr.age) < gapYrs));
+    const pk = (cands.length ? cands : mcData).reduce((a, d) => ((d.lo + d.hi) > (a.lo + a.hi) ? d : a), (cands.length ? cands : mcData)[0]);
+    const out = [];
+    const top = pk.base + pk.lo + pk.hi;
+    if (pk.hi > yTop * 0.08) out.push({ x: pk.age, y: pk.p50 + pk.hi * 0.55, l: "Strong" });
+    if (top > yTop * 0.12) out.push({ x: pk.age, y: pk.p50, l: "Typical" });
+    if (pk.lo > yTop * 0.08) out.push({ x: pk.age, y: pk.base + pk.lo * 0.45, l: "Weak" });
+    return out;
+  })();
+
+  // Keyboard scrub over the active Retirement chart (mirrors College's role="slider" over age).
+  const activeSeries = view === "balance" ? chartData : view === "odds" ? mcData : incomeData;
+  const scrubMin = activeSeries.length ? activeSeries[0].age : age0;
+  const scrubMax = activeSeries.length ? activeSeries[activeSeries.length - 1].age : age0 + res.T;
+  const scrubDefault = view === "balance" && retired ? fr.age : scrubMax;
+  const scrubCur = scrub != null ? Math.min(scrubMax, Math.max(scrubMin, scrub)) : scrubDefault;
+  const activeScrubRow = scrub != null ? activeSeries.find((d) => d.age === scrubCur) : null;
+  const chartKeys = (e) => {
+    const cur = scrub ?? scrubDefault;
+    const next = { ArrowLeft: cur - 1, ArrowDown: cur - 1, ArrowRight: cur + 1, ArrowUp: cur + 1, Home: scrubMin, End: scrubMax, Escape: null }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    if (next === null) { setScrub(null); return; }
+    setScrub(Math.min(scrubMax, Math.max(scrubMin, next)));
+  };
+  const scrubReadout = (() => {
+    if (!activeScrubRow || view === "balance") return null;
+    const yr = activeScrubRow.year ? ` (${activeScrubRow.year})` : "";
+    const ageLabel = n === 2 && activeScrubRow.age2 != null ? `Ages ${activeScrubRow.age} / ${activeScrubRow.age2}${yr}` : `Age ${activeScrubRow.age}${yr}`;
+    if (view === "income") {
+      const inc = (activeScrubRow.ss || 0) + (activeScrubRow.pension || 0) + (activeScrubRow.earn || 0) + (activeScrubRow.wP || 0) + (activeScrubRow.wR || 0) + (activeScrubRow.wX || 0);
+      return `${ageLabel}: Income ${fmt(inc)} vs. outflow ${fmt(activeScrubRow.line || 0)}${activeScrubRow.gap > 0.5 ? ` · gap ${fmt(activeScrubRow.gap)}` : ""}`;
+    }
+    if (view === "taxes") {
+      return `${ageLabel}: Total tax ${fmt((activeScrubRow.fed || 0) + (activeScrubRow.state || 0) + (activeScrubRow.pen || 0))}`;
+    }
+    return `${ageLabel}: Typical ${fmt(activeScrubRow.p50 || 0)} · Strong ${fmt((activeScrubRow.base || 0) + (activeScrubRow.lo || 0) + (activeScrubRow.hi || 0))} · Weak ${fmt(activeScrubRow.base || 0)}`;
+  })();
+  const scrubValueText = scrubReadout
+    || (scrubRow
+      ? `Age ${scrubRow.age}${scrubRow.year ? ` (${scrubRow.year})` : ""}: ${fmt(scrubRow.P + scrubRow.R + scrubRow.X)} total`
+      : `Age ${scrubDefault}: ${fmt(heroValue)}`);
+
+  // Announce settled plan changes to screen readers (matches College's polite live region).
+  const liveSummary = `${verdict.label}: ${fmt(heroValue)} ${atToday ? "saved today" : `at age ${fr.age}`}${succ != null ? `, ${succLabel} chance money lasts` : ""}.`;
+  const [liveText, setLiveText] = useState("");
+  const liveLast = React.useRef(liveSummary);
+  useEffect(() => {
+    if (liveSummary === liveLast.current) return;
+    liveLast.current = liveSummary;
+    const t = setTimeout(() => setLiveText(liveSummary), 900);
+    return () => clearTimeout(t);
+  }, [liveSummary]);
 
   // first retirement year facts
   // First year in which every living partner has stopped working (excluding a partner who dies before retiring in the survivor test).
@@ -665,17 +725,16 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap-inline u-Retirement-16" >Edit</button>
             </div>
 
-            <ResultCard atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartSummary={chartSummary} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} infl={infl} insight={insight} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} matchRate={matchRate} mcData={mcData} mcSims={mcSims} mcStale={mcStale} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} pin={pin} real={real} res={res} retLine={retLine} retired={retired} saveRate={saveRate} savedYr={savedYr} scrubRow={scrubRow} setOpen={setOpen} setPin={setPin} setPl={setPl} setScrub={setScrub} setView={setView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
+            <ResultCard atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} infl={infl} insight={insight} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} pin={pin} real={real} res={res} retLine={retLine} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setOpen={setOpen} setPin={setPin} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
 
             <div className="no-print tap-tail u-Retirement-17" >
-              This is a planning estimate, not financial or tax advice. <a href="#about" className="tap-inline u-Retirement-18">More in About →</a>
+              This is a planning estimate (2027 tax &amp; Social Security rules indexed for inflation, flat state tax, no long-term-care costs), not financial or tax advice. <a href="#about" className="tap-inline u-Retirement-18">More in About →</a>
             </div>
             <details className="how-to-read no-print u-Retirement-19" >
               <summary className="u-Retirement-20"><span aria-hidden="true">ⓘ</span> How to read this</summary>
               <div className="u-Retirement-21">
                 <p className="u-Retirement-22">At a steady return, your plan supports <strong className="u-Retirement-23">{fmt(lensSpend(sustain))}/yr</strong> of lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line, and a downturn right around retirement hurts more than one later, so we also test your plan across {mcSims} simulated markets. Planners target {BAR_PCT}%+ rather than 100% because small spending adjustments usually cover the worst 15%.</p>
-                <p className="u-Retirement-22">Lifestyle spending is after tax and separate from healthcare (which includes Medicare’s income-related surcharges, or IRMAA), shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
-                <p className="tap-tail u-Retirement-24">This is a planning estimate. It indexes 2027 tax and Social Security rules for inflation and assumes a steady return, a flat state tax, and no long-term-care costs. It’s an educational tool, not financial or tax advice. <a href="#about" className="tap-inline u-Retirement-18">More in About →</a></p>
+                <p className="u-Retirement-24">Lifestyle spending is after tax and separate from healthcare (which includes Medicare’s income-related surcharges, or IRMAA), shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
               </div>
             </details>
 

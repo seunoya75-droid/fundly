@@ -4,7 +4,7 @@ import { MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR, isRetiredNow } from "../../retireEngine.js";
 import { Area, Bar, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
 
-export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, chartSummary, dfl, dies, earnColor, eff, fr, ft, fyRow, hasB, hasI, heroContext, heroValue, incomeData, infl, insight, isExampleNumbers, lensSpend, matchRate, mcData, mcSims, mcStale, n, nm, outflow, overflowYr, own, people, pin, real, res, retLine, retired, saveRate, savedYr, scrubRow, setOpen, setPin, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
+export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, dfl, dies, earnColor, eff, fr, ft, fyRow, hasB, hasI, heroContext, heroValue, incomeData, infl, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, n, nm, outflow, overflowYr, own, people, pin, real, res, retLine, retired, saveRate, savedYr, scrub, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setOpen, setPin, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
   return (
     <div className="panel-card u-retirement-sections-ResultCard-1" >
               <div className="u-retirement-sections-ResultCard-2">
@@ -15,7 +15,15 @@ export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, cha
                   </div>
                 )}
                 <span className="u-retirement-sections-ResultCard-6">{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
-                <HeroContext>{heroContext}</HeroContext>
+                <HeroContext>
+                  {heroContext}
+                  {scrubRow && (
+                    <>
+                      <span className="scrub-badge">Inspecting age {scrubRow.age}</span>{" "}
+                      <button type="button" className="tap-inline scrub-reset" onClick={() => setScrub(null)}>Reset</button>
+                    </>
+                  )}
+                </HeroContext>
                 <div className="u-retirement-sections-ResultCard-7" style={{ opacity: mcStale && res.ok ? 0.6 : 1 }}>
                   <span className="u-retirement-sections-ResultCard-8" style={{ color: verdict.color }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "warn" ? "≈ " : "! "}{verdict.label}.</span> {verdict.detail}
                 </div>
@@ -99,19 +107,33 @@ export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, cha
                 )}
               </div>
 
+              <p id="retire-chart-summary" className="sr-only">{chartSummary}</p>
+              <div className="sr-only" aria-live="polite">{liveText}</div>
               <ChartTabs label="Show" ariaLabel="Chart view" value={view} onChange={setView}
                 options={viewTabs.map((t) => ({ value: t.v, label: t.l }))} />
-              <div className="chart-wrap" style={view === "odds" && mcStale ? { opacity: 0.5, transition: "opacity .2s" } : undefined} role="img" aria-label={chartSummary}>
+              {scrubReadout && (
+                <div className="no-print scrub-readout" role="status">
+                  <span>{scrubReadout}</span>
+                  <button type="button" className="tap-inline scrub-reset" onClick={() => setScrub(null)}>Reset</button>
+                </div>
+              )}
+              <div className="chart-wrap" tabIndex={0} role="slider"
+                aria-label="Retirement projection by age. Use the arrow keys to step through ages."
+                aria-describedby="retire-chart-summary" aria-valuemin={scrubMin} aria-valuemax={scrubMax}
+                aria-valuenow={scrubCur} aria-valuetext={scrubValueText}
+                onKeyDown={chartKeys} onBlur={() => setScrub(null)}
+                style={view === "odds" && mcStale ? { opacity: 0.5, transition: "opacity .2s" } : undefined}>
                 <ResponsiveContainer width="100%" height="100%">
                   {view === "balance" ? (
                     <ComposedChart data={chartData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }}
                       onMouseMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onMouseLeave={() => setScrub(null)}
+                      onTouchStart={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)}
                       onTouchMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onTouchEnd={() => setScrub(null)}>
                       {xAxis}{yAxis}
-                      <Tooltip content={<RTip total="Total" />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
-                      {hasB.X && <Area type="monotone" dataKey="X" name="Taxable" stackId="a" stroke={bucket.X} strokeWidth={theme === "dark" ? 2 : 1.5} fill={bucket.X} fillOpacity={theme === "dark" ? 0.5 : 0.3} isAnimationActive={false} dot={false} />}
-                      {hasB.R && <Area type="monotone" dataKey="R" name="Roth" stackId="a" stroke={bucket.R} strokeWidth={1.5} fill={bucket.R} fillOpacity={0.28} isAnimationActive={false} dot={false} />}
-                      {hasB.P && <Area type="monotone" dataKey="P" name="Pre-tax" stackId="a" stroke={bucket.P} strokeWidth={1.5} fill={bucket.P} fillOpacity={0.3} isAnimationActive={false} dot={false} />}
+                      <Tooltip content={<RTip total="Total" couple={n === 2} />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
+                      {hasB.X && <Area type="monotone" dataKey="X" name="Taxable" stackId="a" stroke={bucket.X} strokeWidth={theme === "dark" ? 2 : 1.5} fill={bucket.X} fillOpacity={theme === "dark" ? 0.5 : 0.3} isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.X, stroke: C.panel, strokeWidth: 2 }} />}
+                      {hasB.R && <Area type="monotone" dataKey="R" name="Roth" stackId="a" stroke={bucket.R} strokeWidth={1.5} fill={bucket.R} fillOpacity={0.28} isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.R, stroke: C.panel, strokeWidth: 2 }} />}
+                      {hasB.P && <Area type="monotone" dataKey="P" name="Pre-tax" stackId="a" stroke={bucket.P} strokeWidth={1.5} fill={bucket.P} fillOpacity={0.3} isAnimationActive={false} dot={false} activeDot={{ r: 5, fill: bucket.P, stroke: C.panel, strokeWidth: 2 }} />}
                       {retLine}
                       {bandLabels.map((b) => (
                         <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
@@ -121,7 +143,7 @@ export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, cha
                   ) : view === "income" ? (
                     <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="12%">
                       {xAxis}{yAxis}
-                      <Tooltip content={<RTip total="Total income" />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
+                      <Tooltip content={<RTip total="Total income" outflowKey="line" couple={n === 2} />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
                       {hasI.ss && <Bar dataKey="ss" name="Social Security" stackId="i" fill={C.palette[0]} isAnimationActive={false} />}
                       {hasI.pension && <Bar dataKey="pension" name="Pension" stackId="i" fill={C.palette[2]} isAnimationActive={false} />}
                       {hasI.earn && <Bar dataKey="earn" name="Earnings" stackId="i" fill={earnColor} isAnimationActive={false} />}
@@ -134,7 +156,7 @@ export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, cha
                   ) : view === "taxes" ? (
                     <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="12%">
                       {xAxis}{yAxis}
-                      <Tooltip content={<RTip total="Total tax" />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
+                      <Tooltip content={<RTip total="Total tax" couple={n === 2} />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
                       {hasI.fed && <Bar dataKey="fed" name="Federal" stackId="t" fill={C.palette[3]} isAnimationActive={false} />}
                       {hasI.state && <Bar dataKey="state" name="State" stackId="t" fill={C.palette[0]} isAnimationActive={false} />}
                       {hasI.pen && <Bar dataKey="pen" name="10% early penalty" stackId="t" fill={C.rose} isAnimationActive={false} />}
@@ -142,14 +164,20 @@ export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, cha
                         label={{ value: "tax jumps", position: "insideTopLeft", fill: C.sub, fontSize: 12, fontFamily: F.sans }} />}
                     </ComposedChart>
                   ) : (
-                    <ComposedChart data={mcData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }}>
+                    <ComposedChart data={mcData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }}
+                      onTouchStart={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)}
+                      onTouchMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onTouchEnd={() => setScrub(null)}>
                       {xAxis}{yAxis}
-                      <Tooltip content={<MTip />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
+                      <Tooltip content={<MTip couple={n === 2} />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
                       <Area type="monotone" dataKey="base" name="_base" stackId="m" stroke="none" fill="none" isAnimationActive={false} dot={false} activeDot={false} />
                       <Area type="monotone" dataKey="lo" name="_lo" stackId="m" stroke="none" fill={C.palette[3]} fillOpacity={0.22} isAnimationActive={false} dot={false} activeDot={false} />
                       <Area type="monotone" dataKey="hi" name="_hi" stackId="m" stroke="none" fill={C.palette[3]} fillOpacity={0.11} isAnimationActive={false} dot={false} activeDot={false} />
-                      <Line type="monotone" dataKey="p50" name="Typical (middle)" stroke={C.palette[3]} strokeWidth={2.5} dot={false} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="p50" name="Typical (middle)" stroke={C.palette[3]} strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: C.palette[3], stroke: C.panel, strokeWidth: 2 }} isAnimationActive={false} />
                       {retLine}
+                      {mcLabels.map((b) => (
+                        <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
+                          label={{ value: b.l, position: "center", fill: C.ink, fontSize: 11.5, fontFamily: F.sans, fontWeight: 600 }} />
+                      ))}
                     </ComposedChart>
                   )}
                 </ResponsiveContainer>
@@ -159,7 +187,10 @@ export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, cha
                 {view === "balance" && <>{hasB.P && <Legend color={bucket.P} label="Pre-tax" />}{hasB.R && <Legend color={bucket.R} label="Roth" />}{hasB.X && <Legend color={bucket.X} label="Taxable" />}</>}
                 {view === "income" && <>{hasI.ss && <Legend color={C.palette[0]} label="Social Security" />}{hasI.pension && <Legend color={C.palette[2]} label="Pension" />}{hasI.earn && <Legend color={earnColor} label="Earnings" />}{hasI.wP && <Legend color={C.palette[3]} label="Pre-tax savings" />}{hasI.wR && <Legend color={C.palette[1]} label="Roth savings" />}{hasI.wX && <Legend color={C.steel} label="Taxable savings" />}<Legend color={C.ink} label="Total outflow (lifestyle + healthcare + tax)" dashed />{hasI.gap && <Legend color={C.rose} label="Unfunded gap" />}</>}
                 {view === "taxes" && <>{hasI.fed && <Legend color={C.palette[3]} label="Federal" />}{hasI.state && <Legend color={C.palette[0]} label="State" />}{hasI.pen && <Legend color={C.rose} label="10% penalty" />}{!hasI.fed && !hasI.state && !hasI.pen && <span className="u-retirement-sections-ResultCard-27">No tax in any retired year.</span>}</>}
-                {view === "odds" && <><Legend color={C.palette[3]} label="Typical (middle)" /><span className="u-retirement-sections-ResultCard-27">shaded: strong to weak markets ({mcSims} simulated markets)</span></>}
+                {view === "odds" && <>
+                  <Legend color={C.palette[3]} label="Typical (middle)" />
+                  <Legend color={C.palette[3]} label={`Strong–weak market range (${mcSims} markets)`} soft />
+                </>}
               </div>
               {view === "income" && incomeData.some((d) => d.surplus > 1) && <div className="u-retirement-sections-ResultCard-28">Required withdrawals from pre-tax accounts can be larger than what you spend. The extra is taxed and reinvested in a taxable account.</div>}
               {view === "odds" && <div className="u-retirement-sections-ResultCard-28">Each year’s return is drawn at random around your {eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}%/${eff.rRet}%`} with {eff.vol}% yearly swings. “Chance money lasts” is the share of those {mcSims} simulated markets where your savings never ran out. {TIERS_TXT}</div>}

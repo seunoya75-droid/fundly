@@ -59,31 +59,40 @@ export function Seg({ options, value, onChange, label, accent = C.gold, ink = C.
   );
 }
 
-export function RTip({ active, payload, label, total }) {
+function tipAgeHeading(row, label, couple) {
+  const age = row?.age ?? label;
+  const ageStr = couple && row?.age2 != null ? `Ages ${age} / ${row.age2}` : `Age ${age}`;
+  return row?.year ? `${ageStr} · ${row.year}` : ageStr;
+}
+
+export function RTip({ active, payload, label, total, outflowKey, couple = false }) {
   if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload;
   const items = payload.filter((p) => p.value != null && p.name && !String(p.name).startsWith("_") && Math.abs(p.value) > 0.5);
   const sum = total ? items.reduce((a, p) => a + (p.dataKey === "gap" ? 0 : p.value), 0) : null; // an unfunded gap is not income
+  const outflow = outflowKey && row && row[outflowKey] > 0.5 ? row[outflowKey] : null;
   return (
-    <div className="u-retirement-parts-12">
-      <div className="u-retirement-parts-13">Age {label}</div>
+    <div className="chart-tip">
+      <div className="chart-tip-head">{tipAgeHeading(row, label, couple)}</div>
       {[...items].reverse().map((p) => (
-        <div key={p.dataKey} className="u-retirement-parts-14">
-          <span className="u-retirement-parts-15" style={{ background: p.color || p.stroke }} />
-          <span className="u-retirement-parts-16">{p.name}</span><span className="u-retirement-parts-17">{fmt(p.value)}</span>
+        <div key={p.dataKey} className="chart-tip-row">
+          <span className="chart-tip-swatch" style={{ background: p.color || p.stroke }} />
+          <span className="chart-tip-name">{p.name}</span><span className="chart-tip-val">{fmt(p.value)}</span>
         </div>
       ))}
-      {total && sum != null && <div className="u-retirement-parts-18"><span className="u-retirement-parts-19">{total}</span><span>{fmt(sum)}</span></div>}
+      {total && sum != null && <div className="chart-tip-total"><span className="chart-tip-name">{total}</span><span>{fmt(sum)}</span></div>}
+      {outflow != null && <div className="chart-tip-sub"><span>Total outflow</span><span>{fmt(outflow)}</span></div>}
     </div>
   );
 }
 
-export function MTip({ active, payload }) {
+export function MTip({ active, payload, couple = false }) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
   const rows = [["Strong markets (top 10%)", d.base + d.lo + d.hi], ["Typical (middle)", d.p50], ["Weak markets (bottom 10%)", d.base]];
   return (
-    <div className="u-retirement-parts-12">
-      <div className="u-retirement-parts-13">Age {d.age}</div>
+    <div className="chart-tip">
+      <div className="chart-tip-head">{tipAgeHeading(d, d.age, couple)}</div>
       {rows.map(([k, v]) => <div key={k} className="u-retirement-parts-20"><span className="u-retirement-parts-19">{k}</span><span>{fmt(v)}</span></div>)}
     </div>
   );

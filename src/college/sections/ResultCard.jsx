@@ -2,7 +2,39 @@ import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK } from "../../ui.jsx";
 import { Area, ComposedChart, LabelList, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import React from "react";
 
-export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, computed, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
+function CTip({ active, payload, label, shown }) {
+  if (!active || !payload?.length) return null;
+  const rows = shown
+    .map((c) => {
+      const item = payload.find((p) => p.dataKey === `c${c.i}` && p.value != null);
+      return item ? { key: c.i, name: c.displayName, color: c.color, value: item.value } : null;
+    })
+    .filter(Boolean);
+  if (!rows.length) return null;
+  const sum = rows.reduce((a, r) => a + r.value, 0);
+  return (
+    <div className="chart-tip">
+      <div className="chart-tip-head">Age {Math.round(Number(label))}</div>
+      {rows.map((r) => (
+        <div key={r.key} className="chart-tip-row">
+          <span className="chart-tip-swatch" style={{ background: r.color }} />
+          <span className="chart-tip-name">{r.name}</span>
+          <span className="chart-tip-val">{fmt(r.value)}</span>
+        </div>
+      ))}
+      {rows.length > 1 && (
+        <div className="chart-tip-total">
+          <span className="chart-tip-name">Combined</span>
+          <span>{fmt(sum)}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const shortEndName = (name) => (name.length > 11 ? `${name.slice(0, 10)}…` : name);
+
+export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, computed, endLabelDy = {}, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
   return (
     <div className="panel-card u-college-sections-ResultCard-1" >
               {/* HERO — the projected number is the headline and tracks the scrub (Robinhood-style). */}
@@ -14,7 +46,15 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                   </div>
                 )}
                 <span className="u-college-sections-ResultCard-6">{fmt(heroTotal)}</span>
-                <HeroContext>{heroContext}</HeroContext>
+                <HeroContext>
+                  {heroContext}
+                  {scrub != null && (
+                    <>
+                      <span className="scrub-badge">Inspecting age {Math.round(scrub)}</span>{" "}
+                      <button type="button" className="tap-inline scrub-reset" onClick={() => setScrub(null)}>Reset</button>
+                    </>
+                  )}
+                </HeroContext>
                 {heroGoalPct != null && (
                   <div className="u-college-sections-ResultCard-7">
                     <div className="u-college-sections-ResultCard-8">
@@ -39,7 +79,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                 <details className="no-print u-college-sections-ResultCard-18" >
                   <summary className="u-college-sections-ResultCard-19">How this estimate works</summary>
                   {!singleView && realDollars && <p className="u-college-sections-ResultCard-20">The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
-                  <p className="u-college-sections-ResultCard-20">{aidPct > 0 ? `The goal includes about ${aidPct}% expected aid.` : "The goal uses the full college sticker price; grants and aid may lower what you pay."}</p>
+                  <p className="u-college-sections-ResultCard-20">Each child’s goal is the projected 4-year cost (growing ~5%/yr) saved by age 18; growth during the college years isn’t counted, which errs on the safe side.</p>
                 </details>
                 {insight && (
                   <div className="no-print insight-strip u-college-sections-ResultCard-21" >
@@ -68,6 +108,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                 <ComposedChart data={merged} margin={{ top: 10, right: 74, left: 0, bottom: 6 }}
                   onMouseMove={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}
                   onMouseLeave={() => setScrub(null)}
+                  onTouchStart={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}
                   onTouchMove={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}
                   onTouchEnd={() => setScrub(null)}>
                   <defs>
@@ -93,7 +134,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                       magnitude is legible without the chart feeling like a spreadsheet. */}
                   <YAxis domain={[0, yTop]} ticks={yTickVals} tickFormatter={fmtK} axisLine={false} tickLine={false}
                     tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} width={46} />
-                  <Tooltip content={() => null} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
+                  <Tooltip content={singleView ? () => null : <CTip shown={shown} />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
                   {singleView && !lossView ? (
                     // Focused child: stacked contributions (steel) + compound growth (gold band),
                     // so the shaded area literally reads as "money you never paid in."
@@ -109,7 +150,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                         activeDot={{ r: 5, fill: shown[0].color, stroke: C.panel, strokeWidth: 2 }}>
                         <LabelList dataKey={`int${shown[0].i}`} content={(p) => {
                           if (p.index !== merged.length - 1 || p.value == null) return null;
-                          return <text x={p.x + 9} y={p.y} dy={4} fill={shown[0].textColor} fontSize={12.5} fontWeight={600} fontFamily={F.sans}>{shown[0].displayName}</text>;
+                          return <text x={p.x + 9} y={p.y} dy={4} fill={shown[0].textColor} fontSize={12.5} fontWeight={600} fontFamily={F.sans}>{shortEndName(shown[0].displayName)}</text>;
                         }} />
                       </Area>,
                     ]
@@ -127,7 +168,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                       <LabelList dataKey={`c${c.i}`} content={(p) => {
                         if (p.index !== merged.length - 1 || p.value == null) return null;
                         return (
-                          <text x={p.x + 9} y={p.y} dy={4} fill={c.textColor} fontSize={12.5} fontWeight={600} fontFamily={F.sans}>{c.displayName}</text>
+                          <text x={p.x + 9} y={p.y} dy={endLabelDy[c.i] ?? 4} fill={c.textColor} fontSize={12.5} fontWeight={600} fontFamily={F.sans}>{shortEndName(c.displayName)}</text>
                         );
                       }} />
                     </Area>
@@ -163,11 +204,10 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                 </ComposedChart>
               </ResponsiveContainer></div>
               <div className="u-college-sections-ResultCard-24">
-                {!multi && <>
+                {singleView && <>
                   <Legend color={C.steel} label="Contributed" dashed={lossView} />
-                  <Legend color={computed[0]?.color || C.gold} label={lossView ? "balance" : "compound growth"} />
+                  <Legend color={shown[0]?.color || C.gold} label={lossView ? "Balance" : "Compound growth"} />
                 </>}
-                {multi && lossView && <Legend color={C.steel} label="Contributed" dashed />}
                 {anyGoalVisible && <Legend color={C.sub} label="Goal" dashed />}
               </div>
             </div>

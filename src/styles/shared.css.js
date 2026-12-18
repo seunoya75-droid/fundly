@@ -70,5 +70,16 @@ export function sharedCss(C, F) {
 .u-ui-49{color:${C.sub};text-decoration:none;white-space:nowrap}
 .u-ui-50{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;border:1px solid ${C.controlEdge};background:${C.panel};color:${C.ink};cursor:pointer;flex-shrink:0;box-shadow:0 1px 2px rgba(0,0,0,.05);transition:background .15s, border-color .15s, color .15s}
 .u-ui-51{margin:0 0 18px;max-width:640px;padding:10px 14px;border-radius:14px;border:1px solid ${C.warn};background:${C.goldTint};font-family:${F.sans};font-size:13px;color:${C.ink};line-height:1.5}
+.chart-tip{background:${C.tipBg};border:1px solid ${C.panelEdge};border-radius:10px;padding:10px 14px;font-family:${F.sans};font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.chart-tip-head{color:${C.sub};margin-bottom:6px;font-size:12px}
+.chart-tip-row{margin-top:2px;font-family:${F.mono};font-variant-numeric:tabular-nums;color:${C.ink};display:flex;gap:8px;align-items:baseline}
+.chart-tip-swatch{width:8px;height:8px;border-radius:2px;flex-shrink:0;align-self:center}
+.chart-tip-name{color:${C.sub};font-family:${F.sans}}
+.chart-tip-val{margin-left:auto;padding-left:12px}
+.chart-tip-total{margin-top:6px;padding-top:6px;border-top:1px solid ${C.panelEdge};font-family:${F.mono};font-variant-numeric:tabular-nums;color:${C.ink};display:flex;justify-content:space-between;gap:12px}
+.chart-tip-sub{margin-top:3px;font-family:${F.mono};font-variant-numeric:tabular-nums;color:${C.sub};font-size:12px;display:flex;justify-content:space-between;gap:12px}
+.scrub-badge{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:1px 8px;border-radius:999px;background:${C.goldTint};border:1px solid ${C.gold};color:${C.goldInk};font-family:${F.sans};font-size:11.5px;font-weight:600;vertical-align:baseline}
+.scrub-readout{margin:6px 6px 0;padding:7px 10px;border-radius:8px;background:${C.bg};border:1px solid ${C.panelEdge};font-family:${F.sans};font-size:12.5px;color:${C.ink};display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.scrub-reset{background:transparent;border:none;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;font-weight:600;text-decoration:underline;padding:0;white-space:nowrap}
 `;
 }

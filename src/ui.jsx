@@ -445,10 +445,12 @@ export function SectionLabel({ children, color }) {
   return <div className="u-ui-39" style={{ color }}>{children}</div>;
 }
 
-export function Legend({ color, label, dashed }) {
+export function Legend({ color, label, dashed, soft }) {
   return (
     <span className="u-ui-40">
-      <span className="u-ui-41" style={{ background: dashed ? "transparent" : color, borderTop: dashed ? `2px dashed ${color}` : "none" }} />
+      <span className="u-ui-41" style={soft
+        ? { background: color, opacity: 0.28, height: 8, borderRadius: 2 }
+        : { background: dashed ? "transparent" : color, borderTop: dashed ? `2px dashed ${color}` : "none" }} />
       {label}
     </span>
   );

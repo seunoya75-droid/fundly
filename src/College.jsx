@@ -234,6 +234,22 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const yTickVals = niceTicks(chartPeak(shown.map((c) => c.series), shown.length === 1));
   const yTop = yTickVals.slice(-1)[0];
   const anyGoalVisible = shown.some((c) => c.goal > 0 && c.goal <= yTop);
+  // Keep the chart end-of-line child labels from colliding when 2–4 children finish near the same balance.
+  const endLabelDy = useMemo(() => {
+    if (shown.length <= 1) return {};
+    const sorted = [...shown].sort((a, b) => b.end.balance - a.end.balance);
+    const out = {};
+    let prevY = -Infinity;
+    sorted.forEach((c) => {
+      const yFrac = 1 - Math.min(1, Math.max(0, c.end.balance / (yTop || 1)));
+      const desired = Math.max(yFrac, prevY + 0.065);
+      const extraPx = Math.round((desired - yFrac) * 360);
+      out[c.i] = 4 + Math.min(36, extraPx);
+      prevY = desired;
+    });
+    return out;
+  }, [shown, yTop]);
+  const switchFocus = (next) => { setFocus(next); setScrub(null); };
   // Where each shown child's curve crosses its own goal line — the "you hit it here" moment.
   const goalCrossings = shown.map((c) => {
     const age = goalCrossAge(c.series, c.goal);
@@ -420,7 +436,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 className="no-print hide-narrow tap-inline u-College-18" >State tax benefit →</button>
             </div>
 
-            <ResultCard aidPct={aidPct} anyGoalVisible={anyGoalVisible} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={rate} realDollars={realDollars} scrub={scrub} setFocus={setFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
+            <ResultCard aidPct={aidPct} anyGoalVisible={anyGoalVisible} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={rate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
             {multi && !realDollars && focus == null && (
               <div className="u-College-19">
                 The combined figure adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong className="u-College-20">Today’s $</strong> to compare them in the same purchasing power.
