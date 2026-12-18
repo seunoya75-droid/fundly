@@ -1,0 +1,95 @@
+// Regression pins for chrome alignment, landmarks, focus rings, touch targets and axe.
+// Needs a running build: `npm run build && npx vite preview --port 4789 --strictPort`, then `npm run e2e`.
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require(process.env.PLAYWRIGHT || "/opt/npm-tools/node_modules/playwright/index.js");
+const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
+const BASE = process.env.BASE_URL || "http://localhost:4789/";
+const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || undefined });
+let failed = 0;
+const check = (name, ok, extra = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${extra ? " — " + extra : ""}`); if (!ok) failed++; };
+const open = async (path, opts = {}) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block", ...opts });
+  const page = await ctx.newPage();
+  await page.route("**cloudflareinsights**", (r) => r.abort());
+  await page.goto(BASE + path, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("body");
+  await page.waitForTimeout(path.startsWith("#") ? 3500 : 600);
+  return { ctx, page };
+};
+const PAGES = ["#college", "#retirement", "legal/", "529-tax-deduction/", "529-tax-deduction/texas/", "early-retirement-rule-of-55/"];
+
+{ // 1. The header sits on the same edges on every page type.
+  const edges = [];
+  for (const p of PAGES) {
+    const { ctx, page } = await open(p);
+    edges.push([p, await page.evaluate(() => {
+      const brand = document.querySelector("a.brand, .brand-link, header a[href='/']");
+      const nav = [...document.querySelectorAll("header a, header button")].filter((e) => e.offsetParent);
+      return { l: Math.round(brand.getBoundingClientRect().left), r: Math.round(Math.max(...nav.map((e) => e.getBoundingClientRect().right))) };
+    })]);
+    await ctx.close();
+  }
+  const same = edges.every(([, e]) => e.l === edges[0][1].l && e.r === edges[0][1].r);
+  check("header left/right edges are identical on every page type at 1280", same, same ? "" : JSON.stringify(edges));
+}
+
+{ // 2. Landmarks: one main, a header, every visible region named.
+  for (const p of ["#college", "#retirement", "legal/"]) {
+    const { ctx, page } = await open(p);
+    const r = await page.evaluate(() => ({
+      mains: document.querySelectorAll("main, [role=main]").length,
+      banner: document.querySelectorAll("header, [role=banner]").length,
+      unnamed: [...document.querySelectorAll("[role=region]")].filter((e) => e.offsetParent && !e.getAttribute("aria-label") && !e.getAttribute("aria-labelledby")).length,
+    }));
+    check(`landmarks on ${p}: one main, a header, no unnamed regions`, r.mains === 1 && r.banner >= 1 && r.unnamed === 0, JSON.stringify(r));
+    await ctx.close();
+  }
+}
+
+{ // 3. Focus ring: every text field shows a ring (the currency box draws it on its wrapper).
+  for (const p of ["#college", "#retirement"]) {
+    const { ctx, page } = await open(p);
+    const bad = [];
+    const fields = (await page.$$("input[type=text], select")).slice(0, 12);
+    let n = 0;
+    for (const f of fields) {
+      if (!(await f.isVisible())) continue;
+      n++;
+      await f.focus();
+      const ring = await f.evaluate((e) => { const ok = (el) => { const c = getComputedStyle(el); return c.outlineStyle !== "none" && parseFloat(c.outlineWidth) >= 2; }; return ok(e) || ok(e.parentElement); });
+      if (!ring) bad.push(await f.getAttribute("aria-label"));
+    }
+    check(`focus ring visible on ${n} fields on ${p}`, n > 0 && bad.length === 0, bad.join(", "));
+    await ctx.close();
+  }
+}
+
+{ // 4. Touch: every visible control is at least 44px in both directions on a coarse pointer.
+  for (const p of ["#college", "#retirement", "legal/"]) {
+    const { ctx, page } = await open(p, { ...devices["Pixel 7"], serviceWorkers: "block" });
+    const small = await page.evaluate(() => [...document.querySelectorAll("a[href], button, select, input:not([type=hidden]):not([type=range]), summary, [role=tab], [role=radio], [role=switch]")]
+      .filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && !e.closest("[hidden], .print-report, .sr-only"); })
+      .map((e) => { const r = (e.closest(".u-ui-11") || e).getBoundingClientRect(); return { n: (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 24), w: Math.round(r.width), h: Math.round(r.height) }; })
+      .filter((x) => x.h < 44 || x.w < 44));
+    check(`touch targets >= 44px on ${p} (Pixel 7)`, small.length === 0, small.slice(0, 6).map((x) => `${x.n} ${x.w}x${x.h}`).join("; "));
+    await ctx.close();
+  }
+}
+
+{ // 5. axe: zero violations in both themes at desktop and phone width.
+  let total = 0; const seen = [];
+  for (const p of PAGES) for (const scheme of ["light", "dark"]) for (const w of [1280, 390]) {
+    const { ctx, page } = await open(p, { colorScheme: scheme, viewport: { width: w, height: 900 } });
+    await page.evaluate(AXE);
+    const v = await page.evaluate(async () => (await axe.run(document, { resultTypes: ["violations"] })).violations.map((x) => `${x.id}x${x.nodes.length}`));
+    if (v.length) { total += v.length; seen.push(`${p} ${scheme} ${w}: ${v.join(",")}`); }
+    await ctx.close();
+  }
+  check("axe: no violations across 6 pages x light/dark x 1280/390", total === 0, seen.slice(0, 4).join(" | "));
+}
+
+await browser.close();
+console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
+process.exit(failed ? 1 : 0);

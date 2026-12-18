@@ -31,10 +31,10 @@ stylesheet (`baseCss()` in `ui.jsx`). Hosted on Cloudflare Workers static assets
 Commands: `npm run dev`, `npm run build`, `npm run preview` (use `--port 4789 --strictPort`
 when testing), `npm run gate` (`npm run build && npm test`). `npm test` = retirement engine and cross-checks (`node:test`, `tests/*.test.mjs`; `crosscheck.test.mjs` compares
 against independent arithmetic and published tables) + Vitest (`tests/college/`, `tests/ui/` incl. `InputControls.test.jsx`, `tests/pwa/sw.test.js` runs `public/sw.js` in a fake worker scope: unit tests of
-`collegeMath.js` and React Testing Library tests of both planners). `npm run e2e` runs two real-browser checks against a
+`collegeMath.js` and React Testing Library tests of both planners). `npm run e2e` runs three real-browser checks against a
 running preview: the college chart's y-scale (`college-chart.e2e.mjs`) and the app shell / retirement controls
 (`shell.e2e.mjs`: focus on goal switch with a slow chunk, pasted plan links, nav on one row at 390px, lock clearing,
-Apply hidden when on track, the Saved column, age textbox typing + Example plan pill, couple joint brokerage + CA state sync + basis step-up, and 320px zero-overflow across College, Retirement, and `/legal/`).
+Apply hidden when on track, the Saved column, age textbox typing + Example plan pill, couple joint brokerage + CA state sync + basis step-up, and 320px zero-overflow across College, Retirement, and `/legal/`), plus `a11y-touch.e2e.mjs` (header edges identical on every page type, landmarks, focus rings, 44px touch targets on a Pixel 7, and axe with zero violations in both themes). Run it after any colour, control or chrome change.
 
 ## Layout
 

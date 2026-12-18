@@ -23,7 +23,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
           : lockedOn ? `✓ locked at ${fmt(need.monthly)}/mo · ${Math.round(need.pctPay)}% of pay (hits ${BAR_PCT}% chance)` : `lock to the saving for an ${BAR_PCT}% chance · ${needAmt}`;
     return (
       <div key={i} style={n === 2
-        ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${col}`, borderRadius: 14, padding: "15px 16px 17px" }
+        ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "15px 16px 17px" }
         : { marginTop: 16, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
         {n === 2 && (
           <>

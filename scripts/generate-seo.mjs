@@ -202,7 +202,9 @@ const hubHtml = `<!DOCTYPE html>
     @media (prefers-color-scheme: dark) { :root { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --jade:#4FC2A3; } }
     * { box-sizing: border-box; }
     body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,sans-serif; line-height:1.5; }
-    .wrap { max-width:980px; margin:0 auto; padding:28px 20px 64px; }
+    /* Header and footer share the app's 1178px chrome edges; only the reading column is narrower. */
+    .wrap { max-width:1218px; margin:0 auto; padding:28px 20px 64px; }
+    main { max-width:980px; }
     .top { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px; flex-wrap:wrap; }
     .brand { color:var(--gold); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-weight:700; font-size:13px; text-decoration:none; letter-spacing:.06em; }
     .nav a { color:var(--sub); text-decoration:none; font-size:13.5px; margin-left:18px; }

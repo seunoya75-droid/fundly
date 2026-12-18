@@ -8,7 +8,7 @@ export function ChildCard({ name, color, textColor = color, age, end, goal, loss
   const metGoal = goal > 0 && end.balance >= goal - Math.max(1, goal * 0.001);
   const gap = Math.max(0, goal - end.balance);
   return (
-    <div className="panel-card" style={{ flex: 1, minWidth: 240, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 22, borderTop: `3px solid ${color}` }}>
+    <div className="panel-card" style={{ flex: 1, minWidth: 240, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 22 }}>
       <div className="u-college-ChildCard-1" style={{ color: textColor }}>{name}</div>
       <div className="u-college-ChildCard-2">
         {years > 0 ? `${years} year${years === 1 ? "" : "s"} of growth left` : "already 18"}

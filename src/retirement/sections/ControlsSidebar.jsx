@@ -50,7 +50,7 @@ export function ControlsSidebar({ applyRetState, hh, indivTaxOpen, n, personCard
             })()}
 
             <div style={n === 2
-              ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${C.jade}`, borderRadius: 14, padding: "15px 16px 17px" }
+              ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "15px 16px 17px" }
               : { marginTop: 18, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
               <div className="u-retirement-sections-ControlsSidebar-14">Life in retirement</div>
               <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $, household" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} />

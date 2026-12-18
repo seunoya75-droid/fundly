@@ -144,7 +144,7 @@ export function retirementCss(C, F) {
 .u-retirement-sections-ControlsSidebar-2{background:transparent;border:none;color:${C.sub};cursor:pointer;font-family:${F.sans};font-size:12px;text-decoration:underline;padding:0;white-space:nowrap}
 .u-retirement-sections-ControlsSidebar-3{font-size:12.5px;color:${C.sub};font-family:${F.sans};margin-bottom:10px}
 .u-retirement-sections-ControlsSidebar-4{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:8px}
-.u-retirement-sections-ControlsSidebar-5{margin-top:18px;border:1px solid ${C.panelEdge};border-top:3px solid ${C.steel};border-radius:14px;padding:15px 16px 17px}
+.u-retirement-sections-ControlsSidebar-5{margin-top:18px;border:1px solid ${C.panelEdge};border-radius:14px;padding:15px 16px 17px}
 .u-retirement-sections-ControlsSidebar-6{display:flex;align-items:center;gap:9px;margin-bottom:14px}
 .u-retirement-sections-ControlsSidebar-7{width:9px;height:9px;border-radius:50%;background:${C.steel};flex-shrink:0}
 .u-retirement-sections-ControlsSidebar-8{font-family:${F.serif};font-size:17px;color:${C.ink};font-weight:600}

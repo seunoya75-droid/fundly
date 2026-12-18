@@ -73,7 +73,7 @@ export function ControlsSidebar({ aidPct, annualToday, basisWord, kids, computed
               const monthlyShown = c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly;
               const HeaderTag = collapsible ? "button" : "div";
               return (
-                <div key={c.i} style={{ marginTop: 18, border: `1px solid ${C.panelEdge}`, borderTop: `3px solid ${c.color}`, borderRadius: 14, padding: expanded ? "15px 16px 17px" : "12px 14px" }}>
+                <div key={c.i} style={{ marginTop: 18, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: expanded ? "15px 16px 17px" : "12px 14px" }}>
                   <HeaderTag {...(collapsible ? { onClick: () => toggleKid(c.i), "aria-expanded": expanded } : {})}
                     style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, marginBottom: expanded ? 15 : 0, background: "transparent", border: "none", cursor: collapsible ? "pointer" : "default", padding: 0, textAlign: "left" }}>
                     <span className="u-college-sections-ControlsSidebar-16" style={{ background: c.color }} />

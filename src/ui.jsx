@@ -14,8 +14,8 @@ export const DARK = {
   goldTint: "rgba(229,181,103,.12)", jadeTint: "rgba(79,194,163,.13)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
   goalTrack: "#0B0E14", goalThumb: "#232B3A",
   tipBg: "#0B0E12", barBg: "rgba(14,17,22,.82)",
-  palette: ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"],
-  palInk: ["#E5B567", "#4FC2A3", "#E0735F", "#7E82E8"],
+  palette: ["#E5B567", "#3FB596", "#D05B46", "#6468DC"],
+  palInk: ["#E5B567", "#3FB596", "#E0735F", "#8A8EEC"],
   glow: "radial-gradient(1200px 500px at 80% -10%, rgba(229,181,103,.08), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(95,180,156,.07), transparent 60%)",
 };
 export const LIGHT = {
@@ -27,7 +27,8 @@ export const LIGHT = {
   goldTint: "rgba(229,181,103,.12)", jadeTint: "rgba(23,135,107,.10)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
   goalTrack: "rgba(23,22,20,.055)", goalThumb: "#FFFFFF",
   tipBg: "#FFFFFF", barBg: "rgba(246,244,239,.85)",
-  palette: ["#C0871E", "#1F9C7D", "#D14E3A", "#6A5AE0"],
+  // Series colours step down in lightness (L .66 / .58 / .50 / .44 light) so they stay apart without hue.
+  palette: ["#C0871E", "#1A8F72", "#B03020", "#4535B8"],
   palInk: ["#906617", "#197C63", "#C3412E", "#6A5AE0"],
   glow: "radial-gradient(1200px 500px at 80% -10%, rgba(197,139,46,.07), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(31,156,125,.06), transparent 60%)",
 };
@@ -364,13 +365,13 @@ export function arrowNav(e) {
 export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
   const opt = (label, sub, active, onClick) => (
     <button className="basis-opt" onClick={onClick} aria-pressed={active} style={{
-      padding: "4px 10px", borderRadius: 8, border: "1px solid transparent", cursor: "pointer",
-      background: active ? C.ink : "transparent", color: active ? C.bg : C.sub,
+      padding: "4px 10px", borderRadius: 8, border: `1px solid ${active ? C.gold : "transparent"}`, cursor: "pointer",
+      background: active ? C.goldTint : "transparent", color: active ? C.goldInk : C.sub,
       fontFamily: F.sans, transition: ".15s", display: "flex", flexDirection: "column",
       alignItems: "center", gap: 1, lineHeight: 1.15,
     }}>
       <span className="u-ui-22" style={{ fontWeight: active ? 600 : 500 }}>{label}</span>
-      <span className="u-ui-23" style={{ opacity: active ? 0.9 : 1 }}>{sub}</span>
+      <span className="u-ui-23" style={{ opacity: 1 }}>{sub}</span>
     </button>
   );
   return (
@@ -578,6 +579,9 @@ export function baseCss() {
           .tap { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; padding-right: 8px; box-sizing: border-box; }
           .tap-ctrl, .theme-btn, .basis-opt, [role="tab"], summary, .panel-head { min-height: 44px !important; box-sizing: border-box; }
           .theme-btn { width: 44px !important; height: 44px !important; }
+          /* Typed fields and menus reach 44px too (they measured 39-41px). The currency box is sized by its wrapper. */
+          select, input[type="text"]:not(.u-ui-13), .u-ui-11 { min-height: 44px; box-sizing: border-box; }
+          .m-banner { min-height: 44px; box-sizing: border-box; }
           .tap-inline { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; margin: -10px -8px !important; padding: 10px 8px !important; box-sizing: border-box; vertical-align: baseline; }
           /* Sources and guides: the same run-in list, but each link is a 44px-tall flex item that wraps like text. The loose text between links (the · separators) is hidden because each link is its own padded, underlined box. */
           /* A .tap-inline link at the very end of a block would reach into the control below it; leave room so its 44px box never does. */
