@@ -164,11 +164,11 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
               </ResponsiveContainer></div>
               <div className="u-college-sections-ResultCard-24">
                 {!multi && <>
-                  <Legend color={C.steel} label="contributed" dashed={lossView} />
+                  <Legend color={C.steel} label="Contributed" dashed={lossView} />
                   <Legend color={computed[0]?.color || C.gold} label={lossView ? "balance" : "compound growth"} />
                 </>}
-                {multi && lossView && <Legend color={C.steel} label="contributed" dashed />}
-                {anyGoalVisible && <Legend color={C.sub} label="goal" dashed />}
+                {multi && lossView && <Legend color={C.steel} label="Contributed" dashed />}
+                {anyGoalVisible && <Legend color={C.sub} label="Goal" dashed />}
               </div>
             </div>
   );
