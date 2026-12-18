@@ -82,11 +82,18 @@ const PAGES = ["#college", "#retirement", "legal/", "529-tax-deduction/", "529-t
 { // 4b. Sliders on touch: 28px thumb and 28px box, and the number input in the conditional state-rate field.
   for (const p of ["#college", "#retirement"]) {
     const { ctx, page } = await open(p, { ...devices["Pixel 7"], serviceWorkers: "block" });
-    const r = await page.evaluate(() => [...document.querySelectorAll("input[type=range]")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => {
-      const th = getComputedStyle(e, "::-webkit-slider-thumb"); const b = e.getBoundingClientRect();
-      return { n: (e.getAttribute("aria-label") || "").slice(0, 28), thumb: parseFloat(th.width), h: Math.round(b.height) };
-    }));
-    const bad = r.filter((x) => x.thumb < 28 || x.h < 28);
+    // Chromium does not return a pseudo-element's style from getComputedStyle, so read the thumb width from the active stylesheet rules (the last matching one wins).
+    const thumbPx = await page.evaluate(() => {
+      let w = null;
+      const walk = (rules) => { for (const r of rules) { if (r.media) { if (matchMedia(r.media.mediaText).matches) walk(r.cssRules); } else if (r.selectorText && r.selectorText.includes("::-webkit-slider-thumb") && r.style.width) w = parseFloat(r.style.width); } };
+      for (const s of document.styleSheets) { try { walk(s.cssRules); } catch {} }
+      return w;
+    });
+    const r = await page.evaluate((thumb) => [...document.querySelectorAll("input[type=range]")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => {
+      const b = e.getBoundingClientRect();
+      return { n: (e.getAttribute("aria-label") || "").slice(0, 28), thumb, h: Math.round(b.height) };
+    }), thumbPx);
+    const bad = r.filter((x) => !(x.thumb >= 28) || x.h < 28);
     check(`sliders on ${p}: ${r.length} found, each has a >=28px thumb and box`, r.length > 0 && bad.length === 0, bad.slice(0, 4).map((x) => `${x.n} thumb ${x.thumb} box ${x.h}`).join("; "));
     await ctx.close();
   }
@@ -95,6 +102,24 @@ const PAGES = ["#college", "#retirement", "legal/", "529-tax-deduction/", "529-t
   await page.waitForSelector("input[type=number]", { state: "visible", timeout: 15000 }).catch(() => {});
   const rate = await page.evaluate(() => { const e = document.querySelector("input[type=number]"); return e && e.offsetParent ? Math.round(e.getBoundingClientRect().height) : null; });
   check("state tax rate number input is >= 44px on touch", rate !== null && rate >= 44, "height " + rate);
+  await ctx.close();
+}
+
+{ // 4c. A tap on a typed number (including its dashed underline) must reach the number, not the slider under it.
+  const { ctx, page } = await open("#retirement", { ...devices["Pixel 7"], serviceWorkers: "block" });
+  await page.addStyleTag({ content: "html{scroll-behavior:auto !important}" });
+  const n = await page.evaluate(() => [...document.querySelectorAll(".num-edit")].filter((e) => e.getBoundingClientRect().width > 0).length);
+  const stolen = [];
+  for (let i = 0; i < n; i++) {
+    const hit = await page.evaluate((i) => {
+      const e = [...document.querySelectorAll(".num-edit")].filter((x) => x.getBoundingClientRect().width > 0)[i];
+      e.scrollIntoView({ block: "center", behavior: "instant" });
+      const r = e.getBoundingClientRect();
+      return [0.2, 0.5, 0.8, 0.95].map((f) => { const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * f); return el && (el === e || e.contains(el)); });
+    }, i);
+    if (hit.some((x) => !x)) stolen.push(i);
+  }
+  check(`typed numbers keep their whole 44px tap box (${n} checked on #retirement)`, n > 0 && stolen.length === 0, "covered: " + stolen.join(","));
   await ctx.close();
 }
 

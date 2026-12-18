@@ -63,7 +63,7 @@ export function ControlsSidebar({ applyRetState, hh, indivTaxOpen, n, personCard
                       <button key={pr.id} type="button" aria-pressed={active} onClick={() => setPl({ spend: amt })} className="tap-ctrl"
                         style={{
                           display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1,
-                          padding: "6px 4px", borderRadius: 8, cursor: "pointer",
+                          padding: "6px 2px", borderRadius: 8, cursor: "pointer",
                           border: `1px solid ${active ? C.jade : C.controlEdge}`,
                           background: active ? C.jadeTint : C.bg,
                           color: active ? C.jadeInk : C.ink,
