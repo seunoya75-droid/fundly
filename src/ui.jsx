@@ -579,6 +579,12 @@ export function baseCss() {
           .tap-ctrl, .theme-btn, .basis-opt, [role="tab"], summary, .panel-head { min-height: 44px !important; box-sizing: border-box; }
           .theme-btn { width: 44px !important; height: 44px !important; }
           .tap-inline { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; margin: -10px -8px !important; padding: 10px 8px !important; box-sizing: border-box; vertical-align: baseline; }
+          /* Sources and guides: the same run-in list, but each link is a 44px-tall flex item that wraps like text. The loose text between links (the · separators) is hidden because each link is its own padded, underlined box. */
+          /* A .tap-inline link at the very end of a block would reach into the control below it; leave room so its 44px box never does. */
+          .tap-tail { padding-bottom: 14px !important; }
+          .src-list { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 0 !important; line-height: 0 !important; }
+          .src-list .src-label { font-size: 12px; line-height: 1.4; padding-right: 4px; }
+          .src-list a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; font-size: 12px; line-height: 1.4; box-sizing: border-box; }
           nav.tapnav { gap: 0 !important; } nav.tapnav .tap { padding-left: 6px; padding-right: 6px; }
         }
         .num-edit{ font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed ${C.controlEdge}; padding: 0 1px; margin: 0; text-align: right; outline: none; border-radius: 0; }

@@ -17,7 +17,7 @@ export function AboutSection({  }) {
               </p>
               <p className="u-retirement-sections-AboutSection-6">
                 Questions or feedback? Reach us at{" "}
-                <a href="mailto:fundlysavings@gmail.com" className="u-retirement-sections-AboutSection-7">fundlysavings@gmail.com</a>.
+                <a href="mailto:fundlysavings@gmail.com" className="tap-inline u-retirement-sections-AboutSection-7">fundlysavings@gmail.com</a>.
               </p>
             </div>
             <div className="panel-card no-print u-retirement-sections-AboutSection-3" >
@@ -30,12 +30,12 @@ export function AboutSection({  }) {
               </p>
               <p className="u-retirement-sections-AboutSection-10">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.goldInk} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="u-retirement-sections-AboutSection-11"><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                Your numbers stay in your browser and are never sent to a server or seen by anyone, including us. <span className="u-retirement-sections-AboutSection-12">Your plan lives in the page link, which is how sharing works (including anonymized and blank-template links). We count page visits with cookieless Cloudflare Web Analytics, and it never sees anything you enter.{" "}<a href="/legal/#privacy" className="u-retirement-sections-AboutSection-7">Privacy details →</a></span>
+                Your numbers stay in your browser and are never sent to a server or seen by anyone, including us. <span className="u-retirement-sections-AboutSection-12">Your plan lives in the page link, which is how sharing works (including anonymized and blank-template links). We count page visits with cookieless Cloudflare Web Analytics, and it never sees anything you enter.{" "}<a href="/legal/#privacy" className="tap-inline u-retirement-sections-AboutSection-7">Privacy details →</a></span>
               </p>
             </div>
           </div>
-          <p className="no-print u-retirement-sections-AboutSection-13" >
-            Sources (as of Dec 2026):{" "}
+          <p className="no-print src-list u-retirement-sections-AboutSection-13" >
+            <span className="src-label">Sources (as of Dec 2026):</span>{" "}
             <a href="https://www.irs.gov/newsroom/401k-limit-increases-to-25500-for-2027-ira-limit-remains-7500" target="_blank" rel="noopener noreferrer" className="u-retirement-sections-AboutSection-12">IRS 2027 limits (Nov 2026)</a> ·{" "}
             <a href="https://www.ssa.gov/news/en/cola/factsheets/2027.html" target="_blank" rel="noopener noreferrer" className="u-retirement-sections-AboutSection-12">SSA 2027 fact sheet (Oct 2026)</a> ·{" "}
             <a href="https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles" target="_blank" rel="noopener noreferrer" className="u-retirement-sections-AboutSection-12">CMS 2027 Medicare premiums (Nov 2026)</a> ·{" "}
@@ -44,8 +44,8 @@ export function AboutSection({  }) {
             <a href="/legal/" className="u-retirement-sections-AboutSection-12">Terms &amp; Privacy</a> ·{" "}
             <a href="/licenses.txt" className="u-retirement-sections-AboutSection-12">Licenses</a>
           </p>
-          <p className="no-print u-retirement-sections-AboutSection-14" >
-            Guides:{" "}
+          <p className="no-print src-list u-retirement-sections-AboutSection-14" >
+            <span className="src-label">Guides:</span>{" "}
             <a href="/social-security-claiming-age-calculator/" className="u-retirement-sections-AboutSection-12">Social Security claiming</a> ·{" "}
             <a href="/irmaa-retirement-calculator/" className="u-retirement-sections-AboutSection-12">Medicare IRMAA</a> ·{" "}
             <a href="/early-retirement-rule-of-55/" className="u-retirement-sections-AboutSection-12">Rule of 55</a> ·{" "}

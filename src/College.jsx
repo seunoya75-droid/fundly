@@ -433,8 +433,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               ))}
             </div>
 
-            <div className="u-College-22">
-              This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. It’s an educational tool, not financial or tax advice. <a href="#about" className="no-print u-College-23" >More in About →</a>
+            <div className="tap-tail u-College-22">
+              This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. It’s an educational tool, not financial or tax advice. <a href="#about" className="no-print tap-inline u-College-23" >More in About →</a>
             </div>
 
             <SectionGroup label="Inputs and data">

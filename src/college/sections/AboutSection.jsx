@@ -15,7 +15,7 @@ export function AboutSection({  }) {
               </p>
               <p className="u-college-sections-AboutSection-6">
                 Questions or feedback? Reach us at{" "}
-                <a href="mailto:fundlysavings@gmail.com" className="u-college-sections-AboutSection-7">fundlysavings@gmail.com</a>.
+                <a href="mailto:fundlysavings@gmail.com" className="tap-inline u-college-sections-AboutSection-7">fundlysavings@gmail.com</a>.
               </p>
             </div>
             <div className="panel-card no-print u-college-sections-AboutSection-3" >
@@ -29,12 +29,12 @@ export function AboutSection({  }) {
               </p>
               <p className="u-college-sections-AboutSection-10">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.goldInk} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="u-college-sections-AboutSection-11"><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                Your numbers stay in your browser and are never sent to a server or seen by anyone, including us. <span className="u-college-sections-AboutSection-12">Your plan lives in the page link, which is how sharing works (including anonymized and blank-template links). We count page visits with cookieless Cloudflare Web Analytics, and it never sees anything you enter.{" "}<a href="/legal/#privacy" className="u-college-sections-AboutSection-7">Privacy details →</a></span>
+                Your numbers stay in your browser and are never sent to a server or seen by anyone, including us. <span className="u-college-sections-AboutSection-12">Your plan lives in the page link, which is how sharing works (including anonymized and blank-template links). We count page visits with cookieless Cloudflare Web Analytics, and it never sees anything you enter.{" "}<a href="/legal/#privacy" className="tap-inline u-college-sections-AboutSection-7">Privacy details →</a></span>
               </p>
             </div>
           </div>
-          <p className="no-print u-college-sections-AboutSection-13" >
-            Sources:{" "}
+          <p className="no-print src-list u-college-sections-AboutSection-13" >
+            <span className="src-label">Sources:</span>{" "}
             <a href="https://research.collegeboard.org/trends/college-pricing" target="_blank" rel="noopener noreferrer" className="u-college-sections-AboutSection-12">College Board, Trends in College Pricing 2026</a> ·{" "}
             <a href="/529-tax-deduction/" className="u-college-sections-AboutSection-12">50-state 529 tax rules (2026)</a>{" "}
             (<a href="https://www.savingforcollege.com/article/how-much-is-your-state-s-529-plan-tax-deduction-really-worth" target="_blank" rel="noopener noreferrer" className="u-college-sections-AboutSection-12">Saving for College</a>,{" "}
