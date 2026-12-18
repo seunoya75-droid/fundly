@@ -582,13 +582,13 @@ export function baseCss() {
           /* Typed fields and menus reach 44px too (they measured 39-41px). The currency box is sized by its wrapper. */
           select, input[type="text"]:not(.u-ui-13), input[type="number"], .u-ui-11 { min-height: 44px; box-sizing: border-box; }
           .m-banner { min-height: 44px; box-sizing: border-box; }
-          /* Sliders: the touch target is the thumb. Enlarge it to 28px (above WCAG 2.5.8's 24px) in a matching 28px block box with the 4px track as a background strip. The margins reproduce the old spacing exactly (track centre 22px below a label row, 14px below a currency box, 21px below the aid slider; 7px of the box hangs below the track's old line), so the box never reaches the typed number above it. */
+          /* Sliders: the touch target is the thumb. Enlarge it to 28px (above WCAG 2.5.8's 24px) in a matching 28px block box with the 4px track as a background strip. The margins put the track where it was (centre 22px below a label row, 14px below a currency box, 21px below the aid slider), so the box never reaches the typed number above it; collapsing with neighbouring margins can shift later content by a few pixels. */
           input[type=range] { display: block; height: 28px; margin: 0 0 -7px; background: linear-gradient(${C.controlEdge}, ${C.controlEdge}) center / 100% 4px no-repeat; }
-          .u-ui-7 { margin-top: 8px; }
+          input[type=range].u-ui-7 { margin-top: 8px; }
           .u-ui-14 { margin-top: 0 !important; }
           #expected-aid { margin-top: 7px; }
           input[type=range]::-webkit-slider-thumb { width: 28px; height: 28px; box-sizing: border-box; }
-          input[type="number"] { width: 80px !important; }
+          input[type="number"].u-college-sections-AssumptionsCard-24 { width: 80px; }
           .tap-inline { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; margin: -10px -8px !important; padding: 10px 8px !important; box-sizing: border-box; vertical-align: baseline; }
           /* Sources and guides: the same run-in list, but each link is a 44px-tall flex item that wraps like text. The loose text between links (the · separators) is hidden because each link is its own padded, underlined box. */
           /* A .tap-inline link at the very end of a block would reach into the control below it; leave room so its 44px box never does. */

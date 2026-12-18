@@ -62,15 +62,15 @@ export function ControlsSidebar({ applyRetState, hh, indivTaxOpen, n, personCard
                     return (
                       <button key={pr.id} type="button" aria-pressed={active} onClick={() => setPl({ spend: amt })} className="tap-ctrl"
                         style={{
-                          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1,
+                          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, flex: "1 1 80px",
                           padding: "6px 2px", borderRadius: 8, cursor: "pointer",
                           border: `1px solid ${active ? C.jade : C.controlEdge}`,
                           background: active ? C.jadeTint : C.bg,
                           color: active ? C.jadeInk : C.ink,
                           fontFamily: F.sans, lineHeight: 1.25, transition: "background .15s, border-color .15s",
                         }}>
-                        <span className="u-retirement-sections-ControlsSidebar-16" style={{ fontWeight: active ? 600 : 500, whiteSpace: "nowrap" }}>{pr.label}</span>
-                        <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: active ? C.jadeInk : C.sub, whiteSpace: "nowrap" }}>{fmtK(amt)}</span>
+                        <span className="u-retirement-sections-ControlsSidebar-16" style={{ fontWeight: active ? 600 : 500, whiteSpace: "nowrap" }}>{pr.label}</span>{" "}
+                        <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: active ? C.jadeInk : C.sub, whiteSpace: "nowrap" }}>{fmtK(amt)}</span>{" "}
                         <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: active ? C.jadeInk : C.sub, whiteSpace: "nowrap" }}>{pr.pct}% of pay</span>
                       </button>
                     );
