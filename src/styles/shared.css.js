@@ -81,8 +81,8 @@ export function sharedCss(C, F) {
 .scrub-badge{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:1px 8px;border-radius:999px;background:${C.goldTint};border:1px solid ${C.gold};color:${C.goldInk};font-family:${F.sans};font-size:12px;font-weight:600;vertical-align:baseline}
 .scrub-readout{margin:6px 6px 0;padding:7px 10px;border-radius:8px;background:${C.bg};border:1px solid ${C.panelEdge};font-family:${F.sans};font-size:12.5px;color:${C.ink};display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .scrub-reset{background:transparent;border:none;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;font-weight:600;text-decoration:underline;padding:0;white-space:nowrap}
-.undo-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:${C.panel};border:1px solid ${C.controlEdge};box-shadow:${C.menuShadow};font-family:${F.sans};font-size:13px;color:${C.ink};max-width:calc(100vw - 24px)}
-.undo-toast-msg{white-space:nowrap}
+.undo-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px 12px;flex-wrap:wrap;padding:10px 14px;border-radius:10px;background:${C.panel};border:1px solid ${C.controlEdge};box-shadow:${C.menuShadow};font-family:${F.sans};font-size:13px;color:${C.ink};max-width:calc(100vw - 24px)}
+.undo-toast-msg{line-height:1.35}
 .undo-toast-btn{background:${C.goldTint};border:1px solid ${C.gold};color:${C.goldInk};border-radius:8px;padding:5px 12px;cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:600;white-space:nowrap}
 .undo-toast-close{background:transparent;border:none;color:${C.sub};cursor:pointer;font-family:${F.sans};font-size:13px;padding:2px 4px;line-height:1}
 .chart-how{margin:0 0 0 auto}

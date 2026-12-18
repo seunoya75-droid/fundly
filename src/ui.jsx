@@ -88,6 +88,7 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
   const [clampMsg, setClampMsg] = useState(null);
   const clampTimer = useRef(null);
   const justFocused = useRef(false);
+  const cancelling = useRef(false);
   useEffect(() => () => clearTimeout(clampTimer.current), []);
   const allowDec = decimal || (typeof step === "number" && !Number.isInteger(step));
   const allowNeg = !!limits && limits[0] < 0;
@@ -127,9 +128,10 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
             <input className="num-edit" type="text" inputMode={allowDec ? "decimal" : "numeric"} disabled={disabled}
               aria-label={`${who ? who + " — " : ""}${label} (type a value)`}
               value={draft ?? String(value)}
-              onFocus={(e) => { justFocused.current = true; e.target.select(); }}
+              onFocus={(e) => { cancelling.current = false; justFocused.current = true; e.target.select(); }}
               onMouseUp={(e) => { if (justFocused.current) { e.preventDefault(); justFocused.current = false; } }}
               onChange={(e) => {
+                cancelling.current = false;
                 const v = e.target.value;
                 if (pattern.test(v)) {
                   setDraft(v);
@@ -138,12 +140,16 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
               }}
               onBlur={() => {
                 justFocused.current = false;
+                if (cancelling.current) { cancelling.current = false; setDraft(null); return; }
                 if (draft !== null) commit(draft, true);
                 setDraft(null);
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") { e.currentTarget.blur(); }
-                else if (e.key === "Escape") { setDraft(null); justFocused.current = false; e.currentTarget.blur(); }
+                else if (e.key === "Escape") {
+                  setDraft(null); justFocused.current = false;
+                  if (document.activeElement === e.currentTarget) { cancelling.current = true; e.currentTarget.blur(); }
+                }
               }}
               style={{ width: `${Math.max(2.6, (draft ?? String(value)).length + 0.8)}ch` }} />{suffix}
           </span>

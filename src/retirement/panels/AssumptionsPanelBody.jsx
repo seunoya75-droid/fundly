@@ -62,6 +62,15 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   <Field label="Gains in taxable accounts" value={plan.gainPct} onChange={(v) => setPl({ gainPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.steel} limits={[0, 100]} />
                   <div className="u-retirement-panels-AssumptionsPanelBody-2">How much of today’s brokerage balance is profit (subject to capital-gains tax when sold). Leave at 25% if you’re unsure.</div>
                 </div>
+                {plan.drift !== 0 && (
+                  <div>
+                    <Field label="Yearly spending change" value={plan.drift} onChange={(v) => setPl({ drift: v })} min={-3} max={3} step={0.5} suffix="%/yr" accent={C.steel} limits={[-5, 5]} />
+                    <div className="u-retirement-panels-AssumptionsPanelBody-2">
+                      Loaded from a saved link (adjusts real retirement spending each year).{" "}
+                      <button type="button" className="tap-inline" onClick={() => setPl({ drift: 0 })} style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", padding: 0, textDecoration: "underline", font: "inherit", fontWeight: 600 }}>Reset to 0%</button>
+                    </div>
+                  </div>
+                )}
               </div>
             </>
   );

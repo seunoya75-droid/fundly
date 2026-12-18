@@ -540,4 +540,57 @@ describe("Retirement planner smoke", () => {
     expect(screen.getByText("Example plan")).toBeInTheDocument();
     expect(location.hash).toBe("");
   }, 20000);
+
+  it("handles legacy drift links, IRS-capped match echo, 2-decimal Max button, Escape cancel, and fee-loss label", () => {
+    const legacy = {
+      p: {
+        hh: 1,
+        drift: -1,
+        people: [{ age: 40, retAge: 67, income: 200000, defPct: 10, matchPct: 6, matchRate: 50 }],
+      },
+      d: 1,
+    };
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(legacy)));
+    renderPlanner();
+
+    // Legacy non-zero drift surfaces in Assumptions with 1-click Reset to 0%
+    fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
+    expect(screen.getByLabelText(/Yearly spending change \(type a value\)/)).toHaveValue("-1");
+    fireEvent.click(screen.getByRole("button", { name: /Reset to 0%/ }));
+    expect(screen.queryByLabelText(/Yearly spending change \(type a value\)/)).toBeNull();
+
+    // 2-decimal Max button at $200k sets 12.75% ($25,500) and hides once maxed
+    const maxBtn = screen.getByRole("button", { name: /Max .* 401\(k\) contribution/i });
+    fireEvent.click(maxBtn);
+    const defBox = screen.getByLabelText(/401\(k\) \/ 403\(b\) contribution \(type a value\)/);
+    expect(defBox.value).toBe("12.75");
+    expect(screen.queryByRole("button", { name: /Max .* 401\(k\) contribution/i })).toBeNull();
+
+    // High-salary capped employer match echo respects $25,500 IRS cap (50% of $25,500 = $12,750, not $18,000)
+    const salBox = screen.getByRole("textbox", { name: /Salary today/ });
+    fireEvent.change(salBox, { target: { value: "300000" } });
+    fireEvent.blur(salBox);
+    fireEvent.change(defBox, { target: { value: "12" } });
+    fireEvent.blur(defBox);
+    fireEvent.click(screen.getByRole("button", { name: /More saving options/ }));
+    expect(document.body.textContent).toContain("+$12,750/yr, capped by $25,500 401(k) limit");
+
+    // Focused Field Escape cancels draft without committing or clamping
+    const ageBox = screen.getByLabelText(/Current age \(type a value\)/);
+    ageBox.focus();
+    fireEvent.change(ageBox, { target: { value: "5" } });
+    fireEvent.keyDown(ageBox, { key: "Escape" });
+    expect(ageBox.value).toBe("40");
+    expect(screen.queryByText(/Adjusted to/i)).toBeNull();
+
+    // Fee-driven negative net return in Future $ reads "Loss after fees"
+    fireEvent.click(screen.getByRole("button", { name: /Future \$/ }));
+    const retAcc = screen.getByLabelText(/Return before retirement \(type a value\)/);
+    const feeIn = screen.getByLabelText(/Investment fees \(expense ratio\) \(type a value\)/);
+    fireEvent.change(retAcc, { target: { value: "1" } });
+    fireEvent.blur(retAcc);
+    fireEvent.change(feeIn, { target: { value: "2" } });
+    fireEvent.blur(feeIn);
+    expect(document.body.textContent).toMatch(/Loss after fees/);
+  }, 20000);
 });

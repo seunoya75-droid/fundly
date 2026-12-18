@@ -16,12 +16,14 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const collecting = p.claimAge <= p.age;
     const ssKey = `ss${i}`;
     const defMo = Math.round(defAnnual / 12);
-    const maxDefPct = p.income > 0 ? Math.min(100, Math.floor((cap / p.income) * 1000) / 10) : 0;
+    const maxDefPct = p.income > 0 ? Math.min(100, Math.floor((cap / p.income) * 10000) / 100) : 0;
     const matchRate = p.matchRate ?? 100;
     const reqDefPct = p.matchPct > 0 ? Math.round((p.matchPct / (matchRate / 100)) * 10) / 10 : 0;
     const capturedPct = Math.min(p.matchPct, Math.round(shownDef * (matchRate / 100) * 100) / 100);
     const empMaxYr = (p.matchPct / 100) * p.income;
-    const empActualYr = p.matchMode === "auto" ? empMaxYr : Math.min(defAnnual * (matchRate / 100), empMaxYr);
+    const effDefAnnual = Math.min(defAnnual, cap);
+    const empActualYr = p.matchMode === "auto" ? empMaxYr : Math.min(effDefAnnual * (matchRate / 100), empMaxYr);
+    const matchCappedByLimit = p.matchMode !== "auto" && defAnnual > cap && empActualYr < empMaxYr - 0.5;
     const needAmt = need ? `${fmt(need.monthly)}/mo (${Math.round(need.pctPay)}% of pay)` : "";
     const needTxt = need === undefined ? `finding the saving for an ${BAR_PCT}% chance…`
       : need === null ? `Saving alone can’t reach an ${BAR_PCT}% chance. Try retiring later or spending less`
@@ -88,7 +90,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
             <span>
               <strong className="u-retirement-sections-PersonCard-12">{fmt(defAnnual)}/yr</strong> ({fmt(defMo)}/mo) · {Math.min(100, Math.round((defAnnual / cap) * 100))}% of {fmt(cap)} limit
             </span>
-            {!lockedOn && defAnnual < cap - 50 && cap <= p.income && (
+            {!lockedOn && shownDef < maxDefPct && defAnnual < cap - 50 && cap <= p.income && (
               <button type="button" className="tap-inline def-max-btn" onClick={() => setP(i, { defPct: maxDefPct })}
                 aria-label={`Max ${who === "You" ? "your" : `${who}’s`} 401(k) contribution to 2027 limit (${fmt(cap)})`}>
                 Max
@@ -136,8 +138,8 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
                 : shownDef < reqDefPct
                   ? `Capped at your ${shownDef}% deferral${empMaxYr > 0 ? ` (${fmt(empActualYr)}/yr of ${fmt(empMaxYr)}/yr)` : ""} — needs ${reqDefPct}%+ to get the full ${p.matchPct}%.`
                   : matchRate === 100
-                    ? `Matches your 401(k) deferral dollar-for-dollar up to this % of pay${empActualYr > 0 ? ` (+${fmt(empActualYr)}/yr).` : "."}`
-                    : `Matches ${matchRate}% of your 401(k) deferral up to ${reqDefPct}% of pay (max ${p.matchPct}%${empActualYr > 0 ? ` · +${fmt(empActualYr)}/yr` : ""}).`}
+                    ? `Matches your 401(k) deferral dollar-for-dollar up to this % of pay${empActualYr > 0 ? ` (+${fmt(empActualYr)}/yr${matchCappedByLimit ? `, capped by ${fmt(cap)} 401(k) limit` : ""}).` : "."}`
+                    : `Matches ${matchRate}% of your 401(k) deferral up to ${reqDefPct}% of pay (max ${p.matchPct}%${empActualYr > 0 ? ` · +${fmt(empActualYr)}/yr${matchCappedByLimit ? `, capped by ${fmt(cap)} 401(k) limit` : ""}` : ""}).`}
             </div>
           </div>
         )}

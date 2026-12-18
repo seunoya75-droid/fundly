@@ -662,6 +662,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       ["Inflation %", eff.infl],
       ["Wage growth %", eff.wage],
       ["Lifestyle spending (today's $/yr)", eff.spend],
+      ...(eff.drift !== 0 ? [["Yearly spending change %/yr", eff.drift]] : []),
       ["Healthcare before / on Medicare (today's $/yr)", `${eff.healthPre} / ${eff.healthMed} (+${eff.healthPremium}% above inflation)`],
       ["Plan runs to age", eff.planTo],
       ["State tax rate %", effStateInfo ? `${eff.stateTax}% (${effStateInfo.name})` : eff.stateTax],
@@ -672,7 +673,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     ].map(csvCommentRow);
     const who = people.map((p, i) => csvCommentRow([
       nm(i), `age ${p.age}`, isRetiredNow(p) ? "retired" : `retires ${p.retAge}`,
-      `salary ${p.income}`, ...(isRetiredNow(p) ? [] : [`401k ${p.defPct}%`, `${p.matchMode === "auto" ? "employer auto" : "match"} ${p.matchPct}%`, ...(p.otherMo > 0 ? [`other ${p.otherMo}/mo to ${({ roth: "Roth IRA", trad: "traditional IRA", taxable: "taxable" })[p.otherDest] || p.otherDest}`] : [])]),
+      `salary ${p.income}`, ...(isRetiredNow(p) ? [] : [`401k ${p.defPct}%`, `${p.matchMode === "auto" ? "employer auto" : "match"} ${p.matchPct}%${p.matchMode !== "auto" && (p.matchRate ?? 100) !== 100 ? ` (${p.matchRate}%)` : ""}`, ...(p.otherMo > 0 ? [`other ${p.otherMo}/mo to ${({ roth: "Roth IRA", trad: "traditional IRA", taxable: "taxable" })[p.otherDest] || p.otherDest}`] : [])]),
       `claims SS ${res.ssStart[i]}`, ...(p.pension > 0 ? [`pension ${p.pension}/mo @ ${p.pensionAge}`] : []),
     ]));
     const header = ["calendar_year", people.length === 2 ? `age_${nm(0)}` : "age", ...(n === 2 ? [`age_${nm(1)}`] : []), "pretax_balance", "roth_balance", "taxable_balance", "total_balance",
@@ -708,7 +709,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         ...(n === 1
           ? [["Pre-tax · Roth · taxable", `${fmtK(p.preTax)} · ${fmtK(p.roth)} · ${fmtK(p.taxable)}`]]
           : [["Pre-tax · Roth", `${fmtK(p.preTax)} · ${fmtK(p.roth)}`], ...(p.taxable > 0 ? [["Individual taxable", fmtK(p.taxable)]] : [])]),
-        ...(isRetiredNow(p) ? [] : [[p.otherMo > 0 ? `401(k) · ${p.matchMode === "auto" ? "auto" : "match"} · other` : `401(k) · ${p.matchMode === "auto" ? "auto" : "match"}`, `${p.defPct}% · ${p.matchPct}%${p.otherMo > 0 ? ` · ${fmt(p.otherMo)}/mo` : ""}`]]),
+        ...(isRetiredNow(p) ? [] : [[p.otherMo > 0 ? `401(k) · ${p.matchMode === "auto" ? "auto" : "match"} · other` : `401(k) · ${p.matchMode === "auto" ? "auto" : "match"}`, `${p.defPct}% · ${p.matchPct}%${p.matchMode !== "auto" && (p.matchRate ?? 100) !== 100 ? ` (${p.matchRate}%)` : ""}${p.otherMo > 0 ? ` · ${fmt(p.otherMo)}/mo` : ""}`]]),
         ["Social Security", `${fmt(res.pia[i] * claimFactor(res.ssStart[i]))}/mo ${p.claimAge <= p.age ? "now" : `@ ${res.ssStart[i]}`}`],
         ...(p.pension > 0 ? [["Pension", `${fmt(p.pension)}/mo @ ${p.pensionAge}`]] : []),
       ] })),
@@ -719,7 +720,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       chart: chartData, years: yrs,
       assume: [[allRetiredNow ? "Return" : "Return before/after", allRetiredNow ? `${eff.rRet}%${eff.fee > 0 ? ` (−${eff.fee}% fee)` : ""}` : `${eff.rAcc}% / ${eff.rRet}%${eff.fee > 0 ? ` (−${eff.fee}% fee)` : ""}`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
         ...(n === 2 ? [["Joint brokerage", fmtK(eff.jointTaxable || 0)]] : []),
-        ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", effStateInfo ? `${eff.stateTax}% (${effStateInfo.code})` : `${eff.stateTax}% flat`],
+        ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr${eff.drift !== 0 ? ` (${eff.drift > 0 ? "+" : ""}${eff.drift}%/yr)` : ""}`], ["Plan runs to age", `${eff.planTo}`], ["State tax", effStateInfo ? `${eff.stateTax}% (${effStateInfo.code})` : `${eff.stateTax}% flat`],
         ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name], ["Chance money lasts", succLabel]],
       notes: `Balances compound monthly at a constant rate. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modeled.${eff.stress && eff.hh === 2 ? ` Test: ${dies(eff.stress.who)} at ${eff.stress.age} (${eff.basisStepUp === "community" ? "community-property 100% basis step-up" : eff.basisStepUp === "none" ? "no basis step-up" : "common-law basis step-up"}${eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% pension continues` : ""}).` : ""}`,
     };

@@ -102,12 +102,6 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                   </button>
                 )}
               </div>
-              {scrubReadout && (
-                <div className="no-print scrub-readout" role="status">
-                  <span>{scrubReadout}</span>
-                  <button type="button" className="tap-inline scrub-reset" onClick={() => setScrub(null)}>Reset</button>
-                </div>
-              )}
               <div className="chart-wrap" tabIndex={0} role="slider"
                 aria-label="Retirement projection by age. Use the arrow keys to step through ages."
                 aria-describedby="retire-chart-summary" aria-valuemin={scrubMin} aria-valuemax={scrubMax}
@@ -191,6 +185,12 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                   )}
                 </ResponsiveContainer>
               </div>
+              {scrubReadout && (
+                <div className="no-print scrub-readout" role="status">
+                  <span>{scrubReadout}</span>
+                  <button type="button" className="tap-inline scrub-reset" onClick={() => setScrub(null)}>Reset</button>
+                </div>
+              )}
 
               <div className="u-retirement-sections-ResultCard-26">
                 {view === "balance" && <>{hasB.P && <Legend color={bucket.P} label="Pre-tax" />}{hasB.R && <Legend color={bucket.R} label="Roth" />}{hasB.X && <Legend color={bucket.X} label="Taxable" />}</>}
@@ -211,7 +211,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                   {accBreakdown.empMatch > 0.5 && <>Employer match <strong className="ret-breakdown-num" style={{ color: C.jadeInk }}>{fmt(accBreakdown.empMatch)}</strong> · </>}
                   {accBreakdown.growth >= 0
                     ? <>Growth <strong className="ret-breakdown-num" style={{ color: C.goldInk }}>{fmt(accBreakdown.growth)}</strong>{accBreakdown.share >= 1 ? ` (${Math.round(accBreakdown.share)}%)` : ""}</>
-                    : <>{eff.rAcc < 0 ? "Market loss" : "Loss after inflation"} <strong className="ret-breakdown-num" style={{ color: C.roseInk }}>{fmt(-accBreakdown.growth)}</strong></>}
+                    : <>{(eff.rAcc - (eff.fee || 0)) < 0 ? (eff.rAcc < 0 ? "Market loss" : "Loss after fees") : "Loss after inflation"} <strong className="ret-breakdown-num" style={{ color: C.roseInk }}>{fmt(-accBreakdown.growth)}</strong></>}
                 </div>
               )}
               {view === "income" && incomeData.some((d) => d.surplus > 1) && <div className="u-retirement-sections-ResultCard-28">Required withdrawals from pre-tax accounts can be larger than what you spend. The extra is taxed and reinvested in a taxable account.</div>}

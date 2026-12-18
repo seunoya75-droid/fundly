@@ -281,7 +281,7 @@ export function stripRetirementTemplate(plan) {
     wage: plan?.wage ?? def.wage,
     vol: plan?.vol ?? def.vol,
     planTo: plan?.planTo ?? def.planTo,
-    drift: plan?.drift ?? def.drift,
+    drift: 0,
     healthPremium: plan?.healthPremium ?? def.healthPremium,
     stateTax: plan?.stateTax ?? def.stateTax,
     retState: plan?.retState ?? def.retState,
