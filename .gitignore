@@ -3,3 +3,8 @@ dist
 .DS_Store
 *.local
 .vite
+
+# Impeccable design skill (local tooling)
+.agents/
+.claude/skills/impeccable
+skills-lock.json
