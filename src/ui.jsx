@@ -100,7 +100,7 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
     <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
         <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
-        {hint && <span style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, fontStyle: "italic", textAlign: "right" }}>{hint}</span>}
+        {hint && <span style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, fontStyle: "italic", textAlign: "right" }}>{hint}</span>}
         {limits ? (
           <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
             <input className="num-edit" type="text" inputMode={allowDec ? "decimal" : "numeric"} disabled={disabled}
@@ -136,7 +136,7 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
         aria-label={who ? `${who} — ${label}` : label}
         onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
         style={{ width: "100%", accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
-      {note && <div role="status" style={{ fontSize: 11.5, color: C.warnInk, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>{note}</div>}
+      {note && <div role="status" style={{ fontSize: 12, color: C.warnInk, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>{note}</div>}
     </div>
   );
 }
@@ -200,7 +200,7 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
     <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
       <div style={{ marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
         <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
-        {hint && <span style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, fontStyle: "italic" }}>{hint}</span>}
+        {hint && <span style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, fontStyle: "italic" }}>{hint}</span>}
       </div>
       <div style={{ display: "flex", alignItems: "center", background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: "9px 12px" }}>
         <span style={{ color: C.sub, fontFamily: F.mono, fontSize: 15, marginRight: 4 }}>$</span>
@@ -297,19 +297,19 @@ export function ShareMenu({ exactUrl, anonUrl, templateUrl, shareTitle = "My Fun
           <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(exactUrl, "exact")} style={itemStyle}
             onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
             <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Copy full plan link</span>
-            <span style={{ display: "block", fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>For a partner or advisor · includes names &amp; numbers</span>
+            <span style={{ display: "block", fontSize: 12, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>For a partner or advisor · includes names &amp; numbers</span>
           </button>
           <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(anonUrl, "anon")} style={itemStyle}
             onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
             <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Copy anonymized link</span>
-            <span style={{ display: "block", fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>For forums or peers · strips names, keeps numbers</span>
+            <span style={{ display: "block", fontSize: 12, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>For forums or peers · strips names, keeps numbers</span>
           </button>
           <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(templateUrl, "template")} style={itemStyle}
             onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
             <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Copy blank template</span>
-            <span style={{ display: "block", fontSize: 11.5, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>Strips names, balances &amp; income · keeps setup only</span>
+            <span style={{ display: "block", fontSize: 12, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>Strips names, balances &amp; income · keeps setup only</span>
           </button>
-          <div style={{ margin: "4px 6px 2px", padding: "7px 6px 2px", borderTop: `1px solid ${C.panelEdge}`, fontSize: 11, color: C.sub, lineHeight: 1.4 }}>
+          <div style={{ margin: "4px 6px 2px", padding: "7px 6px 2px", borderTop: `1px solid ${C.panelEdge}`, fontSize: 12, color: C.sub, lineHeight: 1.4 }}>
             Your plan lives in the link itself, not on our servers. Anyone with the link can see the figures inside it.
           </div>
         </div>
@@ -373,7 +373,7 @@ export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
       alignItems: "center", gap: 1, lineHeight: 1.15,
     }}>
       <span style={{ fontSize: 13, fontWeight: active ? 600 : 500 }}>{label}</span>
-      <span style={{ fontSize: 10.5, opacity: active ? 0.9 : 1, fontWeight: 400 }}>{sub}</span>
+      <span style={{ fontSize: 11, opacity: active ? 0.9 : 1, fontWeight: 400 }}>{sub}</span>
     </button>
   );
   return (
@@ -387,7 +387,7 @@ export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
 export function SectionGroup({ label, children, className = "" }) {
   return (
     <section className={`no-print ${className}`.trim()} style={{ marginTop: 26 }}>
-      <div className="group-label" style={{ marginBottom: 8, paddingLeft: 2, fontFamily: F.sans, fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>{label}</div>
+      <div className="group-label" style={{ marginBottom: 8, paddingLeft: 2, fontFamily: F.sans, fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>{label}</div>
       {children}
     </section>
   );
@@ -579,7 +579,8 @@ export function baseCss() {
         @media (max-width: 600px) { nav.tapnav { gap: 12px !important; } }
         @media (pointer: coarse) {
           .tap { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; padding-right: 8px; box-sizing: border-box; }
-          .tap-ctrl, .theme-btn, .basis-opt, [role="tab"], summary { min-height: 44px !important; box-sizing: border-box; }
+          .tap-ctrl, .theme-btn, .basis-opt, [role="tab"], summary, .panel-head { min-height: 44px !important; box-sizing: border-box; }
+          .num-edit { min-height: 32px; min-width: 40px; box-sizing: border-box; }
           .theme-btn { width: 44px !important; height: 44px !important; }
           .tap-inline { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; margin: -10px -8px !important; padding: 10px 8px !important; box-sizing: border-box; vertical-align: baseline; }
           nav.tapnav { gap: 0 !important; } nav.tapnav .tap { padding-left: 6px; padding-right: 6px; }
@@ -614,6 +615,7 @@ export function baseCss() {
         .bob-arrow { animation: bob 1.3s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce){ .bob-arrow { animation: none; } .app-root *{ scroll-behavior: auto; } }
         :focus-visible { outline: 2px solid ${C.gold}; outline-offset: 2px; border-radius: 6px; }
+        input::placeholder { color: ${C.sub}; opacity: 1; }
         input[type=range]:focus-visible { outline-offset: 6px; }
         .seg-btn:hover { color: ${C.ink} !important; }
         .goal-card { transition: background .15s, color .15s, box-shadow .15s; }
@@ -646,8 +648,8 @@ export function baseCss() {
           .head-privacy{ display: none !important; }
           .stat-strip{ grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; }
           .stat-strip > div{ padding: 8px 7px !important; }
-          .stat-strip .stat-label{ font-size: 10.5px !important; letter-spacing: 0 !important; }
-          .stat-strip .stat-sub{ font-size: 11px !important; line-height: 1.25 !important; }
+          .stat-strip .stat-label{ font-size: 11px !important; letter-spacing: 0 !important; }
+          .stat-strip .stat-sub{ font-size: 12px !important; line-height: 1.25 !important; }
           .stat-strip .stat-val{ font-size: clamp(12.5px, 3.5vw, 14.5px) !important; }
           .show-narrow{ display: inline !important; }
           .panel-head{ flex-wrap: wrap; row-gap: 6px !important; }

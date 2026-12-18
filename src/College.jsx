@@ -216,7 +216,7 @@ function ChildCard({ name, color, textColor = color, age, end, goal, lossLabel =
             <div style={{ width: `${goalPct}%`, height: "100%", background: metGoal ? C.jade : color, transition: "width .3s" }} />
           </div>
           {!metGoal && (
-            <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 6 }}>
+            <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: 6 }}>
               {fmt(gap)} to go toward the {fmt(goal)} goal
             </div>
           )}
@@ -602,7 +602,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
         <header id="calculator" className="m-head" style={{ marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "14px 24px", scrollMarginTop: 20 }}>
           <div style={{ flex: "1 1 420px", minWidth: 0 }}>
-            <div className="hide-narrow" style={{ fontFamily: F.sans, fontSize: 11.5, letterSpacing: ".16em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Long-term growth projection</div>
+            <div className="hide-narrow" style={{ fontFamily: F.sans, fontSize: 12, letterSpacing: ".16em", color: C.goldInk, textTransform: "uppercase", fontWeight: 600 }}>Long-term growth projection</div>
             <h1 className="m-title" style={{ fontFamily: F.serif, fontWeight: 600, fontSize: "clamp(30px,4.4vw,46px)", margin: "6px 0 0", lineHeight: 1.06, letterSpacing: "-.02em" }}>
               The College Fund, <span style={{ fontStyle: "italic", color: C.goldInk }}>compounding</span>.
             </h1>
@@ -626,7 +626,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 )}
               </div>
             </div>
-            <div className="head-privacy" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>
+            <div className="head-privacy" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: C.sub, fontFamily: F.sans }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.sub} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
               <span className="hide-narrow">Runs locally in your browser · shared links carry your plan.</span>
               <span className="show-narrow">Nothing is stored on a server.</span>
@@ -639,7 +639,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             {/* Setup */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
               <SectionLabel color={C.goldInk}>Setup</SectionLabel>
-              <button className="tap-inline" onClick={resetAll} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0, whiteSpace: "nowrap" }}>↺ Reset</button>
+              <button className="tap-inline" onClick={resetAll} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline", padding: 0, whiteSpace: "nowrap" }}>↺ Reset</button>
             </div>
             <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 10 }}>How many children?</div>
             <div role="group" aria-label="How many children?" style={{ display: "flex", gap: 8, marginBottom: 6 }}>
@@ -676,18 +676,18 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 );
               })}
             </div>
-            <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: 9, lineHeight: 1.45 }}>
+            <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: 9, lineHeight: 1.45 }}>
               {fmt(annualToday)}/yr today (tuition, housing &amp; food), rising ~{Math.round(COLLEGE_INFL * 100)}%/yr{realDollars ? " (shown in today’s $)" : ""}. Target is the 4-year {aidPct > 0 ? <strong style={{ color: C.ink }}>cost after ~{aidPct}% aid</strong> : "sticker cost before aid"} (College Board 2026).
             </div>
 
             {/* Expected aid (optional) — nets grants/scholarships off the sticker goal. */}
             <div id="aid" style={{ marginTop: 16, scrollMarginTop: 80 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginBottom: 7 }}>
-                <label htmlFor="expected-aid" style={{ fontSize: 13, color: C.ink, fontFamily: F.sans }}>Expected aid <span style={{ color: C.sub, fontSize: 11.5 }}>· optional</span></label>
+                <label htmlFor="expected-aid" style={{ fontSize: 13, color: C.ink, fontFamily: F.sans }}>Expected aid <span style={{ color: C.sub, fontSize: 12 }}>· optional</span></label>
                 <span style={{ fontFamily: F.mono, fontSize: 13, color: aidPct > 0 ? C.jadeInk : C.sub, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0 }}>{aidPct}%</span>
               </div>
               <input id="expected-aid" type="range" min={0} max={80} step={5} value={aidPct} onChange={(e) => setAidPct(Number(e.target.value))} aria-label="Expected aid as percent of cost" style={{ width: "100%" }} />
-              <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 5, lineHeight: 1.45 }}>
+              <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: 5, lineHeight: 1.45 }}>
                 {aidPct > 0
                   ? <>Goals reflect <strong style={{ color: C.ink }}>~{aidPct}% off sticker price</strong> for grants &amp; scholarships (not loans). Aid varies widely by school and income, so treat this as a rough guide.</>
                   : "Slide to subtract expected grants & scholarships from the full sticker price."}
@@ -730,7 +730,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                         <button className="tap-inline" onClick={() => setEditGoal((e) => ({ ...e, [c.i]: !e[c.i] }))} style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline", padding: 0 }}>{open ? "done" : "edit"}</button>
                       </span>
                     </div>
-                    <div style={{ fontSize: 11, color: C.sub, fontFamily: F.sans, marginTop: 4 }}>
+                    <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: 4 }}>
                       {custom ? "custom goal" : `${schoolType} · class of ${c.classYear}`}
                     </div>
                     {open && (
@@ -780,7 +780,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               <div style={{ padding: "0 10px 14px" }}>
                 {isExampleNumbers && (
                   <div className="no-print" style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <span style={{ fontFamily: F.sans, fontSize: 11.5, color: C.goldInk, background: C.goldTint, border: `1px solid ${C.gold}`, borderRadius: 999, padding: "2px 10px", whiteSpace: "nowrap", fontWeight: 600 }}>Example plan</span>
+                    <span style={{ fontFamily: F.sans, fontSize: 12, color: C.goldInk, background: C.goldTint, border: `1px solid ${C.gold}`, borderRadius: 999, padding: "2px 10px", whiteSpace: "nowrap", fontWeight: 600 }}>Example plan</span>
                     <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>Sample numbers loaded. Edit any input to model your own plan.</span>
                   </div>
                 )}
@@ -797,17 +797,17 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                     <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${Math.min(100, heroGoalPct)}%`, background: heroGoalMet ? C.jade : C.gold, borderRadius: 999, transition: "width .2s ease" }} />
                     </div>
-                    <div style={{ marginTop: 7, fontSize: 11.5, color: C.sub, fontFamily: F.sans }}>
+                    <div style={{ marginTop: 7, fontSize: 12, color: C.sub, fontFamily: F.sans }}>
                       {aidPct > 0 ? `Goal includes ~${aidPct}% expected aid` : "Goal uses full sticker price"} ·{" "}
                       <button className="tap-inline" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
-                        style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 11.5, textDecoration: "underline", padding: 0 }}>{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
+                        style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline", padding: 0 }}>{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
                     </div>
                   </div>
                 )}
                 <div style={{ marginTop: 12, fontFamily: F.sans, fontSize: 13, color: C.sub }}>
                   Contributed <strong style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</strong> · {heroInterest >= 0 ? "Growth" : rate < 0 ? "Market loss" : "Loss after inflation"} <strong style={{ color: heroInterest >= 0 ? C.goldInk : C.roseInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(Math.abs(heroInterest))}</strong>{heroInterest > 0 ? ` (${heroShare.toFixed(0)}%)` : ""}
                 </div>
-                <details className="no-print" style={{ marginTop: 8, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
+                <details className="no-print" style={{ marginTop: 8, fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
                   <summary style={{ cursor: "pointer", color: C.goldInk, fontWeight: 600 }}>How this estimate works</summary>
                   {!singleView && realDollars && <p style={{ margin: "6px 0 0" }}>The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
                   <p style={{ margin: "6px 0 0" }}>{aidPct > 0 ? `The goal includes about ${aidPct}% expected aid.` : "The goal uses the full college sticker price; grants and aid may lower what you pay."}</p>
@@ -859,11 +859,11 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                   </defs>
                   <XAxis dataKey="age" type="number" domain={[0, 18]} ticks={[0,3,6,9,12,15,18]}
                     tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} tickLine={false}
-                    label={{ value: "child’s age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 11 }} />
+                    label={{ value: "child’s age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 12 }} />
                   {/* A whisper-quiet y-scale — labels only, no axis line or gridlines — so the
                       magnitude is legible without the chart feeling like a spreadsheet. */}
                   <YAxis domain={[0, yTop]} ticks={yTickVals} tickFormatter={fmtK} axisLine={false} tickLine={false}
-                    tick={{ fill: C.sub, fontSize: 11, fontFamily: F.mono }} width={46} />
+                    tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} width={46} />
                   <Tooltip content={() => null} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
                   {singleView && !lossView ? (
                     // Focused child: stacked contributions (steel) + compound growth (gold band),
@@ -954,7 +954,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               ))}
             </div>
 
-            <div style={{ marginTop: 14, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, padding: "0 2px" }}>
+            <div style={{ marginTop: 14, fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, padding: "0 2px" }}>
               This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. It’s an educational tool, not financial or tax advice. <a href="#about" className="no-print" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a>
             </div>
 
@@ -973,14 +973,14 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                     <div>
                       <Field label="Expected annual return" value={rate} onChange={setRate} min={1} max={15} step={0.5} suffix="%" accent={C.gold} limits={[-5, 30]}
                         warn={(v) => v > 12 ? "Above long-run market history. Treat this as a what-if." : v < 0 ? "Negative: the account loses value each year." : null} />
-                      <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
+                      <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
                         Around 6% to 7% is a common long-run assumption for a stock/bond blend, and 8% to 10% is more aggressive (all stocks). Markets vary year to year.
                       </div>
                     </div>
                     <div>
                       <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} limits={[0, 20]}
                         warn={(v) => v > 8 ? "Well above recent history. Treat this as a what-if." : null} />
-                      <div style={{ fontSize: 11.5, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
+                      <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: -10, lineHeight: 1.5 }}>
                         Used only to translate future amounts into “Today’s $” ({rr.toFixed(2)}% return after inflation).
                       </div>
                     </div>
@@ -1047,7 +1047,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                             <span>% state tax rate (edit to match your bracket).</span>
                           </div>
                         )}
-                        <div style={{ marginTop: 10, fontSize: 11.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
+                        <div style={{ marginTop: 10, fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.45 }}>
                           {taxInfo.type === "credit"
                             ? <>{taxInfo.name} gives a credit of {+(taxInfo.pct * 100).toFixed(2)}% of contributions, up to {fmt(taxJoint ? taxInfo.maxJ : taxInfo.maxS)}/yr{taxInfo.perReturn === false ? " per child" : " per return"}.{taxInfo.parity ? " Any state’s plan qualifies." : " Requires the in-state plan."}{sentence(taxInfo.note)}</>
                             : <>Deduction cap: {taxInfo.capS >= BIG ? "no cap" : `${fmt(taxJoint ? taxInfo.capJ : taxInfo.capS)}/yr${taxInfo.perReturn ? " per return" : " per child"}`}.{taxInfo.parity ? " Any state’s plan qualifies." : " Requires the in-state plan."}{sentence(taxInfo.note)}</>}
@@ -1134,7 +1134,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <a href="/legal/" style={{ color: C.sub }}>Terms &amp; Privacy</a> ·{" "}
             <a href="/licenses.txt" style={{ color: C.sub }}>Licenses</a>
           </p>
-          <p className="no-print" style={{ margin: "10px auto 0", maxWidth: 780, textAlign: "center", fontSize: 11.5, lineHeight: 1.55, color: C.sub, fontFamily: F.sans }}>
+          <p className="no-print" style={{ margin: "10px auto 0", maxWidth: 780, textAlign: "center", fontSize: 12, lineHeight: 1.55, color: C.sub, fontFamily: F.sans }}>
             Fundly produces hypothetical estimates for educational use only. Nothing here is financial, investment, tax, or legal advice, and using the site does not create an advisory or fiduciary relationship. Tax laws, benefit formulas, and costs change over time, and all results are provided “as is” with no guarantee of accuracy, so check your numbers with a qualified professional before making financial decisions.
           </p>
         </section>

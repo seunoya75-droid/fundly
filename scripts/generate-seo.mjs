@@ -198,7 +198,7 @@ const hubHtml = `<!DOCTYPE html>
   <meta property="og:url" content="${SITE}/529-tax-deduction/" />
   <meta property="og:image" content="${SITE}/og.png" />
   <style>
-    :root { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#906615; --jade:#157D63; }
+    :root { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#7F5710; --jade:#157D63; }
     @media (prefers-color-scheme: dark) { :root { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --jade:#4FC2A3; } }
     * { box-sizing: border-box; }
     body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,sans-serif; line-height:1.5; }
@@ -211,7 +211,7 @@ const hubHtml = `<!DOCTYPE html>
     .lead { color:var(--sub); font-size:15.5px; max-width:660px; margin:0 0 24px; }
     .card { background:var(--panel); border:1px solid var(--edge); border-radius:16px; overflow-x:auto; }
     table { width:100%; border-collapse:collapse; font-size:14px; }
-    th { text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--sub); padding:12px 16px; border-bottom:1px solid var(--edge); background:var(--bg); }
+    th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--sub); padding:12px 16px; border-bottom:1px solid var(--edge); background:var(--bg); }
     td { padding:12px 16px; border-bottom:1px solid var(--edge); }
     tr:last-child td { border-bottom:none; }
     td a { color:var(--ink); font-weight:600; text-decoration:none; }
@@ -255,7 +255,7 @@ const hubHtml = `<!DOCTYPE html>
     </main>
     <footer class="foot">
       <p style="margin:0 0 8px">State 529 rules as of ${STATE_TAX_DATA_YEAR} (Tax Foundation &amp; savingforcollege.com). Calculations run in your browser, and visits are counted with cookieless Cloudflare Web Analytics. <a href="/#college">Open College Calculator →</a> · <a href="/#retirement">Open Retirement Calculator →</a> · <a href="/legal/">Terms &amp; Privacy</a> · <a href="/licenses.txt">Licenses</a></p>
-      <p style="margin:0 auto;max-width:760px;font-size:11.5px;line-height:1.55">Fundly produces hypothetical estimates for educational use only. Nothing here is financial, investment, tax, or legal advice, and using the site does not create an advisory or fiduciary relationship. Tax laws, caps, and rates change over time, and all results are provided “as is” with no guarantee of accuracy, so check your numbers with a qualified professional before making financial decisions.</p>
+      <p style="margin:0 auto;max-width:760px;font-size:12px;line-height:1.55">Fundly produces hypothetical estimates for educational use only. Nothing here is financial, investment, tax, or legal advice, and using the site does not create an advisory or fiduciary relationship. Tax laws, caps, and rates change over time, and all results are provided “as is” with no guarantee of accuracy, so check your numbers with a qualified professional before making financial decisions.</p>
     </footer>
   </div>
 </body>
