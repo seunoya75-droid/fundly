@@ -86,14 +86,24 @@ export function RTip({ active, payload, label, total, outflowKey, couple = false
   );
 }
 
-export function MTip({ active, payload, couple = false }) {
+export function MTip({ active, payload, couple = false, crashLabel = null }) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
-  const rows = [["Strong markets (top 10%)", d.base + d.lo + d.hi], ["Typical (middle)", d.p50], ["Weak markets (bottom 10%)", d.base]];
+  const rows = [
+    ["Lucky markets (top 10%)", d.base + d.lo + d.hi, null],
+    ["Typical (middle)", d.p50, null],
+    ["Unlucky markets (bottom 10%)", d.base, null],
+    ...(crashLabel && d.crash != null ? [[crashLabel, d.crash, C.roseInk]] : []),
+  ];
   return (
     <div className="chart-tip">
       <div className="chart-tip-head">{tipAgeHeading(d, d.age, couple)}</div>
-      {rows.map(([k, v]) => <div key={k} className="u-retirement-parts-20"><span className="u-retirement-parts-19">{k}</span><span>{fmt(v)}</span></div>)}
+      {rows.map(([k, v, col]) => (
+        <div key={k} className="u-retirement-parts-20" style={col ? { color: col } : undefined}>
+          <span className="u-retirement-parts-19" style={col ? { color: col } : undefined}>{k}</span>
+          <span>{fmt(v)}</span>
+        </div>
+      ))}
     </div>
   );
 }

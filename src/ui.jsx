@@ -417,25 +417,28 @@ export function HeroContext({ children }) {
   return <div className="u-ui-26">{children}</div>;
 }
 
-export function ChartTabs({ ariaLabel, options, value, onChange }) {
+export function ChartTabs({ ariaLabel, options, value, onChange, right }) {
   return (
     <div className="u-ui-27">
-      <div role="tablist" aria-label={ariaLabel} onKeyDown={arrowNav} className="u-ui-29">
-        {options.map((option) => {
-          const active = value === option.value;
-          return (
-            <button key={String(option.value)} type="button" role="tab" aria-selected={active} tabIndex={active ? 0 : -1}
-              onClick={() => onChange(option.value)} className="seg-btn"
-              style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500,
-                color: active ? C.goldInk : C.sub, background: active ? C.goldTint : "transparent",
-                border: `1px solid ${active ? C.gold : "transparent"}`,
-                borderRadius: 6, padding: "6px 12px", cursor: "pointer", transition: "background .15s, color .15s, border-color .15s" }}>
-              {option.color && <span aria-hidden="true" className="u-ui-30" style={{ background: option.color }} />}
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+      {options && options.length > 0 && (
+        <div role="tablist" aria-label={ariaLabel} onKeyDown={arrowNav} className="u-ui-29">
+          {options.map((option) => {
+            const active = value === option.value;
+            return (
+              <button key={String(option.value)} type="button" role="tab" aria-selected={active} tabIndex={active ? 0 : -1}
+                onClick={() => onChange(option.value)} className="seg-btn"
+                style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500,
+                  color: active ? C.goldInk : C.sub, background: active ? C.goldTint : "transparent",
+                  border: `1px solid ${active ? C.gold : "transparent"}`,
+                  borderRadius: 6, padding: "6px 12px", cursor: "pointer", transition: "background .15s, color .15s, border-color .15s" }}>
+                {option.color && <span aria-hidden="true" className="u-ui-30" style={{ background: option.color }} />}
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {right}
     </div>
   );
 }

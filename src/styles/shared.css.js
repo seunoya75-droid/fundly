@@ -45,7 +45,7 @@ export function sharedCss(C, F) {
 .u-ui-24{display:inline-grid;grid-template-columns:repeat(2, minmax(0, 1fr));width:208px;box-sizing:border-box;gap:2px;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:3px}
 .u-ui-25{margin-bottom:8px;padding-left:2px;font-family:${F.sans};font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:${C.sub};font-weight:600}
 .u-ui-26{margin-top:5px;font-family:${F.sans};font-size:12.5px;color:${C.sub};line-height:1.4}
-.u-ui-27{display:flex;align-items:center;gap:12px;padding:8px 10px 8px;flex-wrap:wrap}
+.u-ui-27{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;padding:8px 10px 6px;flex-wrap:wrap}
 .u-ui-28{font-family:${F.sans};font-size:12px;color:${C.sub};text-transform:uppercase;letter-spacing:.06em}
 .u-ui-29{display:inline-flex;align-items:center;gap:3px;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:3px;flex-wrap:wrap}
 .u-ui-30{width:8px;height:8px;border-radius:50%;flex-shrink:0}
@@ -85,17 +85,22 @@ export function sharedCss(C, F) {
 .undo-toast-msg{white-space:nowrap}
 .undo-toast-btn{background:${C.goldTint};border:1px solid ${C.gold};color:${C.goldInk};border-radius:8px;padding:5px 12px;cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:600;white-space:nowrap}
 .undo-toast-close{background:transparent;border:none;color:${C.sub};cursor:pointer;font-family:${F.sans};font-size:13px;padding:2px 4px;line-height:1}
+.chart-how{margin:0 0 0 auto}
+.chart-how[open]{flex-basis:100%;margin-left:0}
+.chart-how summary{list-style:none;cursor:pointer;color:${C.goldInk};font-family:${F.sans};font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;user-select:none}
+.chart-how summary::-webkit-details-marker{display:none}
+.chart-how-body{margin-top:8px;padding:12px 14px;border-radius:10px;background:${C.bg};border:1px solid ${C.panelEdge};font-family:${F.sans};font-size:12.5px;color:${C.sub};line-height:1.55}
+.chart-how-body p{margin:0 0 8px}
+.chart-how-body p:last-child{margin-bottom:0}
+.chart-sub{margin:2px 10px 6px;display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;font-family:${F.sans};font-size:12.5px;color:${C.sub};line-height:1.45}
+.crash-btn{background:transparent;border:1px solid ${C.controlEdge};color:${C.sub};border-radius:8px;padding:5px 11px;cursor:pointer;font-family:${F.sans};font-size:12px;font-weight:500;white-space:nowrap;transition:background .15s, border-color .15s, color .15s}
+.crash-btn[aria-pressed="true"]{background:${C.roseTint};border-color:${C.rose};color:${C.roseInk};font-weight:600}
+@media (hover: hover){.crash-btn:hover{border-color:${C.rose};color:${C.ink}}.crash-btn[aria-pressed="true"]:hover{color:${C.roseInk}}}
+.crash-note{margin:6px 10px 0;font-family:${F.sans};font-size:12.5px;color:${C.roseInk};line-height:1.45}
 .chart-meta{margin-top:12px;padding:0 2px;display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;font-family:${F.sans};font-size:12px;color:${C.sub};line-height:1.5}
 .chart-meta-note{display:inline}
 .chart-meta-link{color:${C.goldInk};text-decoration:none;font-weight:500;white-space:nowrap;margin-left:4px}
 .chart-meta-link:hover{text-decoration:underline}
-.chart-meta .how-to-read{margin:0}
-.chart-meta .how-to-read[open]{flex-basis:100%}
-.chart-meta .how-to-read summary{list-style:none;cursor:pointer;color:${C.goldInk};font-family:${F.sans};font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;user-select:none}
-.chart-meta .how-to-read summary::-webkit-details-marker{display:none}
-.chart-meta-body{margin-top:8px;padding:12px 14px;border-radius:10px;background:${C.panel};border:1px solid ${C.panelEdge};font-family:${F.sans};font-size:12.5px;color:${C.sub};line-height:1.55}
-.chart-meta-body p{margin:0 0 8px}
-.chart-meta-body p:last-child{margin-bottom:0}
-@media (pointer: coarse){.chart-meta{row-gap:12px}.chart-meta-link{margin-left:8px}}
+@media (pointer: coarse){.chart-meta-link{margin-left:8px}}
 `;
 }

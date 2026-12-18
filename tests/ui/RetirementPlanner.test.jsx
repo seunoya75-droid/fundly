@@ -519,4 +519,26 @@ describe("Retirement planner smoke", () => {
     expect(screen.queryByText("Example plan")).toBeNull();
     expect(screen.getByLabelText(/401\(k\) \/ 403\(b\) contribution \(type a value\)/).value).toBe("5");
   }, 20000);
+
+  it("places How to read this at the top of the chart and offers a −25% crash test on Good vs. bad markets", () => {
+    renderPlanner();
+    // How to read this lives inside the main ResultCard at the top of the chart
+    const how = document.querySelector(".panel-card details.how-to-read.chart-how");
+    expect(how).toBeTruthy();
+    expect(how.open).toBe(false);
+
+    // Switch to Good vs. bad markets tab and toggle the crash test
+    const tabs = screen.getByRole("tablist", { name: "Chart view" });
+    fireEvent.click(within(tabs).getByRole("tab", { name: /Good vs\. bad markets/ }));
+    expect(screen.getByText(/Tested across \d+ bumpy paths/i)).toBeInTheDocument();
+
+    const crashBtn = screen.getByRole("button", { name: /Test −25% crash at age 67/i });
+    expect(crashBtn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(crashBtn);
+    expect(crashBtn).toHaveAttribute("aria-pressed", "true");
+    expect(document.body.textContent).toMatch(/With a −25% crash at age 67:/);
+    // Crash test is a local overlay — it does not mark the example plan as edited or mutate the URL hash
+    expect(screen.getByText("Example plan")).toBeInTheDocument();
+    expect(location.hash).toBe("");
+  }, 20000);
 });

@@ -1,10 +1,17 @@
 import { C, ChartTabs, F, HeroContext, Legend, fmt } from "../../ui.jsx";
 import { BAR_PCT, TIERS_TXT } from "../constants.js";
 import { MTip, RTip, Stat } from "../parts.jsx";
-import { ODDS_BAR, isRetiredNow } from "../../retireEngine.js";
+import { ODDS_BAR } from "../../retireEngine.js";
 import { Area, Bar, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
 
-export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, dfl, dies, earnColor, eff, fr, ft, fyRow, hasB, hasI, heroContext, heroValue, incomeData, infl, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, n, nm, outflow, overflowYr, own, people, pin, real, res, retLine, retired, saveRate, savedYr, scrub, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setOpen, setPin, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
+export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, infl, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, pin, real, res, retLine, retYear, retired, saveRate, savedYr, scrub, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPin, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
+  const chartSub = view === "balance"
+    ? "Projected savings by account type at a steady average return. Hover or drag to inspect any age."
+    : view === "income"
+      ? "Where your retirement paycheck comes from each year — bars should reach the dashed outflow line."
+      : view === "taxes"
+        ? "Estimated federal and state taxes each year once you retire."
+        : `Tested across ${mcSims} bumpy paths — lucky (top) to unlucky downturn (bottom).`;
   return (
     <div className="panel-card u-retirement-sections-ResultCard-1" >
               <div className="u-retirement-sections-ResultCard-2">
@@ -76,7 +83,25 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
               <p id="retire-chart-summary" className="sr-only">{chartSummary}</p>
               <div className="sr-only" aria-live="polite">{liveText}</div>
               <ChartTabs ariaLabel="Chart view" value={view} onChange={setView}
-                options={viewTabs.map((t) => ({ value: t.v, label: t.l }))} />
+                options={viewTabs.map((t) => ({ value: t.v, label: t.l }))}
+                right={(
+                  <details className="no-print how-to-read chart-how">
+                    <summary><span aria-hidden="true">ⓘ</span> How to read this</summary>
+                    <div className="chart-how-body">
+                      <p>At a steady return, your plan supports <strong className="u-Retirement-23">{fmt(lensSpend(sustain))}/yr</strong> of lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line — a market drop right around the year you retire hurts much more than one later, because you’re withdrawing money while balances are down. That’s why we also test your plan across {mcSims} simulated markets; planners target {BAR_PCT}%+ rather than 100% because small spending adjustments usually cover the worst 15%.</p>
+                      <p>Lifestyle spending is after tax and separate from healthcare (which includes Medicare’s income-related surcharges, or IRMAA), shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
+                      <p>Indexes 2027 tax and Social Security rules for inflation and assumes a flat state tax and no long-term-care costs.</p>
+                    </div>
+                  </details>
+                )} />
+              <div className="no-print chart-sub">
+                <span>{chartSub}</span>
+                {view === "odds" && retired && (
+                  <button type="button" className="tap-ctrl crash-btn" aria-pressed={crashTest} onClick={() => setCrashTest((v) => !v)}>
+                    {crashTest ? `✓ ${crashLabel}` : `Test ${crashLabel}`}
+                  </button>
+                )}
+              </div>
               {scrubReadout && (
                 <div className="no-print scrub-readout" role="status">
                   <span>{scrubReadout}</span>
@@ -148,11 +173,15 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
                       onTouchStart={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)}
                       onTouchMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onTouchEnd={() => setScrub(null)}>
                       {xAxis}{yAxis}
-                      <Tooltip content={<MTip couple={n === 2} />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
+                      <Tooltip content={<MTip couple={n === 2} crashLabel={crashTest && crashRes ? crashLabel : null} />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
                       <Area type="monotone" dataKey="base" name="_base" stackId="m" stroke="none" fill="none" isAnimationActive={false} dot={false} activeDot={false} />
                       <Area type="monotone" dataKey="lo" name="_lo" stackId="m" stroke="none" fill={C.palette[3]} fillOpacity={0.22} isAnimationActive={false} dot={false} activeDot={false} />
                       <Area type="monotone" dataKey="hi" name="_hi" stackId="m" stroke="none" fill={C.palette[3]} fillOpacity={0.11} isAnimationActive={false} dot={false} activeDot={false} />
+                      <Line type="monotone" dataKey="base" name="_weak" stroke={C.palette[3]} strokeWidth={1.5} strokeDasharray="4 4" strokeOpacity={0.7} dot={false} activeDot={{ r: 4, fill: C.palette[3], stroke: C.panel, strokeWidth: 2 }} isAnimationActive={false} />
                       <Line type="monotone" dataKey="p50" name="Typical (middle)" stroke={C.palette[3]} strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: C.palette[3], stroke: C.panel, strokeWidth: 2 }} isAnimationActive={false} />
+                      {crashTest && crashRes && (
+                        <Line type="monotone" dataKey="crash" name={crashLabel} stroke={C.rose} strokeWidth={2.25} strokeDasharray="6 3" dot={false} activeDot={{ r: 5, fill: C.rose, stroke: C.panel, strokeWidth: 2 }} isAnimationActive={false} />
+                      )}
                       {retLine}
                       {mcLabels.map((b) => (
                         <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
@@ -169,7 +198,9 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
                 {view === "taxes" && <>{hasI.fed && <Legend color={C.palette[3]} label="Federal" />}{hasI.state && <Legend color={C.palette[0]} label="State" />}{hasI.pen && <Legend color={C.rose} label="10% penalty" />}{!hasI.fed && !hasI.state && !hasI.pen && <span className="u-retirement-sections-ResultCard-27">No tax in any retired year.</span>}</>}
                 {view === "odds" && <>
                   <Legend color={C.palette[3]} label="Typical (middle)" />
-                  <Legend color={C.palette[3]} label={`Strong–weak market range (${mcSims} markets)`} soft />
+                  <Legend color={C.palette[3]} label={`Lucky–unlucky range (${mcSims} markets)`} soft />
+                  <Legend color={C.palette[3]} label="Unlucky (bottom 10%)" dashed />
+                  {crashTest && crashRes && <Legend color={C.rose} label={crashLabel} dashed />}
                 </>}
               </div>
               {view === "balance" && accBreakdown && (
@@ -184,7 +215,20 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
                 </div>
               )}
               {view === "income" && incomeData.some((d) => d.surplus > 1) && <div className="u-retirement-sections-ResultCard-28">Required withdrawals from pre-tax accounts can be larger than what you spend. The extra is taxed and reinvested in a taxable account.</div>}
-              {view === "odds" && <div className="u-retirement-sections-ResultCard-28">Each year’s return is drawn at random around your {eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}%/${eff.rRet}%`} with {eff.vol}% yearly swings across {mcSims} simulated markets.</div>}
+              {view === "odds" && mcSummary && (
+                <div className="u-retirement-sections-ResultCard-28">
+                  {mcSummary.weakDepletedAge != null
+                    ? <>In a typical market, <strong style={{ color: C.ink }}>{fmt(mcSummary.typicalEnd)}</strong> is left at age {mcSummary.endAge}; an unlucky downturn (bottom 10%) runs out around <strong style={{ color: C.ink }}>age {mcSummary.weakDepletedAge}</strong>.</>
+                    : <>In a typical market, <strong style={{ color: C.ink }}>{fmt(mcSummary.typicalEnd)}</strong> is left at age {mcSummary.endAge}; even an unlucky downturn (bottom 10%) still leaves <strong style={{ color: C.ink }}>{fmt(mcSummary.weakEnd)}</strong>.</>}
+                </div>
+              )}
+              {view === "odds" && crashTest && crashRes && (
+                <div role="status" className="crash-note">
+                  {crashRes.ok
+                    ? <>With a <strong>−25% crash</strong> {atToday ? "this year" : `at age ${fr.age}`}: your plan still lasts {untilDetail}, ending with <strong>{fmt(crashRes.endTotal * dfl(res.T))}</strong>.</>
+                    : <>With a <strong>−25% crash</strong> {atToday ? "this year" : `at age ${fr.age}`}: savings run out around <strong>age {age0 + crashRes.depletedT}</strong> — showing how an early drop hurts when you’re withdrawing.</>}
+                </div>
+              )}
               {n === 2 && (view === "balance" || view === "odds" || view === "income" || view === "taxes") && <div className="u-retirement-sections-ResultCard-29">Ages shown are {own === "your" ? "yours" : own} ({nm(1)} is {Math.abs(people[1].age - people[0].age) === 0 ? "the same age" : `${Math.abs(people[1].age - people[0].age)} year${Math.abs(people[1].age - people[0].age) === 1 ? "" : "s"} ${people[1].age < people[0].age ? "younger" : "older"}`}).</div>}
               {view === "taxes" && taxJump && <div className="u-retirement-sections-ResultCard-28">Tax rises at {n === 2 ? `${own} age` : "age"} {taxJump.age}, from {fmt(taxJump.from)} to {fmt(taxJump.to)} a year: {taxJump.why}.</div>}
               {overflowYr > 1 && <div className="u-retirement-sections-ResultCard-30">{fmt(overflowYr)}/yr of your saving is over a contribution limit or the Roth IRA income limit, so it goes to a taxable account instead.</div>}

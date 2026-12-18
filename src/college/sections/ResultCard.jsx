@@ -34,7 +34,7 @@ function CTip({ active, payload, label, shown }) {
 
 const shortEndName = (name) => (name.length > 11 ? `${name.slice(0, 10)}…` : name);
 
-export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, computed, endLabelDy = {}, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
+export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
   const xMin = minShownAge > 6 ? Math.floor(minShownAge / 3) * 3 : 0;
   const xTicks = (() => {
     const step = 18 - xMin <= 6 ? 2 : 3;
@@ -80,8 +80,21 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
               </div>
               <p id="college-chart-summary" className="sr-only">{chartSummary}</p>
               <div className="sr-only" aria-live="polite">{liveText}</div>
-              {multi && <ChartTabs ariaLabel="Chart view" value={focus}
-                onChange={setFocus} options={[{ value: null, label: "Combined" }, ...computed.map((c) => ({ value: c.i, label: c.displayName, color: c.color }))]} />}
+              <ChartTabs ariaLabel="Chart view" value={focus} onChange={setFocus}
+                options={multi ? [{ value: null, label: "Combined" }, ...computed.map((c) => ({ value: c.i, label: c.displayName, color: c.color }))] : []}
+                right={(
+                  <details className="no-print how-to-read chart-how">
+                    <summary><span aria-hidden="true">ⓘ</span> How to read this</summary>
+                    <div className="chart-how-body">
+                      {!singleView && realDollars && <p>The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
+                      <p>Each child’s goal is the projected 4-year cost (growing ~5%/yr{aidPct > 0 ? `, after ~${aidPct}% expected aid` : ""}) saved by age 18; growth during the college years isn’t counted, which errs on the safe side.</p>
+                      <p>Assumes a steady monthly-compounded return and doesn’t model {fee > 0 ? "market ups and downs" : "investment fees (unless set in Assumptions), market ups and downs"}, or financial aid beyond the % you set.</p>
+                    </div>
+                  </details>
+                )} />
+              <div className="no-print chart-sub">
+                <span>{singleView ? "Projected 529 balance vs. contributions to age 18. Hover or drag to inspect any age." : "Projected 529 balance for each child to age 18. Hover or drag to inspect any age."}</span>
+              </div>
               {/* Keyboard: the chart is a slider over age — arrows step the scrub, the hero follows. */}
               <div className="chart-wrap" tabIndex={0} role="slider" aria-label="Fund growth by age. Use the arrow keys to step through ages."
                 aria-describedby="college-chart-summary" aria-valuemin={minShownAge} aria-valuemax={18} aria-valuenow={scrub ?? 18}

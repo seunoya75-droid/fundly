@@ -52,6 +52,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   });
   const [real, setReal] = useState(() => (boot ? boot.real : true));
   const [view, setView] = useState("balance");
+  const [crashTest, setCrashTest] = useState(false); // optional −25% crash in year 1 of retirement (Good vs. bad markets)
   const [scrub, setScrub] = useState(null); // age under the pointer or keyboard slider
   const switchView = (next) => { setView(next); setScrub(null); };
   const [open, setOpen] = useState(() => {
@@ -164,17 +165,17 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const curEnc = encodePlan(plan, real);
     if (curEnc && curEnc !== DEFAULT_ENCODED) {
       clearTimeout(undoTimer.current);
-      setUndoSnap({ plan, real, open, ssOpen, indivTaxOpen, pin, view });
+      setUndoSnap({ plan, real, open, ssOpen, indivTaxOpen, pin, view, crashTest });
       undoTimer.current = setTimeout(() => setUndoSnap(null), 6000);
     }
-    setPlan(planDefaults()); setReal(true); setOpen({}); setSsOpen({}); setIndivTaxOpen(false); setPin(null); setView("balance"); setScrub(null);
+    setPlan(planDefaults()); setReal(true); setOpen({}); setSsOpen({}); setIndivTaxOpen(false); setPin(null); setView("balance"); setCrashTest(false); setScrub(null);
   };
   const undoReset = () => {
     if (!undoSnap) return;
     clearTimeout(undoTimer.current);
     const s = undoSnap;
     setPlan(s.plan); setReal(s.real); setOpen(s.open); setSsOpen(s.ssOpen);
-    setIndivTaxOpen(s.indivTaxOpen); setPin(s.pin); setView(s.view); setScrub(null);
+    setIndivTaxOpen(s.indivTaxOpen); setPin(s.pin); setView(s.view); setCrashTest(!!s.crashTest); setScrub(null);
     setUndoSnap(null);
   };
 
@@ -364,12 +365,12 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const verdict = !res.ok
     ? { kind: "short", color: C.roseInk, label: "Short of the goal", detail: `Savings run out around ${n === 2 ? `${own} age` : "age"} ${depletedAge}, at ${fmt(lensSpend(target))}/yr of lifestyle spending.` }
     : succ == null
-      ? { kind: "ok", color: C.jadeInk, label: "Checking market odds", detail: `At a steady return, lasts ${untilDetail}.` }
+      ? { kind: "ok", color: C.jadeInk, label: "Checking market odds", detail: `Lasts ${untilDetail} at a steady return; checking bumpy markets…` }
       : succ >= ODDS_BAR
-      ? { kind: "ok", color: C.jadeInk, label: "On track", detail: `At a steady return, lasts ${untilDetail}.` }
+      ? { kind: "ok", color: C.jadeInk, label: "On track", detail: `Lasts ${untilDetail} — even through most rough markets.` }
       : succ >= RISK_BAR
-      ? { kind: "warn", color: C.warnInk, label: "Borderline", detail: `At a steady return, lasts ${untilDetail}.` }
-      : { kind: "risk", color: C.roseInk, label: "At risk in bad markets", detail: `At a steady return, lasts ${untilDetail}.` };
+      ? { kind: "warn", color: C.warnInk, label: "Borderline", detail: `Lasts ${untilDetail} in an average market, but vulnerable to bad timing.` }
+      : { kind: "risk", color: C.roseInk, label: "At risk in bad markets", detail: `Lasts ${untilDetail} at a steady return, but runs short in most downturns.` };
   const verdictFill = verdict.kind === "ok" ? C.jade : verdict.kind === "warn" ? C.warn : C.rose;
   const verdictPlain = verdict.label;
   const p0Working = !isRetiredNow(people[0]);
@@ -384,11 +385,34 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const d = dfl(r.t);
     return { age: r.age, age2: n === 2 ? r.age2 : undefined, year: r.year, ss: r.ss * d, pension: r.pension * d, earn: Math.max(0, r.netWork) * d, wP: r.wP * d, wR: r.wR * d, wX: r.wX * d, gap: r.shortfall * d, surplus: r.surplus || 0, line: (r.need + r.tax) * d, tax: r.tax * d, fed: r.fedTax * d, state: r.stateTax * d, pen: r.penalty * d };
   }), [rows, real, infl, fr.t, n]);
+  // Optional interactive stress test: a −25% market drop in year 1 of retirement (full tax/RMD fidelity).
+  const crashRes = useMemo(() => {
+    if (!crashTest || view !== "odds" || !retired) return null;
+    const crashT = fr.t;
+    const gAcc = Math.pow(1 + (eff.rAcc - (eff.fee || 0)) / 100 / 12, 12);
+    const gRet = Math.pow(1 + (eff.rRet - (eff.fee || 0)) / 100 / 12, 12);
+    return simulate(eff, {
+      growth: (t, anyRet) => (t === crashT ? 0.75 : (anyRet ? gRet : gAcc)),
+    });
+  }, [crashTest, view, retired, eff, fr.t]);
+  const crashLabel = atToday ? "−25% crash this year" : `−25% crash at age ${fr.age}`;
   const mcData = useMemo(() => (mc?.bands ?? []).map((b, t) => {
     const d = dfl(t);
     const r = rows[t];
-    return { age: age0 + t, age2: n === 2 ? (r ? r.age2 : people[1].age + t) : undefined, year: r ? r.year : undefined, base: b.p10 * d, lo: (b.p50 - b.p10) * d, hi: (b.p90 - b.p50) * d, p50: b.p50 * d };
-  }), [mc, real, infl, age0, rows, n, people]);
+    const cr = crashRes?.rows?.[t];
+    return { age: age0 + t, age2: n === 2 ? (r ? r.age2 : people[1].age + t) : undefined, year: r ? r.year : undefined, base: b.p10 * d, lo: (b.p50 - b.p10) * d, hi: (b.p90 - b.p50) * d, p50: b.p50 * d, crash: cr ? cr.total * d : undefined };
+  }), [mc, real, infl, age0, rows, n, people, crashRes]);
+  const mcSummary = useMemo(() => {
+    if (!mcData.length) return null;
+    const last = mcData[mcData.length - 1];
+    const weakDepleted = mcData.find((d, idx) => idx > 0 && d.base <= 0.5);
+    return {
+      endAge: last.age,
+      typicalEnd: last.p50,
+      weakEnd: last.base,
+      weakDepletedAge: weakDepleted ? weakDepleted.age : null,
+    };
+  }, [mcData]);
 
   const scrubRow = view === "balance" && scrub != null ? chartData.find((d) => d.age === scrub) : null;
   const hasB = { P: chartData.some((d) => d.P > 0.5), R: chartData.some((d) => d.R > 0.5), X: chartData.some((d) => d.X > 0.5) };
@@ -397,7 +421,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const balTop = niceTicks(yMaxOf(chartData.map((d) => d.P + d.R + d.X)));
   const incTop = niceTicks(yMaxOf(incomeData.map((d) => Math.max(d.ss + d.pension + d.earn + d.wP + d.wR + d.wX + d.gap, d.line))));
   const taxTop = niceTicks(yMaxOf(incomeData.map((d) => d.fed + d.state + d.pen)));
-  const mcTop = niceTicks(yMaxOf(mcData.map((d) => d.base + d.lo + d.hi)));
+  const mcTop = niceTicks(yMaxOf(mcData.map((d) => Math.max(d.base + d.lo + d.hi, d.crash || 0))));
   const ticksFor = view === "balance" ? balTop : view === "income" ? incTop : view === "taxes" ? taxTop : mcTop;
   const yTop = ticksFor.length ? ticksFor[ticksFor.length - 1] : 1;
   // Direct labels for the Savings bands (college labels its lines too): placed mid-band at the balance peak,
@@ -418,7 +442,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     return out;
   })();
 
-  // Direct labels on the Market range chart (Strong / Typical / Weak), placed where the bands are widest away from edges.
+  // Direct labels on the Good vs. bad markets chart (Lucky / Typical / Unlucky), placed where the bands are widest away from edges.
   const mcLabels = (() => {
     if (!mcData.length) return [];
     const lo = age0 + res.T * 0.25, hi = age0 + res.T * 0.85, gapYrs = Math.max(3, Math.round(res.T * 0.08));
@@ -426,9 +450,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const pk = (cands.length ? cands : mcData).reduce((a, d) => ((d.lo + d.hi) > (a.lo + a.hi) ? d : a), (cands.length ? cands : mcData)[0]);
     const out = [];
     const top = pk.base + pk.lo + pk.hi;
-    if (pk.hi > yTop * 0.08) out.push({ x: pk.age, y: pk.p50 + pk.hi * 0.55, l: "Strong" });
+    if (pk.hi > yTop * 0.08) out.push({ x: pk.age, y: pk.p50 + pk.hi * 0.55, l: "Lucky" });
     if (top > yTop * 0.12) out.push({ x: pk.age, y: pk.p50, l: "Typical" });
-    if (pk.lo > yTop * 0.08) out.push({ x: pk.age, y: pk.base + pk.lo * 0.45, l: "Weak" });
+    if (pk.lo > yTop * 0.08) out.push({ x: pk.age, y: pk.base + pk.lo * 0.45, l: "Unlucky" });
     return out;
   })();
 
@@ -458,7 +482,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     if (view === "taxes") {
       return `${ageLabel}: Total tax ${fmt((activeScrubRow.fed || 0) + (activeScrubRow.state || 0) + (activeScrubRow.pen || 0))}`;
     }
-    return `${ageLabel}: Typical ${fmt(activeScrubRow.p50 || 0)} · Strong ${fmt((activeScrubRow.base || 0) + (activeScrubRow.lo || 0) + (activeScrubRow.hi || 0))} · Weak ${fmt(activeScrubRow.base || 0)}`;
+    return `${ageLabel}: Typical ${fmt(activeScrubRow.p50 || 0)} · Lucky ${fmt((activeScrubRow.base || 0) + (activeScrubRow.lo || 0) + (activeScrubRow.hi || 0))} · Unlucky ${fmt(activeScrubRow.base || 0)}${activeScrubRow.crash != null ? ` · Crash ${fmt(activeScrubRow.crash)}` : ""}`;
   })();
   const scrubValueText = scrubReadout
     || (scrubRow
@@ -710,7 +734,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     if (a1 > a0) t.push(a1);
     return t;
   };
-  const viewTabs = [{ v: "balance", l: "Savings" }, { v: "income", l: "Income" }, { v: "taxes", l: "Taxes" }, { v: "odds", l: <><span className="hide-narrow">Market range</span><span className="show-narrow">Range</span></> }];
+  const viewTabs = [{ v: "balance", l: "Savings" }, { v: "income", l: "Income" }, { v: "taxes", l: "Taxes" }, { v: "odds", l: <><span className="hide-narrow">Good vs. bad markets</span><span className="show-narrow">Markets</span></> }];
   const xDomain = [age0, age0 + res.T];
   const retLine = retired && fr.age > age0 ? <ReferenceLine x={fr.age} stroke={C.sub} strokeDasharray="4 4" strokeOpacity={0.7} label={{ value: "retire", position: "insideTopRight", fill: C.sub, fontSize: 12, fontFamily: F.sans }} /> : null;
   const barView = view === "income" || view === "taxes";
@@ -763,18 +787,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap-inline u-Retirement-16" >Edit</button>
             </div>
 
-            <ResultCard accBreakdown={accBreakdown} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} infl={infl} insight={insight} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} pin={pin} real={real} res={res} retLine={retLine} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setOpen={setOpen} setPin={setPin} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
+            <ResultCard accBreakdown={accBreakdown} age0={age0} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} infl={infl} insight={insight} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} pin={pin} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPin={setPin} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
 
             <div className="no-print tap-tail chart-meta">
               <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="#about" className="tap-inline chart-meta-link">About →</a></span>
-              <details className="how-to-read">
-                <summary><span aria-hidden="true">ⓘ</span> How to read this</summary>
-                <div className="chart-meta-body">
-                  <p>At a steady return, your plan supports <strong className="u-Retirement-23">{fmt(lensSpend(sustain))}/yr</strong> of lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line, and a downturn right around retirement hurts more than one later, so we also test your plan across {mcSims} simulated markets. Planners target {BAR_PCT}%+ rather than 100% because small spending adjustments usually cover the worst 15%.</p>
-                  <p>Lifestyle spending is after tax and separate from healthcare (which includes Medicare’s income-related surcharges, or IRMAA), shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
-                  <p>Indexes 2027 tax and Social Security rules for inflation and assumes a flat state tax and no long-term-care costs.</p>
-                </div>
-              </details>
             </div>
 
             <PanelGroup label="Strengthen your plan">

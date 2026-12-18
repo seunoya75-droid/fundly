@@ -466,7 +466,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 className="no-print hide-narrow tap-inline u-College-18" >State tax benefit →</button>
             </div>
 
-            <ResultCard aidPct={aidPct} anyGoalVisible={anyGoalVisible} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={netRate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
+            <ResultCard aidPct={aidPct} anyGoalVisible={anyGoalVisible} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} fee={fee} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={netRate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
             {multi && !realDollars && focus == null && (
               <div className="u-College-19">
                 The combined figure adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong className="u-College-20">Today’s $</strong> to compare them in the same purchasing power.
@@ -481,14 +481,6 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
             <div className="no-print tap-tail chart-meta">
               <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="#about" className="tap-inline chart-meta-link">About →</a></span>
-              <details className="how-to-read">
-                <summary><span aria-hidden="true">ⓘ</span> How to read this</summary>
-                <div className="chart-meta-body">
-                  {!singleView && realDollars && <p>The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
-                  <p>Each child’s goal is the projected 4-year cost (growing ~5%/yr{aidPct > 0 ? `, after ~${aidPct}% expected aid` : ""}) saved by age 18; growth during the college years isn’t counted, which errs on the safe side.</p>
-                  <p>Assumes a steady monthly-compounded return and doesn’t model {fee > 0 ? "market ups and downs" : "investment fees (unless set in Assumptions), market ups and downs"}, or financial aid beyond the % you set.</p>
-                </div>
-              </details>
             </div>
 
             <SectionGroup label="Inputs and data">
