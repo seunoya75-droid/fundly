@@ -6,7 +6,7 @@ export function retirementCss(C, F) {
 .u-retirement-panels-AssumptionsPanelBody-1{display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:0 32px}
 .u-retirement-panels-AssumptionsPanelBody-2{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:-10px;margin-bottom:16px;line-height:1.5}
 .u-retirement-panels-AssumptionsPanelBody-3{margin-top:-10px;margin-bottom:10px}
-.u-retirement-panels-AssumptionsPanelBody-4{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:7px 10px;color:${C.ink};font-family:${F.sans};font-size:13px;cursor:pointer;outline:none}
+.u-retirement-panels-AssumptionsPanelBody-4{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:7px 10px;color:${C.ink};font-family:${F.sans};font-size:13px;cursor:pointer}
 .u-retirement-panels-AssumptionsPanelBody-5{font-size:12px;color:${C.sub};font-family:${F.sans};margin-bottom:16px;line-height:1.5}
 
 /* retirement/panels/HealthPanelBody.jsx */
@@ -163,7 +163,7 @@ export function retirementCss(C, F) {
 .u-retirement-sections-ControlsSidebar-21{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
 .u-retirement-sections-ControlsSidebar-22{font-size:12.5px;color:${C.sub};font-family:${F.sans}}
 .u-retirement-sections-ControlsSidebar-23{font-size:12px;color:${C.ink};font-family:${F.mono};font-variant-numeric:tabular-nums}
-.u-retirement-sections-ControlsSidebar-24{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:9px 12px;color:${C.ink};font-family:${F.sans};font-size:14px;cursor:pointer;outline:none}
+.u-retirement-sections-ControlsSidebar-24{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:9px 12px;color:${C.ink};font-family:${F.sans};font-size:14px;cursor:pointer}
 .u-retirement-sections-ControlsSidebar-25{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:7px;line-height:1.5}
 
 /* retirement/sections/HowItWorks.jsx */
@@ -192,7 +192,7 @@ export function retirementCss(C, F) {
 .u-retirement-sections-PersonCard-1{display:flex;align-items:center;gap:9px;margin-bottom:14px}
 .u-retirement-sections-PersonCard-2{width:9px;height:9px;border-radius:50%;flex-shrink:0}
 .u-retirement-sections-PersonCard-3{font-family:${F.serif};font-size:17px;color:${C.ink};font-weight:600}
-.u-retirement-sections-PersonCard-4{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:10px 12px;color:${C.ink};font-family:${F.sans};font-size:14px;margin-bottom:18px;outline:none}
+.u-retirement-sections-PersonCard-4{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:10px 12px;color:${C.ink};font-family:${F.sans};font-size:14px;margin-bottom:18px}
 .u-retirement-sections-PersonCard-5{margin-bottom:18px}
 .u-retirement-sections-PersonCard-6{margin-top:-12px;margin-bottom:16px}
 .u-retirement-sections-PersonCard-7{background:transparent;border:none;padding:0;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;text-decoration:underline;text-align:left}

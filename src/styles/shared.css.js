@@ -28,9 +28,10 @@ export function sharedCss(C, F) {
 .u-ui-8{font-size:12px;color:${C.warnInk};font-family:${F.sans};margin-top:6px;line-height:1.45}
 .u-ui-9{margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .u-ui-10{font-size:12px;color:${C.sub};font-family:${F.sans};font-style:italic}
-.u-ui-11{display:flex;align-items:center;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:9px 12px}
+.u-ui-11{display:flex;align-items:center;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:0 12px;cursor:text}
+.u-ui-11:focus-within{outline:2px solid ${C.goldInk};outline-offset:2px}
 .u-ui-12{color:${C.sub};font-family:${F.mono};font-size:15px;margin-right:4px}
-.u-ui-13{flex:1;min-width:0;background:transparent;border:none;outline:none;color:${C.ink};font-family:${F.mono};font-size:15px;font-variant-numeric:tabular-nums}
+.u-ui-13{flex:1;min-width:0;padding:10px 0;background:transparent;border:none;outline:none;color:${C.ink};font-family:${F.mono};font-size:15px;font-variant-numeric:tabular-nums}
 .u-ui-14{width:100%;margin-top:10px}
 .u-ui-15{margin-top:-4px;margin-bottom:4px;width:100%;display:flex;align-items:center;gap:8px;background:transparent;border:none;font-family:${F.sans};font-size:12.5px;padding:4px 0;text-align:left}
 .u-ui-16{position:relative}

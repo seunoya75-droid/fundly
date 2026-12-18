@@ -112,7 +112,7 @@ export function collegeCss(C, F) {
 .u-college-sections-ControlsSidebar-19{font-family:${F.mono};color:${C.ink}}
 .u-college-sections-ControlsSidebar-20{font-family:${F.mono}}
 .u-college-sections-ControlsSidebar-21{display:inline-flex;flex-shrink:0}
-.u-college-sections-ControlsSidebar-22{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:10px 12px;color:${C.ink};font-family:${F.sans};font-size:14px;margin-bottom:18px;outline:none}
+.u-college-sections-ControlsSidebar-22{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:10px 12px;color:${C.ink};font-family:${F.sans};font-size:14px;margin-bottom:18px}
 .u-college-sections-ControlsSidebar-23{margin-top:10px;background:${C.bg};border:1px solid ${C.panelEdge};border-radius:8px;padding:11px 13px}
 .u-college-sections-ControlsSidebar-24{font-size:12.5px;color:${C.sub};font-family:${F.sans}}
 .u-college-sections-ControlsSidebar-25{display:flex;align-items:baseline;gap:10px}

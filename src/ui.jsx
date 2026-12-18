@@ -205,7 +205,7 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
         <span className="u-ui-3">{label}</span>
         {hint && <span className="u-ui-10">{hint}</span>}
       </div>
-      <div className="u-ui-11">
+      <div className="u-ui-11" onClick={(e) => { const i = e.currentTarget.querySelector("input"); if (e.target !== i) i?.focus(); }}>
         <span className="u-ui-12">$</span>
         <input
           ref={ref} type="text" inputMode="decimal" disabled={disabled}
