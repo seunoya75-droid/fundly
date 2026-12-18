@@ -112,7 +112,7 @@ export function AssumptionsCard({ fee = 0, feeDrag = 0, inflation, rate, rr, set
                     )
                   )}
                   <div className="u-college-sections-AssumptionsCard-26">
-                    <a href="/529-tax-deduction/" className="u-college-sections-AssumptionsCard-27">Browse all 50 states’ 529 tax rules →</a>
+                    <a href="/529-tax-deduction/" target="_blank" rel="noopener noreferrer" className="u-college-sections-AssumptionsCard-27">Browse all 50 states’ 529 tax rules →</a>
                   </div>
                 </div>
               )}

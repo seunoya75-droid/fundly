@@ -11,7 +11,7 @@ export const DARK = {
   ink: "#F4F1EA", sub: "#9AA3B3",
   gold: "#E5B567", jade: "#4FC2A3", steel: "#7C8698", rose: "#D98C96", warn: "#F09B42",
   goldInk: "#E5B567", jadeInk: "#4FC2A3", steelInk: "#7C8698", roseInk: "#D98C96", warnInk: "#F09B42",
-  goldTint: "rgba(229,181,103,.12)", jadeTint: "rgba(79,194,163,.13)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
+  goldTint: "#2B2418", jadeTint: "#142923", roseTint: "#2D1D20", neutralTint: "rgba(120,130,150,.12)",
   goalTrack: "#0B0E14", goalThumb: "#232B3A",
   tipBg: "#0B0E12", barBg: "rgba(14,17,22,.82)",
   cardShadow: "0 1px 3px rgba(0,0,0,.22)", menuShadow: "0 12px 30px rgba(0,0,0,.45)", tipShadow: "0 8px 24px rgba(0,0,0,.38)",
@@ -24,8 +24,8 @@ export const LIGHT = {
   ink: "#1C1E24", sub: "#5F6672",
   gold: "#B5801A", jade: "#17876B", steel: "#6B7483", rose: "#C65F6E", warn: "#C45A0A",
   // Text-safe (WCAG AA, >=4.5:1 on bg, panel, and tints) twins of the accents; fills/lines keep the brighter tokens.
-  goldInk: "#895F12", jadeInk: "#157D63", steelInk: "#666F7D", roseInk: "#B53F51", warnInk: "#A84900",
-  goldTint: "rgba(229,181,103,.12)", jadeTint: "rgba(23,135,107,.10)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
+  goldInk: "#895F12", jadeInk: "#127159", steelInk: "#666F7D", roseInk: "#B53F51", warnInk: "#A84900",
+  goldTint: "#FCF6ED", jadeTint: "#EBF6F2", roseTint: "#FAF0F1", neutralTint: "rgba(120,130,150,.12)",
   goalTrack: "rgba(23,22,20,.055)", goalThumb: "#FFFFFF",
   tipBg: "#FFFFFF", barBg: "rgba(246,244,239,.85)",
   cardShadow: "0 1px 2px rgba(28,30,36,.04)", menuShadow: "0 10px 28px rgba(28,30,36,.14)", tipShadow: "0 6px 20px rgba(28,30,36,.12)",
@@ -75,7 +75,7 @@ export function niceTicks(max, count = 4) {
 export const numIn = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 
 // Print/PDF reports use fixed, theme-independent colors.
-export const P_INK = "#14110d", P_SUB = "#5d584f", P_RULE = "#d9d3c7", P_GOLD = "#a8741a", P_TINT = "#f6f2ea";
+export const P_INK = "#14110d", P_SUB = "#5d584f", P_RULE = "#d9d3c7", P_GOLD = "#a8741a", P_TINT = "#f6f2ea", P_TRACK = "#e6e0d3", P_PAPER = "#ffffff";
 export const P_COLORS = LIGHT.palette;
 export const P_DASH = [undefined, "7 3", "2 3", "11 3 2 3"];
 
@@ -303,7 +303,7 @@ export function ShareMenu({ exactUrl, anonUrl, templateUrl, shareTitle = "My Fun
   return (
     <div ref={wrapRef} data-share-menu className="u-ui-16">
       <button ref={btnRef} className="tap-ctrl" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
-        style={{ background: copiedMode && copiedMode !== "failed" ? C.jadeInk : filled ? C.goldInk : "transparent", border: `1px solid ${copiedMode && copiedMode !== "failed" ? C.jadeInk : filled ? C.goldInk : C.controlEdge}`, color: filled ? C.bg : C.ink, borderRadius: 8, padding: "9px 14px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>
+        style={{ background: copiedMode && copiedMode !== "failed" ? C.jadeInk : filled ? C.goldTint : "transparent", border: `1px solid ${copiedMode && copiedMode !== "failed" ? C.jadeInk : filled ? C.gold : C.controlEdge}`, color: copiedMode && copiedMode !== "failed" ? C.bg : filled ? C.goldInk : C.ink, borderRadius: 8, padding: "9px 14px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>
         {label}
       </button>
       {open && (
@@ -637,6 +637,9 @@ export function baseCss() {
           .num-edit:hover:not(:disabled){ --ul: currentColor; }
           .num-edit:focus{ border-bottom: none; background: linear-gradient(${C.goldInk}, ${C.goldInk}) 0 calc(100% - 6px) / 100% 1px no-repeat; }
         }
+        @media (hover: hover) and (pointer: fine) {
+          .src-list a { display: inline-flex; align-items: center; min-height: 26px; }
+        }
         @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } .basis-toggle{ display: flex !important; width: 100% !important; } .basis-opt{ flex: 1; padding: 10px 8px !important; } .basis-lead{ width: 100%; } }
         @media print {
           @page { size: letter; margin: 0; } /* 0 margin hides the browser's own date/URL header+footer; spacing comes from .print-report padding */
@@ -671,6 +674,7 @@ export function baseCss() {
         .goal-card:not([aria-checked=true]):hover { color: ${C.ink} !important; }
         .show-narrow { display: none; }
         .head-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
+        @media (max-width: 880px){ .head-actions { align-items: flex-start; width: 100%; } }
         .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0; margin: 14px 10px 0; padding-top: 12px; border-top: 1px solid ${C.panelEdge}; }
         .stat-strip > div { background: transparent; padding: 2px 14px; border-left: 1px solid ${C.panelEdge}; }
         .stat-strip > div:first-child { padding-left: 0; border-left: none; }
@@ -682,7 +686,6 @@ export function baseCss() {
           .topbar .goal-wrap { order: 3; width: 100%; }
           .goal-grid { display: flex !important; width: 100%; }
           .goal-card { flex: 1; justify-content: center; padding: 8px 10px !important; }
-          .head-actions { align-items: flex-start; width: 100%; }
         }
         @media (max-width: 600px){
           .hide-narrow{ display: none !important; }
@@ -699,7 +702,7 @@ export function baseCss() {
           .stat-strip{ grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; margin: 12px 10px 0 !important; }
           .stat-strip > div{ padding: 2px 8px !important; }
           .stat-strip > div:first-child{ padding-left: 0 !important; }
-          .stat-strip .stat-label{ font-size: 11px !important; letter-spacing: -0.03em !important; }
+          .stat-strip .stat-label{ font-size: 12px !important; letter-spacing: -0.02em !important; }
           .stat-strip .stat-sub{ font-size: 12px !important; line-height: 1.25 !important; }
           .stat-strip .stat-val{ font-size: clamp(12.5px, 3.5vw, 14.5px) !important; }
           .show-narrow{ display: inline !important; }
@@ -719,7 +722,7 @@ export function baseCss() {
           .stat-strip > div{ border-left: none !important; padding: 0 !important; }
           .head-actions > div:first-child{ gap: 8px !important; }
         }
-  ${sharedCss(C, F)}${collegeCss(C, F)}${retirementCss(C, F)}`;
+  ${sharedCss(C, F)}${collegeCss(C, F, { track: P_TRACK, paper: P_PAPER })}${retirementCss(C, F, { track: P_TRACK, paper: P_PAPER })}`;
 }
 
 // Shown when the hand-maintained tax or cost tables have outlived their year (see src/dataFreshness.js).

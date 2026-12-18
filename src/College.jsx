@@ -399,7 +399,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       ["College plan", schoolType],
       ["Expected financial aid %", aidPct],
       ...(taxInfo ? [["State tax benefit", `${taxInfo.name} (${taxJoint ? "joint" : "single"}): about $${Math.round(taxSavingYr)}/yr${taxSavingLife > taxSavingYr ? ` (~$${Math.round(taxSavingLife)} over contribution years)` : ""}`]] : []),
-      ["Note", "Long-run estimate assuming a steady return with no fees or market ups and downs. Educational use only, not financial, investment, tax, or legal advice."],
+      ["Note", fee > 0 ? "Long-run estimate assuming a steady return (net of the investment fee entered) with no market ups and downs. Educational use only, not financial, investment, tax, or legal advice." : "Long-run estimate assuming a steady return with no investment fees (unless set in Assumptions) or market ups and downs. Educational use only, not financial, investment, tax, or legal advice."],
     ].map(csvCommentRow);
     const perChild = computed.map((c) =>
       csvCommentRow([c.displayName, `age ${c.age}`, `start ${money(c.start)}`, `monthly ${money(c.effMonthly)}`,

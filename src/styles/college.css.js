@@ -1,6 +1,6 @@
 // Static styles moved out of inline style={{}} props (one rule per distinct style, grouped by source module).
 // Theme tokens (C, F) are interpolated at render time so light/dark still work.
-export function collegeCss(C, F) {
+export function collegeCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) {
   return `
 /* college/ChildCard.jsx */
 .u-college-ChildCard-1{font-family:${F.serif};font-size:18px;margin-bottom:4px}
@@ -26,7 +26,7 @@ export function collegeCss(C, F) {
 .u-college-PrintReport-10{flex:1;font-size:8.5pt}
 .u-college-PrintReport-11{margin-top:7px}
 .u-college-PrintReport-12{display:flex;justify-content:space-between;margin-bottom:3px}
-.u-college-PrintReport-13{height:7px;background:#e6e0d3;border-radius:4px;overflow:hidden}
+.u-college-PrintReport-13{height:7px;background:${P.track};border-radius:4px;overflow:hidden}
 .u-college-PrintReport-14{height:100%}
 .u-college-PrintReport-15{break-inside:avoid;margin-bottom:12px}
 .u-college-PrintReport-16{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:8.5pt;margin-bottom:2px}
@@ -40,7 +40,7 @@ export function collegeCss(C, F) {
 .u-college-PrintReport-24{font-size:11.5pt;font-weight:700;margin-bottom:3px}
 .u-college-PrintReport-25{font-size:7.5pt;margin-top:5px}
 .u-college-PrintReport-26{display:flex;align-items:center;gap:14px;padding-top:9px;break-inside:avoid}
-.u-college-PrintReport-27{flex:none;background:#fff}
+.u-college-PrintReport-27{flex:none;background:${P.paper}}
 .u-college-PrintReport-28{font-size:7.5pt;line-height:1.45}
 .u-college-PrintReport-29{font-weight:600;font-size:8.5pt;margin-bottom:2px}
 .u-college-PrintReport-30{margin-top:3px}
@@ -59,7 +59,7 @@ export function collegeCss(C, F) {
 .u-college-sections-AboutSection-11{vertical-align:-1px;margin-right:5px}
 .u-college-sections-AboutSection-12{color:${C.sub}}
 .u-college-sections-AboutSection-13{margin:28px 0 0;text-align:center;font-size:12px;color:${C.sub};font-family:${F.sans}}
-.u-college-sections-AboutSection-14{margin:10px auto 0;max-width:780px;text-align:center;font-size:12px;line-height:1.55;color:${C.sub};font-family:${F.sans}}
+.u-college-sections-AboutSection-14{margin:10px auto 0;max-width:68ch;text-align:center;font-size:12px;line-height:1.55;color:${C.sub};font-family:${F.sans}}
 
 /* college/sections/AssumptionsCard.jsx */
 .u-college-sections-AssumptionsCard-1{background:${C.panel};border:1px solid ${C.panelEdge};border-radius:14px;overflow:hidden}
@@ -129,7 +129,7 @@ export function collegeCss(C, F) {
 .u-college-sections-HowItWorks-3{display:flex;gap:18px;flex-wrap:wrap}
 .u-college-sections-HowItWorks-4{margin-top:14px;font-size:14px;color:${C.sub};line-height:1.6}
 .u-college-sections-HowItWorks-5{cursor:pointer;color:${C.goldInk};font-weight:600;font-size:13.5px}
-.u-college-sections-HowItWorks-6{margin:10px 0 0;max-width:760px}
+.u-college-sections-HowItWorks-6{margin:10px 0 0;max-width:68ch}
 
 /* college/sections/PageHeader.jsx */
 .u-college-sections-PageHeader-1{margin-bottom:24px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px 24px;scroll-margin-top:20px}

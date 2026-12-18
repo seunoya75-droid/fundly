@@ -189,7 +189,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                           const cx = vb.x ?? 0, cy = vb.y ?? 0;
                           return (
                             <text x={cx} y={cy - 11} textAnchor="middle"
-                              fill={x.textColor} fontSize={10.5} fontWeight={600} fontFamily={F.sans}>
+                              fill={x.textColor} fontSize={12} fontWeight={600} fontFamily={F.sans}>
                               ✓ age {x.age < 1 ? "<1" : Math.round(x.age)}
                             </text>
                           );

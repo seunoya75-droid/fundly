@@ -1,6 +1,6 @@
 // Static styles moved out of inline style={{}} props (one rule per distinct style, grouped by source module).
 // Theme tokens (C, F) are interpolated at render time so light/dark still work.
-export function retirementCss(C, F) {
+export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) {
   return `
 /* retirement/panels/AssumptionsPanelBody.jsx */
 .u-retirement-panels-AssumptionsPanelBody-1{display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:24px 32px}
@@ -90,7 +90,7 @@ export function retirementCss(C, F) {
 
 /* retirement/parts.jsx */
 .u-retirement-parts-1{padding:10px 13px;min-width:0}
-.u-retirement-parts-2{font-family:${F.sans};font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:${C.sub};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-retirement-parts-2{font-family:${F.sans};font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:${C.sub};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .u-retirement-parts-3{font-family:${F.mono};font-size:16.5px;font-weight:600;margin-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .u-retirement-parts-4{font-family:${F.sans};font-size:12px;color:${C.sub};margin-top:2px;line-height:1.35}
 .u-retirement-parts-5{background:${C.panel};border:1px solid ${C.panelEdge};border-radius:14px;overflow:hidden}
@@ -138,7 +138,7 @@ export function retirementCss(C, F) {
 .u-retirement-sections-AboutSection-12{color:${C.sub}}
 .u-retirement-sections-AboutSection-13{margin:28px 0 0;text-align:center;font-size:12px;color:${C.sub};font-family:${F.sans}}
 .u-retirement-sections-AboutSection-14{margin:10px 0 0;text-align:center;font-size:12px;color:${C.sub};font-family:${F.sans}}
-.u-retirement-sections-AboutSection-15{margin:10px auto 0;max-width:780px;text-align:center;font-size:12px;line-height:1.55;color:${C.sub};font-family:${F.sans}}
+.u-retirement-sections-AboutSection-15{margin:10px auto 0;max-width:68ch;text-align:center;font-size:12px;line-height:1.55;color:${C.sub};font-family:${F.sans}}
 
 /* retirement/sections/ControlsSidebar.jsx */
 .u-retirement-sections-ControlsSidebar-1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -157,7 +157,7 @@ export function retirementCss(C, F) {
 .u-retirement-sections-ControlsSidebar-14{font-family:${F.serif};font-size:17px;color:${C.ink};font-weight:600;margin-bottom:14px}
 .u-retirement-sections-ControlsSidebar-15{display:flex;flex-wrap:wrap;gap:6px;margin:-10px 0 14px}
 .u-retirement-sections-ControlsSidebar-16{font-size:12px}
-.u-retirement-sections-ControlsSidebar-17{font-size:11px;font-family:${F.mono};font-variant-numeric:tabular-nums}
+.u-retirement-sections-ControlsSidebar-17{font-size:12px;font-family:${F.mono};font-variant-numeric:tabular-nums}
 .u-retirement-sections-ControlsSidebar-18{font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.5}
 .u-retirement-sections-ControlsSidebar-19{color:${C.ink}}
 .u-retirement-sections-ControlsSidebar-20{margin-top:4px}
@@ -173,7 +173,7 @@ export function retirementCss(C, F) {
 .u-retirement-sections-HowItWorks-3{display:flex;gap:18px;flex-wrap:wrap}
 .u-retirement-sections-HowItWorks-4{margin-top:14px;font-size:14px;color:${C.sub};line-height:1.6}
 .u-retirement-sections-HowItWorks-5{cursor:pointer;color:${C.goldInk};font-weight:600;font-size:13.5px}
-.u-retirement-sections-HowItWorks-6{margin:10px 0 0;max-width:760px}
+.u-retirement-sections-HowItWorks-6{margin:10px 0 0;max-width:68ch}
 
 /* retirement/sections/PageHeader.jsx */
 .u-retirement-sections-PageHeader-1{margin-bottom:24px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px 24px;scroll-margin-top:20px}
@@ -298,7 +298,7 @@ export function retirementCss(C, F) {
 .u-RetirementPrint-12{margin-top:2px}
 .u-RetirementPrint-13{margin-top:7px}
 .u-RetirementPrint-14{display:flex;justify-content:space-between;margin-bottom:3px}
-.u-RetirementPrint-15{position:relative;height:7px;background:#e6e0d3;border-radius:4px;overflow:hidden}
+.u-RetirementPrint-15{position:relative;height:7px;background:${P.track};border-radius:4px;overflow:hidden}
 .u-RetirementPrint-16{height:100%}
 .u-RetirementPrint-17{position:absolute;top:0;bottom:0;width:1.5px}
 .u-RetirementPrint-18{font-size:8.5pt;font-weight:600;margin:-6px 0 8px}
@@ -316,7 +316,7 @@ export function retirementCss(C, F) {
 .u-RetirementPrint-30{font-size:11.5pt;font-weight:700;margin-bottom:3px}
 .u-RetirementPrint-31{font-size:7.5pt;margin-bottom:8px}
 .u-RetirementPrint-32{display:flex;align-items:center;gap:14px;padding-top:9px;break-inside:avoid}
-.u-RetirementPrint-33{flex:none;background:#fff}
+.u-RetirementPrint-33{flex:none;background:${P.paper}}
 .u-RetirementPrint-34{font-size:7.5pt;line-height:1.45}
 .u-RetirementPrint-35{font-weight:600;font-size:8.5pt;margin-bottom:2px}
 .u-RetirementPrint-36{margin-top:3px}

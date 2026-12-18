@@ -41,9 +41,9 @@ export function sharedCss(C, F) {
 .u-ui-20{margin:4px 6px 2px;padding:7px 6px 2px;border-top:1px solid ${C.panelEdge};font-size:12px;color:${C.sub};line-height:1.4}
 .u-ui-21{color:${C.sub};flex-shrink:0;transition:transform .2s}
 .u-ui-22{font-size:13px}
-.u-ui-23{font-size:11px;font-weight:400}
+.u-ui-23{font-size:12px;font-weight:400}
 .u-ui-24{display:inline-grid;grid-template-columns:repeat(2, minmax(0, 1fr));width:208px;box-sizing:border-box;gap:2px;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:3px}
-.u-ui-25{margin-bottom:8px;padding-left:2px;font-family:${F.sans};font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:${C.sub};font-weight:600}
+.u-ui-25{margin-bottom:8px;padding-left:2px;font-family:${F.sans};font-size:13px;letter-spacing:0;color:${C.sub};font-weight:600}
 .u-ui-26{margin-top:5px;font-family:${F.sans};font-size:12.5px;color:${C.sub};line-height:1.4}
 .u-ui-27{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;padding:8px 10px 6px;flex-wrap:wrap}
 .u-ui-28{font-family:${F.sans};font-size:12px;color:${C.sub};text-transform:uppercase;letter-spacing:.06em}
@@ -78,7 +78,7 @@ export function sharedCss(C, F) {
 .chart-tip-val{margin-left:auto;padding-left:12px}
 .chart-tip-total{margin-top:6px;padding-top:6px;border-top:1px solid ${C.panelEdge};font-family:${F.mono};font-variant-numeric:tabular-nums;color:${C.ink};display:flex;justify-content:space-between;gap:12px}
 .chart-tip-sub{margin-top:3px;font-family:${F.mono};font-variant-numeric:tabular-nums;color:${C.sub};font-size:12px;display:flex;justify-content:space-between;gap:12px}
-.scrub-badge{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:1px 8px;border-radius:999px;background:${C.goldTint};border:1px solid ${C.gold};color:${C.goldInk};font-family:${F.sans};font-size:11.5px;font-weight:600;vertical-align:baseline}
+.scrub-badge{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:1px 8px;border-radius:999px;background:${C.goldTint};border:1px solid ${C.gold};color:${C.goldInk};font-family:${F.sans};font-size:12px;font-weight:600;vertical-align:baseline}
 .scrub-readout{margin:6px 6px 0;padding:7px 10px;border-radius:8px;background:${C.bg};border:1px solid ${C.panelEdge};font-family:${F.sans};font-size:12.5px;color:${C.ink};display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .scrub-reset{background:transparent;border:none;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;font-weight:600;text-decoration:underline;padding:0;white-space:nowrap}
 .undo-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:${C.panel};border:1px solid ${C.controlEdge};box-shadow:${C.menuShadow};font-family:${F.sans};font-size:13px;color:${C.ink};max-width:calc(100vw - 24px)}

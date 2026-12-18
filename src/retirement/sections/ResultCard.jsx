@@ -185,7 +185,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                       {retLine}
                       {mcLabels.map((b) => (
                         <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
-                          label={{ value: b.l, position: b.l === "Typical" ? "top" : "center", offset: b.l === "Typical" ? 8 : 0, fill: C.ink, fontSize: 11.5, fontFamily: F.sans, fontWeight: 600 }} />
+                          label={{ value: b.l, position: b.l === "Typical" ? "top" : "center", offset: b.l === "Typical" ? 8 : 0, fill: C.ink, fontSize: 12, fontFamily: F.sans, fontWeight: 600 }} />
                       ))}
                     </ComposedChart>
                   )}
