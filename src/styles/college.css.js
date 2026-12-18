@@ -166,7 +166,7 @@ export function collegeCss(C, F) {
 .u-college-sections-ResultCard-18{margin-top:8px;font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.5}
 .u-college-sections-ResultCard-19{cursor:pointer;color:${C.goldInk};font-weight:600}
 .u-college-sections-ResultCard-20{margin:6px 0 0}
-.u-college-sections-ResultCard-21{margin:12px 10px 4px;padding:10px 14px;border-radius:14px;background:${C.bg};border:1px solid ${C.panelEdge};display:flex;gap:10px;align-items:flex-start}
+.u-college-sections-ResultCard-21{margin:14px 10px 2px;padding:12px 0 2px;border-top:1px solid ${C.panelEdge};display:flex;gap:10px;align-items:flex-start}
 .u-college-sections-ResultCard-22{color:${C.goldInk};font-size:10px;line-height:2;flex-shrink:0}
 .u-college-sections-ResultCard-23{margin:0;font-size:13.5px;color:${C.ink};line-height:1.5}
 .u-college-sections-ResultCard-24{display:flex;gap:18px;padding:12px 10px 0;font-size:13px;font-family:${F.sans};flex-wrap:wrap}

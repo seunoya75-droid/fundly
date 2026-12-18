@@ -479,16 +479,17 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               ))}
             </div>
 
-            <div className="tap-tail u-College-22">
-              This is a long-run estimate. It doesn’t model {fee > 0 ? "market ups and downs" : "investment fees (unless set in Assumptions), market ups and downs"}, or financial aid beyond the % you set. It’s an educational tool, not financial or tax advice. <a href="#about" className="no-print tap-inline u-College-23" >More in About →</a>
+            <div className="no-print tap-tail chart-meta">
+              <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="#about" className="tap-inline chart-meta-link">About →</a></span>
+              <details className="how-to-read">
+                <summary><span aria-hidden="true">ⓘ</span> How to read this</summary>
+                <div className="chart-meta-body">
+                  {!singleView && realDollars && <p>The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
+                  <p>Each child’s goal is the projected 4-year cost (growing ~5%/yr{aidPct > 0 ? `, after ~${aidPct}% expected aid` : ""}) saved by age 18; growth during the college years isn’t counted, which errs on the safe side.</p>
+                  <p>Assumes a steady monthly-compounded return and doesn’t model {fee > 0 ? "market ups and downs" : "investment fees (unless set in Assumptions), market ups and downs"}, or financial aid beyond the % you set.</p>
+                </div>
+              </details>
             </div>
-            <details className="how-to-read no-print u-College-how" >
-              <summary className="u-College-how-sum"><span aria-hidden="true">ⓘ</span> How to read this</summary>
-              <div className="u-College-how-body">
-                {!singleView && realDollars && <p className="u-College-how-p">The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
-                <p className="u-College-how-p">Each child’s goal is the projected 4-year cost (growing ~5%/yr{aidPct > 0 ? `, after ~${aidPct}% expected aid` : ""}) saved by age 18; growth during the college years isn’t counted, which errs on the safe side.</p>
-              </div>
-            </details>
 
             <SectionGroup label="Inputs and data">
             <AssumptionsCard fee={fee} feeDrag={feeDrag} inflation={inflation} rate={rate} rr={rr} setFee={setFee} setInflation={setInflation} setRate={setRate} setShowAdvanced={setShowAdvanced} setTaxDraft={setTaxDraft} setTaxJoint={setTaxJoint} setTaxOpen={setTaxOpen} setTaxRate={setTaxRate} setTaxState={setTaxState} showAdvanced={showAdvanced} taxContribTotal={taxContribTotal} taxDraft={taxDraft} taxInfo={taxInfo} taxJoint={taxJoint} taxOpen={taxOpen} taxRate={taxRate} taxSavingLife={taxSavingLife} taxSavingYr={taxSavingYr} taxState={taxState} />

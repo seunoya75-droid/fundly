@@ -54,30 +54,6 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
                     <span aria-hidden="true" className="u-retirement-sections-ResultCard-19" style={{ left: `${BAR_PCT}%` }} />
                   </div>
                 </div>
-                {retired && (
-                  <div className="stat-row stat-strip u-retirement-sections-ResultCard-12" >
-                    {workingNow ? (
-                      <>
-                        <Stat label={matchRate > 0 ? "Total saving" : "Saving now"} value={`${fmt(savedYr / 12)}/mo`} color={C.ink}
-                          sub={saveRate != null ? (matchRate > 0 ? `${saveRate.toFixed(0)}% of pay · incl. ${matchRate.toFixed(0)}% match` : `${saveRate.toFixed(0)}% of pay`) : undefined} />
-                        <Stat label="Total outflow" value={`${fmt(outflow)}/yr`} color={C.ink}
-                          sub={`lifestyle + healthcare + tax${n === 2 && ft > fr.t ? ", once both retire" : ""}`}
-                          title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax, ${n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}`} />
-                        {taxLater && <Stat label="Avg tax" value={`${fmt(avgTax)}/yr`} color={C.ink} sub="over retirement" />}
-                      </>
-                    ) : (
-                      <>
-                        <Stat label="SS & pension" value={`${fmt(((fyRow?.ss || 0) + (fyRow?.pension || 0)) * dfl(ft))}/yr`} color={C.ink}
-                          sub={`${fmt((((fyRow?.ss || 0) + (fyRow?.pension || 0)) * dfl(ft)) / 12)}/mo guaranteed`} />
-                        <Stat label="From savings" value={`${fmt(((fyRow?.wP || 0) + (fyRow?.wR || 0) + (fyRow?.wX || 0)) * dfl(ft))}/yr`} color={C.ink}
-                          sub="this year’s draw" />
-                        <Stat label="Total outflow" value={`${fmt(outflow)}/yr`} color={C.ink}
-                          sub="lifestyle + healthcare + tax"
-                          title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax this year`} />
-                      </>
-                    )}
-                  </div>
-                )}
                 {pin && (() => {
                   const dv = heroValue - pin.total * dfl(pin.t);
                   const dOdds = succ != null && pin.succ != null ? Math.round(succ * 100) - Math.round(pin.succ * 100) : null;
@@ -212,6 +188,30 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
               {n === 2 && (view === "balance" || view === "odds" || view === "income" || view === "taxes") && <div className="u-retirement-sections-ResultCard-29">Ages shown are {own === "your" ? "yours" : own} ({nm(1)} is {Math.abs(people[1].age - people[0].age) === 0 ? "the same age" : `${Math.abs(people[1].age - people[0].age)} year${Math.abs(people[1].age - people[0].age) === 1 ? "" : "s"} ${people[1].age < people[0].age ? "younger" : "older"}`}).</div>}
               {view === "taxes" && taxJump && <div className="u-retirement-sections-ResultCard-28">Tax rises at {n === 2 ? `${own} age` : "age"} {taxJump.age}, from {fmt(taxJump.from)} to {fmt(taxJump.to)} a year: {taxJump.why}.</div>}
               {overflowYr > 1 && <div className="u-retirement-sections-ResultCard-30">{fmt(overflowYr)}/yr of your saving is over a contribution limit or the Roth IRA income limit, so it goes to a taxable account instead.</div>}
+              {retired && (
+                <div className="stat-row stat-strip" >
+                  {workingNow ? (
+                    <>
+                      <Stat label={matchRate > 0 ? "Total saving" : "Saving now"} value={`${fmt(savedYr / 12)}/mo`} color={C.ink}
+                        sub={saveRate != null ? (matchRate > 0 ? `${saveRate.toFixed(0)}% of pay · incl. ${matchRate.toFixed(0)}% match` : `${saveRate.toFixed(0)}% of pay`) : undefined} />
+                      <Stat label="Total outflow" value={`${fmt(outflow)}/yr`} color={C.ink}
+                        sub={`lifestyle + healthcare + tax${n === 2 && ft > fr.t ? ", once both retire" : ""}`}
+                        title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax, ${n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}`} />
+                      {taxLater && <Stat label="Avg tax" value={`${fmt(avgTax)}/yr`} color={C.ink} sub="over retirement" />}
+                    </>
+                  ) : (
+                    <>
+                      <Stat label="SS & pension" value={`${fmt(((fyRow?.ss || 0) + (fyRow?.pension || 0)) * dfl(ft))}/yr`} color={C.ink}
+                        sub={`${fmt((((fyRow?.ss || 0) + (fyRow?.pension || 0)) * dfl(ft)) / 12)}/mo guaranteed`} />
+                      <Stat label="From savings" value={`${fmt(((fyRow?.wP || 0) + (fyRow?.wR || 0) + (fyRow?.wX || 0)) * dfl(ft))}/yr`} color={C.ink}
+                        sub="this year’s draw" />
+                      <Stat label="Total outflow" value={`${fmt(outflow)}/yr`} color={C.ink}
+                        sub="lifestyle + healthcare + tax"
+                        title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax this year`} />
+                    </>
+                  )}
+                </div>
+              )}
               {insight && (
                 <div className="no-print insight-strip u-retirement-sections-ResultCard-22" >
                   <span className="u-retirement-sections-ResultCard-23">◆</span>

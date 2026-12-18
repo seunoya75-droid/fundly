@@ -85,5 +85,17 @@ export function sharedCss(C, F) {
 .undo-toast-msg{white-space:nowrap}
 .undo-toast-btn{background:${C.goldTint};border:1px solid ${C.gold};color:${C.goldInk};border-radius:8px;padding:5px 12px;cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:600;white-space:nowrap}
 .undo-toast-close{background:transparent;border:none;color:${C.sub};cursor:pointer;font-family:${F.sans};font-size:13px;padding:2px 4px;line-height:1}
+.chart-meta{margin-top:12px;padding:0 2px;display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;font-family:${F.sans};font-size:12px;color:${C.sub};line-height:1.5}
+.chart-meta-note{display:inline}
+.chart-meta-link{color:${C.goldInk};text-decoration:none;font-weight:500;white-space:nowrap;margin-left:4px}
+.chart-meta-link:hover{text-decoration:underline}
+.chart-meta .how-to-read{margin:0}
+.chart-meta .how-to-read[open]{flex-basis:100%}
+.chart-meta .how-to-read summary{list-style:none;cursor:pointer;color:${C.goldInk};font-family:${F.sans};font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;user-select:none}
+.chart-meta .how-to-read summary::-webkit-details-marker{display:none}
+.chart-meta-body{margin-top:8px;padding:12px 14px;border-radius:10px;background:${C.panel};border:1px solid ${C.panelEdge};font-family:${F.sans};font-size:12.5px;color:${C.sub};line-height:1.55}
+.chart-meta-body p{margin:0 0 8px}
+.chart-meta-body p:last-child{margin-bottom:0}
+@media (pointer: coarse){.chart-meta{row-gap:12px}.chart-meta-link{margin-left:8px}}
 `;
 }

@@ -668,8 +668,9 @@ export function baseCss() {
         .goal-card:not([aria-checked=true]):hover { color: ${C.ink} !important; }
         .show-narrow { display: none; }
         .head-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
-        .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; border-radius: 14px; background: ${C.panelEdge}; border: 1px solid ${C.panelEdge}; overflow: hidden; }
-        .stat-strip > div { background: ${C.bg}; }
+        .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0; margin: 14px 10px 0; padding-top: 12px; border-top: 1px solid ${C.panelEdge}; }
+        .stat-strip > div { background: transparent; padding: 2px 14px; border-left: 1px solid ${C.panelEdge}; }
+        .stat-strip > div:first-child { padding-left: 0; border-left: none; }
         @media (max-width: 720px){
           .topbar { flex-wrap: wrap; gap: 10px 12px !important; }
           .topbar .brand-link { order: 1; }
@@ -692,8 +693,9 @@ export function baseCss() {
           .m-head > div:last-child{ margin-top: 0 !important; }
           .head-actions{ flex-direction: row !important; align-items: center !important; justify-content: space-between; gap: 8px !important; }
           .head-privacy{ display: none !important; }
-          .stat-strip{ grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; }
-          .stat-strip > div{ padding: 8px 5px !important; }
+          .stat-strip{ grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; margin: 12px 10px 0 !important; }
+          .stat-strip > div{ padding: 2px 8px !important; }
+          .stat-strip > div:first-child{ padding-left: 0 !important; }
           .stat-strip .stat-label{ font-size: 11px !important; letter-spacing: -0.03em !important; }
           .stat-strip .stat-sub{ font-size: 12px !important; line-height: 1.25 !important; }
           .stat-strip .stat-val{ font-size: clamp(12.5px, 3.5vw, 14.5px) !important; }
@@ -710,7 +712,8 @@ export function baseCss() {
           aside#controls, .panel-card{ padding: 16px !important; min-width: 0 !important; }
           .topbar{ gap: 8px !important; }
           .topbar nav.tapnav{ gap: 10px !important; font-size: 12px !important; }
-          .stat-strip{ grid-template-columns: 1fr !important; }
+          .stat-strip{ grid-template-columns: 1fr !important; gap: 10px !important; }
+          .stat-strip > div{ border-left: none !important; padding: 0 !important; }
           .head-actions > div:first-child{ gap: 8px !important; }
         }
   ${sharedCss(C, F)}${collegeCss(C, F)}${retirementCss(C, F)}`;

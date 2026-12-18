@@ -765,16 +765,17 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
             <ResultCard accBreakdown={accBreakdown} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} infl={infl} insight={insight} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} pin={pin} real={real} res={res} retLine={retLine} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setOpen={setOpen} setPin={setPin} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
 
-            <div className="no-print tap-tail u-Retirement-17" >
-              This is a planning estimate (2027 tax &amp; Social Security rules indexed for inflation, flat state tax, no long-term-care costs), not financial or tax advice. <a href="#about" className="tap-inline u-Retirement-18">More in About →</a>
+            <div className="no-print tap-tail chart-meta">
+              <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="#about" className="tap-inline chart-meta-link">About →</a></span>
+              <details className="how-to-read">
+                <summary><span aria-hidden="true">ⓘ</span> How to read this</summary>
+                <div className="chart-meta-body">
+                  <p>At a steady return, your plan supports <strong className="u-Retirement-23">{fmt(lensSpend(sustain))}/yr</strong> of lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line, and a downturn right around retirement hurts more than one later, so we also test your plan across {mcSims} simulated markets. Planners target {BAR_PCT}%+ rather than 100% because small spending adjustments usually cover the worst 15%.</p>
+                  <p>Lifestyle spending is after tax and separate from healthcare (which includes Medicare’s income-related surcharges, or IRMAA), shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
+                  <p>Indexes 2027 tax and Social Security rules for inflation and assumes a flat state tax and no long-term-care costs.</p>
+                </div>
+              </details>
             </div>
-            <details className="how-to-read no-print u-Retirement-19" >
-              <summary className="u-Retirement-20"><span aria-hidden="true">ⓘ</span> How to read this</summary>
-              <div className="u-Retirement-21">
-                <p className="u-Retirement-22">At a steady return, your plan supports <strong className="u-Retirement-23">{fmt(lensSpend(sustain))}/yr</strong> of lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line, and a downturn right around retirement hurts more than one later, so we also test your plan across {mcSims} simulated markets. Planners target {BAR_PCT}%+ rather than 100% because small spending adjustments usually cover the worst 15%.</p>
-                <p className="u-Retirement-24">Lifestyle spending is after tax and separate from healthcare (which includes Medicare’s income-related surcharges, or IRMAA), shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
-              </div>
-            </details>
 
             <PanelGroup label="Strengthen your plan">
             <Panel id="whatif" title={`What would it take for an ${BAR_PCT}% chance`} open={!!open.whatif} onToggle={() => tog("whatif")}
