@@ -173,3 +173,15 @@ describe("CurrencyInput comma editing and College Example plan pill", () => {
     expect(screen.getByText("Example plan")).toBeInTheDocument();
   });
 });
+
+describe("ContactLink", () => {
+  it("keeps the mailto link and also shows the address so it works without a mail app", async () => {
+    const { ContactLink } = await import("../../src/ui.jsx");
+    const { render, screen, fireEvent } = await import("@testing-library/react");
+    render(<ContactLink />);
+    const a = screen.getByRole("link", { name: "Contact" });
+    expect(a).toHaveAttribute("href", "mailto:fundlysavings@gmail.com");
+    fireEvent.click(a);
+    expect(screen.getByRole("status").textContent).toContain("fundlysavings@gmail.com");
+  });
+});

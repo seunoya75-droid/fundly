@@ -372,6 +372,27 @@ export function menuKeys(e, close) {
 }
 
 // Disclosure chevron for collapsible panels: points down when closed, up when open.
+export const CONTACT_EMAIL = "fundlysavings@gmail.com";
+// Contact link: opens the mail app when one is registered, and also copies the address and shows it,
+// because many desktop browsers have no mailto handler and the click would otherwise do nothing.
+export function ContactLink() {
+  const [note, setNote] = useState(null);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const onClick = () => {
+    try { navigator.clipboard?.writeText(CONTACT_EMAIL).then(() => setNote(`Copied ${CONTACT_EMAIL}`), () => {}); } catch { /* clipboard unavailable */ }
+    setNote(CONTACT_EMAIL);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setNote(null), 6000);
+  };
+  return (
+    <>
+      <a href={`mailto:${CONTACT_EMAIL}`} onClick={onClick} className="tap-inline site-foot-sub">Contact</a>
+      <span role="status" className="site-foot-sub" style={{ userSelect: "all" }}>{note}</span>
+    </>
+  );
+}
+
 export function Chevron({ open }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"

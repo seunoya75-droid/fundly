@@ -1,4 +1,4 @@
-import { C } from "../../ui.jsx";
+import { C, ContactLink } from "../../ui.jsx";
 
 export function AboutSection() {
   return (
@@ -11,7 +11,7 @@ export function AboutSection() {
         <div className="site-foot-links">
           <a href="/about/#retirement" target="_blank" rel="noopener noreferrer" className="tap-inline site-foot-link">About &amp; FAQ →</a>
           <a href="/legal/" target="_blank" rel="noopener noreferrer" className="tap-inline site-foot-sub">Terms &amp; Privacy</a>
-          <a href="mailto:fundlysavings@gmail.com" className="tap-inline site-foot-sub">Contact</a>
+          <ContactLink />
         </div>
       </div>
       <p className="src-list u-retirement-sections-AboutSection-13">
