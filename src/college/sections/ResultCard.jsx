@@ -35,6 +35,14 @@ function CTip({ active, payload, label, shown }) {
 const shortEndName = (name) => (name.length > 11 ? `${name.slice(0, 10)}…` : name);
 
 export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, computed, endLabelDy = {}, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
+  const xMin = minShownAge > 6 ? Math.floor(minShownAge / 3) * 3 : 0;
+  const xTicks = (() => {
+    const step = 18 - xMin <= 6 ? 2 : 3;
+    const out = [];
+    for (let a = xMin; a < 18; a += step) out.push(a);
+    if (out[out.length - 1] !== 18) out.push(18);
+    return out;
+  })();
   return (
     <div className="panel-card u-college-sections-ResultCard-1" >
               {/* HERO — the projected number is the headline and tracks the scrub (Robinhood-style). */}
@@ -127,7 +135,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                       </React.Fragment>
                     ))}
                   </defs>
-                  <XAxis dataKey="age" type="number" domain={[0, 18]} ticks={[0,3,6,9,12,15,18]}
+                  <XAxis dataKey="age" type="number" domain={[xMin, 18]} ticks={xTicks} allowDataOverflow
                     tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} tickLine={false}
                     label={{ value: "child’s age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 12 }} />
                   {/* A whisper-quiet y-scale — labels only, no axis line or gridlines — so the

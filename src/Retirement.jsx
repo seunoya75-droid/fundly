@@ -1,6 +1,6 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Area, Bar, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarStat, BasisToggle, C, ChartTabs, Chevron, CurrencyInput, F, Field, HeroContext, Legend, LockRow, MenuItem, SectionLabel, ShareMenu, StaleNote, Step, TopNav, arrowNav, fmt, fmtK, menuKeys, niceTicks, preloadQr, useQr } from "./ui.jsx";
+import { BarStat, BasisToggle, C, ChartTabs, Chevron, CurrencyInput, F, Field, HeroContext, Legend, LockRow, MenuItem, SectionLabel, ShareMenu, StaleNote, Step, TopNav, UndoToast, arrowNav, fmt, fmtK, menuKeys, niceTicks, preloadQr, useQr } from "./ui.jsx";
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
 import { routePreset } from "./seoRoutes.js";
 import { RETIREMENT_STATES, retirementStateInfo } from "./stateTax.js";
@@ -76,6 +76,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const menuBtnRef = React.useRef(null);
   const [showBar, setShowBar] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [undoSnap, setUndoSnap] = useState(null);
+  const undoTimer = React.useRef(null);
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
   const tog = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
 
   const hh = plan.hh;
@@ -157,7 +160,23 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       };
     });
   };
-  const resetAll = () => { setPlan(planDefaults()); setReal(true); setOpen({}); setSsOpen({}); setIndivTaxOpen(false); setPin(null); setView("balance"); setScrub(null); };
+  const resetAll = () => {
+    const curEnc = encodePlan(plan, real);
+    if (curEnc && curEnc !== DEFAULT_ENCODED) {
+      clearTimeout(undoTimer.current);
+      setUndoSnap({ plan, real, open, ssOpen, indivTaxOpen, pin, view });
+      undoTimer.current = setTimeout(() => setUndoSnap(null), 6000);
+    }
+    setPlan(planDefaults()); setReal(true); setOpen({}); setSsOpen({}); setIndivTaxOpen(false); setPin(null); setView("balance"); setScrub(null);
+  };
+  const undoReset = () => {
+    if (!undoSnap) return;
+    clearTimeout(undoTimer.current);
+    const s = undoSnap;
+    setPlan(s.plan); setReal(s.real); setOpen(s.open); setSsOpen(s.ssOpen);
+    setIndivTaxOpen(s.indivTaxOpen); setPin(s.pin); setView(s.view); setScrub(null);
+    setUndoSnap(null);
+  };
 
   // ── URL sync, print title, install prompt, sticky bar ──────────────────────────
   useEffect(() => {
@@ -663,7 +682,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     };
   }, [res, rows, eff, real, qr, heroValue, sustain, fundedPct, succLabel, chartData, insight]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const personCard = (p, i) => <PersonCard p={p} i={i} n={n} needs={needs} nm={nm} pcol={pcol} pink={pink} res={res} setP={setP} setSsOpen={setSsOpen} ssOpen={ssOpen} />;
+  const personCard = (p, i) => <PersonCard key={i} p={p} i={i} n={n} needs={needs} nm={nm} pcol={pcol} pink={pink} res={res} setP={setP} setSsOpen={setSsOpen} ssOpen={ssOpen} />;
 
   // Age ticks at round decades (or 5s on short spans), plus both ends — never an odd 8-year step.
   const ageTicks = (a0, a1) => {
@@ -780,6 +799,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       </div>
 
       <RetirementPrint rep={rep} />
+      <UndoToast message={undoSnap ? "Plan reset to example numbers." : null} onUndo={undoReset} onDismiss={() => { clearTimeout(undoTimer.current); setUndoSnap(null); }} />
     </>
   );
 }

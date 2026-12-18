@@ -62,9 +62,9 @@ export function AssumptionsCard({ inflation, rate, rr, setInflation, setRate, se
                       <div role="group" aria-label="Filing status" className="u-college-sections-AssumptionsCard-17">
                         {[{ j: false, l: "Single" }, { j: true, l: "Married" }].map((o) => (
                           <button key={o.l} className="tap-ctrl" onClick={() => setTaxJoint(o.j)} aria-pressed={taxJoint === o.j}
-                            style={{ fontFamily: F.sans, fontSize: 13, fontWeight: taxJoint === o.j ? 600 : 500, color: taxJoint === o.j ? C.ink : C.sub,
-                              background: taxJoint === o.j ? C.panel : "transparent", border: `1px solid ${taxJoint === o.j ? C.controlEdge : "transparent"}`,
-                              borderRadius: 8, padding: "7px 13px", cursor: "pointer" }}>{o.l}</button>
+                            style={{ fontFamily: F.sans, fontSize: 13, fontWeight: taxJoint === o.j ? 600 : 500, color: taxJoint === o.j ? C.goldInk : C.sub,
+                              background: taxJoint === o.j ? C.goldTint : "transparent", border: `1px solid ${taxJoint === o.j ? C.gold : "transparent"}`,
+                              borderRadius: 6, padding: "7px 13px", cursor: "pointer", transition: "background .15s, color .15s, border-color .15s" }}>{o.l}</button>
                         ))}
                       </div>
                     </div>

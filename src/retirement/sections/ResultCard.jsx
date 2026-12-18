@@ -38,7 +38,7 @@ export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, cha
                 {/* The progress bar directly follows the result status; metrics sit below it. */}
                 <div className="u-retirement-sections-ResultCard-12">
                   <div className="u-retirement-sections-ResultCard-13">
-                    <span>Chance money lasts <strong className="u-retirement-sections-ResultCard-14" style={{ color: verdict.color }}>{succLabel}</strong> · target {BAR_PCT}%+</span>
+                    <span>Chance money lasts <strong className="u-retirement-sections-ResultCard-14" style={{ color: verdict.color }}>{succLabel}</strong> · target {BAR_PCT}%+{mcStale && succ != null ? <span className="u-retirement-sections-ResultCard-27"> · updating…</span> : null}</span>
                     {!pin && (
                       <button className="no-print tap-inline u-retirement-sections-ResultCard-15" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}
                         style={{ cursor: succ == null || mcStale ? "default" : "pointer" }}>

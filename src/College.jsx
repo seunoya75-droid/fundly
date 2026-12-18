@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Area, ComposedChart, LabelList, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarStat, BasisToggle, C, ChartTabs, Chevron, CurrencyInput, F, Field, HeroContext, Legend, LockRow, MenuItem, SectionGroup, SectionLabel, ShareMenu, StaleNote, Step, TopNav, fmt, fmtK, menuKeys, niceTicks, preloadQr, useQr } from "./ui.jsx";
+import { BarStat, BasisToggle, C, ChartTabs, Chevron, CurrencyInput, F, Field, HeroContext, Legend, LockRow, MenuItem, SectionGroup, SectionLabel, ShareMenu, StaleNote, Step, TopNav, UndoToast, fmt, fmtK, menuKeys, niceTicks, preloadQr, useQr } from "./ui.jsx";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
 import { NAME_MAX, TAX_RATE_MAX, chartPeak, childDefaults, clampTaxRate, csvCell, csvCommentRow, encodeState, fourYrFuture as fourYr, goalCrossAge, parseHash as parseHashStr, project, realRate, solveMonthly, stateTaxSaving, stripCollegeAnon, stripCollegeTemplate } from "./collegeMath.js";
 import { BIG, STATE_TAX } from "./stateTax.js";
@@ -51,6 +51,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const menuBtnRef = useRef(null);
   const [scrub, setScrub] = useState(null); // age the user is scrubbing to, or null (= project to 18)
   const [focus, setFocus] = useState(null); // child index to focus, or null = all/combined
+  const [undoSnap, setUndoSnap] = useState(null);
+  const undoTimer = useRef(null);
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
 
   // Close the export menu on outside click / Escape.
   useEffect(() => {
@@ -65,6 +68,12 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   }, [menuOpen]);
 
   const resetAll = () => {
+    const curEnc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
+    if (curEnc && curEnc !== DEFAULT_ENCODED) {
+      clearTimeout(undoTimer.current);
+      setUndoSnap({ children, schoolType, rate, inflation, realDollars, aidPct, editGoal, openKids, focus, showAdvanced, taxOpen, taxState, taxJoint, taxRate });
+      undoTimer.current = setTimeout(() => setUndoSnap(null), 6000);
+    }
     setChildren([childDefaults(0), childDefaults(1)]);
     setSchoolType("In-state public");
     setRate(7); setInflation(2.5); setRealDollars(false); setAidPct(0);
@@ -72,6 +81,16 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     setFocus(null); setScrub(null); setShowAdvanced(false);
     setTaxOpen(false); setTaxState(""); setTaxJoint(true); setTaxRate(null);
     // URL is cleaned automatically by the sync effect once state matches defaults.
+  };
+  const undoReset = () => {
+    if (!undoSnap) return;
+    clearTimeout(undoTimer.current);
+    const s = undoSnap;
+    setChildren(s.children); setSchoolType(s.schoolType); setRate(s.rate); setInflation(s.inflation);
+    setRealDollars(s.realDollars); setAidPct(s.aidPct); setEditGoal(s.editGoal); setOpenKids(s.openKids);
+    setFocus(s.focus); setShowAdvanced(s.showAdvanced); setTaxOpen(s.taxOpen); setTaxState(s.taxState);
+    setTaxJoint(s.taxJoint); setTaxRate(s.taxRate);
+    setUndoSnap(null);
   };
 
   // Keep the URL hash in sync so the current scenario is always shareable.
@@ -470,6 +489,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
         rate={rate} inflation={inflation} rr={rr} realDollars={realDollars} schoolType={schoolType} aidPct={aidPct}
         taxInfo={taxInfo} taxState={taxState} taxJoint={taxJoint} taxSavingYr={taxSavingYr} taxSavingLife={taxSavingLife}
       />
+      <UndoToast message={undoSnap ? "Plan reset to example numbers." : null} onUndo={undoReset} onDismiss={() => { clearTimeout(undoTimer.current); setUndoSnap(null); }} />
     </>
   );
 }

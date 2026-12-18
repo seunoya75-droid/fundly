@@ -55,7 +55,8 @@ export function ControlsSidebar({ aidPct, annualToday, basisWord, kids, computed
                 <label htmlFor="expected-aid" className="u-college-sections-ControlsSidebar-11">Expected aid <span className="u-college-sections-ControlsSidebar-12">· optional</span></label>
                 <span className="u-college-sections-ControlsSidebar-13" style={{ color: aidPct > 0 ? C.jadeInk : C.sub }}>{aidPct}%</span>
               </div>
-              <input id="expected-aid" type="range" min={0} max={80} step={5} value={aidPct} onChange={(e) => setAidPct(Number(e.target.value))} aria-label="Expected aid as percent of cost" className="u-college-sections-ControlsSidebar-14" />
+              <input id="expected-aid" type="range" min={0} max={80} step={5} value={aidPct} onChange={(e) => setAidPct(Number(e.target.value))} aria-label="Expected aid as percent of cost" className="u-college-sections-ControlsSidebar-14"
+                style={{ accentColor: aidPct > 0 ? C.jade : C.gold, "--thumb": aidPct > 0 ? C.jade : C.gold, "--pct": `${(aidPct / 80) * 100}%` }} />
               <div className="u-college-sections-ControlsSidebar-15">
                 {aidPct > 0
                   ? <>Goals reflect <strong className="u-college-sections-ControlsSidebar-8">~{aidPct}% off sticker price</strong> for grants &amp; scholarships (not loans). Aid varies widely by school and income, so treat this as a rough guide.</>

@@ -140,7 +140,7 @@ export function collegeCss(C, F) {
 .u-college-sections-PageHeader-7{display:flex;gap:10px;flex-wrap:wrap}
 .u-college-sections-PageHeader-8{position:relative}
 .u-college-sections-PageHeader-9{background:transparent;border:1px solid ${C.controlEdge};color:${C.ink};border-radius:8px;padding:9px 14px;cursor:pointer;font-family:${F.sans};font-size:13px;white-space:nowrap}
-.u-college-sections-PageHeader-10{position:absolute;right:0;top:calc(100% + 6px);background:${C.panel};border:1px solid ${C.controlEdge};border-radius:14px;padding:6px;min-width:215px;z-index:40;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.u-college-sections-PageHeader-10{position:absolute;right:0;top:calc(100% + 6px);background:${C.panel};border:1px solid ${C.controlEdge};border-radius:14px;padding:6px;min-width:215px;z-index:40;box-shadow:${C.menuShadow}}
 .u-college-sections-PageHeader-11{display:flex;align-items:center;gap:5px;font-size:12px;color:${C.sub};font-family:${F.sans}}
 .u-college-sections-PageHeader-12{flex-shrink:0}
 
@@ -179,7 +179,7 @@ export function collegeCss(C, F) {
 .u-College-6{max-width:1180px;margin:0 auto}
 .u-College-7{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
 .u-College-8{min-width:0}
-.u-College-9{text-decoration:none;margin-bottom:14px;padding:9px 14px;border-radius:999px;border:1.5px solid ${C.gold};background:${C.goldTint};align-items:center;justify-content:space-between;gap:12px}
+.u-College-9{text-decoration:none;margin-bottom:14px;padding:9px 14px;border-radius:8px;border:1.5px solid ${C.gold};background:${C.goldTint};align-items:center;justify-content:space-between;gap:12px}
 .u-College-10{color:${C.ink};font-family:${F.sans};font-size:13.5px;font-weight:600}
 .u-College-11{color:${C.goldInk};font-size:18px;font-weight:700;flex-shrink:0}
 .u-College-12{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}

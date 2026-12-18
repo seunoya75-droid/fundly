@@ -14,6 +14,7 @@ export const DARK = {
   goldTint: "rgba(229,181,103,.12)", jadeTint: "rgba(79,194,163,.13)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
   goalTrack: "#0B0E14", goalThumb: "#232B3A",
   tipBg: "#0B0E12", barBg: "rgba(14,17,22,.82)",
+  cardShadow: "0 1px 3px rgba(0,0,0,.22)", menuShadow: "0 12px 30px rgba(0,0,0,.45)", tipShadow: "0 8px 24px rgba(0,0,0,.38)",
   palette: ["#E5B567", "#3FB596", "#D05B46", "#6468DC"],
   palInk: ["#E5B567", "#3FB596", "#E0735F", "#8A8EEC"],
   glow: "radial-gradient(1200px 500px at 80% -10%, rgba(229,181,103,.08), transparent 60%), radial-gradient(900px 400px at -10% 110%, rgba(95,180,156,.07), transparent 60%)",
@@ -27,6 +28,7 @@ export const LIGHT = {
   goldTint: "rgba(229,181,103,.12)", jadeTint: "rgba(23,135,107,.10)", roseTint: "rgba(217,140,150,.14)", neutralTint: "rgba(120,130,150,.12)",
   goalTrack: "rgba(23,22,20,.055)", goalThumb: "#FFFFFF",
   tipBg: "#FFFFFF", barBg: "rgba(246,244,239,.85)",
+  cardShadow: "0 1px 2px rgba(28,30,36,.04)", menuShadow: "0 10px 28px rgba(28,30,36,.14)", tipShadow: "0 6px 20px rgba(28,30,36,.12)",
   // Series colours step down in lightness (L .66 / .58 / .50 / .44 light) so they stay apart without hue.
   palette: ["#C0871E", "#1A8F72", "#B03020", "#4535B8"],
   palInk: ["#906617", "#197C63", "#C3412E", "#6A5AE0"],
@@ -83,12 +85,20 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
   // With `limits`, the value is directly editable and may go beyond the slider's range
   // (the thumb simply pins at its end); the typed number is the source of truth.
   const [draft, setDraft] = useState(null);
+  const [clampMsg, setClampMsg] = useState(null);
+  const clampTimer = useRef(null);
   const justFocused = useRef(false);
+  useEffect(() => () => clearTimeout(clampTimer.current), []);
   const allowDec = decimal || (typeof step === "number" && !Number.isInteger(step));
   const allowNeg = !!limits && limits[0] < 0;
   const pattern = allowNeg
     ? (allowDec ? /^-?\d{0,3}(\.\d{0,2})?$/ : /^-?\d{0,3}$/)
     : (allowDec ? /^\d{0,3}(\.\d{0,2})?$/ : /^\d{0,3}$/);
+  const showClamp = (msg) => {
+    clearTimeout(clampTimer.current);
+    setClampMsg(msg);
+    clampTimer.current = setTimeout(() => setClampMsg(null), 3500);
+  };
   const commit = (raw, clamp) => {
     const n = parseFloat(raw);
     if (!Number.isFinite(n)) return;
@@ -97,9 +107,16 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
     // wait until blur/Enter to clamp out-of-range entries.
     if (!clamp && (r < limits[0] || r > limits[1])) return;
     const c = Math.min(limits[1], Math.max(limits[0], r));
+    if (clamp && c !== r) {
+      const unit = suffix === "$" ? "" : (suffix || "");
+      showClamp(`Adjusted to ${suffix === "$" ? "$" + c.toLocaleString() : c + unit} (${r > limits[1] ? "max" : "min"}).`);
+    } else if (clampMsg) {
+      setClampMsg(null);
+    }
     onChange(c);
   };
-  const note = warn ? warn(value) : null;
+  const pct = max > min ? `${Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100))}%` : "0%";
+  const note = (warn ? warn(value) : null) || clampMsg;
   return (
     <div className="u-ui-1" style={{ opacity: disabled ? 0.55 : 1 }}>
       <div className="u-ui-2">
@@ -138,8 +155,8 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
       </div>
       <input type="range" min={min} max={max} step={step} value={value} disabled={disabled}
         aria-label={who ? `${who} — ${label}` : label}
-        onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
-        className="u-ui-7" style={{ accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
+        onChange={(e) => { setDraft(null); setClampMsg(null); onChange(Number(e.target.value)); }}
+        className="u-ui-7" style={{ accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent, "--pct": pct }} />
       {note && <div role="status" className="u-ui-8">{note}</div>}
     </div>
   );
@@ -221,7 +238,7 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
         onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
         onPointerDown={() => setFrozenMax(sliderMax)} onPointerUp={() => setFrozenMax(null)} onPointerCancel={() => setFrozenMax(null)}
         onFocus={() => setFrozenMax(sliderMax)} onBlur={() => setFrozenMax(null)}
-        className="u-ui-14" style={{ accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />}
+        className="u-ui-14" style={{ accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent, "--pct": `${sliderMax > 0 ? Math.min(100, Math.max(0, (Math.min(value, sliderMax) / sliderMax) * 100)) : 0}%` }} />}
     </div>
   );
 }
@@ -292,18 +309,15 @@ export function ShareMenu({ exactUrl, anonUrl, templateUrl, shareTitle = "My Fun
       {open && (
         <div role="menu" aria-label="Share options" className="drop-menu u-ui-17" onKeyDown={(e) => menuKeys(e, () => setOpen(false))}
           >
-          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(exactUrl, "exact")} style={itemStyle}
-            onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(exactUrl, "exact")} style={itemStyle} className="menu-item">
             <span className="u-ui-18">Copy full plan link</span>
             <span className="u-ui-19">For a partner or advisor · includes names &amp; numbers</span>
           </button>
-          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(anonUrl, "anon")} style={itemStyle}
-            onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(anonUrl, "anon")} style={itemStyle} className="menu-item">
             <span className="u-ui-18">Copy anonymized link</span>
             <span className="u-ui-19">For forums or peers · strips names, keeps numbers</span>
           </button>
-          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(templateUrl, "template")} style={itemStyle}
-            onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+          <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(templateUrl, "template")} style={itemStyle} className="menu-item">
             <span className="u-ui-18">Copy blank template</span>
             <span className="u-ui-19">Strips names, balances &amp; income · keeps setup only</span>
           </button>
@@ -318,14 +332,22 @@ export function ShareMenu({ exactUrl, anonUrl, templateUrl, shareTitle = "My Fun
 
 export function MenuItem({ children, onClick, accent }) {
   return (
-    <button role="menuitem" tabIndex={-1} onClick={onClick} style={{
+    <button role="menuitem" tabIndex={-1} onClick={onClick} className="menu-item" style={{
       width: "100%", textAlign: "left", background: "transparent", border: "none",
       color: accent || C.ink, cursor: "pointer", fontFamily: F.sans, fontSize: 13.5,
       padding: "10px 12px", borderRadius: 8, whiteSpace: "nowrap",
-    }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)}
-      onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-    >{children}</button>
+    }}>{children}</button>
+  );
+}
+
+export function UndoToast({ message, onUndo, onDismiss }) {
+  if (!message) return null;
+  return (
+    <div role="status" className="no-print undo-toast">
+      <span className="undo-toast-msg">{message}</span>
+      <button type="button" className="tap-ctrl undo-toast-btn" onClick={onUndo}>Undo</button>
+      <button type="button" className="tap-inline undo-toast-close" onClick={onDismiss} aria-label="Dismiss notice">✕</button>
+    </div>
   );
 }
 
@@ -406,9 +428,9 @@ export function ChartTabs({ label = "Show", ariaLabel, options, value, onChange 
             <button key={String(option.value)} type="button" role="tab" aria-selected={active} tabIndex={active ? 0 : -1}
               onClick={() => onChange(option.value)} className="seg-btn"
               style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500,
-                color: active ? C.ink : C.sub, background: active ? C.panel : "transparent",
-                border: `1px solid ${active ? C.panelEdge : "transparent"}`, boxShadow: active ? "0 1px 2px rgba(0,0,0,.07)" : "none",
-                borderRadius: 999, padding: "6px 13px", cursor: "pointer", transition: "background .15s, color .15s, box-shadow .15s" }}>
+                color: active ? C.goldInk : C.sub, background: active ? C.goldTint : "transparent",
+                border: `1px solid ${active ? C.gold : "transparent"}`,
+                borderRadius: 6, padding: "6px 12px", cursor: "pointer", transition: "background .15s, color .15s, border-color .15s" }}>
               {option.color && <span aria-hidden="true" className="u-ui-30" style={{ background: option.color }} />}
               {option.label}
             </button>
@@ -478,8 +500,6 @@ export function TopNav({ theme, setTheme, goalPicker }) {
         <button className="theme-btn u-ui-50" onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
           aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
           title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-          onMouseEnter={(e) => { e.currentTarget.style.background = C.bg; e.currentTarget.style.borderColor = C.gold; e.currentTarget.style.color = C.goldInk; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = C.panel; e.currentTarget.style.borderColor = C.controlEdge; e.currentTarget.style.color = C.ink; }}
           >
           {theme === "light" ? (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
@@ -573,8 +593,14 @@ export function baseCss() {
         a[href="#controls"]:hover { color: ${C.ink} !important; border-color: ${C.gold} !important; }
         a[href^="mailto"]:hover { text-decoration: underline !important; }
         .app-root { overflow-wrap: anywhere; }
-        input[type=range]{ -webkit-appearance:none; height:4px; background:${C.controlEdge}; border-radius:999px; }
+        input[type=range]{ -webkit-appearance:none; height:4px; background:linear-gradient(to right, var(--thumb,${C.gold}) 0 var(--pct,0%), ${C.controlEdge} var(--pct,0%) 100%); border-radius:999px; }
         input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--thumb,${C.gold}); border:3px solid ${C.bg}; box-shadow:0 0 0 1px var(--thumb,${C.gold}); cursor:pointer; }
+        .panel-card { box-shadow: ${C.cardShadow}; }
+        @media (hover: hover) {
+          .theme-btn:hover { background: ${C.bg} !important; border-color: ${C.gold} !important; color: ${C.goldInk} !important; }
+          .menu-item:hover { background: ${C.bg} !important; }
+          .panel-head:hover { opacity: 0.88; }
+        }
         .chart-wrap { height: 468px; }
         @media (max-width: 600px) { nav.tapnav { gap: 12px !important; } }
         @media (pointer: coarse) {
@@ -585,7 +611,7 @@ export function baseCss() {
           select, input[type="text"]:not(.u-ui-13), input[type="number"], .u-ui-11 { min-height: 44px; box-sizing: border-box; }
           .m-banner { min-height: 44px; box-sizing: border-box; }
           /* Sliders: the touch target is the thumb. Enlarge it to 28px (above WCAG 2.5.8's 24px) in a matching 28px block box with the 4px track as a background strip. The margins put the track where it was (centre 22px below a label row, 14px below a currency box, 21px below the aid slider), so the box never reaches the typed number above it; collapsing with neighbouring margins can shift later content by a few pixels. */
-          input[type=range] { display: block; height: 28px; margin: 0 0 -7px; background: linear-gradient(${C.controlEdge}, ${C.controlEdge}) center / 100% 4px no-repeat; }
+          input[type=range] { display: block; height: 28px; margin: 0 0 -7px; background: linear-gradient(to right, var(--thumb,${C.gold}) 0 var(--pct,0%), ${C.controlEdge} var(--pct,0%) 100%) center / 100% 4px no-repeat; }
           input[type=range].u-ui-7 { margin-top: 8px; }
           .u-ui-14 { margin-top: 0 !important; }
           #expected-aid { margin-top: 7px; }

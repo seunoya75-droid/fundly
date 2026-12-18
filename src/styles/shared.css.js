@@ -35,7 +35,7 @@ export function sharedCss(C, F) {
 .u-ui-14{width:100%;margin-top:10px}
 .u-ui-15{margin-top:-4px;margin-bottom:4px;width:100%;display:flex;align-items:center;gap:8px;background:transparent;border:none;font-family:${F.sans};font-size:12.5px;padding:4px 0;text-align:left}
 .u-ui-16{position:relative}
-.u-ui-17{position:absolute;right:0;top:calc(100% + 6px);background:${C.panel};border:1px solid ${C.controlEdge};border-radius:14px;padding:6px;width:286px;max-width:calc(100vw - 24px);z-index:45;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.u-ui-17{position:absolute;right:0;top:calc(100% + 6px);background:${C.panel};border:1px solid ${C.controlEdge};border-radius:14px;padding:6px;width:286px;max-width:calc(100vw - 24px);z-index:45;box-shadow:${C.menuShadow}}
 .u-ui-18{display:block;font-size:13.5px;font-weight:600}
 .u-ui-19{display:block;font-size:12px;color:${C.sub};margin-top:2px;line-height:1.35}
 .u-ui-20{margin:4px 6px 2px;padding:7px 6px 2px;border-top:1px solid ${C.panelEdge};font-size:12px;color:${C.sub};line-height:1.4}
@@ -47,7 +47,7 @@ export function sharedCss(C, F) {
 .u-ui-26{margin-top:5px;font-family:${F.sans};font-size:12.5px;color:${C.sub};line-height:1.4}
 .u-ui-27{display:flex;align-items:center;gap:12px;padding:14px 6px 2px;flex-wrap:wrap}
 .u-ui-28{font-family:${F.sans};font-size:12px;color:${C.sub};text-transform:uppercase;letter-spacing:.06em}
-.u-ui-29{display:inline-flex;align-items:center;gap:3px;background:${C.bg};border:1px solid ${C.panelEdge};border-radius:999px;padding:3px;flex-wrap:wrap}
+.u-ui-29{display:inline-flex;align-items:center;gap:3px;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:3px;flex-wrap:wrap}
 .u-ui-30{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .u-ui-31{display:flex;align-items:baseline;gap:7px;min-width:0}
 .u-ui-32{width:8px;height:8px;border-radius:2px;flex-shrink:0;align-self:center}
@@ -70,7 +70,7 @@ export function sharedCss(C, F) {
 .u-ui-49{color:${C.sub};text-decoration:none;white-space:nowrap}
 .u-ui-50{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;border:1px solid ${C.controlEdge};background:${C.panel};color:${C.ink};cursor:pointer;flex-shrink:0;box-shadow:0 1px 2px rgba(0,0,0,.05);transition:background .15s, border-color .15s, color .15s}
 .u-ui-51{margin:0 0 18px;max-width:640px;padding:10px 14px;border-radius:14px;border:1px solid ${C.warn};background:${C.goldTint};font-family:${F.sans};font-size:13px;color:${C.ink};line-height:1.5}
-.chart-tip{background:${C.tipBg};border:1px solid ${C.panelEdge};border-radius:10px;padding:10px 14px;font-family:${F.sans};font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.chart-tip{background:${C.tipBg};border:1px solid ${C.panelEdge};border-radius:10px;padding:10px 14px;font-family:${F.sans};font-size:13px;box-shadow:${C.tipShadow}}
 .chart-tip-head{color:${C.sub};margin-bottom:6px;font-size:12px}
 .chart-tip-row{margin-top:2px;font-family:${F.mono};font-variant-numeric:tabular-nums;color:${C.ink};display:flex;gap:8px;align-items:baseline}
 .chart-tip-swatch{width:8px;height:8px;border-radius:2px;flex-shrink:0;align-self:center}
@@ -81,5 +81,9 @@ export function sharedCss(C, F) {
 .scrub-badge{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:1px 8px;border-radius:999px;background:${C.goldTint};border:1px solid ${C.gold};color:${C.goldInk};font-family:${F.sans};font-size:11.5px;font-weight:600;vertical-align:baseline}
 .scrub-readout{margin:6px 6px 0;padding:7px 10px;border-radius:8px;background:${C.bg};border:1px solid ${C.panelEdge};font-family:${F.sans};font-size:12.5px;color:${C.ink};display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .scrub-reset{background:transparent;border:none;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;font-weight:600;text-decoration:underline;padding:0;white-space:nowrap}
+.undo-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:${C.panel};border:1px solid ${C.controlEdge};box-shadow:${C.menuShadow};font-family:${F.sans};font-size:13px;color:${C.ink};max-width:calc(100vw - 24px)}
+.undo-toast-msg{white-space:nowrap}
+.undo-toast-btn{background:${C.goldTint};border:1px solid ${C.gold};color:${C.goldInk};border-radius:8px;padding:5px 12px;cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:600;white-space:nowrap}
+.undo-toast-close{background:transparent;border:none;color:${C.sub};cursor:pointer;font-family:${F.sans};font-size:13px;padding:2px 4px;line-height:1}
 `;
 }
