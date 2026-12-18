@@ -33,6 +33,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
   const [schoolType, setSchoolType] = useState(() => boot?.s && Object.prototype.hasOwnProperty.call(COLLEGE, boot.s) ? boot.s : "In-state public");
   const [rate, setRate] = useState(() => (typeof boot?.r === "number" && isFinite(boot.r) ? Math.min(30, Math.max(-5, boot.r)) : 7));
+  const [fee, setFee] = useState(() => (typeof boot?.f === "number" && isFinite(boot.f) ? Math.min(5, Math.max(0, boot.f)) : 0));
   const [inflation, setInflation] = useState(() => (typeof boot?.i === "number" && isFinite(boot.i) ? Math.min(20, Math.max(0, boot.i)) : 2.5));
   const [realDollars, setRealDollars] = useState(() => !!boot?.d);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -68,15 +69,15 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   }, [menuOpen]);
 
   const resetAll = () => {
-    const curEnc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
+    const curEnc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
     if (curEnc && curEnc !== DEFAULT_ENCODED) {
       clearTimeout(undoTimer.current);
-      setUndoSnap({ children, schoolType, rate, inflation, realDollars, aidPct, editGoal, openKids, focus, showAdvanced, taxOpen, taxState, taxJoint, taxRate });
+      setUndoSnap({ children, schoolType, rate, fee, inflation, realDollars, aidPct, editGoal, openKids, focus, showAdvanced, taxOpen, taxState, taxJoint, taxRate });
       undoTimer.current = setTimeout(() => setUndoSnap(null), 6000);
     }
     setChildren([childDefaults(0), childDefaults(1)]);
     setSchoolType("In-state public");
-    setRate(7); setInflation(2.5); setRealDollars(false); setAidPct(0);
+    setRate(7); setFee(0); setInflation(2.5); setRealDollars(false); setAidPct(0);
     setEditGoal({}); setOpenKids({});
     setFocus(null); setScrub(null); setShowAdvanced(false);
     setTaxOpen(false); setTaxState(""); setTaxJoint(true); setTaxRate(null);
@@ -86,7 +87,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     if (!undoSnap) return;
     clearTimeout(undoTimer.current);
     const s = undoSnap;
-    setChildren(s.children); setSchoolType(s.schoolType); setRate(s.rate); setInflation(s.inflation);
+    setChildren(s.children); setSchoolType(s.schoolType); setRate(s.rate); setFee(s.fee || 0); setInflation(s.inflation);
     setRealDollars(s.realDollars); setAidPct(s.aidPct); setEditGoal(s.editGoal); setOpenKids(s.openKids);
     setFocus(s.focus); setShowAdvanced(s.showAdvanced); setTaxOpen(s.taxOpen); setTaxState(s.taxState);
     setTaxJoint(s.taxJoint); setTaxRate(s.taxRate);
@@ -95,14 +96,14 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
   // Keep the URL hash in sync so the current scenario is always shareable.
   useEffect(() => {
-    const enc = encodeState({ c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
+    const enc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
     // Keep the URL clean for the default scenario; only add a hash once customized.
     try {
       if (!enc || enc === DEFAULT_ENCODED) history.replaceState(null, "", location.pathname + location.search);
       else history.replaceState(null, "", `#p=${enc}`);
     } catch { /* ignore */ }
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`); // the shell restores it after a goal switch
-  }, [children, schoolType, rate, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Name the saved PDF sensibly ("Save as PDF" uses the page title), then restore it.
   useEffect(() => {
@@ -121,7 +122,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   // Share links route through /s/plan/, /s/anon/, /s/template/, or /s/qr/ so Cloudflare Web Analytics
   // can count shared-link visits cookielessly without seeing the hash.
   const { planUrl, anonUrl, templateUrl, qrUrl, isExampleNumbers } = useMemo(() => {
-    const stateObj = { c: children, s: schoolType, r: rate, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate };
+    const stateObj = { c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate };
     const enc = encodeState(stateObj);
     const encNom = encodeState({ ...stateObj, d: false });
     const aEnc = encodeState(stripCollegeAnon(stateObj));
@@ -135,7 +136,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#college` : `${base}s/template/#p=${tEnc}`,
       qrUrl: isDef ? `${base}s/qr/#college` : `${base}s/qr/#p=${enc}`,
     };
-  }, [children, schoolType, rate, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]);
+  }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]);
   const qr = useQr(qrUrl, menuOpen || qrRequested);
 
   useEffect(() => {
@@ -182,7 +183,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const updateChild = (i, patch) =>
     setChildren((prev) => prev.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
-  const rr = realRate(rate, inflation);
+  const netRate = rate - fee;
+  const rr = realRate(netRate, inflation);
   const infl = inflation / 100;
 
   // One high-level choice (school tier) drives each child’s own goal.
@@ -203,16 +205,16 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const autoGoalNom = Math.round(grossGoalNom * (1 - aidPct / 100));
     // A custom goal is stored in nominal (future) dollars; the plan targets it directly.
     const goalNom = c.goalOverride != null ? c.goalOverride : autoGoalNom;
-    const need = goalNom > 0 ? solveMonthly(c.age, c.start, rate, goalNom) : null;
+    const need = goalNom > 0 ? solveMonthly(c.age, c.start, netRate, goalNom) : null;
     const effMonthly = c.lock && need != null ? need : c.monthly;
-    const series = project(c.age, c.start, effMonthly, rate, realDollars ? inflation : 0);
+    const series = project(c.age, c.start, effMonthly, netRate, realDollars ? inflation : 0);
     const end = series[series.length - 1] || { balance: 0, principal: 0, interest: 0 };
     const toDisp = (v) => (realDollars ? v / Math.pow(1 + infl, yrs) : v);
     return { ...c, i, color: C.palette[i], textColor: C.palInk[i], yrs, classYear: currentYear + yrs,
       grossGoal: Math.round(toDisp(grossGoalNom)), autoGoal: Math.round(toDisp(autoGoalNom)),
       goal: Math.round(toDisp(goalNom)), goalNom, need, effMonthly, series, end,
       displayName: c.name.trim() || `Child ${i + 1}` };
-  }), [children, realDollars, infl, rate, schoolType, annualToday, theme, aidPct]);
+  }), [children, realDollars, infl, netRate, schoolType, annualToday, theme, aidPct]);
   const merged = useMemo(() => {
     const ages = new Set([0, 18]);
     computed.forEach((c) => c.series.forEach((p) => ages.add(p.age)));
@@ -239,6 +241,14 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const totalPrincipal = computed.reduce((s, c) => s + c.end.principal, 0);
   const totalInterest = computed.reduce((s, c) => s + c.end.interest, 0);
   const totalWealth = totalPrincipal + totalInterest;
+  const feeDrag = useMemo(() => {
+    if (!showAdvanced || !(fee > 0)) return 0;
+    const noFeeTotal = computed.reduce((s, c) => {
+      const ser = project(c.age, c.start, c.effMonthly, rate, realDollars ? inflation : 0);
+      return s + (ser[ser.length - 1]?.balance || 0);
+    }, 0);
+    return Math.max(0, noFeeTotal - totalWealth);
+  }, [showAdvanced, fee, computed, rate, realDollars, inflation, totalWealth]);
   const interestShare = totalWealth ? (totalInterest / totalWealth) * 100 : 0;
   const multi = computed.length > 1;
   // Focus: null = all/combined; otherwise a single child's index. (Falls back to all
@@ -359,7 +369,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     if (funded.length === 0) return null;
     const byYears = [...funded].sort((a, b) => b.yrs - a.yrs);
     const young = byYears[0], old = byYears[byYears.length - 1];
-    if (rate <= 0 || (realDollars && realRate(rate, inflation) <= 0)) return null; // "the earlier you start, the more each dollar compounds" only holds when return beats inflation in the shown basis
+    if (netRate <= 0 || (realDollars && realRate(netRate, inflation) <= 0)) return null; // "the earlier you start, the more each dollar compounds" only holds when return beats inflation in the shown basis
     const ratio = (c) => c.end.balance / c.end.principal;
     // Compare only when the lesson holds in these numbers (a lump sum in the shorter plan can beat monthly deposits in the longer one).
     if (funded.length >= 2 && young.yrs !== old.yrs && ratio(young) > 1 && ratio(young) > ratio(old)) {
@@ -371,7 +381,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     if (c.end.interest <= 0) return null;
     const share = c.end.balance ? (c.end.interest / c.end.balance) * 100 : 0;
     return { type: "single", c, mult: c.end.balance / c.end.principal, share };
-  }, [computed, rate, realDollars, inflation]);
+  }, [computed, netRate, realDollars, inflation]);
 
   function exportCSV() {
     // Excel/Sheets run text starting with = + - @ as a formula; neutralize user-typed names.
@@ -384,6 +394,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       ["Generated", today],
       ["Dollar basis", realDollars ? "Today's dollars (inflation removed)" : "Future dollars (nominal, at the time)"],
       ["Expected annual return %", rate],
+      ...(fee > 0 ? [["Investment fees %", fee]] : []),
       ["Inflation %", inflation],
       ["College plan", schoolType],
       ["Expected financial aid %", aidPct],
@@ -446,7 +457,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             </div>
             <div className="u-College-14">
               <span>Assuming</span>
-              <strong className="u-College-15">{rate}% return</strong><span className="hide-narrow">·</span>
+              <strong className="u-College-15">{rate}% return{fee > 0 ? ` (−${fee}% fees)` : ""}</strong><span className="hide-narrow">·</span>
               <span className="hide-narrow"><strong className="u-College-15">{inflation}% inflation</strong></span><span className="hide-narrow">·</span>
               <strong className="hide-narrow u-College-15" >{schoolType} plan</strong>
               <button onClick={openAssumptions} className="no-print tap-inline u-College-16" >Edit</button>
@@ -455,7 +466,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
                 className="no-print hide-narrow tap-inline u-College-18" >State tax benefit →</button>
             </div>
 
-            <ResultCard aidPct={aidPct} anyGoalVisible={anyGoalVisible} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={rate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
+            <ResultCard aidPct={aidPct} anyGoalVisible={anyGoalVisible} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={netRate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
             {multi && !realDollars && focus == null && (
               <div className="u-College-19">
                 The combined figure adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong className="u-College-20">Today’s $</strong> to compare them in the same purchasing power.
@@ -464,16 +475,16 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
             <div className="u-College-21">
               {computed.map((c) => (
-                <ChildCard key={c.i} name={c.displayName} color={c.color} textColor={c.textColor} age={c.age} end={c.end} goal={c.goal} lossLabel={rate < 0 ? "Market loss" : "Loss after inflation"} />
+                <ChildCard key={c.i} name={c.displayName} color={c.color} textColor={c.textColor} age={c.age} end={c.end} goal={c.goal} lossLabel={netRate < 0 ? "Market loss" : "Loss after inflation"} />
               ))}
             </div>
 
             <div className="tap-tail u-College-22">
-              This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. It’s an educational tool, not financial or tax advice. <a href="#about" className="no-print tap-inline u-College-23" >More in About →</a>
+              This is a long-run estimate. It doesn’t model {fee > 0 ? "market ups and downs" : "investment fees (unless set in Assumptions), market ups and downs"}, or financial aid beyond the % you set. It’s an educational tool, not financial or tax advice. <a href="#about" className="no-print tap-inline u-College-23" >More in About →</a>
             </div>
 
             <SectionGroup label="Inputs and data">
-            <AssumptionsCard inflation={inflation} rate={rate} rr={rr} setInflation={setInflation} setRate={setRate} setShowAdvanced={setShowAdvanced} setTaxDraft={setTaxDraft} setTaxJoint={setTaxJoint} setTaxOpen={setTaxOpen} setTaxRate={setTaxRate} setTaxState={setTaxState} showAdvanced={showAdvanced} taxContribTotal={taxContribTotal} taxDraft={taxDraft} taxInfo={taxInfo} taxJoint={taxJoint} taxOpen={taxOpen} taxRate={taxRate} taxSavingLife={taxSavingLife} taxSavingYr={taxSavingYr} taxState={taxState} />
+            <AssumptionsCard fee={fee} feeDrag={feeDrag} inflation={inflation} rate={rate} rr={rr} setFee={setFee} setInflation={setInflation} setRate={setRate} setShowAdvanced={setShowAdvanced} setTaxDraft={setTaxDraft} setTaxJoint={setTaxJoint} setTaxOpen={setTaxOpen} setTaxRate={setTaxRate} setTaxState={setTaxState} showAdvanced={showAdvanced} taxContribTotal={taxContribTotal} taxDraft={taxDraft} taxInfo={taxInfo} taxJoint={taxJoint} taxOpen={taxOpen} taxRate={taxRate} taxSavingLife={taxSavingLife} taxSavingYr={taxSavingYr} taxState={taxState} />
             </SectionGroup>
           </main>
         </div>
@@ -486,7 +497,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       <PrintReport
         goalPct={printGoalPct} computed={computed} merged={merged} qr={qr} planUrl={planUrl}
         totalWealth={totalWealth} totalPrincipal={totalPrincipal} totalInterest={totalInterest}
-        rate={rate} inflation={inflation} rr={rr} realDollars={realDollars} schoolType={schoolType} aidPct={aidPct}
+        rate={rate} fee={fee} inflation={inflation} rr={rr} realDollars={realDollars} schoolType={schoolType} aidPct={aidPct}
         taxInfo={taxInfo} taxState={taxState} taxJoint={taxJoint} taxSavingYr={taxSavingYr} taxSavingLife={taxSavingLife}
       />
       <UndoToast message={undoSnap ? "Plan reset to example numbers." : null} onUndo={undoReset} onDismiss={() => { clearTimeout(undoTimer.current); setUndoSnap(null); }} />

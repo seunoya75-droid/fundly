@@ -124,11 +124,12 @@ export const childDefaults = (i) => ({
 
 // Share a scenario via the URL hash (static-host friendly; no backend).
 // Keys: c children, s school, r return %, i inflation %, d Today's $, a aid %;
-// optional ts state code, tj joint filing, tr marginal-rate override % (only when a state is chosen,
-// so a plan without a state encodes exactly as before).
+// optional f annual fee % (only when > 0), ts state code, tj joint filing, tr marginal-rate override % (only when a state is chosen,
+// so plans without fees or a state encode exactly as before).
 export function encodeState(s) {
   try {
     const o = { c: s.c, s: s.s, r: s.r, i: s.i, d: s.d, a: s.a };
+    if (s.f > 0) o.f = s.f;
     if (s.ts) { o.ts = s.ts; o.tj = !!s.tj; if (s.tr != null) o.tr = s.tr; }
     const j = JSON.stringify(o);
     // Plain printable-ASCII JSON without "%" round-trips through the decoder
@@ -183,6 +184,7 @@ export function sanitizeBoot(o, isState = () => false) {
     }),
     s: typeof o.s === "string" ? o.s : undefined, // the planner checks it against its own COLLEGE table
     r: num(o.r, -5, 30, 7),
+    f: num(o.f, 0, 5, 0),
     i: num(o.i, 0, 20, 2.5),
     d: !!o.d,
     a: num(o.a, 0, 80, 0),

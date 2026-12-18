@@ -162,10 +162,10 @@ const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ?
 
 export const personDefaults = (i) => (i === 0
   ? { name: "", age: 40, retAge: 67, income: 90000, preTax: 120000, rule55: 0, roth: 20000, taxable: 15000,
-      defPct: 10, rothShare: 0, matchPct: 4, matchMode: "match", otherMo: 300, otherDest: "roth",
+      defPct: 10, rothShare: 0, matchPct: 4, matchRate: 100, matchMode: "match", otherMo: 300, otherDest: "roth",
       ssMode: "est", ssPia: 2600, ssYears: 35, claimAge: 67, pension: 0, pensionAge: 65, pensionCola: false, saverMatchEligible: false, lock: false }
   : { name: "", age: 38, retAge: 67, income: 70000, preTax: 60000, rule55: 0, roth: 10000, taxable: 5000,
-      defPct: 8, rothShare: 0, matchPct: 3, matchMode: "match", otherMo: 0, otherDest: "roth",
+      defPct: 8, rothShare: 0, matchPct: 3, matchRate: 100, matchMode: "match", otherMo: 0, otherDest: "roth",
       ssMode: "est", ssPia: 2200, ssYears: 35, claimAge: 67, pension: 0, pensionAge: 65, pensionCola: false, saverMatchEligible: false, lock: false });
 
 export const planDefaults = () => ({
@@ -174,7 +174,7 @@ export const planDefaults = () => ({
   spend: 66000,        // annual after-tax household spending in retirement, today's dollars
   healthPre: 10000,    // per person per year before Medicare (today's $)
   healthMed: 6500,     // per person per year at 65+ (today's $)
-  rAcc: 7, rRet: 5, infl: 2.5, wage: 3, vol: 11, planTo: 95,
+  rAcc: 7, rRet: 5, fee: 0, infl: 2.5, wage: 3, vol: 11, planTo: 95,
   drift: 0,            // real change in spending per year of retirement (%)
   healthPremium: 1.5,  // health costs rise this much faster than inflation (%/yr)
   stateTax: 3,         // % on retirement income other than Social Security
@@ -213,6 +213,7 @@ export function sanitizePlan(o) {
       defPct: num(q.defPct, 0, 100, pd.defPct),
       rothShare: num(q.rothShare, 0, 100, pd.rothShare),
       matchPct: num(q.matchPct, 0, 30, pd.matchPct),
+      matchRate: num(q.matchRate, 1, 200, pd.matchRate),
       matchMode: q.matchMode === "auto" ? "auto" : "match",
       otherMo: Math.round(num(q.otherMo, 0, 1e6, pd.otherMo)),
       otherDest: ["roth", "trad", "taxable"].includes(q.otherDest) ? q.otherDest : pd.otherDest,
@@ -234,7 +235,7 @@ export function sanitizePlan(o) {
     spend: Math.round(num(o?.spend, 0, 5e7, d.spend)),
     healthPre: Math.round(num(o?.healthPre, 0, 1e6, d.healthPre)),
     healthMed: Math.round(num(o?.healthMed, 0, 1e6, d.healthMed)),
-    rAcc: num(o?.rAcc, -5, 30, d.rAcc), rRet: num(o?.rRet, -5, 30, d.rRet),
+    rAcc: num(o?.rAcc, -5, 30, d.rAcc), rRet: num(o?.rRet, -5, 30, d.rRet), fee: num(o?.fee, 0, 5, d.fee),
     infl: num(o?.infl, 0, 20, d.infl), wage: num(o?.wage, -5, 20, d.wage),
     vol: num(o?.vol, 0, 40, d.vol), planTo: Math.round(num(o?.planTo, 70, 110, d.planTo)),
     drift: num(o?.drift, -5, 5, d.drift), healthPremium: num(o?.healthPremium, 0, 10, d.healthPremium),
@@ -275,6 +276,7 @@ export function stripRetirementTemplate(plan) {
     order: plan?.order ?? def.order,
     rAcc: plan?.rAcc ?? def.rAcc,
     rRet: plan?.rRet ?? def.rRet,
+    fee: plan?.fee ?? def.fee,
     infl: plan?.infl ?? def.infl,
     wage: plan?.wage ?? def.wage,
     vol: plan?.vol ?? def.vol,
@@ -299,6 +301,7 @@ export function stripRetirementTemplate(plan) {
         // Keep default final-salary placeholder for already-retired people (wages=0 when retired; used only for default SS estimate).
         defPct: retiredNow ? 0 : pd.defPct,
         matchPct: retiredNow ? 0 : pd.matchPct,
+        matchRate: p.matchRate ?? pd.matchRate,
         matchMode: p.matchMode === "auto" ? "auto" : "match",
         otherMo: retiredNow ? 0 : pd.otherMo,
       };
@@ -461,7 +464,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       qualifiedByPerson[i] += d.def;
       outOfPay += d.want; cTax += d.want - d.def; overflow += d.want - d.def;
       const empMax = (P[i].matchPct / 100) * wages[i];
-      const emp = P[i].matchMode === "auto" ? empMax : Math.min(d.def, empMax);
+      const mRate = (P[i].matchRate ?? 100) / 100;
+      const emp = P[i].matchMode === "auto" ? empMax : Math.min(d.def * mRate, empMax);
       employer += emp; cPreByPerson[i] += emp; cRule55ByPerson[i] += emp;
     });
     // pass 2 — other monthly saving (IRA limits; Roth IRA income phase-out on modified AGI)
@@ -667,8 +671,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const cTaxAll = cTax + surplus;
     if (joint) basJ += cTaxAll; else basInd[0] += cTaxAll;
 
-    // grow the year
-    const rAnn = anyRet ? plan.rRet : plan.rAcc;
+    // grow the year (annual expense ratio / fees reduce the effective return)
+    const rAnn = (anyRet ? plan.rRet : plan.rAcc) - (plan.fee || 0);
     const gDet = Math.pow(1 + rAnn / 100 / 12, 12);
     const g = growth ? (typeof growth === "function" ? growth(t, anyRet) : growth[t]) : gDet; // a function gets (year, anyRet) so market returns follow the same accumulation/retirement regime as the plan
     const rm = Math.pow(g, 1 / 12) - 1;
@@ -725,7 +729,8 @@ export function monteCarlo(plan, sims = 500) {
   const T = Math.max(1, plan.planTo - minAge);
   const z = normals(sims, Z_YEARS);
   const sig = plan.vol / 100;
-  const gDetAcc = Math.pow(1 + plan.rAcc / 100 / 12, 12), gDetRet = Math.pow(1 + plan.rRet / 100 / 12, 12);
+  const fee = plan.fee || 0;
+  const gDetAcc = Math.pow(1 + (plan.rAcc - fee) / 100 / 12, 12), gDetRet = Math.pow(1 + (plan.rRet - fee) / 100 / 12, 12);
   const sl = (g) => Math.sqrt(Math.log(1 + (sig / g) * (sig / g)));
   const sAcc = sl(gDetAcc), sRet = sl(gDetRet), mAcc = Math.log(gDetAcc), mRet = Math.log(gDetRet);
   let ok = 0;
@@ -781,7 +786,8 @@ export function successRate(plan, sims = 250, over = null) {
   const T = Math.max(1, plan.planTo - minAge);
   const z = normals(500, Z_YEARS);
   const sig = plan.vol / 100;
-  const gA = Math.pow(1 + plan.rAcc / 100 / 12, 12), gR = Math.pow(1 + plan.rRet / 100 / 12, 12);
+  const fee = plan.fee || 0;
+  const gA = Math.pow(1 + (plan.rAcc - fee) / 100 / 12, 12), gR = Math.pow(1 + (plan.rRet - fee) / 100 / 12, 12);
   const sl = (g) => Math.sqrt(Math.log(1 + (sig / g) * (sig / g)));
   const sA = sl(gA), sR = sl(gR), mA = Math.log(gA), mR = Math.log(gR);
   let ok = 0;

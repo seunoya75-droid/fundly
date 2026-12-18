@@ -472,4 +472,51 @@ describe("Retirement planner smoke", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Pre-tax first/ }));
     expect(screen.getByRole("radio", { name: /Pre-tax first/ })).toHaveAttribute("aria-checked", "true");
   }, 20000);
+
+  it("supports keyboard chart scrubbing, live growth breakdown, 401(k) Max button, two-part match, investment fees, and Reset undo", () => {
+    renderPlanner();
+    // Keyboard chart scrubbing on Retirement matches College's role="slider"
+    const chart = screen.getByRole("slider", { name: /Retirement projection by age/i });
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(screen.getByText(/Inspecting age 66/)).toBeInTheDocument();
+    // Switching tabs clears scrub
+    const tabs = screen.getByRole("tablist", { name: "Chart view" });
+    fireEvent.click(within(tabs).getByRole("tab", { name: "Income" }));
+    expect(screen.queryByText(/Inspecting age/)).toBeNull();
+    fireEvent.keyDown(chart, { key: "Home" });
+    expect(screen.getByText(/Income \$[\d,]+ vs\. outflow \$[\d,]+/)).toBeInTheDocument();
+    fireEvent.click(within(tabs).getByRole("tab", { name: "Savings" }));
+
+    // Growth breakdown appears below Savings legend
+    expect(screen.getByText(/At retirement:/)).toBeInTheDocument();
+    expect(screen.getByText(/Employer match/)).toBeInTheDocument();
+
+    // Live 401(k) dollar echo + Max button
+    expect(screen.getByText(/\$9,000\/yr/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Max .* 401\(k\) contribution to 2027 limit/i }));
+    expect(Number(screen.getByLabelText(/401\(k\) \/ 403\(b\) contribution \(type a value\)/).value)).toBeCloseTo(28.3, 1);
+
+    // Two-part employer match: 50% match on 4% max requires 8% deferral
+    const defBox = screen.getByLabelText(/401\(k\) \/ 403\(b\) contribution \(type a value\)/);
+    fireEvent.change(defBox, { target: { value: "5" } });
+    fireEvent.blur(defBox);
+    fireEvent.click(screen.getByRole("button", { name: /More saving options/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "50%" }));
+    expect(screen.getByText(/only captures 2\.5% of your 4% match \(needs 8% deferral at 50% match\)/i)).toBeInTheDocument();
+
+    // Investment fees in Assumptions show net return & dollar drag
+    fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
+    const feeBox = screen.getByLabelText(/Investment fees \(expense ratio\) \(type a value\)/);
+    fireEvent.change(feeBox, { target: { value: "0.5" } });
+    fireEvent.blur(feeBox);
+    expect(document.body.textContent).toMatch(/net 6\.5% \/ 4\.5%/i);
+    expect(document.body.textContent).toMatch(/Reduces your balance at retirement by about \$[\d,]+/i);
+
+    // Reset + Undo restores the edited state
+    fireEvent.click(screen.getByRole("button", { name: /Reset/ }));
+    expect(screen.getByText("Example plan")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.queryByText("Example plan")).toBeNull();
+    expect(screen.getByLabelText(/401\(k\) \/ 403\(b\) contribution \(type a value\)/).value).toBe("5");
+  }, 20000);
 });

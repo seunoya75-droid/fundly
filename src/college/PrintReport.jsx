@@ -2,7 +2,7 @@ import React from "react";
 import { F, P_COLORS, P_DASH, P_GOLD, P_INK, P_RULE, P_SUB, P_TINT, fmt, niceTicks } from "../ui.jsx";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
-export const PrintReport = React.memo(function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, totalPrincipal, totalInterest, rate, inflation, rr,
+export const PrintReport = React.memo(function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, totalPrincipal, totalInterest, rate, fee = 0, inflation, rr,
   realDollars, schoolType, aidPct, taxInfo, taxState, taxJoint, taxSavingYr, taxSavingLife }) {
   const sans = F.sans, mono = F.mono, serif = F.serif;
   const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -41,7 +41,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
         <div className="u-college-PrintReport-10">
           <div><b style={{ fontFamily: mono }}>{money(totalPrincipal)}</b> invested · {totalInterest >= 0
             ? <><b style={{ fontFamily: mono, color: P_GOLD }}>{money(totalInterest)}</b> compound growth ({totalWealth ? Math.round((totalInterest / totalWealth) * 100) : 0}%)</>
-            : <><b style={{ fontFamily: mono }}>{money(-totalInterest)}</b> {rate < 0 ? "market loss" : "loss after inflation"}</>}</div>
+            : <><b style={{ fontFamily: mono }}>{money(-totalInterest)}</b> {rate - fee < 0 ? "market loss" : "loss after inflation"}</>}</div>
           {goalPct != null && (
             <div className="u-college-PrintReport-11">
               <div className="u-college-PrintReport-12" style={{ color: P_SUB }}>
@@ -117,7 +117,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
       <div className="u-college-PrintReport-23">
         <div>
           <div className="u-college-PrintReport-24" style={{ fontFamily: serif }}>Assumptions</div>
-          <Row k="Expected annual return" v={`${rate}%`} />
+          <Row k="Expected annual return" v={`${rate}%${fee > 0 ? ` (−${fee}% fees)` : ""}`} />
           <Row k="Inflation" v={`${inflation}% (${rr.toFixed(2)}% after inflation)`} />
           <Row k="Shown in" v={realDollars ? "Today’s dollars" : "Future dollars"} />
           <Row k="College plan" v={schoolType} />
@@ -145,7 +145,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
         )}
         <div className="u-college-PrintReport-28" style={{ color: P_SUB }}>
           {qr && <div className="u-college-PrintReport-29" style={{ color: P_INK }}>Scan to open this exact plan and adjust it.</div>}
-          This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the percentage shown. It’s an educational tool, not financial or tax advice.
+          This is a long-run estimate. It doesn’t model {fee > 0 ? "market ups and downs" : "investment fees, market ups and downs"}, or financial aid beyond the percentage shown. It’s an educational tool, not financial or tax advice.
           <div className="u-college-PrintReport-30">Made with Fundly · fundlysavings.com</div>
         </div>
       </div>

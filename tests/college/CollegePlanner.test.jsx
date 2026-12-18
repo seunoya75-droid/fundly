@@ -346,3 +346,34 @@ describe("CSV export accuracy and injection hardening", () => {
     expect(document.body.textContent).toContain("Requires the in-state plan.");
   });
 });
+
+describe("Chart parity, Reset undo, and investment fees", () => {
+  it("shows sentence-case Contributed and Compound growth legend when focusing one child in a multi-child plan", () => {
+    renderPlanner();
+    fireEvent.click(viewTab("Child 1"));
+    const legend = within(document.querySelector(".u-college-sections-ResultCard-24"));
+    expect(legend.getByText("Contributed")).toBeInTheDocument();
+    expect(legend.getByText("Compound growth")).toBeInTheDocument();
+  });
+
+  it("shows an Undo toast after Reset and restores the previous plan on Undo", () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("button", { name: "Private" }));
+    expect(screen.getByRole("button", { name: "Private" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: /Reset/ }));
+    expect(screen.getByRole("button", { name: "In-state public" })).toHaveAttribute("aria-pressed", "true");
+    const undoBtn = screen.getByRole("button", { name: "Undo" });
+    fireEvent.click(undoBtn);
+    expect(screen.getByRole("button", { name: "Private" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("models optional investment fees in College Assumptions and shows dollar fee drag", () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
+    const feeBox = screen.getByLabelText(/Investment fees \(expense ratio\) \(type a value\)/);
+    fireEvent.change(feeBox, { target: { value: "0.5" } });
+    fireEvent.blur(feeBox);
+    expect(document.body.textContent).toMatch(/net 6\.5%/i);
+    expect(document.body.textContent).toMatch(/Reduces your balance at 18 by about \$[\d,]+/i);
+  });
+});

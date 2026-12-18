@@ -17,8 +17,11 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const ssKey = `ss${i}`;
     const defMo = Math.round(defAnnual / 12);
     const maxDefPct = p.income > 0 ? Math.min(100, Math.floor((cap / p.income) * 1000) / 10) : 0;
+    const matchRate = p.matchRate ?? 100;
+    const reqDefPct = p.matchPct > 0 ? Math.round((p.matchPct / (matchRate / 100)) * 10) / 10 : 0;
+    const capturedPct = Math.min(p.matchPct, Math.round(shownDef * (matchRate / 100) * 100) / 100);
     const empMaxYr = (p.matchPct / 100) * p.income;
-    const empActualYr = p.matchMode === "auto" ? empMaxYr : Math.min(defAnnual, empMaxYr);
+    const empActualYr = p.matchMode === "auto" ? empMaxYr : Math.min(defAnnual * (matchRate / 100), empMaxYr);
     const needAmt = need ? `${fmt(need.monthly)}/mo (${Math.round(need.pctPay)}% of pay)` : "";
     const needTxt = need === undefined ? `finding the saving for an ${BAR_PCT}% chance…`
       : need === null ? `Saving alone can’t reach an ${BAR_PCT}% chance. Try retiring later or spending less`
@@ -77,8 +80,8 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         <Field who={who} label="401(k) / 403(b) contribution" value={shownDef} onChange={(v) => setP(i, { defPct: v })} min={0} max={40} step={1} suffix="% of pay" accent={col} limits={[0, 100]} disabled={lockedOn} decimal
           warn={() => (defAnnual > cap
             ? `That’s ${fmt(defAnnual)}/yr, which is over the ${fmt(cap)} 2027 limit for your age. The excess is still saved in a taxable account.`
-            : p.matchPct > 0 && p.matchMode !== "auto" && shownDef < p.matchPct
-              ? `Contributing ${shownDef}% only captures ${shownDef}% of your ${p.matchPct}% match. If your employer’s ${p.matchPct}% is automatic, switch it under More saving options.`
+            : p.matchPct > 0 && p.matchMode !== "auto" && shownDef < reqDefPct
+              ? `Contributing ${shownDef}% only captures ${capturedPct}% of your ${p.matchPct}% match${matchRate !== 100 ? ` (needs ${reqDefPct}% deferral at ${matchRate}% match)` : ""}. If your employer’s ${p.matchPct}% is automatic, switch it under More saving options.`
               : null)} />
         {p.income > 0 && defAnnual <= cap && (
           <div className="def-echo">
@@ -87,7 +90,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
             </span>
             {!lockedOn && defAnnual < cap - 50 && cap <= p.income && (
               <button type="button" className="tap-inline def-max-btn" onClick={() => setP(i, { defPct: maxDefPct })}
-                aria-label={`${who} — set 401(k) contribution to 2027 limit (${fmt(cap)})`}>
+                aria-label={`Max ${who === "You" ? "your" : `${who}’s`} 401(k) contribution to 2027 limit (${fmt(cap)})`}>
                 Max
               </button>
             )}
@@ -108,7 +111,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         <button onClick={() => setSsOpen((o) => ({ ...o, [ssKey + "more"]: !o[ssKey + "more"] }))} aria-expanded={!!ssOpen[ssKey + "more"]} className="tap u-retirement-sections-PersonCard-13"
           >
           <span>More saving options</span>
-          <span className="u-retirement-sections-PersonCard-14">{!ssOpen[ssKey + "more"] && [p.matchPct > 0 && `${p.matchPct}% ${p.matchMode === "auto" ? "auto" : "match"}`, p.rothShare > 0 && `${p.rothShare}% Roth`, shownOther > 0 && `${fmt(shownOther)}/mo other`].filter(Boolean).join(" · ") || (!ssOpen[ssKey + "more"] ? "none set" : "")}<Chevron open={!!ssOpen[ssKey + "more"]} /></span>
+          <span className="u-retirement-sections-PersonCard-14">{!ssOpen[ssKey + "more"] && [p.matchPct > 0 && `${p.matchPct}% ${p.matchMode === "auto" ? "auto" : matchRate !== 100 ? `match (${matchRate}%)` : "match"}`, p.rothShare > 0 && `${p.rothShare}% Roth`, shownOther > 0 && `${fmt(shownOther)}/mo other`].filter(Boolean).join(" · ") || (!ssOpen[ssKey + "more"] ? "none set" : "")}<Chevron open={!!ssOpen[ssKey + "more"]} /></span>
         </button>
         {ssOpen[ssKey + "more"] && <div>
         <label className="u-retirement-sections-PersonCard-15">
@@ -120,12 +123,21 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
           <div className="u-retirement-sections-PersonCard-16">
             <Seg label={`${who} — employer contribution type`} value={p.matchMode || "match"} onChange={(v) => setP(i, { matchMode: v })} accent={col} ink={C.ink} tint={C.neutralTint}
               options={[{ v: "match", l: "Match" }, { v: "auto", l: "Automatic" }]} />
-            <div className="u-retirement-sections-PersonCard-17" style={{ color: p.matchMode !== "auto" && shownDef < p.matchPct ? C.goldInk : C.sub }}>
+            {p.matchMode !== "auto" && (
+              <div style={{ marginTop: 8 }}>
+                <div className="u-ui-3" style={{ marginBottom: 6 }}>Match rate</div>
+                <Seg label={`${who} — employer match rate`} value={matchRate} onChange={(v) => setP(i, { matchRate: v })} accent={col} ink={C.ink} tint={C.neutralTint}
+                  options={[{ v: 100, l: "100% (1:1)" }, { v: 50, l: "50%" }, { v: 25, l: "25%" }]} />
+              </div>
+            )}
+            <div className="u-retirement-sections-PersonCard-17" style={{ color: p.matchMode !== "auto" && shownDef < reqDefPct ? C.goldInk : C.sub }}>
               {p.matchMode === "auto"
                 ? `Non-elective: paid as a % of pay even if you contribute 0%${empMaxYr > 0 ? ` (+${fmt(empMaxYr)}/yr).` : "."}`
-                : shownDef < p.matchPct
-                  ? `Capped at your ${shownDef}% deferral${empMaxYr > 0 ? ` (${fmt(empActualYr)}/yr of ${fmt(empMaxYr)}/yr)` : ""} — needs ${p.matchPct}%+ to get the full ${p.matchPct}%.`
-                  : `Matches your 401(k) deferral dollar-for-dollar up to this % of pay${empActualYr > 0 ? ` (+${fmt(empActualYr)}/yr).` : "."}`}
+                : shownDef < reqDefPct
+                  ? `Capped at your ${shownDef}% deferral${empMaxYr > 0 ? ` (${fmt(empActualYr)}/yr of ${fmt(empMaxYr)}/yr)` : ""} — needs ${reqDefPct}%+ to get the full ${p.matchPct}%.`
+                  : matchRate === 100
+                    ? `Matches your 401(k) deferral dollar-for-dollar up to this % of pay${empActualYr > 0 ? ` (+${fmt(empActualYr)}/yr).` : "."}`
+                    : `Matches ${matchRate}% of your 401(k) deferral up to ${reqDefPct}% of pay (max ${p.matchPct}%${empActualYr > 0 ? ` · +${fmt(empActualYr)}/yr` : ""}).`}
             </div>
           </div>
         )}

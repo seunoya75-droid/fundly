@@ -239,4 +239,13 @@ describe("pinned assumptions", () => {
     const want = [10, 11, 12, 13].reduce((a, n) => a + 10000 * Math.pow(1.05, n), 0);
     expect(fourYrFuture(10000, 10, COLLEGE_INFL)).toBeCloseTo(want, 4);
   });
+
+  it("encodeState omits fee when 0, preserves fee when > 0, and sanitizeBoot clamps hostile fee values", () => {
+    const base = { c: [childDefaults(0)], s: "In-state public", r: 7, i: 2.5, d: false, a: 0 };
+    expect(encodeState({ ...base, f: 0 })).toBe(encodeState(base));
+    const withFee = encodeState({ ...base, f: 0.45 });
+    expect(parseHash("#p=" + withFee, isState).f).toBe(0.45);
+    expect(sanitizeBoot({ c: [childDefaults(0)], f: 99 }, isState).f).toBe(5);
+    expect(sanitizeBoot({ c: [childDefaults(0)], f: -2 }, isState).f).toBe(0);
+  });
 });

@@ -514,6 +514,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const growth = heroValue - totalBal - youSaved - empMatch;
     return { start: totalBal, youSaved, empMatch, growth, share: (growth / heroValue) * 100 };
   }, [retired, fr.t, heroValue, rows, real, infl, totalBal]);
+  // Lazy fee-drag estimate: only computed when Assumptions is open and fee > 0.
+  const feeDrag = useMemo(() => {
+    if (!open.assume || !(eff.fee > 0) || !retired) return 0;
+    const noFee = simulate({ ...eff, fee: 0 }, { keepRows: false });
+    const baseAtRet = (noFee.firstRet?.total ?? noFee.endTotal) * dfl(fr.t);
+    return Math.max(0, baseAtRet - heroValue);
+  }, [open.assume, eff, retired, fr.t, heroValue, real, infl]);
   const multiple = totalIncome > 0 ? totalBal / totalIncome : null;
   const gMult = guideMultiple(avgAge);
   const overflowYr = saveRow ? saveRow.overflow : 0;
@@ -625,6 +632,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       ["Generated", today],
       ["Dollar basis", real ? "Today's dollars (inflation removed)" : "Future dollars (nominal, at the time)"],
       [allRet ? "Return %" : "Return before / after retirement %", allRet ? `${eff.rRet}` : `${eff.rAcc} / ${eff.rRet}`],
+      ...(eff.fee > 0 ? [["Investment fees %", eff.fee]] : []),
       ["Volatility %", eff.vol],
       ["Chance money lasts", succ != null ? `${succLabel} of ${mcSims} simulated markets` : "calculating"],
       ["Inflation %", eff.infl],
@@ -685,7 +693,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       verdict: { kind: verdict.kind, label: verdictPlain, detail: !res.ok ? `Savings run out around ${n === 2 ? `${own} age` : "age"} ${depletedAge}.` : succ == null ? `Lasts ${n === 2 ? "to the plan end" : `to age ${eff.planTo}`} at a steady return.` : `Lasts ${n === 2 ? "to the plan end" : `to age ${eff.planTo}`} at a steady return, and in ${succLabel} of 500 simulated markets.` },
       funded: { supports: lensSpend(sustain), target: lensSpend(target), pct: fundedPct, odds: succ, oddsLabel: succLabel, sims: mcSims, bar: ODDS_BAR, way: nodeText(insight) },
       chart: chartData, years: yrs,
-      assume: [[allRetiredNow ? "Return" : "Return before/after", allRetiredNow ? `${eff.rRet}%` : `${eff.rAcc}% / ${eff.rRet}%`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
+      assume: [[allRetiredNow ? "Return" : "Return before/after", allRetiredNow ? `${eff.rRet}%${eff.fee > 0 ? ` (−${eff.fee}% fee)` : ""}` : `${eff.rAcc}% / ${eff.rRet}%${eff.fee > 0 ? ` (−${eff.fee}% fee)` : ""}`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
         ...(n === 2 ? [["Joint brokerage", fmtK(eff.jointTaxable || 0)]] : []),
         ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr`], ["Plan runs to age", `${eff.planTo}`], ["State tax", effStateInfo ? `${eff.stateTax}% (${effStateInfo.code})` : `${eff.stateTax}% flat`],
         ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name], ["Chance money lasts", succLabel]],
@@ -749,7 +757,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </div>
             <div className="u-Retirement-14">
               <span>Assuming</span>
-              <strong className="u-Retirement-15">{allRetiredNow ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}</strong><span className="hide-narrow">·</span>
+              <strong className="u-Retirement-15">{allRetiredNow ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}{eff.fee > 0 ? ` (−${eff.fee}% fees)` : ""}</strong><span className="hide-narrow">·</span>
               <span className="hide-narrow"><strong className="u-Retirement-15">{eff.infl}% inflation</strong></span>{!allRetiredNow && <><span className="hide-narrow">·</span><span className="hide-narrow"><strong className="u-Retirement-15">{eff.wage}% raises</strong></span></>}<span className="hide-narrow">·</span>
               <strong className="hide-narrow u-Retirement-15" >to age {eff.planTo}</strong>
               <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap-inline u-Retirement-16" >Edit</button>
@@ -797,7 +805,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
             <PanelGroup label="Inputs and data">
             <Panel id="assumptions" title="Assumptions" open={!!open.assume} onToggle={() => tog("assume")}
-              summary={`${eff.rAcc}% / ${eff.rRet}% return`}><AssumptionsPanelBody applyRetState={applyRetState} plan={plan} retStateInfo={retStateInfo} setPl={setPl} /></Panel>
+              summary={`${eff.rAcc}% / ${eff.rRet}% return${eff.fee > 0 ? ` · ${eff.fee}% fees` : ""}`}><AssumptionsPanelBody applyRetState={applyRetState} feeDrag={feeDrag} plan={plan} retStateInfo={retStateInfo} setPl={setPl} /></Panel>
 
             <Panel id="table" title="Year by year" open={!!open.table} onToggle={() => tog("table")} summary={`${rows.length - 1} years`}><YearTablePanelBody dfl={dfl} fr={fr} n={n} real={real} retired={retired} rows={rows} setTableEnd={setTableEnd} setTableYears={setTableYears} tableEnd={tableEnd} tableYears={tableYears} /></Panel>
             </PanelGroup>

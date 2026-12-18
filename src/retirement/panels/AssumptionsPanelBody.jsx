@@ -1,8 +1,9 @@
-import { C, F, Field } from "../../ui.jsx";
+import { C, F, Field, fmt } from "../../ui.jsx";
 import { RETIREMENT_STATES } from "../../stateTax.js";
 import { stateSummaryNote } from "../stateNote.js";
 
-export function AssumptionsPanelBody({ applyRetState, plan, retStateInfo, setPl }) {
+export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInfo, setPl }) {
+  const fee = plan.fee || 0;
   return (
     <>
               <div className="u-retirement-panels-AssumptionsPanelBody-1">
@@ -15,6 +16,15 @@ export function AssumptionsPanelBody({ applyRetState, plan, retStateInfo, setPl 
                   <Field label="Return in retirement" value={plan.rRet} onChange={(v) => setPl({ rRet: v })} min={1} max={10} step={0.5} suffix="%" accent={C.jade} limits={[-5, 30]}
                     warn={(v) => (v > 8 ? "A retiree’s mix is usually more conservative. Treat this as a what-if." : null)} />
 
+                </div>
+                <div>
+                  <Field label="Investment fees (expense ratio)" value={fee} onChange={(v) => setPl({ fee: v })} min={0} max={2} step={0.05} suffix="% / yr" accent={C.rose} limits={[0, 5]} decimal
+                    warn={(v) => (v >= 0.75 ? "High annual fees compound heavily against your savings over decades." : null)} />
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">
+                    {fee > 0
+                      ? <>Subtracted from returns (net <strong style={{ color: C.ink, fontFamily: F.mono }}>{+(plan.rAcc - fee).toFixed(2)}% / {+(plan.rRet - fee).toFixed(2)}%</strong>).{feeDrag > 50 ? <> Reduces your balance at retirement by about <strong style={{ color: C.roseInk, fontFamily: F.mono }}>{fmt(feeDrag)}</strong>.</> : null}</>
+                      : "Optional annual fund & plan fees subtracted from returns (0% = returns above are already net of fees)."}
+                  </div>
                 </div>
                 <div>
                   <Field label="Inflation" value={plan.infl} onChange={(v) => setPl({ infl: v })} min={0} max={6} step={0.5} suffix="%" accent={C.steel} limits={[0, 20]}

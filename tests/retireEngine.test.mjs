@@ -391,3 +391,25 @@ T("Age 59½ removes the early-withdrawal penalty even while the account owner is
     ] });
   return E.simulate(p).rows.find((r) => r.age === 55).penalty === 0;
 })());
+
+T("Two-part employer match (50% up to 6% = 3% max) scales with deferral and ignores matchRate in Automatic mode", (() => {
+  const mk = (defPct, matchMode = "match") => E.simulate(E.sanitizePlan({
+    planTo: 42, infl: 0, wage: 0, rAcc: 0, rRet: 0, spend: 10000, healthPre: 0, healthMed: 0,
+    people: [{ age: 40, retAge: 42, income: 100000, preTax: 0, roth: 0, taxable: 0, defPct, matchPct: 3, matchRate: 50, matchMode, otherMo: 0, ssMode: "manual", ssPia: 0 }],
+  })).rows[0].employer;
+  return approx(mk(4), 2000, 1) && approx(mk(6), 3000, 1) && approx(mk(10), 3000, 1) && approx(mk(0, "auto"), 3000, 1);
+})());
+
+T("Investment fees reduce effective returns identically in simulate and zero-volatility Monte Carlo", (() => {
+  const withFee = E.sanitizePlan({ rAcc: 7, rRet: 5, fee: 1, vol: 0, planTo: 85 });
+  const netZero = E.sanitizePlan({ rAcc: 6, rRet: 4, fee: 0, vol: 0, planTo: 85 });
+  const sFee = E.simulate(withFee), sNet = E.simulate(netZero);
+  const mcFee = E.monteCarlo(withFee, 20), mcNet = E.monteCarlo(netZero, 20);
+  return approx(sFee.endTotal, sNet.endTotal, 1) && approx(mcFee.endMedian, mcNet.endMedian, 1) && approx(mcFee.endMedian, sFee.endTotal, 1);
+})());
+
+T("sanitizePlan guards hostile fee and matchRate values", (() => {
+  const clean = E.sanitizePlan({ fee: 99, people: [{ matchRate: -10 }] });
+  const clean2 = E.sanitizePlan({ fee: -5, people: [{ matchRate: 999 }] });
+  return clean.fee === 5 && clean.people[0].matchRate === 1 && clean2.fee === 0 && clean2.people[0].matchRate === 200;
+})());
