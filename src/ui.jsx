@@ -577,7 +577,6 @@ export function baseCss() {
         @media (pointer: coarse) {
           .tap { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; padding-right: 8px; box-sizing: border-box; }
           .tap-ctrl, .theme-btn, .basis-opt, [role="tab"], summary, .panel-head { min-height: 44px !important; box-sizing: border-box; }
-          .num-edit { min-height: 32px; min-width: 40px; box-sizing: border-box; }
           .theme-btn { width: 44px !important; height: 44px !important; }
           .tap-inline { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; margin: -10px -8px !important; padding: 10px 8px !important; box-sizing: border-box; vertical-align: baseline; }
           nav.tapnav { gap: 0 !important; } nav.tapnav .tap { padding-left: 6px; padding-right: 6px; }
@@ -585,6 +584,12 @@ export function baseCss() {
         .num-edit{ font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px dashed ${C.controlEdge}; padding: 0 1px; margin: 0; text-align: right; outline: none; border-radius: 0; }
         .num-edit:hover:not(:disabled){ border-bottom-color: currentColor; }
         .num-edit:focus{ border-bottom: 1px solid ${C.goldInk}; }
+        /* Touch: a real 44x44 box. Negative block margin keeps the row height, and the dashed underline is redrawn as a background so it stays where it was. */
+        @media (pointer: coarse){
+          .num-edit{ box-sizing: border-box; min-height: 44px; min-width: 44px; margin: -6px 0; border-bottom: none; --ul: ${C.controlEdge}; background: repeating-linear-gradient(90deg, var(--ul) 0 3px, transparent 3px 5px) 0 calc(100% - 6px) / 100% 1px no-repeat; }
+          .num-edit:hover:not(:disabled){ --ul: currentColor; }
+          .num-edit:focus{ border-bottom: none; background: linear-gradient(${C.goldInk}, ${C.goldInk}) 0 calc(100% - 6px) / 100% 1px no-repeat; }
+        }
         @media (max-width: 880px){ .grid{ grid-template-columns: 1fr !important; } .grid aside{ position: static !important; order: 2; } .grid main{ order: 1; } .chart-wrap { height: 340px; } .basis-toggle{ display: flex !important; width: 100% !important; } .basis-opt{ flex: 1; padding: 10px 8px !important; } .basis-lead{ width: 100%; } }
         @media print {
           @page { size: letter; margin: 0; } /* 0 margin hides the browser's own date/URL header+footer; spacing comes from .print-report padding */
