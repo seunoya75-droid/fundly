@@ -199,6 +199,9 @@ export function retirementCss(C, F) {
 .u-retirement-sections-PersonCard-8{height:1px;background:${C.panelEdge};margin:6px 0 16px}
 .u-retirement-sections-PersonCard-9{font-family:${F.sans};font-size:12px;color:${C.sub};letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin-bottom:12px}
 .u-retirement-sections-PersonCard-10{font-size:12px;color:${C.sub};font-family:${F.sans};margin-bottom:8px}
+.def-echo{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:-8px 0 12px;font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.45;flex-wrap:wrap}
+@media (pointer: coarse){.def-echo{margin-top:2px}}
+.def-max-btn{background:transparent;border:none;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;font-weight:600;text-decoration:underline;padding:0;white-space:nowrap}
 .u-retirement-sections-PersonCard-11{font-size:12px;color:${C.sub};font-family:${F.sans};margin:0 0 8px 40px;line-height:1.45}
 .u-retirement-sections-PersonCard-12{font-family:${F.mono};color:${C.ink}}
 .u-retirement-sections-PersonCard-13{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:none;cursor:pointer;padding:4px 0 8px;text-align:left;font-family:${F.sans};font-size:13px;color:${C.goldInk};font-weight:600}
@@ -246,6 +249,8 @@ export function retirementCss(C, F) {
 .u-retirement-sections-ResultCard-24{margin:0;font-size:13.5px;color:${C.ink};line-height:1.5;flex:1 1 220px;min-width:0}
 .u-retirement-sections-ResultCard-25{flex-shrink:0;background:${C.goldTint};border:1px solid ${C.gold};border-radius:8px;padding:5px 12px;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;font-weight:600;white-space:nowrap}
 .u-retirement-sections-ResultCard-26{display:flex;gap:18px;padding:12px 10px 0;font-size:13px;font-family:${F.sans};flex-wrap:wrap}
+.ret-breakdown{padding:8px 10px 0;font-size:12.5px;color:${C.sub};font-family:${F.sans};line-height:1.5}
+.ret-breakdown-num{color:${C.ink};font-family:${F.mono};font-weight:600;font-variant-numeric:tabular-nums}
 .u-retirement-sections-ResultCard-27{color:${C.sub}}
 .u-retirement-sections-ResultCard-28{font-size:12px;color:${C.sub};font-family:${F.sans};padding:8px 10px 0;line-height:1.5}
 .u-retirement-sections-ResultCard-29{font-size:12px;color:${C.sub};font-family:${F.sans};padding:8px 10px 0}

@@ -503,6 +503,17 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const avgAge = Math.round(people.reduce((a, p) => a + p.age, 0) / n);
   const effStateInfo = retirementStateInfo(eff.retState);
   const totalBal = people.reduce((a, p) => a + p.preTax + p.roth + p.taxable, 0) + (n === 2 ? (eff.jointTaxable || 0) : 0);
+  const accBreakdown = useMemo(() => {
+    if (!retired || fr.t <= 0 || !(heroValue > 0)) return null;
+    let youSaved = 0, empMatch = 0;
+    for (let t = 0; t < fr.t && t < rows.length; t++) {
+      const r = rows[t], d = dfl(r.t);
+      youSaved += ((r.contribPre || 0) + (r.contribRoth || 0) + (r.contribTaxable || 0)) * d;
+      empMatch += ((r.employer || 0) + (r.saverMatch || 0)) * d;
+    }
+    const growth = heroValue - totalBal - youSaved - empMatch;
+    return { start: totalBal, youSaved, empMatch, growth, share: (growth / heroValue) * 100 };
+  }, [retired, fr.t, heroValue, rows, real, infl, totalBal]);
   const multiple = totalIncome > 0 ? totalBal / totalIncome : null;
   const gMult = guideMultiple(avgAge);
   const overflowYr = saveRow ? saveRow.overflow : 0;
@@ -739,12 +750,12 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <div className="u-Retirement-14">
               <span>Assuming</span>
               <strong className="u-Retirement-15">{allRetiredNow ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}</strong><span className="hide-narrow">·</span>
-              <span className="hide-narrow"><strong className="u-Retirement-15">{eff.infl}% inflation</strong></span><span className="hide-narrow">·</span>
+              <span className="hide-narrow"><strong className="u-Retirement-15">{eff.infl}% inflation</strong></span>{!allRetiredNow && <><span className="hide-narrow">·</span><span className="hide-narrow"><strong className="u-Retirement-15">{eff.wage}% raises</strong></span></>}<span className="hide-narrow">·</span>
               <strong className="hide-narrow u-Retirement-15" >to age {eff.planTo}</strong>
               <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap-inline u-Retirement-16" >Edit</button>
             </div>
 
-            <ResultCard atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} infl={infl} insight={insight} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} pin={pin} real={real} res={res} retLine={retLine} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setOpen={setOpen} setPin={setPin} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
+            <ResultCard accBreakdown={accBreakdown} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} infl={infl} insight={insight} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} pin={pin} real={real} res={res} retLine={retLine} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setOpen={setOpen} setPin={setPin} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
 
             <div className="no-print tap-tail u-Retirement-17" >
               This is a planning estimate (2027 tax &amp; Social Security rules indexed for inflation, flat state tax, no long-term-care costs), not financial or tax advice. <a href="#about" className="tap-inline u-Retirement-18">More in About →</a>

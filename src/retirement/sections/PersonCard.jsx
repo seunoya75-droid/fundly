@@ -16,6 +16,9 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const collecting = p.claimAge <= p.age;
     const ssKey = `ss${i}`;
     const defMo = Math.round(defAnnual / 12);
+    const maxDefPct = p.income > 0 ? Math.min(100, Math.floor((cap / p.income) * 1000) / 10) : 0;
+    const empMaxYr = (p.matchPct / 100) * p.income;
+    const empActualYr = p.matchMode === "auto" ? empMaxYr : Math.min(defAnnual, empMaxYr);
     const needAmt = need ? `${fmt(need.monthly)}/mo (${Math.round(need.pctPay)}% of pay)` : "";
     const needTxt = need === undefined ? `finding the saving for an ${BAR_PCT}% chance…`
       : need === null ? `Saving alone can’t reach an ${BAR_PCT}% chance. Try retiring later or spending less`
@@ -77,6 +80,19 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
             : p.matchPct > 0 && p.matchMode !== "auto" && shownDef < p.matchPct
               ? `Contributing ${shownDef}% only captures ${shownDef}% of your ${p.matchPct}% match. If your employer’s ${p.matchPct}% is automatic, switch it under More saving options.`
               : null)} />
+        {p.income > 0 && defAnnual <= cap && (
+          <div className="def-echo">
+            <span>
+              <strong className="u-retirement-sections-PersonCard-12">{fmt(defAnnual)}/yr</strong> ({fmt(defMo)}/mo) · {Math.min(100, Math.round((defAnnual / cap) * 100))}% of {fmt(cap)} limit
+            </span>
+            {!lockedOn && defAnnual < cap - 50 && cap <= p.income && (
+              <button type="button" className="tap-inline def-max-btn" onClick={() => setP(i, { defPct: maxDefPct })}
+                aria-label={`${who} — set 401(k) contribution to 2027 limit (${fmt(cap)})`}>
+                Max
+              </button>
+            )}
+          </div>
+        )}
         {need === null
           ? <div className="u-retirement-sections-PersonCard-10">{needTxt}.</div>
           : (
@@ -106,10 +122,10 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
               options={[{ v: "match", l: "Match" }, { v: "auto", l: "Automatic" }]} />
             <div className="u-retirement-sections-PersonCard-17" style={{ color: p.matchMode !== "auto" && shownDef < p.matchPct ? C.goldInk : C.sub }}>
               {p.matchMode === "auto"
-                ? "Non-elective: paid as a % of pay even if you contribute 0%."
+                ? `Non-elective: paid as a % of pay even if you contribute 0%${empMaxYr > 0 ? ` (+${fmt(empMaxYr)}/yr).` : "."}`
                 : shownDef < p.matchPct
-                  ? `Capped at your ${shownDef}% deferral (needs ${p.matchPct}%+ to get the full ${p.matchPct}%).`
-                  : "Matches your 401(k) deferral dollar-for-dollar up to this % of pay."}
+                  ? `Capped at your ${shownDef}% deferral${empMaxYr > 0 ? ` (${fmt(empActualYr)}/yr of ${fmt(empMaxYr)}/yr)` : ""} — needs ${p.matchPct}%+ to get the full ${p.matchPct}%.`
+                  : `Matches your 401(k) deferral dollar-for-dollar up to this % of pay${empActualYr > 0 ? ` (+${fmt(empActualYr)}/yr).` : "."}`}
             </div>
           </div>
         )}

@@ -4,7 +4,7 @@ import { MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR, isRetiredNow } from "../../retireEngine.js";
 import { Area, Bar, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
 
-export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, dfl, dies, earnColor, eff, fr, ft, fyRow, hasB, hasI, heroContext, heroValue, incomeData, infl, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, n, nm, outflow, overflowYr, own, people, pin, real, res, retLine, retired, saveRate, savedYr, scrub, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setOpen, setPin, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
+export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, dfl, dies, earnColor, eff, fr, ft, fyRow, hasB, hasI, heroContext, heroValue, incomeData, infl, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, n, nm, outflow, overflowYr, own, people, pin, real, res, retLine, retired, saveRate, savedYr, scrub, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setOpen, setPin, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
   return (
     <div className="panel-card u-retirement-sections-ResultCard-1" >
               <div className="u-retirement-sections-ResultCard-2">
@@ -192,6 +192,17 @@ export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, cha
                   <Legend color={C.palette[3]} label={`Strong–weak market range (${mcSims} markets)`} soft />
                 </>}
               </div>
+              {view === "balance" && accBreakdown && (
+                <div className="ret-breakdown">
+                  <span>At retirement:</span>{" "}
+                  {accBreakdown.start > 0.5 && <>Started with <strong className="ret-breakdown-num">{fmt(accBreakdown.start)}</strong> · </>}
+                  {accBreakdown.youSaved > 0.5 && <>You saved <strong className="ret-breakdown-num">{fmt(accBreakdown.youSaved)}</strong> · </>}
+                  {accBreakdown.empMatch > 0.5 && <>Employer match <strong className="ret-breakdown-num" style={{ color: C.jadeInk }}>{fmt(accBreakdown.empMatch)}</strong> · </>}
+                  {accBreakdown.growth >= 0
+                    ? <>Growth <strong className="ret-breakdown-num" style={{ color: C.goldInk }}>{fmt(accBreakdown.growth)}</strong>{accBreakdown.share >= 1 ? ` (${Math.round(accBreakdown.share)}%)` : ""}</>
+                    : <>{eff.rAcc < 0 ? "Market loss" : "Loss after inflation"} <strong className="ret-breakdown-num" style={{ color: C.roseInk }}>{fmt(-accBreakdown.growth)}</strong></>}
+                </div>
+              )}
               {view === "income" && incomeData.some((d) => d.surplus > 1) && <div className="u-retirement-sections-ResultCard-28">Required withdrawals from pre-tax accounts can be larger than what you spend. The extra is taxed and reinvested in a taxable account.</div>}
               {view === "odds" && <div className="u-retirement-sections-ResultCard-28">Each year’s return is drawn at random around your {eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}%/${eff.rRet}%`} with {eff.vol}% yearly swings. “Chance money lasts” is the share of those {mcSims} simulated markets where your savings never ran out. {TIERS_TXT}</div>}
               {n === 2 && (view === "balance" || view === "odds" || view === "income" || view === "taxes") && <div className="u-retirement-sections-ResultCard-29">Ages shown are {own === "your" ? "yours" : own} ({nm(1)} is {Math.abs(people[1].age - people[0].age) === 0 ? "the same age" : `${Math.abs(people[1].age - people[0].age)} year${Math.abs(people[1].age - people[0].age) === 1 ? "" : "s"} ${people[1].age < people[0].age ? "younger" : "older"}`}).</div>}
