@@ -580,8 +580,13 @@ export function baseCss() {
           .tap-ctrl, .theme-btn, .basis-opt, [role="tab"], summary, .panel-head { min-height: 44px !important; box-sizing: border-box; }
           .theme-btn { width: 44px !important; height: 44px !important; }
           /* Typed fields and menus reach 44px too (they measured 39-41px). The currency box is sized by its wrapper. */
-          select, input[type="text"]:not(.u-ui-13), .u-ui-11 { min-height: 44px; box-sizing: border-box; }
+          select, input[type="text"]:not(.u-ui-13), input[type="number"], .u-ui-11 { min-height: 44px; box-sizing: border-box; }
           .m-banner { min-height: 44px; box-sizing: border-box; }
+          /* Sliders: the touch target is the thumb. Enlarge it to 28px (above WCAG 2.5.8's 24px), give the input a matching 28px box, and keep the 4px track as a background strip. Negative margins hold the layout where it was; later siblings win any overlap. */
+          input[type=range] { height: 28px; margin-bottom: -12px; background: linear-gradient(${C.controlEdge}, ${C.controlEdge}) center / 100% 4px no-repeat; border-radius: 0; }
+          .u-ui-14 { margin-top: -2px !important; }
+          .u-ui-7 { margin-top: -12px; }
+          input[type=range]::-webkit-slider-thumb { width: 28px; height: 28px; box-sizing: border-box; }
           .tap-inline { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; margin: -10px -8px !important; padding: 10px 8px !important; box-sizing: border-box; vertical-align: baseline; }
           /* Sources and guides: the same run-in list, but each link is a 44px-tall flex item that wraps like text. The loose text between links (the · separators) is hidden because each link is its own padded, underlined box. */
           /* A .tap-inline link at the very end of a block would reach into the control below it; leave room so its 44px box never does. */

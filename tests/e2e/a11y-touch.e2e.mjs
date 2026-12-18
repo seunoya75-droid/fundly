@@ -73,9 +73,29 @@ const PAGES = ["#college", "#retirement", "legal/", "529-tax-deduction/", "529-t
       .filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && !e.closest("[hidden], .print-report, .sr-only"); })
       .map((e) => { const r = (e.closest(".u-ui-11") || e).getBoundingClientRect(); return { n: (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 24), w: Math.round(r.width), h: Math.round(r.height) }; })
       .filter((x) => x.h < 44 || x.w < 44));
-    check(`touch targets >= 44px on ${p} (Pixel 7)`, small.length === 0, small.slice(0, 6).map((x) => `${x.n} ${x.w}x${x.h}`).join("; "));
+    // Sliders are checked separately below: their target is the thumb, held to WCAG 2.5.8 (24px) with a 28px design size.
+    check(`touch targets >= 44px on ${p} (Pixel 7, sliders excluded)`, small.length === 0, small.slice(0, 6).map((x) => `${x.n} ${x.w}x${x.h}`).join("; "));
     await ctx.close();
   }
+}
+
+{ // 4b. Sliders on touch: 28px thumb and 28px box, and the number input in the conditional state-rate field.
+  for (const p of ["#college", "#retirement"]) {
+    const { ctx, page } = await open(p, { ...devices["Pixel 7"], serviceWorkers: "block" });
+    const r = await page.evaluate(() => [...document.querySelectorAll("input[type=range]")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => {
+      const th = getComputedStyle(e, "::-webkit-slider-thumb"); const b = e.getBoundingClientRect();
+      return { n: (e.getAttribute("aria-label") || "").slice(0, 28), thumb: parseFloat(th.width), h: Math.round(b.height) };
+    }));
+    const bad = r.filter((x) => x.thumb < 28 || x.h < 28);
+    check(`sliders on ${p}: ${r.length} found, each has a >=28px thumb and box`, r.length > 0 && bad.length === 0, bad.slice(0, 4).map((x) => `${x.n} thumb ${x.thumb} box ${x.h}`).join("; "));
+    await ctx.close();
+  }
+  // The Ohio route preloads a deduction state, which shows the state tax rate (a number input) under the college assumptions.
+  const { ctx, page } = await open("529-tax-deduction/ohio/", { ...devices["Pixel 7"], serviceWorkers: "block" });
+  await page.waitForSelector("input[type=number]", { state: "visible", timeout: 15000 }).catch(() => {});
+  const rate = await page.evaluate(() => { const e = document.querySelector("input[type=number]"); return e && e.offsetParent ? Math.round(e.getBoundingClientRect().height) : null; });
+  check("state tax rate number input is >= 44px on touch", rate !== null && rate >= 44, "height " + rate);
+  await ctx.close();
 }
 
 { // 5. axe: zero violations in both themes at desktop and phone width.

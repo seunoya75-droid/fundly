@@ -69,8 +69,9 @@ export function ControlsSidebar({ applyRetState, hh, indivTaxOpen, n, personCard
                           color: active ? C.jadeInk : C.ink,
                           fontFamily: F.sans, lineHeight: 1.25, transition: "background .15s, border-color .15s",
                         }}>
-                        <span className="u-retirement-sections-ControlsSidebar-16" style={{ fontWeight: active ? 600 : 500 }}>{pr.label}</span>
-                        <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: active ? C.jadeInk : C.sub }}>{pr.pct}% · {fmtK(amt)}</span>
+                        <span className="u-retirement-sections-ControlsSidebar-16" style={{ fontWeight: active ? 600 : 500, whiteSpace: "nowrap" }}>{pr.label}</span>
+                        <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: active ? C.jadeInk : C.sub, whiteSpace: "nowrap" }}>{fmtK(amt)}</span>
+                        <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: active ? C.jadeInk : C.sub, whiteSpace: "nowrap" }}>{pr.pct}% of pay</span>
                       </button>
                     );
                   })}
