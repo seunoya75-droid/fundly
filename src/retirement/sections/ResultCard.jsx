@@ -6,48 +6,48 @@ import { Area, Bar, ComposedChart, Line, ReferenceDot, ReferenceLine, Responsive
 
 export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, chartSummary, dfl, dies, earnColor, eff, fr, ft, fyRow, hasB, hasI, heroContext, heroValue, incomeData, infl, insight, isExampleNumbers, lensSpend, matchRate, mcData, mcSims, mcStale, n, nm, outflow, overflowYr, own, people, pin, real, res, retLine, retired, saveRate, savedYr, scrubRow, setOpen, setPin, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
   return (
-    <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "22px 10px 14px" }}>
-              <div style={{ padding: "0 10px 14px" }}>
+    <div className="panel-card u-retirement-sections-ResultCard-1" >
+              <div className="u-retirement-sections-ResultCard-2">
                 {isExampleNumbers && (
-                  <div className="no-print" style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <span style={{ fontFamily: F.sans, fontSize: 12, color: C.goldInk, background: C.goldTint, border: `1px solid ${C.gold}`, borderRadius: 999, padding: "2px 10px", whiteSpace: "nowrap", fontWeight: 600 }}>Example plan</span>
-                    <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>Sample numbers loaded. Edit any input to model your own plan.</span>
+                  <div className="no-print u-retirement-sections-ResultCard-3" >
+                    <span className="u-retirement-sections-ResultCard-4">Example plan</span>
+                    <span className="u-retirement-sections-ResultCard-5">Sample numbers loaded. Edit any input to model your own plan.</span>
                   </div>
                 )}
-                <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
+                <span className="u-retirement-sections-ResultCard-6">{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
                 <HeroContext>{heroContext}</HeroContext>
-                <div style={{ marginTop: 8, fontFamily: F.sans, fontSize: 14, color: C.sub, opacity: mcStale && res.ok ? 0.6 : 1, transition: "opacity .2s" }}>
-                  <span style={{ color: verdict.color, fontWeight: 700 }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "warn" ? "≈ " : "! "}{verdict.label}.</span> {verdict.detail}
+                <div className="u-retirement-sections-ResultCard-7" style={{ opacity: mcStale && res.ok ? 0.6 : 1 }}>
+                  <span className="u-retirement-sections-ResultCard-8" style={{ color: verdict.color }}>{verdict.kind === "ok" ? "✓ " : verdict.kind === "warn" ? "≈ " : "! "}{verdict.label}.</span> {verdict.detail}
                 </div>
                 {eff.stress && n === 2 && (
-                  <div role="note" style={{ marginTop: 10, padding: "9px 12px", borderRadius: 14, background: C.goldTint, border: `1px solid ${C.warn}`, fontFamily: F.sans, fontSize: 12.5, color: C.ink, lineHeight: 1.45, display: "flex", alignItems: "flex-start", gap: 12 }}>
-                    <div style={{ flex: 1 }}>
+                  <div role="note" className="u-retirement-sections-ResultCard-9">
+                    <div className="u-retirement-sections-ResultCard-10">
                       <strong>Surviving-spouse test is on:</strong> {dies(eff.stress.who)} at age {eff.stress.age}{eff.stress.who !== 0 ? ` (${own} age ${eff.stress.age + people[0].age - people[eff.stress.who].age})` : ""} (single filer, larger SS check, {Math.round(eff.survivorSpend)}% spending, {eff.basisStepUp === "community" ? "100% community-property basis step-up" : eff.basisStepUp === "none" ? "no basis step-up" : "common-law basis step-up"}{eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% deceased’s pension` : ", deceased’s pension stops"}).
                     </div>
-                    <button className="tap-inline" onClick={() => setPl({ stress: null })} style={{ flexShrink: 0, background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, fontWeight: 600, textDecoration: "underline", padding: 0 }}>Turn off</button>
+                    <button className="tap-inline u-retirement-sections-ResultCard-11" onClick={() => setPl({ stress: null })} >Turn off</button>
                   </div>
                 )}
                 {/* The progress bar directly follows the result status; metrics sit below it. */}
-                <div style={{ marginTop: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6, gap: "4px 8px", flexWrap: "wrap" }}>
-                    <span>Chance money lasts <strong style={{ color: verdict.color, fontFamily: F.mono }}>{succLabel}</strong> · target {BAR_PCT}%+</span>
+                <div className="u-retirement-sections-ResultCard-12">
+                  <div className="u-retirement-sections-ResultCard-13">
+                    <span>Chance money lasts <strong className="u-retirement-sections-ResultCard-14" style={{ color: verdict.color }}>{succLabel}</strong> · target {BAR_PCT}%+</span>
                     {!pin && (
-                      <button className="no-print tap-inline" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}
-                        style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: succ == null || mcStale ? "default" : "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline" }}>
+                      <button className="no-print tap-inline u-retirement-sections-ResultCard-15" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}
+                        style={{ cursor: succ == null || mcStale ? "default" : "pointer" }}>
                         Pin to compare
                       </button>
                     )}
                   </div>
-                  <div style={{ position: "relative", opacity: mcStale ? 0.6 : 1, transition: "opacity .2s" }}
+                  <div className="u-retirement-sections-ResultCard-16" style={{ opacity: mcStale ? 0.6 : 1 }}
                     role="img" aria-label={succ == null ? "Chance money lasts: checking" : `Chance money lasts ${succLabel}; ${BAR_PCT}% or higher is on track.`}>
-                    <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
-                      <div style={{ height: "100%", width: `${succ == null ? 0 : Math.min(100, succ * 100)}%`, background: verdictFill, borderRadius: 999, transition: "width .3s" }} />
+                    <div className="u-retirement-sections-ResultCard-17">
+                      <div className="u-retirement-sections-ResultCard-18" style={{ width: `${succ == null ? 0 : Math.min(100, succ * 100)}%`, background: verdictFill }} />
                     </div>
-                    <span aria-hidden="true" style={{ position: "absolute", left: `${BAR_PCT}%`, top: -3, width: 2, height: 14, marginLeft: -1, background: C.ink, opacity: 0.55, borderRadius: 1 }} />
+                    <span aria-hidden="true" className="u-retirement-sections-ResultCard-19" style={{ left: `${BAR_PCT}%` }} />
                   </div>
                 </div>
                 {retired && (
-                  <div className="stat-row stat-strip" style={{ marginTop: 12 }}>
+                  <div className="stat-row stat-strip u-retirement-sections-ResultCard-12" >
                     {workingNow ? (
                       <>
                         <Stat label={matchRate > 0 ? "Total saving" : "Saving now"} value={`${fmt(savedYr / 12)}/mo`} color={C.ink}
@@ -77,23 +77,23 @@ export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, cha
                   const sign = (x, f) => (Math.round(x) === 0 ? "no change" : `${x > 0 ? "+" : "−"}${f(Math.abs(x))}`);
                   const col = (x) => (Math.round(x) === 0 ? C.sub : x > 0 ? C.jadeInk : C.roseInk);
                   return (
-                    <div className="no-print" style={{ marginTop: 9, fontFamily: F.sans, fontSize: 12.5, color: C.sub }}>
+                    <div className="no-print u-retirement-sections-ResultCard-20" >
                       <span role="status">
-                        vs pinned plan: <strong style={{ color: col(dv), fontFamily: F.mono }}>{sign(dv, fmt)}</strong> {retired ? (atToday ? "saved" : "at retirement") : "at the end"}
-                        {dOdds != null && <> · <strong style={{ color: col(dOdds), fontFamily: F.mono }}>{sign(dOdds, (x) => `${x} pts`)}</strong> chance</>}
-                        {" "}· supports <strong style={{ color: col(dSpend), fontFamily: F.mono }}>{sign(dSpend, fmt)}</strong>/yr
-                        {" "}<button className="tap-inline" onClick={() => setPin(null)} style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline" }}>clear</button>
+                        vs pinned plan: <strong className="u-retirement-sections-ResultCard-14" style={{ color: col(dv) }}>{sign(dv, fmt)}</strong> {retired ? (atToday ? "saved" : "at retirement") : "at the end"}
+                        {dOdds != null && <> · <strong className="u-retirement-sections-ResultCard-14" style={{ color: col(dOdds) }}>{sign(dOdds, (x) => `${x} pts`)}</strong> chance</>}
+                        {" "}· supports <strong className="u-retirement-sections-ResultCard-14" style={{ color: col(dSpend) }}>{sign(dSpend, fmt)}</strong>/yr
+                        {" "}<button className="tap-inline u-retirement-sections-ResultCard-21" onClick={() => setPin(null)} >clear</button>
                       </span>
                     </div>
                   );
                 })()}
                 {insight && (
-                  <div className="no-print insight-strip" style={{ marginTop: 12, padding: "10px 14px", borderRadius: 14, background: C.bg, border: `1px solid ${C.panelEdge}`, display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap" }}>
-                    <span style={{ color: C.goldInk, fontSize: 10, lineHeight: 2, alignSelf: "flex-start", flexShrink: 0 }}>◆</span>
-                    <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.5, flex: "1 1 220px", minWidth: 0 }}>{insight}</p>
+                  <div className="no-print insight-strip u-retirement-sections-ResultCard-22" >
+                    <span className="u-retirement-sections-ResultCard-23">◆</span>
+                    <p className="u-retirement-sections-ResultCard-24">{insight}</p>
                     {(!res.ok || (succ != null && succ < ODDS_BAR)) && !solversPending && (
-                      <button className="tap" onClick={() => { setOpen((o) => ({ ...o, whatif: true })); requestAnimationFrame(() => document.getElementById("whatif")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
-                        style={{ flexShrink: 0, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: "5px 12px", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}>See options</button>
+                      <button className="tap u-retirement-sections-ResultCard-25" onClick={() => { setOpen((o) => ({ ...o, whatif: true })); requestAnimationFrame(() => document.getElementById("whatif")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
+                        >See options</button>
                     )}
                   </div>
                 )}
@@ -155,17 +155,17 @@ export function ResultCard({ atToday, avgTax, bandLabels, bucket, chartData, cha
                 </ResponsiveContainer>
               </div>
 
-              <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
+              <div className="u-retirement-sections-ResultCard-26">
                 {view === "balance" && <>{hasB.P && <Legend color={bucket.P} label="pre-tax" />}{hasB.R && <Legend color={bucket.R} label="Roth" />}{hasB.X && <Legend color={bucket.X} label="taxable" />}</>}
                 {view === "income" && <>{hasI.ss && <Legend color={C.palette[0]} label="Social Security" />}{hasI.pension && <Legend color={C.palette[2]} label="pension" />}{hasI.earn && <Legend color={earnColor} label="earnings" />}{hasI.wP && <Legend color={C.palette[3]} label="pre-tax savings" />}{hasI.wR && <Legend color={C.palette[1]} label="Roth savings" />}{hasI.wX && <Legend color={C.steel} label="taxable savings" />}<Legend color={C.ink} label="total outflow (lifestyle + healthcare + tax)" dashed />{hasI.gap && <Legend color={C.rose} label="unfunded gap" />}</>}
-                {view === "taxes" && <>{hasI.fed && <Legend color={C.palette[3]} label="federal" />}{hasI.state && <Legend color={C.palette[0]} label="state" />}{hasI.pen && <Legend color={C.rose} label="10% penalty" />}{!hasI.fed && !hasI.state && !hasI.pen && <span style={{ color: C.sub }}>No tax in any retired year.</span>}</>}
-                {view === "odds" && <><Legend color={C.palette[3]} label="typical (middle)" /><span style={{ color: C.sub }}>shaded: strong to weak markets ({mcSims} simulated markets)</span></>}
+                {view === "taxes" && <>{hasI.fed && <Legend color={C.palette[3]} label="federal" />}{hasI.state && <Legend color={C.palette[0]} label="state" />}{hasI.pen && <Legend color={C.rose} label="10% penalty" />}{!hasI.fed && !hasI.state && !hasI.pen && <span className="u-retirement-sections-ResultCard-27">No tax in any retired year.</span>}</>}
+                {view === "odds" && <><Legend color={C.palette[3]} label="typical (middle)" /><span className="u-retirement-sections-ResultCard-27">shaded: strong to weak markets ({mcSims} simulated markets)</span></>}
               </div>
-              {view === "income" && incomeData.some((d) => d.surplus > 1) && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>Required withdrawals from pre-tax accounts can be larger than what you spend. The extra is taxed and reinvested in a taxable account.</div>}
-              {view === "odds" && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>Each year’s return is drawn at random around your {eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}%/${eff.rRet}%`} with {eff.vol}% yearly swings. “Chance money lasts” is the share of those {mcSims} simulated markets where your savings never ran out. {TIERS_TXT}</div>}
-              {n === 2 && (view === "balance" || view === "odds" || view === "income" || view === "taxes") && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, padding: "8px 10px 0" }}>Ages shown are {own === "your" ? "yours" : own} ({nm(1)} is {Math.abs(people[1].age - people[0].age) === 0 ? "the same age" : `${Math.abs(people[1].age - people[0].age)} year${Math.abs(people[1].age - people[0].age) === 1 ? "" : "s"} ${people[1].age < people[0].age ? "younger" : "older"}`}).</div>}
-              {view === "taxes" && taxJump && <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>Tax rises at {n === 2 ? `${own} age` : "age"} {taxJump.age}, from {fmt(taxJump.from)} to {fmt(taxJump.to)} a year: {taxJump.why}.</div>}
-              {overflowYr > 1 && <div style={{ fontSize: 12, color: C.goldInk, fontFamily: F.sans, padding: "8px 10px 0", lineHeight: 1.5 }}>{fmt(overflowYr)}/yr of your saving is over a contribution limit or the Roth IRA income limit, so it goes to a taxable account instead.</div>}
+              {view === "income" && incomeData.some((d) => d.surplus > 1) && <div className="u-retirement-sections-ResultCard-28">Required withdrawals from pre-tax accounts can be larger than what you spend. The extra is taxed and reinvested in a taxable account.</div>}
+              {view === "odds" && <div className="u-retirement-sections-ResultCard-28">Each year’s return is drawn at random around your {eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}%/${eff.rRet}%`} with {eff.vol}% yearly swings. “Chance money lasts” is the share of those {mcSims} simulated markets where your savings never ran out. {TIERS_TXT}</div>}
+              {n === 2 && (view === "balance" || view === "odds" || view === "income" || view === "taxes") && <div className="u-retirement-sections-ResultCard-29">Ages shown are {own === "your" ? "yours" : own} ({nm(1)} is {Math.abs(people[1].age - people[0].age) === 0 ? "the same age" : `${Math.abs(people[1].age - people[0].age)} year${Math.abs(people[1].age - people[0].age) === 1 ? "" : "s"} ${people[1].age < people[0].age ? "younger" : "older"}`}).</div>}
+              {view === "taxes" && taxJump && <div className="u-retirement-sections-ResultCard-28">Tax rises at {n === 2 ? `${own} age` : "age"} {taxJump.age}, from {fmt(taxJump.from)} to {fmt(taxJump.to)} a year: {taxJump.why}.</div>}
+              {overflowYr > 1 && <div className="u-retirement-sections-ResultCard-30">{fmt(overflowYr)}/yr of your saving is over a contribution limit or the Roth IRA income limit, so it goes to a taxable account instead.</div>}
             </div>
   );
 }

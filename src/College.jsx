@@ -377,73 +377,64 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
   return (
     <>
-      <div className="no-print" style={{
-        position: "fixed", top: 0, left: 0, right: 0, zIndex: 50,
-        transform: showBar ? "translateY(0)" : "translateY(-100%)",
-        transition: "transform .28s cubic-bezier(.4,0,.2,1)",
-        background: C.barBg, backdropFilter: "blur(14px)", borderBottom: `1px solid ${C.panelEdge}`,
-      }}>
-        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "11px clamp(16px,4vw,52px)", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", fontFamily: F.sans, fontSize: 13 }}>
-          <span style={{ color: C.goldInk, fontWeight: 600 }}>◆</span>
+      <div className="no-print u-College-1" style={{ transform: showBar ? "translateY(0)" : "translateY(-100%)" }}>
+        <div className="u-College-2">
+          <span className="u-College-3">◆</span>
           {computed.map((c) => (
             <BarStat key={c.i} color={c.color} ink={c.textColor} label={c.displayName} value={`${fmt(c.effMonthly)}/mo`} />
           ))}
-          <span style={{ width: 1, height: 20, background: C.panelEdge }} />
+          <span className="u-College-4" />
           <BarStat color={C.ink} label="Combined at 18" value={fmt(totalWealth)} strong />
-          <a className="tap" href="#controls" style={{ marginLeft: "auto", color: C.sub, textDecoration: "none", border: `1px solid ${C.panelEdge}`, borderRadius: 8, padding: "5px 12px", fontSize: 12, whiteSpace: "nowrap" }}>Adjust</a>
+          <a className="tap u-College-5" href="#controls" >Adjust</a>
         </div>
       </div>
 
-      <div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>
+      <div className="screen-view u-College-6" >
 
         <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} />
         <StaleNote stale={collegeStale() || (!!taxState && stateTaxStale())} what="college costs and state 529 rules" year={`${COLLEGE_DATA_YEAR}–${String(COLLEGE_DATA_YEAR + 1).slice(2)}`} />
 
         <PageHeader anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
-        <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 24, alignItems: "start" }} className="grid">
+        <div  className="grid u-College-7">
           <ControlsSidebar aidPct={aidPct} annualToday={annualToday} basisWord={basisWord} kids={children} computed={computed} editGoal={editGoal} infl={infl} kidOpen={kidOpen} realDollars={realDollars} resetAll={resetAll} schoolType={schoolType} setAidPct={setAidPct} setCount={setCount} setEditGoal={setEditGoal} setSchoolType={setSchoolType} showBar={showBar} toggleKid={toggleKid} updateChild={updateChild} />
 
-          <main style={{ minWidth: 0 }}>
-            <a href="#controls" className="mobile-only no-print m-banner" style={{
-              textDecoration: "none", marginBottom: 14, padding: "9px 14px", borderRadius: 999,
-              border: `1.5px solid ${C.gold}`, background: C.goldTint,
-              alignItems: "center", justifyContent: "space-between", gap: 12,
-            }}>
-              <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>{isExampleNumbers ? "Enter your own numbers" : "Adjust your numbers"}</span>
-              <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 18, fontWeight: 700, flexShrink: 0 }}>↓</span>
+          <main className="u-College-8">
+            <a href="#controls" className="mobile-only no-print m-banner u-College-9" >
+              <span className="u-College-10">{isExampleNumbers ? "Enter your own numbers" : "Adjust your numbers"}</span>
+              <span className="bob-arrow u-College-11" >↓</span>
             </a>
-            <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
-              <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
+            <div className="m-basis u-College-12" >
+              <span className="basis-lead u-College-13" >Show amounts in</span>
               <BasisToggle real={realDollars} onChange={setRealDollars} />
               
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
+            <div className="u-College-14">
               <span>Assuming</span>
-              <strong style={{ color: C.ink, fontWeight: 600 }}>{rate}% return</strong><span className="hide-narrow">·</span>
-              <span className="hide-narrow"><strong style={{ color: C.ink, fontWeight: 600 }}>{inflation}% inflation</strong></span><span className="hide-narrow">·</span>
-              <strong className="hide-narrow" style={{ color: C.ink, fontWeight: 600 }}>{schoolType} plan</strong>
-              <button onClick={openAssumptions} className="no-print tap-inline" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
-              <span className="no-print hide-narrow" style={{ opacity: .45 }}>·</span>
+              <strong className="u-College-15">{rate}% return</strong><span className="hide-narrow">·</span>
+              <span className="hide-narrow"><strong className="u-College-15">{inflation}% inflation</strong></span><span className="hide-narrow">·</span>
+              <strong className="hide-narrow u-College-15" >{schoolType} plan</strong>
+              <button onClick={openAssumptions} className="no-print tap-inline u-College-16" >Edit</button>
+              <span className="no-print hide-narrow u-College-17" >·</span>
               <button onClick={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
-                className="no-print hide-narrow tap-inline" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0 }}>State tax benefit →</button>
+                className="no-print hide-narrow tap-inline u-College-18" >State tax benefit →</button>
             </div>
 
             <ResultCard aidPct={aidPct} anyGoalVisible={anyGoalVisible} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={rate} realDollars={realDollars} scrub={scrub} setFocus={setFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
             {multi && !realDollars && focus == null && (
-              <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: 10, lineHeight: 1.45, padding: "0 4px" }}>
-                The combined figure adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong style={{ color: C.ink }}>Today’s $</strong> to compare them in the same purchasing power.
+              <div className="u-College-19">
+                The combined figure adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong className="u-College-20">Today’s $</strong> to compare them in the same purchasing power.
               </div>
             )}
 
-            <div style={{ display: "flex", gap: 16, marginTop: 20, flexWrap: "wrap" }}>
+            <div className="u-College-21">
               {computed.map((c) => (
                 <ChildCard key={c.i} name={c.displayName} color={c.color} textColor={c.textColor} age={c.age} end={c.end} goal={c.goal} lossLabel={rate < 0 ? "Market loss" : "Loss after inflation"} />
               ))}
             </div>
 
-            <div style={{ marginTop: 14, fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, padding: "0 2px" }}>
-              This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. It’s an educational tool, not financial or tax advice. <a href="#about" className="no-print" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a>
+            <div className="u-College-22">
+              This is a long-run estimate. It doesn’t model investment fees, market ups and downs, or financial aid beyond the % you set. It’s an educational tool, not financial or tax advice. <a href="#about" className="no-print u-College-23" >More in About →</a>
             </div>
 
             <SectionGroup label="Inputs and data">

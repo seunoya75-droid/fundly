@@ -513,12 +513,12 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       return solversPending ? null : bits.length ? <>To reach an <strong>{BAR_PCT}%</strong> chance: {join(bits)}.</> : null;
     }
     if (p0Working && earliest != null && earliest < people[0].retAge) {
-      return <>You could stop work as early as <strong>{earliest}</strong> ({people[0].retAge - earliest} year{people[0].retAge - earliest === 1 ? "" : "s"} sooner) and keep at least an {BAR_PCT}% chance of lasting to {eff.planTo}. <span style={{ color: C.sub }}>Retiring earlier means fewer years of saving and more years to fund.</span></>;
+      return <>You could stop work as early as <strong>{earliest}</strong> ({people[0].retAge - earliest} year{people[0].retAge - earliest === 1 ? "" : "s"} sooner) and keep at least an {BAR_PCT}% chance of lasting to {eff.planTo}. <span className="u-Retirement-1">Retiring earlier means fewer years of saving and more years to fund.</span></>;
     }
     const p = people.findIndex((q, k) => q.claimAge > q.age && res.ssStart[k] < 70);
     if (p >= 0) {
       const gain = (claimFactor(70) / claimFactor(res.ssStart[p]) - 1) * 100; // from when benefits actually start
-      return <>Waiting from <strong>{res.ssStart[p]}</strong> to <strong>70</strong> to claim Social Security raises {n === 2 ? poss(p) : "the"} monthly check by about <strong>{Math.round(gain)}%</strong>, for life.<span className="no-print" style={{ color: C.sub }}> Open “Social Security timing” below to see what it does to your plan.</span></>;
+      return <>Waiting from <strong>{res.ssStart[p]}</strong> to <strong>70</strong> to claim Social Security raises {n === 2 ? poss(p) : "the"} monthly check by about <strong>{Math.round(gain)}%</strong>, for life.<span className="no-print u-Retirement-1" > Open “Social Security timing” below to see what it does to your plan.</span></>;
     }
     return null; // nothing to add beyond the hero's verdict
   }, [res, sustain, earliest, spend85, needsKey, depletedAge, real, eff, fr.t, succ, solversPending]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -629,53 +629,53 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
   return (
     <>
-      <div className="no-print" style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, transform: showBar ? "translateY(0)" : "translateY(-100%)", transition: "transform .28s cubic-bezier(.4,0,.2,1)", background: C.barBg, backdropFilter: "blur(14px)", borderBottom: `1px solid ${C.panelEdge}` }}>
-        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "11px clamp(16px,4vw,52px)", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", fontFamily: F.sans, fontSize: 13 }}>
-          <span style={{ color: C.goldInk, fontWeight: 600 }}>◆</span>
+      <div className="no-print u-Retirement-2" style={{ transform: showBar ? "translateY(0)" : "translateY(-100%)" }}>
+        <div className="u-Retirement-3">
+          <span className="u-Retirement-4">◆</span>
           <BarStat color={C.palette[3]} label={<span className="hide-narrow">{atToday && retired ? "Saved today" : "At retirement"}</span>} value={fmt(heroValue)} strong />
           <BarStat color={verdictFill} ink={verdict.color} label="Lasts" value={res.ok ? `to ${eff.planTo}` : `to ${depletedAge}`} />
           <span className="hide-narrow"><BarStat color={verdictFill} ink={verdict.color} label="Chance it lasts" value={succLabel} /></span>
-          <a className="tap" href="#controls" style={{ marginLeft: "auto", color: C.sub, textDecoration: "none", border: `1px solid ${C.panelEdge}`, borderRadius: 8, padding: "5px 12px", fontSize: 12, whiteSpace: "nowrap" }}>Adjust</a>
+          <a className="tap u-Retirement-5" href="#controls" >Adjust</a>
         </div>
       </div>
 
-      <div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>
+      <div className="screen-view u-Retirement-6" >
         <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} />
         <StaleNote stale={retirementStale()} what="tax rules, Social Security and Medicare figures" year={RETIREMENT_DATA_YEAR} />
 
         <PageHeader anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
-        <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 24, alignItems: "start" }} className="grid">
+        <div  className="grid u-Retirement-7">
           <ControlsSidebar applyRetState={applyRetState} hh={hh} indivTaxOpen={indivTaxOpen} n={n} personCard={personCard} plan={plan} pn={pn} resetAll={resetAll} retStateInfo={retStateInfo} setCount={setCount} setIndivTaxOpen={setIndivTaxOpen} setP={setP} setPl={setPl} showBar={showBar} totalIncome={totalIncome} />
 
-          <main style={{ minWidth: 0 }}>
-            <a href="#controls" className="mobile-only no-print m-banner" style={{ textDecoration: "none", marginBottom: 14, padding: "9px 14px", borderRadius: 999, border: `1.5px solid ${C.gold}`, background: C.goldTint, alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <span style={{ color: C.ink, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>{isExampleNumbers ? "Enter your own numbers" : "Adjust your numbers"}</span>
-              <span className="bob-arrow" style={{ color: C.goldInk, fontSize: 18, fontWeight: 700, flexShrink: 0 }}>↓</span>
+          <main className="u-Retirement-8">
+            <a href="#controls" className="mobile-only no-print m-banner u-Retirement-9" >
+              <span className="u-Retirement-10">{isExampleNumbers ? "Enter your own numbers" : "Adjust your numbers"}</span>
+              <span className="bob-arrow u-Retirement-11" >↓</span>
             </a>
-            <div className="m-basis" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
-              <span className="basis-lead" style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, fontWeight: 500 }}>Show amounts in</span>
+            <div className="m-basis u-Retirement-12" >
+              <span className="basis-lead u-Retirement-13" >Show amounts in</span>
               <BasisToggle real={real} onChange={setReal} futureSub="with inflation" />
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14, flexWrap: "wrap", fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>
+            <div className="u-Retirement-14">
               <span>Assuming</span>
-              <strong style={{ color: C.ink, fontWeight: 600 }}>{allRetiredNow ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}</strong><span className="hide-narrow">·</span>
-              <span className="hide-narrow"><strong style={{ color: C.ink, fontWeight: 600 }}>{eff.infl}% inflation</strong></span><span className="hide-narrow">·</span>
-              <strong className="hide-narrow" style={{ color: C.ink, fontWeight: 600 }}>to age {eff.planTo}</strong>
-              <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap-inline" style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, textDecoration: "underline", padding: 0, marginLeft: 2 }}>Edit</button>
+              <strong className="u-Retirement-15">{allRetiredNow ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}</strong><span className="hide-narrow">·</span>
+              <span className="hide-narrow"><strong className="u-Retirement-15">{eff.infl}% inflation</strong></span><span className="hide-narrow">·</span>
+              <strong className="hide-narrow u-Retirement-15" >to age {eff.planTo}</strong>
+              <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap-inline u-Retirement-16" >Edit</button>
             </div>
 
             <ResultCard atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartSummary={chartSummary} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} infl={infl} insight={insight} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} matchRate={matchRate} mcData={mcData} mcSims={mcSims} mcStale={mcStale} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} pin={pin} real={real} res={res} retLine={retLine} retired={retired} saveRate={saveRate} savedYr={savedYr} scrubRow={scrubRow} setOpen={setOpen} setPin={setPin} setPl={setPl} setScrub={setScrub} setView={setView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
 
-            <div className="no-print" style={{ marginTop: 12, fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, padding: "0 2px" }}>
-              This is a planning estimate, not financial or tax advice. <a href="#about" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a>
+            <div className="no-print u-Retirement-17" >
+              This is a planning estimate, not financial or tax advice. <a href="#about" className="u-Retirement-18">More in About →</a>
             </div>
-            <details className="how-to-read no-print" style={{ marginTop: 8, fontSize: 12.5, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, padding: "0 2px" }}>
-              <summary style={{ cursor: "pointer", color: C.goldInk, display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600 }}><span aria-hidden="true">ⓘ</span> How to read this</summary>
-              <div style={{ marginTop: 8, maxWidth: 760 }}>
-                <p style={{ margin: "0 0 8px" }}>At a steady return, your plan supports <strong style={{ color: C.ink }}>{fmt(lensSpend(sustain))}/yr</strong> of lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line, and a downturn right around retirement hurts more than one later, so we also test your plan across {mcSims} simulated markets. Planners target {BAR_PCT}%+ rather than 100% because small spending adjustments usually cover the worst 15%.</p>
-                <p style={{ margin: "0 0 8px" }}>Lifestyle spending is after tax and separate from healthcare (which includes Medicare’s income-related surcharges, or IRMAA), shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
-                <p style={{ margin: 0 }}>This is a planning estimate. It indexes 2027 tax and Social Security rules for inflation and assumes a steady return, a flat state tax, and no long-term-care costs. It’s an educational tool, not financial or tax advice. <a href="#about" style={{ color: C.goldInk, textDecoration: "none" }}>More in About →</a></p>
+            <details className="how-to-read no-print u-Retirement-19" >
+              <summary className="u-Retirement-20"><span aria-hidden="true">ⓘ</span> How to read this</summary>
+              <div className="u-Retirement-21">
+                <p className="u-Retirement-22">At a steady return, your plan supports <strong className="u-Retirement-23">{fmt(lensSpend(sustain))}/yr</strong> of lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line, and a downturn right around retirement hurts more than one later, so we also test your plan across {mcSims} simulated markets. Planners target {BAR_PCT}%+ rather than 100% because small spending adjustments usually cover the worst 15%.</p>
+                <p className="u-Retirement-22">Lifestyle spending is after tax and separate from healthcare (which includes Medicare’s income-related surcharges, or IRMAA), shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
+                <p className="u-Retirement-24">This is a planning estimate. It indexes 2027 tax and Social Security rules for inflation and assumes a steady return, a flat state tax, and no long-term-care costs. It’s an educational tool, not financial or tax advice. <a href="#about" className="u-Retirement-18">More in About →</a></p>
               </div>
             </details>
 

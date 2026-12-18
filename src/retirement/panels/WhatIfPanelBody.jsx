@@ -6,7 +6,7 @@ import { WhatRow } from "../parts.jsx";
 export function WhatIfPanelBody({ cap1, dplan, earliestAll, eff, lensSpend, mcSims, n, needs, nm, people, poss, setP, setPl, solversPending, spend85, succ, succLabel, target, youI }) {
   return (
     <>
-              <div style={{ fontSize: 13, color: C.sub, fontFamily: F.sans, lineHeight: 1.55, marginBottom: 6 }}>
+              <div className="u-retirement-panels-WhatIfPanelBody-1">
                 Each answer changes one thing and keeps the rest of your plan, checked against the same {mcSims} simulated markets. {succ != null && succ >= ODDS_BAR ? `Your plan is already at ${succLabel}.` : null}
               </div>
               {people.map((p, k) => (isRetiredNow(p) ? null : (

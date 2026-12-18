@@ -5,11 +5,11 @@ import { stateSummaryNote } from "../stateNote.js";
 export function AssumptionsPanelBody({ applyRetState, plan, retStateInfo, setPl }) {
   return (
     <>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0 32px" }}>
+              <div className="u-retirement-panels-AssumptionsPanelBody-1">
                 <div>
                   <Field label="Return before retirement" value={plan.rAcc} onChange={(v) => setPl({ rAcc: v })} min={1} max={12} step={0.5} suffix="%" accent={C.gold} limits={[-5, 30]}
                     warn={(v) => (v > 10 ? "Above long-run market history. Treat this as a what-if." : v < 0 ? "Negative: the account loses value each year." : null)} />
-                  <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>6% to 8% is a common planning range for a stock-heavy mix.</div>
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">6% to 8% is a common planning range for a stock-heavy mix.</div>
                 </div>
                 <div>
                   <Field label="Return in retirement" value={plan.rRet} onChange={(v) => setPl({ rRet: v })} min={1} max={10} step={0.5} suffix="%" accent={C.jade} limits={[-5, 30]}
@@ -26,14 +26,14 @@ export function AssumptionsPanelBody({ applyRetState, plan, retStateInfo, setPl 
                 </div>
                 <div>
                   <Field label="Market swings (volatility)" value={plan.vol} onChange={(v) => setPl({ vol: v })} min={0} max={25} step={1} suffix="%" accent={C.palette[3]} limits={[0, 40]} />
-                  <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>How much markets swing year to year (about 10% to 12% for a balanced mix, or 16% to 18% for all stocks). Used only for the 500 simulated markets.</div>
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">How much markets swing year to year (about 10% to 12% for a balanced mix, or 16% to 18% for all stocks). Used only for the 500 simulated markets.</div>
                 </div>
                 <div>
                   <Field label={`State income tax${retStateInfo ? ` (${retStateInfo.name})` : ""}`} value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
                     warn={(v) => (v > 10 ? "Higher than any US state’s top rate. Treat this as a what-if." : null)} />
-                  <div style={{ marginTop: -10, marginBottom: 10 }}>
+                  <div className="u-retirement-panels-AssumptionsPanelBody-3">
                     <select id="assume-state" aria-label="State in retirement (Assumptions)" value={plan.retState || ""} onChange={(e) => applyRetState(e.target.value)}
-                      style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: "7px 10px", color: C.ink, fontFamily: F.sans, fontSize: 13, cursor: "pointer", outline: "none" }}>
+                      className="u-retirement-panels-AssumptionsPanelBody-4">
                       <option value="">Select state to prefill 2026 rate…</option>
                       {RETIREMENT_STATES.map((s) => (
                         <option key={s.code} value={s.code}>
@@ -42,7 +42,7 @@ export function AssumptionsPanelBody({ applyRetState, plan, retStateInfo, setPl 
                       ))}
                     </select>
                   </div>
-                  <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 16, lineHeight: 1.5 }}>
+                  <div className="u-retirement-panels-AssumptionsPanelBody-5">
                     {retStateInfo
                       ? stateSummaryNote(retStateInfo, plan.hh === 2, plan.stateTax)
                       : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Select a state above to prefill a 2026 rate (including 0% for no-income-tax and retirement-exempt states)."}
@@ -50,11 +50,11 @@ export function AssumptionsPanelBody({ applyRetState, plan, retStateInfo, setPl 
                 </div>
                 <div>
                   <Field label="Gains in taxable accounts" value={plan.gainPct} onChange={(v) => setPl({ gainPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.steel} limits={[0, 100]} />
-                  <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>How much of today’s brokerage balance is profit (subject to capital-gains tax when sold). Leave at 25% if you’re unsure.</div>
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">How much of today’s brokerage balance is profit (subject to capital-gains tax when sold). Leave at 25% if you’re unsure.</div>
                 </div>
                 <div>
                   <Field label="Yearly spending change" value={plan.drift} onChange={(v) => setPl({ drift: v })} min={-3} max={3} step={0.5} suffix="% / yr" accent={C.jade} limits={[-5, 5]} />
-                  <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: -10, marginBottom: 16, lineHeight: 1.5 }}>How much your lifestyle spending rises or falls each year in retirement (after inflation). Retirees often spend about 1% less each year as they slow down, while healthcare rises separately.</div>
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">How much your lifestyle spending rises or falls each year in retirement (after inflation). Retirees often spend about 1% less each year as they slow down, while healthcare rises separately.</div>
                 </div>
               </div>
             </>

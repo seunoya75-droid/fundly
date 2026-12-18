@@ -13,14 +13,14 @@ class ChunkBoundary extends React.Component {
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="screen-view" style={{ maxWidth: 1180, margin: "0 auto" }}>
+      <div className="screen-view u-App-1" >
         {this.props.picker}
-        <div role="alert" style={{ fontFamily: F.sans, fontSize: 15, color: C.ink, padding: "32px 0", lineHeight: 1.6 }}>
+        <div role="alert" className="u-App-2">
           {this.state.chunk
             ? "The retirement planner couldn’t load. The site may have just been updated, or you’re offline. "
             : "Something went wrong in the retirement planner. Reload to try again, or start a fresh plan. "}
-          <button className="tap" onClick={() => location.reload()} style={{ background: C.goldInk, color: C.bg, border: "none", borderRadius: 8, padding: "9px 16px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, fontWeight: 600 }}>Reload</button>
-          {!this.state.chunk && <>{" "}<button className="tap" onClick={() => { try { const s = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; s.retirement = ""; sessionStorage.setItem("fundly-hashes", JSON.stringify(s)); } catch { /* ignore */ } location.hash = "#retirement"; location.reload(); }} style={{ background: "none", color: C.ink, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: "8px 15px", cursor: "pointer", fontFamily: F.sans, fontSize: 13, fontWeight: 600 }}>Start a fresh plan</button></>}
+          <button className="tap u-App-3" onClick={() => location.reload()} >Reload</button>
+          {!this.state.chunk && <>{" "}<button className="tap u-App-4" onClick={() => { try { const s = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; s.retirement = ""; sessionStorage.setItem("fundly-hashes", JSON.stringify(s)); } catch { /* ignore */ } location.hash = "#retirement"; location.reload(); }} >Start a fresh plan</button></>}
         </div>
       </div>
     );
@@ -73,7 +73,7 @@ function GoalPicker({ goal, onChange, theme }) {
   const dark = theme === "dark";
   return (
     <div className="no-print goal-wrap" role="radiogroup" aria-label="What are you saving for?" onKeyDown={arrowNav}>
-      <div className="goal-grid" style={{ display: "inline-flex", gap: 3, padding: 3, borderRadius: 8, background: C.goalTrack, border: `1px solid ${C.controlEdge}` }}>
+      <div className="goal-grid u-App-5" >
         {GOALS.map((g) => {
           const active = goal === g.id;
           return (
@@ -232,20 +232,12 @@ export default function App() {
 
   const picker = <GoalPicker goal={goal} onChange={pick} theme={theme} />;
   return (
-    <div className="app-root" style={{
-      minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: F.sans,
-      padding: "clamp(16px,2.8vw,32px) clamp(20px,4vw,52px) clamp(28px,4vw,52px)", backgroundImage: C.glow,
-      transition: "background-color .25s ease, color .25s ease",
-    }}>
+    <div className="app-root u-App-6" >
       <style>{baseCss()}</style>
       {shareBanner && (
-        <div role="status" className="no-print" style={{
-          maxWidth: 1180, margin: "0 auto 14px", padding: "10px 14px", borderRadius: 14,
-          background: C.panel, border: `1px solid ${C.panelEdge}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px 14px", flexWrap: "wrap",
-          fontFamily: F.sans, fontSize: 12.5, color: C.sub, lineHeight: 1.45,
-        }}>
-          <span style={{ flex: "1 1 280px" }}>
-            <strong style={{ color: C.ink }}>
+        <div role="status" className="no-print u-App-7" >
+          <span className="u-App-8">
+            <strong className="u-App-9">
               {shareBanner === "template" ? "Shared template." : shareBanner === "anon" ? "Anonymized shared plan." : "Shared plan."}
             </strong>{" "}
             {shareBanner === "template"
@@ -254,20 +246,20 @@ export default function App() {
                 ? "Names were removed, while the numbers were kept. Edit any figure freely. Everything stays in your browser."
                 : "Edit any number freely. Everything stays in your browser."}
           </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
-            <button type="button" className="tap-ctrl" onClick={startOwnPlan}
-              style={{ background: C.goldInk, border: `1px solid ${C.goldInk}`, color: C.bg, borderRadius: 8, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, fontWeight: 600, padding: "6px 12px", whiteSpace: "nowrap" }}>
+          <span className="u-App-10">
+            <button type="button" className="tap-ctrl u-App-11" onClick={startOwnPlan}
+              >
               Start your own plan
             </button>
-            <button type="button" className="tap" onClick={() => setShareBanner(null)}
-              style={{ background: "transparent", border: "none", color: C.sub, cursor: "pointer", fontFamily: F.sans, fontSize: 12.5, fontWeight: 500, padding: 0, whiteSpace: "nowrap", textDecoration: "underline" }}>
+            <button type="button" className="tap u-App-12" onClick={() => setShareBanner(null)}
+              >
               Dismiss
             </button>
           </span>
         </div>
       )}
       {goal === "retirement"
-        ? <ChunkBoundary key="rb" picker={picker}><Suspense fallback={<div className="screen-view" data-fallback="" style={{ maxWidth: 1180, margin: "0 auto" }}>{picker}<div role="status" style={{ color: C.sub, fontFamily: F.sans, fontSize: 14, padding: "40px 0" }}>Loading the retirement planner…</div></div>}>
+        ? <ChunkBoundary key="rb" picker={picker}><Suspense fallback={<div className="screen-view u-App-1" data-fallback="" >{picker}<div role="status" className="u-App-13">Loading the retirement planner…</div></div>}>
             <RetirementPlanner key={`r${rev}`} theme={theme} setTheme={setAndSaveTheme} goalPicker={picker} onPlanHash={rememberRetirement} />
           </Suspense></ChunkBoundary>
         : <CollegePlanner key={`c${rev}`} theme={theme} setTheme={setAndSaveTheme} goalPicker={picker} onPlanHash={rememberCollege} />}

@@ -9,8 +9,8 @@ export function ChildCard({ name, color, textColor = color, age, end, goal, loss
   const gap = Math.max(0, goal - end.balance);
   return (
     <div className="panel-card" style={{ flex: 1, minWidth: 240, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 22, borderTop: `3px solid ${color}` }}>
-      <div style={{ fontFamily: F.serif, fontSize: 18, color: textColor, marginBottom: 4 }}>{name}</div>
-      <div style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans, marginBottom: 16 }}>
+      <div className="u-college-ChildCard-1" style={{ color: textColor }}>{name}</div>
+      <div className="u-college-ChildCard-2">
         {years > 0 ? `${years} year${years === 1 ? "" : "s"} of growth left` : "already 18"}
       </div>
       <Row label="Balance at 18" value={fmt(end.balance)} bold color={C.ink} />
@@ -19,18 +19,18 @@ export function ChildCard({ name, color, textColor = color, age, end, goal, loss
         ? <Row label="Compound growth" value={`${fmt(end.interest)} · ${share.toFixed(0)}%`} color={textColor} />
         : <Row label={lossLabel} value={fmt(-end.interest)} color={C.roseInk} />}
       {goal > 0 && (
-        <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.panelEdge}` }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontFamily: F.sans, marginBottom: 8 }}>
-            <span style={{ color: C.sub }}>Goal progress</span>
-            <span style={{ color: metGoal ? C.jadeInk : textColor, fontFamily: F.mono, fontWeight: 600 }}>
+        <div className="u-college-ChildCard-3">
+          <div className="u-college-ChildCard-4">
+            <span className="u-college-ChildCard-5">Goal progress</span>
+            <span className="u-college-ChildCard-6" style={{ color: metGoal ? C.jadeInk : textColor }}>
               {metGoal ? "✓ goal reached" : `${Math.min(99, Math.floor(goalPct))}% there`}
             </span>
           </div>
-          <div style={{ height: 6, background: C.bg, borderRadius: 99, overflow: "hidden" }}>
-            <div style={{ width: `${goalPct}%`, height: "100%", background: metGoal ? C.jade : color, transition: "width .3s" }} />
+          <div className="u-college-ChildCard-7">
+            <div className="u-college-ChildCard-8" style={{ width: `${goalPct}%`, background: metGoal ? C.jade : color }} />
           </div>
           {!metGoal && (
-            <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginTop: 6 }}>
+            <div className="u-college-ChildCard-9">
               {fmt(gap)} to go toward the {fmt(goal)} goal
             </div>
           )}

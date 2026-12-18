@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
+import { sharedCss } from "./styles/shared.css.js";
+import { collegeCss } from "./styles/college.css.js";
+import { retirementCss } from "./styles/retirement.css.js";
 
 // Shared design system for every Fundly planner: themes, type, money formatting and UI atoms.
 // Two themes. Series palettes are each validated colorblind-safe for their surface
@@ -97,12 +100,12 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
   };
   const note = warn ? warn(value) : null;
   return (
-    <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
-        <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
-        {hint && <span style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, fontStyle: "italic", textAlign: "right" }}>{hint}</span>}
+    <div className="u-ui-1" style={{ opacity: disabled ? 0.55 : 1 }}>
+      <div className="u-ui-2">
+        <span className="u-ui-3">{label}</span>
+        {hint && <span className="u-ui-4">{hint}</span>}
         {limits ? (
-          <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+          <span className="u-ui-5">
             <input className="num-edit" type="text" inputMode={allowDec ? "decimal" : "numeric"} disabled={disabled}
               aria-label={`${who ? who + " — " : ""}${label} (type a value)`}
               value={draft ?? String(value)}
@@ -127,7 +130,7 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
               style={{ width: `${Math.max(2.6, (draft ?? String(value)).length + 0.8)}ch` }} />{suffix}
           </span>
         ) : (
-          <span style={{ fontFamily: F.mono, fontSize: 15, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
+          <span className="u-ui-6">
             {suffix === "$" ? "$" + value.toLocaleString() : value + (suffix || "")}
           </span>
         )}
@@ -135,8 +138,8 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
       <input type="range" min={min} max={max} step={step} value={value} disabled={disabled}
         aria-label={who ? `${who} — ${label}` : label}
         onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
-        style={{ width: "100%", accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
-      {note && <div role="status" style={{ fontSize: 12, color: C.warnInk, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>{note}</div>}
+        className="u-ui-7" style={{ accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />
+      {note && <div role="status" className="u-ui-8">{note}</div>}
     </div>
   );
 }
@@ -197,20 +200,19 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
     }
   };
   return (
-    <div style={{ marginBottom: 20, opacity: disabled ? 0.55 : 1 }}>
-      <div style={{ marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-        <span style={{ fontSize: 12.5, color: C.sub, fontFamily: F.sans }}>{label}</span>
-        {hint && <span style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, fontStyle: "italic" }}>{hint}</span>}
+    <div className="u-ui-1" style={{ opacity: disabled ? 0.55 : 1 }}>
+      <div className="u-ui-9">
+        <span className="u-ui-3">{label}</span>
+        {hint && <span className="u-ui-10">{hint}</span>}
       </div>
-      <div style={{ display: "flex", alignItems: "center", background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: "9px 12px" }}>
-        <span style={{ color: C.sub, fontFamily: F.mono, fontSize: 15, marginRight: 4 }}>$</span>
+      <div className="u-ui-11">
+        <span className="u-ui-12">$</span>
         <input
           ref={ref} type="text" inputMode="decimal" disabled={disabled}
           aria-label={who ? `${who} — ${label}` : label}
           value={draft ?? (value ? value.toLocaleString("en-US") : "")} placeholder="0"
           onChange={handleType} onKeyDown={handleKeyDown} onBlur={() => setDraft(null)}
-          style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none",
-            color: C.ink, fontFamily: F.mono, fontSize: 15, fontVariantNumeric: "tabular-nums" }}
+          className="u-ui-13"
         />
       </div>
       {!noSlider && <input type="range" min={0} max={sliderMax} step={step} value={Math.min(value, sliderMax)} disabled={disabled}
@@ -218,7 +220,7 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
         onChange={(e) => { setDraft(null); onChange(Number(e.target.value)); }}
         onPointerDown={() => setFrozenMax(sliderMax)} onPointerUp={() => setFrozenMax(null)} onPointerCancel={() => setFrozenMax(null)}
         onFocus={() => setFrozenMax(sliderMax)} onBlur={() => setFrozenMax(null)}
-        style={{ width: "100%", marginTop: 10, accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />}
+        className="u-ui-14" style={{ accentColor: accent, cursor: disabled ? "not-allowed" : "pointer", "--thumb": accent }} />}
     </div>
   );
 }
@@ -230,12 +232,7 @@ export function LockRow({ on, color, need, onClick, disabled, text }) {
       ? `✓ locked (${fmt(need)}/mo hits this goal)`
       : `lock to hit goal · needs ${fmt(need)}/mo`;
   return (
-    <button className="tap-ctrl" onClick={onClick} disabled={disabled} role="switch" aria-checked={!!on} style={{
-      marginTop: -4, marginBottom: 4, width: "100%", display: "flex", alignItems: "center", gap: 8,
-      background: "transparent", border: "none", cursor: disabled ? "not-allowed" : "pointer",
-      color: disabled ? C.sub : (on ? color : C.sub), fontFamily: F.sans, fontSize: 12.5,
-      padding: "4px 0", opacity: disabled ? 0.5 : 1, textAlign: "left",
-    }}>
+    <button className="tap-ctrl u-ui-15" onClick={onClick} disabled={disabled} role="switch" aria-checked={!!on} style={{ cursor: disabled ? "not-allowed" : "pointer", color: disabled ? C.sub : (on ? color : C.sub), opacity: disabled ? 0.5 : 1 }}>
       <span className="sw-track" style={{ width: 32, height: 18, borderRadius: 999, background: on ? color : C.panelEdge, border: `1px solid ${on ? color : C.controlEdge}`, position: "relative", transition: ".2s", flexShrink: 0, boxSizing: "border-box" }}>
         <span className="sw-knob" style={{ position: "absolute", top: 2, left: on ? 16 : 2, width: 12, height: 12, borderRadius: "50%", background: on ? C.bg : C.ink, border: "1px solid transparent", transition: ".2s", boxSizing: "border-box" }} />
       </span>
@@ -286,30 +283,30 @@ export function ShareMenu({ exactUrl, anonUrl, templateUrl, shareTitle = "My Fun
   const filled = (!!copiedMode && copiedMode !== "failed") || primary;
   const itemStyle = { width: "100%", textAlign: "left", background: "transparent", border: "none", color: C.ink, cursor: "pointer", fontFamily: F.sans, padding: "10px 12px", borderRadius: 8, display: "block" };
   return (
-    <div ref={wrapRef} data-share-menu style={{ position: "relative" }}>
+    <div ref={wrapRef} data-share-menu className="u-ui-16">
       <button ref={btnRef} className="tap-ctrl" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
         style={{ background: copiedMode && copiedMode !== "failed" ? C.jadeInk : filled ? C.goldInk : "transparent", border: `1px solid ${copiedMode && copiedMode !== "failed" ? C.jadeInk : filled ? C.goldInk : C.controlEdge}`, color: filled ? C.bg : C.ink, borderRadius: 8, padding: "9px 14px", cursor: "pointer", fontWeight: 600, fontFamily: F.sans, fontSize: 13, whiteSpace: "nowrap", transition: ".15s" }}>
         {label}
       </button>
       {open && (
-        <div role="menu" aria-label="Share options" className="drop-menu" onKeyDown={(e) => menuKeys(e, () => setOpen(false))}
-          style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", background: C.panel, border: `1px solid ${C.controlEdge}`, borderRadius: 14, padding: 6, width: 286, maxWidth: "calc(100vw - 24px)", zIndex: 45, boxShadow: "0 12px 30px rgba(0,0,0,.4)" }}>
+        <div role="menu" aria-label="Share options" className="drop-menu u-ui-17" onKeyDown={(e) => menuKeys(e, () => setOpen(false))}
+          >
           <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(exactUrl, "exact")} style={itemStyle}
             onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-            <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Copy full plan link</span>
-            <span style={{ display: "block", fontSize: 12, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>For a partner or advisor · includes names &amp; numbers</span>
+            <span className="u-ui-18">Copy full plan link</span>
+            <span className="u-ui-19">For a partner or advisor · includes names &amp; numbers</span>
           </button>
           <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(anonUrl, "anon")} style={itemStyle}
             onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-            <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Copy anonymized link</span>
-            <span style={{ display: "block", fontSize: 12, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>For forums or peers · strips names, keeps numbers</span>
+            <span className="u-ui-18">Copy anonymized link</span>
+            <span className="u-ui-19">For forums or peers · strips names, keeps numbers</span>
           </button>
           <button role="menuitem" tabIndex={-1} onClick={() => copyUrl(templateUrl, "template")} style={itemStyle}
             onMouseEnter={(e) => (e.currentTarget.style.background = C.bg)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-            <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Copy blank template</span>
-            <span style={{ display: "block", fontSize: 12, color: C.sub, marginTop: 2, lineHeight: 1.35 }}>Strips names, balances &amp; income · keeps setup only</span>
+            <span className="u-ui-18">Copy blank template</span>
+            <span className="u-ui-19">Strips names, balances &amp; income · keeps setup only</span>
           </button>
-          <div style={{ margin: "4px 6px 2px", padding: "7px 6px 2px", borderTop: `1px solid ${C.panelEdge}`, fontSize: 12, color: C.sub, lineHeight: 1.4 }}>
+          <div className="u-ui-20">
             Your plan lives in the link itself, not on our servers. Anyone with the link can see the figures inside it.
           </div>
         </div>
@@ -349,7 +346,7 @@ export function menuKeys(e, close) {
 export function Chevron({ open }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-      style={{ color: C.sub, flexShrink: 0, transition: "transform .2s", transform: open ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>
+      className="u-ui-21" style={{ transform: open ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>
   );
 }
 
@@ -372,12 +369,12 @@ export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
       fontFamily: F.sans, transition: ".15s", display: "flex", flexDirection: "column",
       alignItems: "center", gap: 1, lineHeight: 1.15,
     }}>
-      <span style={{ fontSize: 13, fontWeight: active ? 600 : 500 }}>{label}</span>
-      <span style={{ fontSize: 11, opacity: active ? 0.9 : 1, fontWeight: 400 }}>{sub}</span>
+      <span className="u-ui-22" style={{ fontWeight: active ? 600 : 500 }}>{label}</span>
+      <span className="u-ui-23" style={{ opacity: active ? 0.9 : 1 }}>{sub}</span>
     </button>
   );
   return (
-    <div className="basis-toggle" style={{ display: "inline-grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", width: 208, boxSizing: "border-box", gap: 2, background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: 3 }}>
+    <div className="basis-toggle u-ui-24" >
       {opt("Future $", futureSub, !real, () => onChange(false))}
       {opt("Today’s $", "today’s value", real, () => onChange(true))}
     </div>
@@ -387,21 +384,21 @@ export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
 export function SectionGroup({ label, children, className = "" }) {
   return (
     <section className={`no-print ${className}`.trim()} style={{ marginTop: 26 }}>
-      <div className="group-label" style={{ marginBottom: 8, paddingLeft: 2, fontFamily: F.sans, fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase", color: C.sub, fontWeight: 600 }}>{label}</div>
+      <div className="group-label u-ui-25" >{label}</div>
       {children}
     </section>
   );
 }
 
 export function HeroContext({ children }) {
-  return <div style={{ marginTop: 5, fontFamily: F.sans, fontSize: 12.5, color: C.sub, lineHeight: 1.4 }}>{children}</div>;
+  return <div className="u-ui-26">{children}</div>;
 }
 
 export function ChartTabs({ label = "Show", ariaLabel, options, value, onChange }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 6px 2px", flexWrap: "wrap" }}>
-      <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, textTransform: "uppercase", letterSpacing: ".06em" }}>{label}</span>
-      <div role="tablist" aria-label={ariaLabel} onKeyDown={arrowNav} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, padding: 3, flexWrap: "wrap" }}>
+    <div className="u-ui-27">
+      <span className="u-ui-28">{label}</span>
+      <div role="tablist" aria-label={ariaLabel} onKeyDown={arrowNav} className="u-ui-29">
         {options.map((option) => {
           const active = value === option.value;
           return (
@@ -411,7 +408,7 @@ export function ChartTabs({ label = "Show", ariaLabel, options, value, onChange 
                 color: active ? C.ink : C.sub, background: active ? C.panel : "transparent",
                 border: `1px solid ${active ? C.panelEdge : "transparent"}`, boxShadow: active ? "0 1px 2px rgba(0,0,0,.07)" : "none",
                 borderRadius: 999, padding: "6px 13px", cursor: "pointer", transition: "background .15s, color .15s, box-shadow .15s" }}>
-              {option.color && <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: option.color, flexShrink: 0 }} />}
+              {option.color && <span aria-hidden="true" className="u-ui-30" style={{ background: option.color }} />}
               {option.label}
             </button>
           );
@@ -423,34 +420,34 @@ export function ChartTabs({ label = "Show", ariaLabel, options, value, onChange 
 
 export function BarStat({ color, ink = color, label, value, strong }) {
   return (
-    <span style={{ display: "flex", alignItems: "baseline", gap: 7, minWidth: 0 }}>
-      <span style={{ width: 8, height: 8, borderRadius: 2, background: color, flexShrink: 0, alignSelf: "center" }} />
-      <span style={{ color: C.sub, fontSize: 12, fontFamily: F.sans }}>{label}</span>
-      <span style={{ color: strong ? C.ink : ink, fontWeight: strong ? 600 : 500, fontFamily: F.mono, fontVariantNumeric: "tabular-nums" }}>{value}</span>
+    <span className="u-ui-31">
+      <span className="u-ui-32" style={{ background: color }} />
+      <span className="u-ui-33">{label}</span>
+      <span className="u-ui-34" style={{ color: strong ? C.ink : ink, fontWeight: strong ? 600 : 500 }}>{value}</span>
     </span>
   );
 }
 
 export function Step({ n, color, title, children }) {
   return (
-    <div className="panel-card" style={{ flex: 1, minWidth: 240, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "24px 24px 26px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+    <div className="panel-card u-ui-35" >
+      <div className="u-ui-36">
         <span style={{ width: 32, height: 32, borderRadius: "50%", border: `1.5px solid ${color}`, color, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.mono, fontSize: 14, fontWeight: 600, flexShrink: 0 }}>{n}</span>
-        <span style={{ fontFamily: F.serif, fontSize: 18, color: C.ink }}>{title}</span>
+        <span className="u-ui-37">{title}</span>
       </div>
-      <p style={{ margin: 0, fontSize: 14, color: C.sub, lineHeight: 1.6 }}>{children}</p>
+      <p className="u-ui-38">{children}</p>
     </div>
   );
 }
 
 export function SectionLabel({ children, color }) {
-  return <div style={{ fontFamily: F.serif, fontSize: 16, color, marginBottom: 16 }}>{children}</div>;
+  return <div className="u-ui-39" style={{ color }}>{children}</div>;
 }
 
 export function Legend({ color, label, dashed }) {
   return (
-    <span style={{ display: "flex", alignItems: "center", gap: 8, color: C.sub }}>
-      <span style={{ width: 14, height: 3, background: dashed ? "transparent" : color, borderTop: dashed ? `2px dashed ${color}` : "none", borderRadius: 2 }} />
+    <span className="u-ui-40">
+      <span className="u-ui-41" style={{ background: dashed ? "transparent" : color, borderTop: dashed ? `2px dashed ${color}` : "none" }} />
       {label}
     </span>
   );
@@ -458,9 +455,9 @@ export function Legend({ color, label, dashed }) {
 
 export function Row({ label, value, color, bold }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", borderBottom: `1px solid ${C.panelEdge}` }}>
-      <span style={{ fontSize: 13, color: C.sub, fontFamily: F.sans }}>{label}</span>
-      <span style={{ fontFamily: F.mono, fontSize: 14, color, fontWeight: bold ? 600 : 400, fontVariantNumeric: "tabular-nums" }}>{value}</span>
+    <div className="u-ui-42">
+      <span className="u-ui-43">{label}</span>
+      <span className="u-ui-44" style={{ color, fontWeight: bold ? 600 : 400 }}>{value}</span>
     </div>
   );
 }
@@ -468,19 +465,19 @@ export function Row({ label, value, color, bold }) {
 // ── Shell pieces shared by every planner ─────────────────
 export function TopNav({ theme, setTheme, goalPicker }) {
   return (
-    <div className="no-print topbar" style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 24 }}>
-      <a className="tap brand-link" href="/" aria-label="Fundly home" style={{ color: C.goldInk, fontWeight: 600, fontFamily: F.mono, fontSize: 13, textDecoration: "none", whiteSpace: "nowrap" }}>◆ FUNDLY</a>
-      {goalPicker && <span className="nav-sep" aria-hidden="true" style={{ width: 1, height: 18, background: C.panelEdge, flexShrink: 0 }} />}
+    <div className="no-print topbar u-ui-45" >
+      <a className="tap brand-link u-ui-46" href="/" aria-label="Fundly home" >◆ FUNDLY</a>
+      {goalPicker && <span className="nav-sep u-ui-47" aria-hidden="true"  />}
       {goalPicker}
-      <nav className="tapnav" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 20, fontFamily: F.sans, fontSize: 13, flexWrap: "nowrap" }}>
-        <a className="tap" href="#how" style={{ color: C.sub, textDecoration: "none", whiteSpace: "nowrap" }}>How it works</a>
-        <a className="tap" href="#about" style={{ color: C.sub, textDecoration: "none", whiteSpace: "nowrap" }}>About</a>
-        <button className="theme-btn" onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+      <nav className="tapnav u-ui-48" >
+        <a className="tap u-ui-49" href="#how" >How it works</a>
+        <a className="tap u-ui-49" href="#about" >About</a>
+        <button className="theme-btn u-ui-50" onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
           aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
           title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
           onMouseEnter={(e) => { e.currentTarget.style.background = C.bg; e.currentTarget.style.borderColor = C.gold; e.currentTarget.style.color = C.goldInk; }}
           onMouseLeave={(e) => { e.currentTarget.style.background = C.panel; e.currentTarget.style.borderColor = C.controlEdge; e.currentTarget.style.color = C.ink; }}
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 8, border: `1px solid ${C.controlEdge}`, background: C.panel, color: C.ink, cursor: "pointer", flexShrink: 0, boxShadow: "0 1px 2px rgba(0,0,0,.05)", transition: "background .15s, border-color .15s, color .15s" }}>
+          >
           {theme === "light" ? (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
           ) : (
@@ -667,15 +664,14 @@ export function baseCss() {
           .stat-strip{ grid-template-columns: 1fr !important; }
           .head-actions > div:first-child{ gap: 8px !important; }
         }
-  `;
+  ${sharedCss(C, F)}${collegeCss(C, F)}${retirementCss(C, F)}`;
 }
 
 // Shown when the hand-maintained tax or cost tables have outlived their year (see src/dataFreshness.js).
 export function StaleNote({ stale, what, year }) {
   if (!stale) return null;
   return (
-    <div role="note" className="no-print" style={{ margin: "0 0 18px", maxWidth: 640, padding: "10px 14px", borderRadius: 14, border: `1px solid ${C.warn}`,
-      background: C.goldTint, fontFamily: F.sans, fontSize: 13, color: C.ink, lineHeight: 1.5 }}>
+    <div role="note" className="no-print u-ui-51" >
       <strong>Numbers may be out of date.</strong> This calculator’s {what} are for {year}. Newer figures haven’t been loaded yet, so treat results as rough until they are.
     </div>
   );

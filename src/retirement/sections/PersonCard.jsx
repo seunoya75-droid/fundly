@@ -27,17 +27,17 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         : { marginTop: 16, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
         {n === 2 && (
           <>
-            <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 14 }}>
-              <span style={{ width: 9, height: 9, borderRadius: "50%", background: col, flexShrink: 0 }} />
-              <span style={{ fontFamily: F.serif, fontSize: 17, color: C.ink, fontWeight: 600 }}>{who}</span>
+            <div className="u-retirement-sections-PersonCard-1">
+              <span className="u-retirement-sections-PersonCard-2" style={{ background: col }} />
+              <span className="u-retirement-sections-PersonCard-3">{who}</span>
             </div>
             <input type="text" value={p.name} maxLength={NAME_MAX} aria-label={`Person ${i + 1} name`} placeholder={i === 0 ? "Your name (optional)" : "Partner’s name (optional)"}
               onChange={(e) => setP(i, { name: e.target.value })}
-              style={{ width: "100%", boxSizing: "border-box", background: C.bg, border: `1px solid ${C.controlEdge}`, borderRadius: 8, padding: "10px 12px", color: C.ink, fontFamily: F.sans, fontSize: 14, marginBottom: 18, outline: "none" }} />
+              className="u-retirement-sections-PersonCard-4" />
           </>
         )}
         <Field who={who} label="Current age" value={p.age} onChange={(v) => setP(i, { age: v })} min={20} max={retiredNow ? 85 : 70} step={1} suffix=" yrs" accent={col} limits={[18, 85]} />
-        <div style={{ marginBottom: 18 }}>
+        <div className="u-retirement-sections-PersonCard-5">
           <Seg label={`${who} — working or retired`} value={retiredNow ? "ret" : "work"} accent={col} ink={C.ink} tint={C.neutralTint}
             onChange={(v) => {
               setP(i, v === "ret" ? { retAge: p.age } : { retAge: p.age < 67 ? Math.max(67, p.age + 1) : Math.min(Math.max(80, p.age + 1), p.age + 1) });
@@ -51,9 +51,9 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
           <>
             <CurrencyInput who={who} label={retiredNow ? "Final salary" : "Salary today"} hint={retiredNow ? "only used to estimate Social Security" : "before tax, per year"} value={p.income} onChange={(v) => setP(i, { income: v })} base={250000} step={1000} accent={col} />
             {retiredNow && (
-              <div style={{ marginTop: -12, marginBottom: 16 }}>
-                <button type="button" className="tap" onClick={() => { setP(i, { ssMode: "manual" }); setSsOpen((o) => ({ ...o, [ssKey]: true })); }}
-                  style={{ background: "transparent", border: "none", padding: 0, color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline", textAlign: "left" }}>
+              <div className="u-retirement-sections-PersonCard-6">
+                <button type="button" className="tap u-retirement-sections-PersonCard-7" onClick={() => { setP(i, { ssMode: "manual" }); setSsOpen((o) => ({ ...o, [ssKey]: true })); }}
+                  >
                   Know your monthly Social Security check? Enter it instead →
                 </button>
               </div>
@@ -61,16 +61,16 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
           </>
         )}
 
-        <div style={{ height: 1, background: C.panelEdge, margin: "6px 0 16px" }} />
-        <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, letterSpacing: ".08em", textTransform: "uppercase", fontWeight: 600, marginBottom: 12 }}>Saved so far</div>
+        <div className="u-retirement-sections-PersonCard-8" />
+        <div className="u-retirement-sections-PersonCard-9">Saved so far</div>
         <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setP(i, { preTax: v })} base={1000000} step={5000} accent={C.palette[3]} noSlider />
         {p.retAge >= 55 && p.retAge < 60 && <CurrencyInput who={who} label="Of that, eligible current-employer 401(k) / 403(b)" hint="Rule of 55 eligible balance, counted first; included above" value={p.rule55 || 0} onChange={(v) => setP(i, { rule55: v })} base={p.preTax || 100000} step={2500} accent={C.palette[3]} noSlider />}
         <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setP(i, { roth: v })} base={500000} step={2500} accent={C.palette[1]} noSlider />
         {n === 1 && <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setP(i, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />}
 
         {!retiredNow && <>
-        <div style={{ height: 1, background: C.panelEdge, margin: "6px 0 16px" }} />
-        <div style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, letterSpacing: ".08em", textTransform: "uppercase", fontWeight: 600, marginBottom: 12 }}>Saving from now</div>
+        <div className="u-retirement-sections-PersonCard-8" />
+        <div className="u-retirement-sections-PersonCard-9">Saving from now</div>
         <Field who={who} label="401(k) / 403(b) contribution" value={shownDef} onChange={(v) => setP(i, { defPct: v })} min={0} max={40} step={1} suffix="% of pay" accent={col} limits={[0, 100]} disabled={lockedOn} decimal
           warn={() => (defAnnual > cap
             ? `That’s ${fmt(defAnnual)}/yr, which is over the ${fmt(cap)} 2027 limit for your age. The excess is still saved in a taxable account.`
@@ -78,33 +78,33 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
               ? `Contributing ${shownDef}% only captures ${shownDef}% of your ${p.matchPct}% match. If your employer’s ${p.matchPct}% is automatic, switch it under More saving options.`
               : null)} />
         {need === null
-          ? <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, marginBottom: 8 }}>{needTxt}.</div>
+          ? <div className="u-retirement-sections-PersonCard-10">{needTxt}.</div>
           : (
             <>
               <LockRow on={lockedOn} color={pink(i)} need={need?.monthly ?? 0} onClick={() => setP(i, { lock: !p.lock })} disabled={(need?.monthly === 0 || need === undefined) && !p.lock} text={needTxt} />
               {lockedOn && shownOther > 0 && (
-                <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, margin: "0 0 8px 40px", lineHeight: 1.45 }}>
-                  Split: <span style={{ fontFamily: F.mono, color: C.ink }}>{fmt(defMo)}/mo</span> in 401(k) ({shownDef}%) + <span style={{ fontFamily: F.mono, color: C.ink }}>{fmt(shownOther)}/mo</span> in other saving.
+                <div className="u-retirement-sections-PersonCard-11">
+                  Split: <span className="u-retirement-sections-PersonCard-12">{fmt(defMo)}/mo</span> in 401(k) ({shownDef}%) + <span className="u-retirement-sections-PersonCard-12">{fmt(shownOther)}/mo</span> in other saving.
                 </div>
               )}
             </>
           )}
-        <button onClick={() => setSsOpen((o) => ({ ...o, [ssKey + "more"]: !o[ssKey + "more"] }))} aria-expanded={!!ssOpen[ssKey + "more"]} className="tap"
-          style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: "transparent", border: "none", cursor: "pointer", padding: "4px 0 8px", textAlign: "left", fontFamily: F.sans, fontSize: 13, color: C.goldInk, fontWeight: 600 }}>
+        <button onClick={() => setSsOpen((o) => ({ ...o, [ssKey + "more"]: !o[ssKey + "more"] }))} aria-expanded={!!ssOpen[ssKey + "more"]} className="tap u-retirement-sections-PersonCard-13"
+          >
           <span>More saving options</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6, color: C.sub, fontWeight: 400, fontSize: 12 }}>{!ssOpen[ssKey + "more"] && [p.matchPct > 0 && `${p.matchPct}% ${p.matchMode === "auto" ? "auto" : "match"}`, p.rothShare > 0 && `${p.rothShare}% Roth`, shownOther > 0 && `${fmt(shownOther)}/mo other`].filter(Boolean).join(" · ") || (!ssOpen[ssKey + "more"] ? "none set" : "")}<Chevron open={!!ssOpen[ssKey + "more"]} /></span>
+          <span className="u-retirement-sections-PersonCard-14">{!ssOpen[ssKey + "more"] && [p.matchPct > 0 && `${p.matchPct}% ${p.matchMode === "auto" ? "auto" : "match"}`, p.rothShare > 0 && `${p.rothShare}% Roth`, shownOther > 0 && `${fmt(shownOther)}/mo other`].filter(Boolean).join(" · ") || (!ssOpen[ssKey + "more"] ? "none set" : "")}<Chevron open={!!ssOpen[ssKey + "more"]} /></span>
         </button>
         {ssOpen[ssKey + "more"] && <div>
-        <label style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: "0 0 14px", fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.45, cursor: "pointer" }}>
+        <label className="u-retirement-sections-PersonCard-15">
           <input type="checkbox" checked={!!p.saverMatchEligible} onChange={(e) => setP(i, { saverMatchEligible: e.target.checked })} aria-label={`${who} — Assume Saver’s Match eligibility`} />
           <span>Include 2027 Saver’s Match if eligible (18+, not a student or dependent; up to $1,000 for {who})</span>
         </label>
         <Field who={who} label="Employer contribution" value={p.matchPct} onChange={(v) => setP(i, { matchPct: v })} min={0} max={10} step={0.5} suffix="% of pay" accent={col} limits={[0, 30]} />
         {p.matchPct > 0 && (
-          <div style={{ margin: "-6px 0 18px" }}>
+          <div className="u-retirement-sections-PersonCard-16">
             <Seg label={`${who} — employer contribution type`} value={p.matchMode || "match"} onChange={(v) => setP(i, { matchMode: v })} accent={col} ink={C.ink} tint={C.neutralTint}
               options={[{ v: "match", l: "Match" }, { v: "auto", l: "Automatic" }]} />
-            <div style={{ fontSize: 12, color: p.matchMode !== "auto" && shownDef < p.matchPct ? C.goldInk : C.sub, fontFamily: F.sans, marginTop: 6, lineHeight: 1.45 }}>
+            <div className="u-retirement-sections-PersonCard-17" style={{ color: p.matchMode !== "auto" && shownDef < p.matchPct ? C.goldInk : C.sub }}>
               {p.matchMode === "auto"
                 ? "Non-elective: paid as a % of pay even if you contribute 0%."
                 : shownDef < p.matchPct
@@ -116,9 +116,9 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         <Field who={who} label="Roth share of contribution" value={p.rothShare} onChange={(v) => setP(i, { rothShare: v })} min={0} max={100} step={10} suffix="%" accent={C.palette[1]} limits={[0, 100]} />
         <CurrencyInput who={who} label="Other saving, per month" hint="IRA or brokerage" value={shownOther} onChange={(v) => setP(i, { otherMo: v })} base={2000} step={25} accent={col} disabled={lockedOn} />
         {lockedOn && (
-          <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, margin: "-12px 0 14px", lineHeight: 1.45 }}>
+          <div className="u-retirement-sections-PersonCard-18">
             {shownOther > 0
-              ? <>Locked overflow above your {fmt(defMo)}/mo 401(k) ({fmt(defMo)} + {fmt(shownOther)} = <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(need.monthly)}/mo</strong> total).</>
+              ? <>Locked overflow above your {fmt(defMo)}/mo 401(k) ({fmt(defMo)} + {fmt(shownOther)} = <strong className="u-retirement-sections-PersonCard-19">{fmt(need.monthly)}/mo</strong> total).</>
               : <>Locked at $0 because {fmt(need.monthly)}/mo fits inside your 401(k) limit.</>}
           </div>
         )}
@@ -129,37 +129,37 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         </div>}
         </>}
 
-        <div style={{ height: 1, background: C.panelEdge, margin: "20px 0 14px" }} />
-        <button className="tap-ctrl" onClick={() => setSsOpen((o) => ({ ...o, [ssKey]: !o[ssKey] }))} aria-expanded={!!ssOpen[ssKey]}
-          style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: "transparent", border: "none", cursor: "pointer", padding: 0, textAlign: "left" }}>
-          <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub, letterSpacing: ".08em", textTransform: "uppercase", fontWeight: 600 }}>Social Security &amp; pension</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            {!ssOpen[ssKey] && <span style={{ fontFamily: F.mono, fontSize: 12, color: C.ink }}>{fmt(ssMonthly)}/mo {collecting ? "now" : `at ${res.ssStart[i]}`}</span>}
+        <div className="u-retirement-sections-PersonCard-20" />
+        <button className="tap-ctrl u-retirement-sections-PersonCard-21" onClick={() => setSsOpen((o) => ({ ...o, [ssKey]: !o[ssKey] }))} aria-expanded={!!ssOpen[ssKey]}
+          >
+          <span className="u-retirement-sections-PersonCard-22">Social Security &amp; pension</span>
+          <span className="u-retirement-sections-PersonCard-23">
+            {!ssOpen[ssKey] && <span className="u-retirement-sections-PersonCard-24">{fmt(ssMonthly)}/mo {collecting ? "now" : `at ${res.ssStart[i]}`}</span>}
             <Chevron open={!!ssOpen[ssKey]} />
           </span>
         </button>
         {ssOpen[ssKey] && (
-          <div style={{ marginTop: 14 }}>
+          <div className="u-retirement-sections-PersonCard-25">
             <Seg label={`${who} — how to set Social Security`} value={p.ssMode} onChange={(v) => setP(i, { ssMode: v })} accent={col} ink={C.ink} tint={C.neutralTint}
               options={[{ v: "est", l: "Estimate from salary" }, { v: "manual", l: "I have my SSA figure" }]} />
-            <div style={{ height: 14 }} />
+            <div className="u-retirement-sections-PersonCard-26" />
             {p.ssMode === "manual"
               ? (collecting
                 ? <CurrencyInput who={who} label="Your monthly check now" hint="total, incl. any spousal part" value={Math.round(p.ssPia * claimFactor(Math.min(70, Math.max(62, p.claimAge))))} onChange={(v) => setP(i, { ssPia: Math.min(12000, v / claimFactor(Math.min(70, Math.max(62, p.claimAge)))) })} base={6000} step={25} accent={col} />
                 : <CurrencyInput who={who} label="Monthly benefit at age 67" hint="from ssa.gov, today’s $" value={p.ssPia} onChange={(v) => setP(i, { ssPia: Math.min(12000, v) })} base={5000} step={25} accent={col} />)
-              : <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, marginBottom: 14 }}>Estimated benefit at 67: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(res.pia[i])}/mo</strong> in today’s $, from your pay. Have a statement from ssa.gov? Switch above to use it.</div>}
+              : <div className="u-retirement-sections-PersonCard-27">Estimated benefit at 67: <strong className="u-retirement-sections-PersonCard-19">{fmt(res.pia[i])}/mo</strong> in today’s $, from your pay. Have a statement from ssa.gov? Switch above to use it.</div>}
             {p.ssMode === "est" && <Field who={who} label="Years of covered earnings" value={p.ssYears} onChange={(v) => setP(i, { ssYears: v })} min={0} max={35} step={1} suffix="yrs" accent={col} limits={[0, 35]} hint="Salary estimate; SSA averages 35 years, with zeros for missing years." />}
             <Field who={who} label={collecting ? "Started Social Security at" : "Claim Social Security at"} value={p.claimAge} onChange={(v) => setP(i, { claimAge: v })} min={62} max={70} step={1} suffix=" yrs" accent={col} limits={[62, 70]} />
-            <div style={{ fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5, margin: "-8px 0 16px" }}>
+            <div className="u-retirement-sections-PersonCard-28">
               {collecting
-                ? <>Already collecting since {res.ssStart[i]}: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(ssMonthly)}/mo</strong> in today’s $ ({Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount), rising with inflation.</>
-                : <>Starts at {res.ssStart[i]}{res.ssStart[i] !== p.claimAge ? (res.ssStart[i] < p.retAge ? " (earnings test ends at 67)" : " (not before you stop working)") : ""}: <strong style={{ color: C.ink, fontFamily: F.mono }}>{fmt(ssMonthly)}/mo</strong> in today’s ${claimFactor(res.ssStart[i]) !== 1 ? <> ({Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount)</> : null}.{p.age >= 62 ? ` Already collecting? Set the age you started.` : ""}</>}
+                ? <>Already collecting since {res.ssStart[i]}: <strong className="u-retirement-sections-PersonCard-19">{fmt(ssMonthly)}/mo</strong> in today’s $ ({Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount), rising with inflation.</>
+                : <>Starts at {res.ssStart[i]}{res.ssStart[i] !== p.claimAge ? (res.ssStart[i] < p.retAge ? " (earnings test ends at 67)" : " (not before you stop working)") : ""}: <strong className="u-retirement-sections-PersonCard-19">{fmt(ssMonthly)}/mo</strong> in today’s ${claimFactor(res.ssStart[i]) !== 1 ? <> ({Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount)</> : null}.{p.age >= 62 ? ` Already collecting? Set the age you started.` : ""}</>}
             </div>
             <CurrencyInput who={who} label="Pension, per month" hint="today’s $, optional" value={p.pension} onChange={(v) => setP(i, { pension: v })} base={5000} step={50} accent={col} />
             {p.pension > 0 && (
               <>
                 <Field who={who} label="Pension starts at" value={p.pensionAge} onChange={(v) => setP(i, { pensionAge: v })} min={50} max={75} step={1} suffix=" yrs" accent={col} limits={[50, 80]} />
-                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: C.sub, fontFamily: F.sans, cursor: "pointer" }}>
+                <label className="u-retirement-sections-PersonCard-29">
                   <input type="checkbox" checked={p.pensionCola} onChange={(e) => setP(i, { pensionCola: e.target.checked })} aria-label={`${who} — pension has cost-of-living increases`} /> Rises with inflation after it starts
                 </label>
               </>

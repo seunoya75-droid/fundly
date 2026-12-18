@@ -4,47 +4,47 @@ import React from "react";
 
 export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, computed, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
   return (
-    <div className="panel-card" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "22px 10px 14px" }}>
+    <div className="panel-card u-college-sections-ResultCard-1" >
               {/* HERO — the projected number is the headline and tracks the scrub (Robinhood-style). */}
-              <div style={{ padding: "0 10px 14px" }}>
+              <div className="u-college-sections-ResultCard-2">
                 {isExampleNumbers && (
-                  <div className="no-print" style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <span style={{ fontFamily: F.sans, fontSize: 12, color: C.goldInk, background: C.goldTint, border: `1px solid ${C.gold}`, borderRadius: 999, padding: "2px 10px", whiteSpace: "nowrap", fontWeight: 600 }}>Example plan</span>
-                    <span style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>Sample numbers loaded. Edit any input to model your own plan.</span>
+                  <div className="no-print u-college-sections-ResultCard-3" >
+                    <span className="u-college-sections-ResultCard-4">Example plan</span>
+                    <span className="u-college-sections-ResultCard-5">Sample numbers loaded. Edit any input to model your own plan.</span>
                   </div>
                 )}
-                <span style={{ fontFamily: F.mono, fontSize: "clamp(32px, 7vw, 48px)", fontWeight: 600, color: C.ink, letterSpacing: "-.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(heroTotal)}</span>
+                <span className="u-college-sections-ResultCard-6">{fmt(heroTotal)}</span>
                 <HeroContext>{heroContext}</HeroContext>
                 {heroGoalPct != null && (
-                  <div style={{ marginTop: 14, maxWidth: 480 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginBottom: 6 }}>
+                  <div className="u-college-sections-ResultCard-7">
+                    <div className="u-college-sections-ResultCard-8">
                       <span>{heroGoalMet
-                        ? <span style={{ color: C.jadeInk, fontWeight: 600 }}>✓ {singleView ? "goal reached" : "all goals reached"}</span>
+                        ? <span className="u-college-sections-ResultCard-9">✓ {singleView ? "goal reached" : "all goals reached"}</span>
                         : <>{Math.min(99, Math.floor(heroGoalPct))}% of your {singleView ? "" : "combined "}goal</>}</span>
-                      <span style={{ fontFamily: F.mono }}>{fmt(heroGoal)}</span>
+                      <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>
                     </div>
-                    <div style={{ height: 6, background: C.bg, border: `1px solid ${C.panelEdge}`, borderRadius: 999, overflow: "hidden" }}>
-                      <div style={{ height: "100%", width: `${Math.min(100, heroGoalPct)}%`, background: heroGoalMet ? C.jade : C.gold, borderRadius: 999, transition: "width .2s ease" }} />
+                    <div className="u-college-sections-ResultCard-11">
+                      <div className="u-college-sections-ResultCard-12" style={{ width: `${Math.min(100, heroGoalPct)}%`, background: heroGoalMet ? C.jade : C.gold }} />
                     </div>
-                    <div style={{ marginTop: 7, fontSize: 12, color: C.sub, fontFamily: F.sans }}>
+                    <div className="u-college-sections-ResultCard-13">
                       {aidPct > 0 ? `Goal includes ~${aidPct}% expected aid` : "Goal uses full sticker price"} ·{" "}
-                      <button className="tap-inline" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
-                        style={{ background: "transparent", border: "none", color: C.goldInk, cursor: "pointer", fontFamily: F.sans, fontSize: 12, textDecoration: "underline", padding: 0 }}>{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
+                      <button className="tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
+                        >{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
                     </div>
                   </div>
                 )}
-                <div style={{ marginTop: 12, fontFamily: F.sans, fontSize: 13, color: C.sub }}>
-                  Contributed <strong style={{ color: C.steelInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(heroTotal - heroInterest)}</strong> · {heroInterest >= 0 ? "Growth" : rate < 0 ? "Market loss" : "Loss after inflation"} <strong style={{ color: heroInterest >= 0 ? C.goldInk : C.roseInk, fontWeight: 600, fontFamily: F.mono }}>{fmt(Math.abs(heroInterest))}</strong>{heroInterest > 0 ? ` (${heroShare.toFixed(0)}%)` : ""}
+                <div className="u-college-sections-ResultCard-15">
+                  Contributed <strong className="u-college-sections-ResultCard-16">{fmt(heroTotal - heroInterest)}</strong> · {heroInterest >= 0 ? "Growth" : rate < 0 ? "Market loss" : "Loss after inflation"} <strong className="u-college-sections-ResultCard-17" style={{ color: heroInterest >= 0 ? C.goldInk : C.roseInk }}>{fmt(Math.abs(heroInterest))}</strong>{heroInterest > 0 ? ` (${heroShare.toFixed(0)}%)` : ""}
                 </div>
-                <details className="no-print" style={{ marginTop: 8, fontSize: 12, color: C.sub, fontFamily: F.sans, lineHeight: 1.5 }}>
-                  <summary style={{ cursor: "pointer", color: C.goldInk, fontWeight: 600 }}>How this estimate works</summary>
-                  {!singleView && realDollars && <p style={{ margin: "6px 0 0" }}>The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
-                  <p style={{ margin: "6px 0 0" }}>{aidPct > 0 ? `The goal includes about ${aidPct}% expected aid.` : "The goal uses the full college sticker price; grants and aid may lower what you pay."}</p>
+                <details className="no-print u-college-sections-ResultCard-18" >
+                  <summary className="u-college-sections-ResultCard-19">How this estimate works</summary>
+                  {!singleView && realDollars && <p className="u-college-sections-ResultCard-20">The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
+                  <p className="u-college-sections-ResultCard-20">{aidPct > 0 ? `The goal includes about ${aidPct}% expected aid.` : "The goal uses the full college sticker price; grants and aid may lower what you pay."}</p>
                 </details>
                 {insight && (
-                  <div className="no-print insight-strip" style={{ marginTop: 12, padding: "10px 14px", borderRadius: 14, background: C.bg, border: `1px solid ${C.panelEdge}`, display: "flex", gap: 10, alignItems: "flex-start" }}>
-                    <span style={{ color: C.goldInk, fontSize: 10, lineHeight: 2, flexShrink: 0 }}>◆</span>
-                    <p style={{ margin: 0, fontSize: 13.5, color: C.ink, lineHeight: 1.5 }}>
+                  <div className="no-print insight-strip u-college-sections-ResultCard-21" >
+                    <span className="u-college-sections-ResultCard-22">◆</span>
+                    <p className="u-college-sections-ResultCard-23">
                       {insight.type === "compare" ? (
                         <>Each $1 for <strong style={{ color: insight.young.textColor }}>{insight.young.displayName}</strong> grows to{" "}
                         <strong style={{ color: insight.young.textColor }}>${insight.ym.toFixed(2)}</strong> by 18, vs. <strong style={{ color: insight.old.textColor }}>${insight.om.toFixed(2)}</strong> for{" "}
@@ -162,7 +162,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                   ))}
                 </ComposedChart>
               </ResponsiveContainer></div>
-              <div style={{ display: "flex", gap: 18, padding: "12px 10px 0", fontSize: 13, fontFamily: F.sans, flexWrap: "wrap" }}>
+              <div className="u-college-sections-ResultCard-24">
                 {!multi && <>
                   <Legend color={C.steel} label="contributed" dashed={lossView} />
                   <Legend color={computed[0]?.color || C.gold} label={lossView ? "balance" : "compound growth"} />
