@@ -88,9 +88,9 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                   <details className="no-print how-to-read chart-how">
                     <summary><span aria-hidden="true">ⓘ</span> How to read this</summary>
                     <div className="chart-how-body">
-                      <p>At a steady return, your plan supports <strong className="u-Retirement-23">{fmt(lensSpend(sustain))}/yr</strong> of lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line — a market drop right around the year you retire hurts much more than one later, because you’re withdrawing money while balances are down. That’s why we also test your plan across {mcSims} simulated markets; planners target {BAR_PCT}%+ rather than 100% because small spending adjustments usually cover the worst 15%.</p>
-                      <p>Lifestyle spending is after tax and separate from healthcare (which includes Medicare’s income-related surcharges, or IRMAA), shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
-                      <p>Indexes 2027 tax and Social Security rules for inflation and assumes a flat state tax and no long-term-care costs.</p>
+                      <p>At a steady return, your plan supports <strong className="u-Retirement-23">{fmt(lensSpend(sustain))}/yr</strong> in lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line, and a drop right around the year you retire hurts much more than one later because you’re pulling money out while balances are down. We also run your plan across {mcSims} simulated markets. Planners aim for {BAR_PCT}%+ instead of 100%, since small spending adjustments usually cover the worst 15%.</p>
+                      <p>Lifestyle spending is after tax, separate from healthcare (including Medicare’s income-related surcharges, or IRMAA), and shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
+                      <p>We index 2027 tax and Social Security rules for inflation, assume a flat state tax, and leave out long-term-care costs.</p>
                     </div>
                   </details>
                 )} />
