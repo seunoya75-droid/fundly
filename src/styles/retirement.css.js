@@ -3,14 +3,15 @@
 export function retirementCss(C, F) {
   return `
 /* retirement/panels/AssumptionsPanelBody.jsx */
-.u-retirement-panels-AssumptionsPanelBody-1{display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:0 32px}
-.u-retirement-panels-AssumptionsPanelBody-2{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:-10px;margin-bottom:16px;line-height:1.5}
-.u-retirement-panels-AssumptionsPanelBody-3{margin-top:-10px;margin-bottom:10px}
+.u-retirement-panels-AssumptionsPanelBody-1{display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:24px 32px}
+.u-retirement-panels-AssumptionsPanelBody-1 .u-ui-1{margin-bottom:10px}
+.u-retirement-panels-AssumptionsPanelBody-2{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:0;margin-bottom:0;line-height:1.5}
+.u-retirement-panels-AssumptionsPanelBody-3{margin-top:0;margin-bottom:8px}
 .u-retirement-panels-AssumptionsPanelBody-4{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:7px 10px;color:${C.ink};font-family:${F.sans};font-size:13px;cursor:pointer}
-.u-retirement-panels-AssumptionsPanelBody-5{font-size:12px;color:${C.sub};font-family:${F.sans};margin-bottom:16px;line-height:1.5}
+.u-retirement-panels-AssumptionsPanelBody-5{font-size:12px;color:${C.sub};font-family:${F.sans};margin-bottom:0;line-height:1.5}
 
 /* retirement/panels/HealthPanelBody.jsx */
-.u-retirement-panels-HealthPanelBody-1{display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:0 32px}
+.u-retirement-panels-HealthPanelBody-1{display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:12px 32px}
 .u-retirement-panels-HealthPanelBody-2{max-width:360px}
 .u-retirement-panels-HealthPanelBody-3{font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.55;margin-top:-6px}
 
@@ -60,9 +61,9 @@ export function retirementCss(C, F) {
 /* retirement/panels/SurvivorPanelBody.jsx */
 .u-retirement-panels-SurvivorPanelBody-1{font-size:13px;color:${C.sub};font-family:${F.sans};margin-bottom:14px;line-height:1.55;max-width:620px}
 .u-retirement-panels-SurvivorPanelBody-2{max-width:420px;margin-bottom:12px}
-.u-retirement-panels-SurvivorPanelBody-3{display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:0 32px}
+.u-retirement-panels-SurvivorPanelBody-3{display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:12px 32px}
 .u-retirement-panels-SurvivorPanelBody-4{margin-top:4px;max-width:500px}
-.u-retirement-panels-SurvivorPanelBody-5{font-size:12.5px;color:${C.sub};font-family:${F.sans};margin-bottom:6px}
+.u-retirement-panels-SurvivorPanelBody-5{font-size:13px;font-weight:500;color:${C.ink};font-family:${F.sans};margin-bottom:6px}
 .u-retirement-panels-SurvivorPanelBody-6{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:6px;line-height:1.5}
 
 /* retirement/panels/TaxesPanelBody.jsx */
@@ -161,7 +162,7 @@ export function retirementCss(C, F) {
 .u-retirement-sections-ControlsSidebar-19{color:${C.ink}}
 .u-retirement-sections-ControlsSidebar-20{margin-top:4px}
 .u-retirement-sections-ControlsSidebar-21{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
-.u-retirement-sections-ControlsSidebar-22{font-size:12.5px;color:${C.sub};font-family:${F.sans}}
+.u-retirement-sections-ControlsSidebar-22{font-size:13px;font-weight:500;color:${C.ink};font-family:${F.sans}}
 .u-retirement-sections-ControlsSidebar-23{font-size:12px;color:${C.ink};font-family:${F.mono};font-variant-numeric:tabular-nums}
 .u-retirement-sections-ControlsSidebar-24{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:9px 12px;color:${C.ink};font-family:${F.sans};font-size:14px;cursor:pointer}
 .u-retirement-sections-ControlsSidebar-25{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:7px;line-height:1.5}

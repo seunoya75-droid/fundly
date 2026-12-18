@@ -23,7 +23,7 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   <div className="u-retirement-panels-AssumptionsPanelBody-2">
                     {fee > 0
                       ? <>Subtracted from returns (net <strong style={{ color: C.ink, fontFamily: F.mono }}>{+(plan.rAcc - fee).toFixed(2)}% / {+(plan.rRet - fee).toFixed(2)}%</strong>).{feeDrag > 50 ? <> Reduces your balance at retirement by about <strong style={{ color: C.roseInk, fontFamily: F.mono }}>{fmt(feeDrag)}</strong>.</> : null}</>
-                      : "Optional annual fund & plan fees subtracted from returns (0% = returns above are already net of fees)."}
+                      : "Optional annual fund & plan fees subtracted from returns (0% = your expected returns are already net of fees)."}
                   </div>
                 </div>
                 <div>

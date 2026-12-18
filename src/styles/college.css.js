@@ -67,8 +67,9 @@ export function collegeCss(C, F) {
 .u-college-sections-AssumptionsCard-3{font-family:${F.serif};font-size:16px;color:${C.ink}}
 .u-college-sections-AssumptionsCard-4{display:flex;align-items:center;gap:10px}
 .u-college-sections-AssumptionsCard-5{font-family:${F.sans};font-size:12.5px;color:${C.sub}}
-.u-college-sections-AssumptionsCard-6{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:0 32px}
-.u-college-sections-AssumptionsCard-7{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:-10px;line-height:1.5}
+.u-college-sections-AssumptionsCard-6{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:24px 32px}
+.u-college-sections-AssumptionsCard-6 .u-ui-1{margin-bottom:10px}
+.u-college-sections-AssumptionsCard-7{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:0;line-height:1.5}
 .u-college-sections-AssumptionsCard-8{scroll-margin-top:80px;border-top:1px solid ${C.panelEdge}}
 .u-college-sections-AssumptionsCard-9{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:transparent;border:none;cursor:pointer;padding:0}
 .u-college-sections-AssumptionsCard-10{font-family:${F.serif};font-size:16px;color:${C.ink};text-align:left}
@@ -76,7 +77,7 @@ export function collegeCss(C, F) {
 .u-college-sections-AssumptionsCard-12{font-family:${F.sans};font-size:12.5px}
 .u-college-sections-AssumptionsCard-13{margin-top:16px}
 .u-college-sections-AssumptionsCard-14{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end}
-.u-college-sections-AssumptionsCard-15{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:${C.sub};font-family:${F.sans}}
+.u-college-sections-AssumptionsCard-15{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:${C.ink};font-family:${F.sans}}
 .u-college-sections-AssumptionsCard-16{font-family:${F.sans};font-size:14px;color:${C.ink};background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:9px 11px;min-width:180px;cursor:pointer}
 .u-college-sections-AssumptionsCard-17{display:inline-flex;gap:3px;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:3px}
 .u-college-sections-AssumptionsCard-18{margin-top:16px;font-size:13.5px;color:${C.sub};font-family:${F.sans};line-height:1.5}
@@ -101,7 +102,7 @@ export function collegeCss(C, F) {
 .u-college-sections-ControlsSidebar-8{color:${C.ink}}
 .u-college-sections-ControlsSidebar-9{margin-top:16px;scroll-margin-top:80px}
 .u-college-sections-ControlsSidebar-10{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:7px}
-.u-college-sections-ControlsSidebar-11{font-size:13px;color:${C.ink};font-family:${F.sans}}
+.u-college-sections-ControlsSidebar-11{font-size:13px;font-weight:500;color:${C.ink};font-family:${F.sans}}
 .u-college-sections-ControlsSidebar-12{color:${C.sub};font-size:12px}
 .u-college-sections-ControlsSidebar-13{font-family:${F.mono};font-size:13px;font-weight:600;white-space:nowrap;flex-shrink:0}
 .u-college-sections-ControlsSidebar-14{width:100%}

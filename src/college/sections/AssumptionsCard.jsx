@@ -29,7 +29,7 @@ export function AssumptionsCard({ fee = 0, feeDrag = 0, inflation, rate, rr, set
                       <div className="u-college-sections-AssumptionsCard-7">
                         {fee > 0
                           ? <>Subtracted from return (net <strong style={{ color: C.ink, fontFamily: F.mono }}>{+(rate - fee).toFixed(2)}%</strong>).{feeDrag > 50 ? <> Reduces your balance at 18 by about <strong style={{ color: C.roseInk, fontFamily: F.mono }}>{fmt(feeDrag)}</strong>.</> : null}</>
-                          : "Optional annual 529 plan & fund fees subtracted from return (0% = return above is already net of fees)."}
+                          : "Optional annual 529 plan & fund fees subtracted from return (0% = your expected return is already net of fees)."}
                       </div>
                     </div>
                     <div>

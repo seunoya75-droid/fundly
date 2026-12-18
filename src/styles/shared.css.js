@@ -20,7 +20,7 @@ export function sharedCss(C, F) {
 /* ui.jsx */
 .u-ui-1{margin-bottom:20px}
 .u-ui-2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
-.u-ui-3{font-size:12.5px;color:${C.sub};font-family:${F.sans}}
+.u-ui-3{font-size:13px;font-weight:500;color:${C.ink};font-family:${F.sans}}
 .u-ui-4{font-size:12px;color:${C.sub};font-family:${F.sans};font-style:italic;text-align:right}
 .u-ui-5{font-family:${F.mono};font-size:15px;color:${C.ink};font-variant-numeric:tabular-nums;white-space:nowrap}
 .u-ui-6{font-family:${F.mono};font-size:15px;color:${C.ink};font-variant-numeric:tabular-nums}
