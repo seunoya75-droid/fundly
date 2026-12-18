@@ -62,10 +62,6 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   <Field label="Gains in taxable accounts" value={plan.gainPct} onChange={(v) => setPl({ gainPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.steel} limits={[0, 100]} />
                   <div className="u-retirement-panels-AssumptionsPanelBody-2">How much of today’s brokerage balance is profit (subject to capital-gains tax when sold). Leave at 25% if you’re unsure.</div>
                 </div>
-                <div>
-                  <Field label="Yearly spending change" value={plan.drift} onChange={(v) => setPl({ drift: v })} min={-3} max={3} step={0.5} suffix="% / yr" accent={C.jade} limits={[-5, 5]} />
-                  <div className="u-retirement-panels-AssumptionsPanelBody-2">How much your lifestyle spending rises or falls each year in retirement (after inflation). Retirees often spend about 1% less each year as they slow down, while healthcare rises separately.</div>
-                </div>
               </div>
             </>
   );
