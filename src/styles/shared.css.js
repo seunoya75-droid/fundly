@@ -45,7 +45,7 @@ export function sharedCss(C, F) {
 .u-ui-24{display:inline-grid;grid-template-columns:repeat(2, minmax(0, 1fr));width:208px;box-sizing:border-box;gap:2px;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:3px}
 .u-ui-25{margin-bottom:8px;padding-left:2px;font-family:${F.sans};font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:${C.sub};font-weight:600}
 .u-ui-26{margin-top:5px;font-family:${F.sans};font-size:12.5px;color:${C.sub};line-height:1.4}
-.u-ui-27{display:flex;align-items:center;gap:12px;padding:14px 6px 2px;flex-wrap:wrap}
+.u-ui-27{display:flex;align-items:center;gap:12px;padding:8px 10px 8px;flex-wrap:wrap}
 .u-ui-28{font-family:${F.sans};font-size:12px;color:${C.sub};text-transform:uppercase;letter-spacing:.06em}
 .u-ui-29{display:inline-flex;align-items:center;gap:3px;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:3px;flex-wrap:wrap}
 .u-ui-30{width:8px;height:8px;border-radius:50%;flex-shrink:0}

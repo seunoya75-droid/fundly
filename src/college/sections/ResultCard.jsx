@@ -68,52 +68,26 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                     <div className="u-college-sections-ResultCard-8">
                       <span>{heroGoalMet
                         ? <span className="u-college-sections-ResultCard-9">✓ {singleView ? "goal reached" : "all goals reached"}</span>
-                        : <>{Math.min(99, Math.floor(heroGoalPct))}% of your {singleView ? "" : "combined "}goal</>}</span>
-                      <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>
+                        : <>{Math.min(99, Math.floor(heroGoalPct))}% of your {singleView ? "" : "combined "}goal</>} · <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>{aidPct > 0 ? ` (after ~${aidPct}% aid)` : " sticker"}</span>
+                      <button className="no-print tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
+                        >{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
                     </div>
                     <div className="u-college-sections-ResultCard-11">
                       <div className="u-college-sections-ResultCard-12" style={{ width: `${Math.min(100, heroGoalPct)}%`, background: heroGoalMet ? C.jade : C.gold }} />
                     </div>
-                    <div className="u-college-sections-ResultCard-13">
-                      {aidPct > 0 ? `Goal includes ~${aidPct}% expected aid` : "Goal uses full sticker price"} ·{" "}
-                      <button className="tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
-                        >{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
-                    </div>
-                  </div>
-                )}
-                <div className="u-college-sections-ResultCard-15">
-                  Contributed <strong className="u-college-sections-ResultCard-16">{fmt(heroTotal - heroInterest)}</strong> · {heroInterest >= 0 ? "Growth" : rate < 0 ? "Market loss" : "Loss after inflation"} <strong className="u-college-sections-ResultCard-17" style={{ color: heroInterest >= 0 ? C.goldInk : C.roseInk }}>{fmt(Math.abs(heroInterest))}</strong>{heroInterest > 0 ? ` (${heroShare.toFixed(0)}%)` : ""}
-                </div>
-                <details className="no-print u-college-sections-ResultCard-18" >
-                  <summary className="u-college-sections-ResultCard-19">How this estimate works</summary>
-                  {!singleView && realDollars && <p className="u-college-sections-ResultCard-20">The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
-                  <p className="u-college-sections-ResultCard-20">Each child’s goal is the projected 4-year cost (growing ~5%/yr) saved by age 18; growth during the college years isn’t counted, which errs on the safe side.</p>
-                </details>
-                {insight && (
-                  <div className="no-print insight-strip u-college-sections-ResultCard-21" >
-                    <span className="u-college-sections-ResultCard-22">◆</span>
-                    <p className="u-college-sections-ResultCard-23">
-                      {insight.type === "compare" ? (
-                        <>Each $1 for <strong style={{ color: insight.young.textColor }}>{insight.young.displayName}</strong> grows to{" "}
-                        <strong style={{ color: insight.young.textColor }}>${insight.ym.toFixed(2)}</strong> by 18, vs. <strong style={{ color: insight.old.textColor }}>${insight.om.toFixed(2)}</strong> for{" "}
-                        <strong style={{ color: insight.old.textColor }}>{insight.old.displayName}</strong>. {insight.young.displayName} has {insight.young.yrs - insight.old.yrs} extra years to grow.</>
-                      ) : (
-                        <>Each $1 for <strong style={{ color: insight.c.textColor }}>{insight.c.displayName}</strong> grows to <strong style={{ color: insight.c.textColor }}>${insight.mult.toFixed(2)}</strong> by 18.</>
-                      )}
-                    </p>
                   </div>
                 )}
               </div>
               <p id="college-chart-summary" className="sr-only">{chartSummary}</p>
               <div className="sr-only" aria-live="polite">{liveText}</div>
-              {multi && <ChartTabs label="Show" ariaLabel="Chart view" value={focus}
+              {multi && <ChartTabs ariaLabel="Chart view" value={focus}
                 onChange={setFocus} options={[{ value: null, label: "Combined" }, ...computed.map((c) => ({ value: c.i, label: c.displayName, color: c.color }))]} />}
               {/* Keyboard: the chart is a slider over age — arrows step the scrub, the hero follows. */}
               <div className="chart-wrap" tabIndex={0} role="slider" aria-label="Fund growth by age. Use the arrow keys to step through ages."
                 aria-describedby="college-chart-summary" aria-valuemin={minShownAge} aria-valuemax={18} aria-valuenow={scrub ?? 18}
                 aria-valuetext={`Age ${scrub ?? 18}: ${fmt(heroTotal)}${heroGoalPct != null ? `, ${Math.round(heroGoalPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}`}
                 onKeyDown={chartKeys} onBlur={() => setScrub(null)}><ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={merged} margin={{ top: 10, right: 74, left: 0, bottom: 6 }}
+                <ComposedChart data={merged} margin={{ top: 14, right: 74, left: 0, bottom: 6 }}
                   onMouseMove={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}
                   onMouseLeave={() => setScrub(null)}
                   onTouchStart={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}
@@ -123,7 +97,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                     {computed.map((c) => (
                       <React.Fragment key={c.i}>
                         <linearGradient id={`g${c.i}`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={c.color} stopOpacity={multi ? 0.13 : 0.18} />
+                          <stop offset="0%" stopColor={c.color} stopOpacity={multi ? 0.15 : 0.20} />
                           <stop offset="100%" stopColor={c.color} stopOpacity={0} />
                         </linearGradient>
                         {/* Saturated fill for the focused "growth" band, so it clearly outweighs
@@ -135,7 +109,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                       </React.Fragment>
                     ))}
                   </defs>
-                  <XAxis dataKey="age" type="number" domain={[xMin, 18]} ticks={xTicks} allowDataOverflow
+                  <XAxis dataKey="age" type="number" domain={[xMin, 18]} ticks={xTicks} allowDataOverflow padding={{ right: 8 }}
                     tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} tickLine={false}
                     label={{ value: "child’s age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 12 }} />
                   {/* A whisper-quiet y-scale — labels only, no axis line or gridlines — so the
@@ -218,6 +192,24 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                 </>}
                 {anyGoalVisible && <Legend color={C.sub} label="Goal" dashed />}
               </div>
+              <div className="college-breakdown">
+                {scrub == null ? "At 18:" : `At age ${Math.round(scrub)}:`}{" "}
+                Contributed <strong className="u-college-sections-ResultCard-16">{fmt(heroTotal - heroInterest)}</strong> · {heroInterest >= 0 ? "Growth" : rate < 0 ? "Market loss" : "Loss after inflation"} <strong className="u-college-sections-ResultCard-17" style={{ color: heroInterest >= 0 ? C.goldInk : C.roseInk }}>{fmt(Math.abs(heroInterest))}</strong>{heroInterest > 0 ? ` (${heroShare.toFixed(0)}%)` : ""}
+              </div>
+              {insight && (
+                <div className="no-print insight-strip u-college-sections-ResultCard-21" >
+                  <span className="u-college-sections-ResultCard-22">◆</span>
+                  <p className="u-college-sections-ResultCard-23">
+                    {insight.type === "compare" ? (
+                      <>Each $1 for <strong style={{ color: insight.young.textColor }}>{insight.young.displayName}</strong> grows to{" "}
+                      <strong style={{ color: insight.young.textColor }}>${insight.ym.toFixed(2)}</strong> by 18, vs. <strong style={{ color: insight.old.textColor }}>${insight.om.toFixed(2)}</strong> for{" "}
+                      <strong style={{ color: insight.old.textColor }}>{insight.old.displayName}</strong>. {insight.young.displayName} has {insight.young.yrs - insight.old.yrs} extra years to grow.</>
+                    ) : (
+                      <>Each $1 for <strong style={{ color: insight.c.textColor }}>{insight.c.displayName}</strong> grows to <strong style={{ color: insight.c.textColor }}>${insight.mult.toFixed(2)}</strong> by 18.</>
+                    )}
+                  </p>
+                </div>
+              )}
             </div>
   );
 }

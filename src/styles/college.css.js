@@ -152,8 +152,8 @@ export function collegeCss(C, F) {
 .u-college-sections-ResultCard-4{font-family:${F.sans};font-size:12px;color:${C.goldInk};background:${C.goldTint};border:1px solid ${C.gold};border-radius:999px;padding:2px 10px;white-space:nowrap;font-weight:600}
 .u-college-sections-ResultCard-5{font-family:${F.sans};font-size:12px;color:${C.sub}}
 .u-college-sections-ResultCard-6{font-family:${F.mono};font-size:clamp(32px, 7vw, 48px);font-weight:600;color:${C.ink};letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
-.u-college-sections-ResultCard-7{margin-top:14px;max-width:480px}
-.u-college-sections-ResultCard-8{display:flex;justify-content:space-between;align-items:baseline;font-family:${F.sans};font-size:12.5px;color:${C.sub};margin-bottom:6px}
+.u-college-sections-ResultCard-7{margin-top:12px}
+.u-college-sections-ResultCard-8{display:flex;justify-content:space-between;align-items:baseline;font-family:${F.sans};font-size:12.5px;color:${C.sub};margin-bottom:6px;gap:4px 8px;flex-wrap:wrap}
 .u-college-sections-ResultCard-9{color:${C.jadeInk};font-weight:600}
 .u-college-sections-ResultCard-10{font-family:${F.mono}}
 .u-college-sections-ResultCard-11{height:6px;background:${C.bg};border:1px solid ${C.panelEdge};border-radius:999px;overflow:hidden}
@@ -166,10 +166,11 @@ export function collegeCss(C, F) {
 .u-college-sections-ResultCard-18{margin-top:8px;font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.5}
 .u-college-sections-ResultCard-19{cursor:pointer;color:${C.goldInk};font-weight:600}
 .u-college-sections-ResultCard-20{margin:6px 0 0}
-.u-college-sections-ResultCard-21{margin-top:12px;padding:10px 14px;border-radius:14px;background:${C.bg};border:1px solid ${C.panelEdge};display:flex;gap:10px;align-items:flex-start}
+.u-college-sections-ResultCard-21{margin:12px 10px 4px;padding:10px 14px;border-radius:14px;background:${C.bg};border:1px solid ${C.panelEdge};display:flex;gap:10px;align-items:flex-start}
 .u-college-sections-ResultCard-22{color:${C.goldInk};font-size:10px;line-height:2;flex-shrink:0}
 .u-college-sections-ResultCard-23{margin:0;font-size:13.5px;color:${C.ink};line-height:1.5}
 .u-college-sections-ResultCard-24{display:flex;gap:18px;padding:12px 10px 0;font-size:13px;font-family:${F.sans};flex-wrap:wrap}
+.college-breakdown{padding:8px 10px 0;font-size:12.5px;color:${C.sub};font-family:${F.sans};line-height:1.5}
 
 /* College.jsx */
 .u-College-1{position:fixed;top:0;left:0;right:0;z-index:50;transition:transform .28s cubic-bezier(.4,0,.2,1);background:${C.barBg};backdrop-filter:blur(14px);border-bottom:1px solid ${C.panelEdge}}
@@ -195,5 +196,9 @@ export function collegeCss(C, F) {
 .u-College-21{display:flex;gap:16px;margin-top:20px;flex-wrap:wrap}
 .u-College-22{margin-top:14px;font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.5;padding:0 2px}
 .u-College-23{color:${C.goldInk};text-decoration:none}
+.u-College-how{margin-top:8px;font-size:12.5px;color:${C.sub};font-family:${F.sans};line-height:1.55;padding:0 2px}
+.u-College-how-sum{cursor:pointer;color:${C.goldInk};display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.u-College-how-body{margin-top:8px;max-width:760px}
+.u-College-how-p{margin:0 0 8px}
 `;
 }

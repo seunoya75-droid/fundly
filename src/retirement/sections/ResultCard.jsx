@@ -95,21 +95,11 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
                     </div>
                   );
                 })()}
-                {insight && (
-                  <div className="no-print insight-strip u-retirement-sections-ResultCard-22" >
-                    <span className="u-retirement-sections-ResultCard-23">◆</span>
-                    <p className="u-retirement-sections-ResultCard-24">{insight}</p>
-                    {(!res.ok || (succ != null && succ < ODDS_BAR)) && !solversPending && (
-                      <button className="tap u-retirement-sections-ResultCard-25" onClick={() => { setOpen((o) => ({ ...o, whatif: true })); requestAnimationFrame(() => document.getElementById("whatif")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
-                        >See options</button>
-                    )}
-                  </div>
-                )}
               </div>
 
               <p id="retire-chart-summary" className="sr-only">{chartSummary}</p>
               <div className="sr-only" aria-live="polite">{liveText}</div>
-              <ChartTabs label="Show" ariaLabel="Chart view" value={view} onChange={setView}
+              <ChartTabs ariaLabel="Chart view" value={view} onChange={setView}
                 options={viewTabs.map((t) => ({ value: t.v, label: t.l }))} />
               {scrubReadout && (
                 <div className="no-print scrub-readout" role="status">
@@ -129,11 +119,25 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
                       onMouseMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onMouseLeave={() => setScrub(null)}
                       onTouchStart={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)}
                       onTouchMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onTouchEnd={() => setScrub(null)}>
+                      <defs>
+                        <linearGradient id="retX" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={bucket.X} stopOpacity={theme === "dark" ? 0.42 : 0.28} />
+                          <stop offset="100%" stopColor={bucket.X} stopOpacity={0.08} />
+                        </linearGradient>
+                        <linearGradient id="retR" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={bucket.R} stopOpacity={theme === "dark" ? 0.34 : 0.28} />
+                          <stop offset="100%" stopColor={bucket.R} stopOpacity={0.07} />
+                        </linearGradient>
+                        <linearGradient id="retP" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={bucket.P} stopOpacity={theme === "dark" ? 0.36 : 0.30} />
+                          <stop offset="100%" stopColor={bucket.P} stopOpacity={0.08} />
+                        </linearGradient>
+                      </defs>
                       {xAxis}{yAxis}
                       <Tooltip content={<RTip total="Total" couple={n === 2} />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
-                      {hasB.X && <Area type="monotone" dataKey="X" name="Taxable" stackId="a" stroke={bucket.X} strokeWidth={theme === "dark" ? 2 : 1.5} fill={bucket.X} fillOpacity={theme === "dark" ? 0.5 : 0.3} isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.X, stroke: C.panel, strokeWidth: 2 }} />}
-                      {hasB.R && <Area type="monotone" dataKey="R" name="Roth" stackId="a" stroke={bucket.R} strokeWidth={1.5} fill={bucket.R} fillOpacity={0.28} isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.R, stroke: C.panel, strokeWidth: 2 }} />}
-                      {hasB.P && <Area type="monotone" dataKey="P" name="Pre-tax" stackId="a" stroke={bucket.P} strokeWidth={1.5} fill={bucket.P} fillOpacity={0.3} isAnimationActive={false} dot={false} activeDot={{ r: 5, fill: bucket.P, stroke: C.panel, strokeWidth: 2 }} />}
+                      {hasB.X && <Area type="monotone" dataKey="X" name="Taxable" stackId="a" stroke={bucket.X} strokeWidth={theme === "dark" ? 2 : 1.5} fill="url(#retX)" isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.X, stroke: C.panel, strokeWidth: 2 }} />}
+                      {hasB.R && <Area type="monotone" dataKey="R" name="Roth" stackId="a" stroke={bucket.R} strokeWidth={1.5} fill="url(#retR)" isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.R, stroke: C.panel, strokeWidth: 2 }} />}
+                      {hasB.P && <Area type="monotone" dataKey="P" name="Pre-tax" stackId="a" stroke={bucket.P} strokeWidth={1.5} fill="url(#retP)" isAnimationActive={false} dot={false} activeDot={{ r: 5, fill: bucket.P, stroke: C.panel, strokeWidth: 2 }} />}
                       {retLine}
                       {bandLabels.map((b) => (
                         <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
@@ -141,7 +145,7 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
                       ))}
                     </ComposedChart>
                   ) : view === "income" ? (
-                    <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="12%">
+                    <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="20%">
                       {xAxis}{yAxis}
                       <Tooltip content={<RTip total="Total income" outflowKey="line" couple={n === 2} />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
                       {hasI.ss && <Bar dataKey="ss" name="Social Security" stackId="i" fill={C.palette[0]} isAnimationActive={false} />}
@@ -151,10 +155,10 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
                       {hasI.wR && <Bar dataKey="wR" name="Roth savings" stackId="i" fill={C.palette[1]} isAnimationActive={false} />}
                       {hasI.wX && <Bar dataKey="wX" name="Taxable savings" stackId="i" fill={C.steel} isAnimationActive={false} />}
                       {hasI.gap && <Bar dataKey="gap" name="Unfunded gap" stackId="i" fill={C.rose} isAnimationActive={false} />}
-                      <Line type="monotone" dataKey="line" name="_need" stroke={C.ink} strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="line" name="_need" stroke={C.ink} strokeWidth={1.5} strokeOpacity={0.85} strokeDasharray="5 4" dot={false} activeDot={false} isAnimationActive={false} />
                     </ComposedChart>
                   ) : view === "taxes" ? (
-                    <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="12%">
+                    <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="20%">
                       {xAxis}{yAxis}
                       <Tooltip content={<RTip total="Total tax" couple={n === 2} />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
                       {hasI.fed && <Bar dataKey="fed" name="Federal" stackId="t" fill={C.palette[3]} isAnimationActive={false} />}
@@ -176,7 +180,7 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
                       {retLine}
                       {mcLabels.map((b) => (
                         <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
-                          label={{ value: b.l, position: "center", fill: C.ink, fontSize: 11.5, fontFamily: F.sans, fontWeight: 600 }} />
+                          label={{ value: b.l, position: b.l === "Typical" ? "top" : "center", offset: b.l === "Typical" ? 8 : 0, fill: C.ink, fontSize: 11.5, fontFamily: F.sans, fontWeight: 600 }} />
                       ))}
                     </ComposedChart>
                   )}
@@ -204,10 +208,20 @@ export function ResultCard({ accBreakdown, atToday, avgTax, bandLabels, bucket, 
                 </div>
               )}
               {view === "income" && incomeData.some((d) => d.surplus > 1) && <div className="u-retirement-sections-ResultCard-28">Required withdrawals from pre-tax accounts can be larger than what you spend. The extra is taxed and reinvested in a taxable account.</div>}
-              {view === "odds" && <div className="u-retirement-sections-ResultCard-28">Each year’s return is drawn at random around your {eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}%/${eff.rRet}%`} with {eff.vol}% yearly swings. “Chance money lasts” is the share of those {mcSims} simulated markets where your savings never ran out. {TIERS_TXT}</div>}
+              {view === "odds" && <div className="u-retirement-sections-ResultCard-28">Each year’s return is drawn at random around your {eff.people.slice(0, eff.hh).every((p) => isRetiredNow(p)) ? `${eff.rRet}% return` : `${eff.rAcc}%/${eff.rRet}%`} with {eff.vol}% yearly swings across {mcSims} simulated markets.</div>}
               {n === 2 && (view === "balance" || view === "odds" || view === "income" || view === "taxes") && <div className="u-retirement-sections-ResultCard-29">Ages shown are {own === "your" ? "yours" : own} ({nm(1)} is {Math.abs(people[1].age - people[0].age) === 0 ? "the same age" : `${Math.abs(people[1].age - people[0].age)} year${Math.abs(people[1].age - people[0].age) === 1 ? "" : "s"} ${people[1].age < people[0].age ? "younger" : "older"}`}).</div>}
               {view === "taxes" && taxJump && <div className="u-retirement-sections-ResultCard-28">Tax rises at {n === 2 ? `${own} age` : "age"} {taxJump.age}, from {fmt(taxJump.from)} to {fmt(taxJump.to)} a year: {taxJump.why}.</div>}
               {overflowYr > 1 && <div className="u-retirement-sections-ResultCard-30">{fmt(overflowYr)}/yr of your saving is over a contribution limit or the Roth IRA income limit, so it goes to a taxable account instead.</div>}
+              {insight && (
+                <div className="no-print insight-strip u-retirement-sections-ResultCard-22" >
+                  <span className="u-retirement-sections-ResultCard-23">◆</span>
+                  <p className="u-retirement-sections-ResultCard-24">{insight}</p>
+                  {(!res.ok || (succ != null && succ < ODDS_BAR)) && !solversPending && (
+                    <button className="tap u-retirement-sections-ResultCard-25" onClick={() => { setOpen((o) => ({ ...o, whatif: true })); requestAnimationFrame(() => document.getElementById("whatif")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
+                      >See options</button>
+                  )}
+                </div>
+              )}
             </div>
   );
 }

@@ -417,10 +417,9 @@ export function HeroContext({ children }) {
   return <div className="u-ui-26">{children}</div>;
 }
 
-export function ChartTabs({ label = "Show", ariaLabel, options, value, onChange }) {
+export function ChartTabs({ ariaLabel, options, value, onChange }) {
   return (
     <div className="u-ui-27">
-      <span className="u-ui-28">{label}</span>
       <div role="tablist" aria-label={ariaLabel} onKeyDown={arrowNav} className="u-ui-29">
         {options.map((option) => {
           const active = value === option.value;
