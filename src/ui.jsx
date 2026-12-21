@@ -371,28 +371,33 @@ export function menuKeys(e, close) {
   e.preventDefault(); items[j].focus();
 }
 
-// Disclosure chevron for collapsible panels: points down when closed, up when open.
 export const CONTACT_EMAIL = "fundlysavings@gmail.com";
-// Contact link: opens the mail app when one is registered, and also copies the address and shows it,
-// because many desktop browsers have no mailto handler and the click would otherwise do nothing.
+// Contact link: opens the mail app when one is registered. Many desktop browsers have no mailto handler,
+// so a click also shows the address with a Copy button (it never touches the clipboard by itself).
 export function ContactLink() {
-  const [note, setNote] = useState(null);
+  const [shown, setShown] = useState(false);
+  const [copied, setCopied] = useState(false);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const onClick = () => {
-    try { navigator.clipboard?.writeText(CONTACT_EMAIL).then(() => setNote(`Copied ${CONTACT_EMAIL}`), () => {}); } catch { /* clipboard unavailable */ }
-    setNote(CONTACT_EMAIL);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setNote(null), 6000);
+  const arm = () => { clearTimeout(timer.current); timer.current = setTimeout(() => { setShown(false); setCopied(false); }, 10000); };
+  const onClick = () => { setShown(true); setCopied(false); arm(); };
+  const copy = () => {
+    try { navigator.clipboard?.writeText(CONTACT_EMAIL).then(() => { setCopied(true); arm(); }, () => {}); } catch { /* clipboard unavailable */ }
   };
   return (
     <>
       <a href={`mailto:${CONTACT_EMAIL}`} onClick={onClick} className="tap-inline site-foot-sub">Contact</a>
-      <span role="status" className="site-foot-sub" style={{ userSelect: "all" }}>{note}</span>
+      {shown && (
+        <span role="status" className="site-foot-note">
+          <span style={{ userSelect: "all" }}>{CONTACT_EMAIL}</span>
+          <button type="button" className="tap-inline scrub-reset" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+        </span>
+      )}
     </>
   );
 }
 
+// Disclosure chevron for collapsible panels: points down when closed, up when open.
 export function Chevron({ open }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"

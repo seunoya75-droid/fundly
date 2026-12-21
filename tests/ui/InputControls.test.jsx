@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import CollegePlanner from "../../src/College.jsx";
 import RetirementPlanner from "../../src/Retirement.jsx";
@@ -175,13 +175,19 @@ describe("CurrencyInput comma editing and College Example plan pill", () => {
 });
 
 describe("ContactLink", () => {
-  it("keeps the mailto link and also shows the address so it works without a mail app", async () => {
+  it("keeps the mailto link, shows the address on click, and only copies when Copy is pressed", async () => {
     const { ContactLink } = await import("../../src/ui.jsx");
-    const { render, screen, fireEvent } = await import("@testing-library/react");
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render(<ContactLink />);
     const a = screen.getByRole("link", { name: "Contact" });
     expect(a).toHaveAttribute("href", "mailto:fundlysavings@gmail.com");
+    expect(screen.queryByRole("status")).toBeNull();
     fireEvent.click(a);
     expect(screen.getByRole("status").textContent).toContain("fundlysavings@gmail.com");
+    expect(writeText).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    expect(writeText).toHaveBeenCalledWith("fundlysavings@gmail.com");
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
   });
 });

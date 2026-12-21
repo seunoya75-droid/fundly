@@ -110,6 +110,7 @@ export function sharedCss(C, F) {
 .site-foot-link:hover{text-decoration:underline}
 .site-foot-sub{color:${C.sub};text-decoration:none;font-weight:500;white-space:nowrap}
 .site-foot-sub:hover{color:${C.ink};text-decoration:underline}
+.site-foot-note{display:inline-flex;align-items:center;gap:8px;color:${C.sub};font-weight:500;font-size:13px}
 @media (hover: hover) and (pointer: fine){.site-foot-link,.site-foot-sub{display:inline-flex;align-items:center;min-height:26px}}
 @media (pointer: coarse){.chart-meta-link{margin-left:8px}.site-foot-links{gap:18px}}
 `;

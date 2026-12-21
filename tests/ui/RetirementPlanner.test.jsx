@@ -593,4 +593,14 @@ describe("Retirement planner smoke", () => {
     fireEvent.blur(feeIn);
     expect(document.body.textContent).toMatch(/Loss after fees/);
   }, 20000);
+  it("Max at $75k and $150k salaries does not trigger a false 'over the limit' warning (float rounding)", () => {
+    for (const income of [75000, 150000]) {
+      history.replaceState(null, "", "/#r=" + btoa(JSON.stringify({ p: { hh: 1, people: [{ age: 40, retAge: 67, income, defPct: 5, matchPct: 0 }] }, d: 1 })));
+      const { unmount } = renderPlanner();
+      fireEvent.click(screen.getByRole("button", { name: /Max .* 401\(k\) contribution/i }));
+      expect(document.body.textContent).not.toMatch(/over the \$25,500 2027 limit/);
+      expect(screen.queryByRole("button", { name: /Max .* 401\(k\) contribution/i })).toBeNull();
+      unmount();
+    }
+  }, 20000);
 });

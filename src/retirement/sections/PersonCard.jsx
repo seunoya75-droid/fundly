@@ -5,7 +5,8 @@ import { Seg } from "../parts.jsx";
 
 export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpen, ssOpen }) {
     const who = nm(i), col = pcol(i);
-    const defAnnual = ((p.lock && needs[i] != null ? needs[i].defPct : p.defPct) / 100) * p.income;
+    // Rounded to cents so pct x income never lands a float step above the limit (e.g. 17% of 150000).
+    const defAnnual = Math.round(((p.lock && needs[i] != null ? needs[i].defPct : p.defPct) / 100) * p.income * 100) / 100;
     const cap = (LIMITS.deferral + (p.age >= 60 && p.age <= 63 ? LIMITS.superCatchUp : p.age >= 50 ? LIMITS.catchUp : 0));
     const retiredNow = isRetiredNow(p);
     const need = needs[i]; // undefined while the worker is solving
