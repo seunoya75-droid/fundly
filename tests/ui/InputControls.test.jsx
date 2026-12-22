@@ -191,10 +191,10 @@ describe("ContactLink", () => {
     fireEvent.click(a);
     expect(screen.getByRole("status").textContent).toContain("fundlysavings@gmail.com");
     expect(writeText).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Copy email address" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(writeText).toHaveBeenCalledWith("fundlysavings@gmail.com");
-    expect(await screen.findByRole("button", { name: "Copy email address", hidden: true })).toHaveTextContent("Copied");
-    expect(screen.getByRole("status").textContent).toBe("Email address copied");
+    expect(await screen.findByRole("button", { name: "Copied", hidden: true })).toHaveTextContent("Copied");
+    expect(screen.getByRole("status").textContent.trim()).toBe("Email address copied");
   });
 
   it("stays visible (no auto-hide that would drop keyboard focus) and says what to do when copying fails", async () => {
@@ -204,11 +204,11 @@ describe("ContactLink", () => {
       setClipboard(undefined);
       render(<ContactLink />);
       fireEvent.click(screen.getByRole("link", { name: "Contact" }));
-      const btn = screen.getByRole("button", { name: "Copy email address" });
+      const btn = screen.getByRole("button", { name: "Copy" });
       btn.focus();
       fireEvent.click(btn);
-      expect(btn).toHaveTextContent("Press Ctrl+C");
-      expect(screen.getByRole("status").textContent).toMatch(/Ctrl\+C/);
+      expect(btn).toHaveTextContent("Copy it manually");
+      expect(screen.getByRole("status").textContent).toMatch(/copy it with your keyboard/);
       vi.advanceTimersByTime(60000);
       expect(btn.isConnected).toBe(true);
       expect(document.activeElement).toBe(btn);

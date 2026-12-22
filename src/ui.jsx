@@ -89,7 +89,6 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
   const clampTimer = useRef(null);
   const justFocused = useRef(false);
   const cancelling = useRef(false);
-  const original = useRef(value); // value when the current edit began, restored by Escape
   useEffect(() => () => clearTimeout(clampTimer.current), []);
   const allowDec = decimal || (typeof step === "number" && !Number.isInteger(step));
   const allowNeg = !!limits && limits[0] < 0;
@@ -133,7 +132,6 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
               onMouseUp={(e) => { if (justFocused.current) { e.preventDefault(); justFocused.current = false; } }}
               onChange={(e) => {
                 cancelling.current = false;
-                if (draft === null) original.current = value; // an edit starts here; Escape returns to this
                 const v = e.target.value;
                 if (pattern.test(v)) {
                   setDraft(v);
@@ -150,7 +148,6 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
                 if (e.key === "Enter") { e.currentTarget.blur(); }
                 else if (e.key === "Escape") {
                   setDraft(null); justFocused.current = false;
-                  if (draft !== null && value !== original.current) onChange(original.current);
                   if (document.activeElement === e.currentTarget) { cancelling.current = true; e.currentTarget.blur(); }
                 }
               }}
@@ -387,12 +384,15 @@ export function ContactLink() {
     const el = addrRef.current, sel = window.getSelection?.();
     if (el && sel) { sel.removeAllRanges(); const r = document.createRange(); r.selectNodeContents(el); sel.addRange(r); }
   };
-  const onClick = () => { setShown(true); setState("idle"); setAnnounce(`Email address: ${CONTACT_EMAIL}`); };
+  // Alternate a trailing no-break space so repeating the same message still changes the DOM and is announced again.
+  const flip = useRef(false);
+  const say = (msg) => { flip.current = !flip.current; setAnnounce(msg + (flip.current ? "\u00a0" : "")); };
+  const onClick = () => { setShown(true); setState("idle"); say(`Email address: ${CONTACT_EMAIL}`); };
   const copy = () => {
-    const fail = () => { selectAddress(); setState("manual"); setAnnounce("Could not copy. The address is selected: press Ctrl+C to copy it."); };
+    const fail = () => { selectAddress(); setState("manual"); say("Could not copy. The address is selected: copy it with your keyboard."); };
     try {
       if (!navigator.clipboard?.writeText) return fail();
-      navigator.clipboard.writeText(CONTACT_EMAIL).then(() => { setState("copied"); setAnnounce("Email address copied"); }, fail);
+      navigator.clipboard.writeText(CONTACT_EMAIL).then(() => { setState("copied"); say("Email address copied"); }, fail);
     } catch { fail(); }
   };
   return (
@@ -402,8 +402,8 @@ export function ContactLink() {
       {shown && (
         <span className="site-foot-note">
           <span ref={addrRef} style={{ userSelect: "all" }}>{CONTACT_EMAIL}</span>
-          <button type="button" className="tap-inline scrub-reset" aria-label="Copy email address" onClick={copy}>
-            {state === "copied" ? "Copied" : state === "manual" ? "Press Ctrl+C" : "Copy"}
+          <button type="button" className="tap-inline scrub-reset" onClick={copy}>
+            {state === "copied" ? "Copied" : state === "manual" ? "Copy it manually" : "Copy"}
           </button>
         </span>
       )}

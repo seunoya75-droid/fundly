@@ -28,7 +28,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const maxMatchYr = Math.min(empMaxYr, cap * (matchRate / 100));
     const matchLimited = p.matchMode !== "auto" && p.matchPct > 0 && empMaxYr > maxMatchYr + 0.5;
     const needDefPct = matchLimited ? maxDefPct : reqDefPct;
-    const needsMore = p.matchMode !== "auto" && p.matchPct > 0 && shownDef < needDefPct - 0.005;
+    const needsMore = !lockedOn && p.matchMode !== "auto" && p.matchPct > 0 && shownDef < needDefPct - 0.005;
     const matchCappedByLimit = matchLimited && empActualYr < empMaxYr - 0.5;
     const needAmt = need ? `${fmt(need.monthly)}/mo (${Math.round(need.pctPay)}% of pay)` : "";
     const needTxt = need === undefined ? `finding the saving for an ${BAR_PCT}% chance…`

@@ -603,7 +603,7 @@ describe("Retirement planner smoke", () => {
       unmount();
     }
   }, 20000);
-  it("shows legacy spending drift in the closed Assumptions summary, keeps its box while typing through 0, and Escape restores the pre-edit value", () => {
+  it("shows legacy spending drift in the closed Assumptions summary, keeps its box while typing through 0, and Escape keeps an applied in-range value", () => {
     const link = { p: { hh: 1, drift: -1, people: [{ age: 40, retAge: 67, income: 100000, defPct: 10 }] }, d: 1 };
     history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(link)));
     renderPlanner();
@@ -618,13 +618,12 @@ describe("Retirement planner smoke", () => {
     fireEvent.click(screen.getByRole("button", { name: /Reset to 0%/ }));
     expect(screen.queryByLabelText(/Yearly spending change \(type a value\)/)).toBeNull();
 
-    // Escape after an in-range edit puts back what the box held when it was focused.
+    // Escape ends the edit. An in-range value was already applied (with its knock-on changes), so it stays.
     const age = screen.getByLabelText(/Current age \(type a value\)/);
     age.focus();
     fireEvent.change(age, { target: { value: "45" } });
-    expect(age.value).toBe("45");
     fireEvent.keyDown(age, { key: "Escape" });
-    expect(age.value).toBe("40");
+    expect(age.value).toBe("45");
   }, 20000);
 
   it("match advice never asks a high earner for more than the IRS limit allows", () => {
