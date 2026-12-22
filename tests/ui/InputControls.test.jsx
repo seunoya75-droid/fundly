@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import CollegePlanner from "../../src/College.jsx";
 import RetirementPlanner from "../../src/Retirement.jsx";
@@ -175,19 +175,43 @@ describe("CurrencyInput comma editing and College Example plan pill", () => {
 });
 
 describe("ContactLink", () => {
+  const realClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  const setClipboard = (v) => Object.defineProperty(navigator, "clipboard", { value: v, configurable: true });
+  afterEach(() => { if (realClipboard) Object.defineProperty(navigator, "clipboard", realClipboard); else delete navigator.clipboard; });
+
   it("keeps the mailto link, shows the address on click, and only copies when Copy is pressed", async () => {
     const { ContactLink } = await import("../../src/ui.jsx");
     const writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    setClipboard({ writeText });
     render(<ContactLink />);
     const a = screen.getByRole("link", { name: "Contact" });
     expect(a).toHaveAttribute("href", "mailto:fundlysavings@gmail.com");
-    expect(screen.queryByRole("status")).toBeNull();
+    // The announcement region is mounted from the start (so screen readers pick up its changes) and empty.
+    expect(screen.getByRole("status").textContent).toBe("");
     fireEvent.click(a);
     expect(screen.getByRole("status").textContent).toContain("fundlysavings@gmail.com");
     expect(writeText).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy email address" }));
     expect(writeText).toHaveBeenCalledWith("fundlysavings@gmail.com");
-    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Copy email address", hidden: true })).toHaveTextContent("Copied");
+    expect(screen.getByRole("status").textContent).toBe("Email address copied");
+  });
+
+  it("stays visible (no auto-hide that would drop keyboard focus) and says what to do when copying fails", async () => {
+    vi.useFakeTimers();
+    try {
+      const { ContactLink } = await import("../../src/ui.jsx");
+      setClipboard(undefined);
+      render(<ContactLink />);
+      fireEvent.click(screen.getByRole("link", { name: "Contact" }));
+      const btn = screen.getByRole("button", { name: "Copy email address" });
+      btn.focus();
+      fireEvent.click(btn);
+      expect(btn).toHaveTextContent("Press Ctrl+C");
+      expect(screen.getByRole("status").textContent).toMatch(/Ctrl\+C/);
+      vi.advanceTimersByTime(60000);
+      expect(btn.isConnected).toBe(true);
+      expect(document.activeElement).toBe(btn);
+    } finally { vi.useRealTimers(); }
   });
 });

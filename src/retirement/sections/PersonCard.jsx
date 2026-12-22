@@ -17,14 +17,19 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const collecting = p.claimAge <= p.age;
     const ssKey = `ss${i}`;
     const defMo = Math.round(defAnnual / 12);
-    const maxDefPct = p.income > 0 ? Math.min(100, Math.floor((cap / p.income) * 10000) / 100) : 0;
+    const maxDefPct = p.income > 0 ? Math.min(100, Math.floor((cap * 10000) / p.income + 1e-9) / 100) : 0;
     const matchRate = p.matchRate ?? 100;
     const reqDefPct = p.matchPct > 0 ? Math.round((p.matchPct / (matchRate / 100)) * 10) / 10 : 0;
     const capturedPct = Math.min(p.matchPct, Math.round(shownDef * (matchRate / 100) * 100) / 100);
     const empMaxYr = (p.matchPct / 100) * p.income;
     const effDefAnnual = Math.min(defAnnual, cap);
     const empActualYr = p.matchMode === "auto" ? empMaxYr : Math.min(effDefAnnual * (matchRate / 100), empMaxYr);
-    const matchCappedByLimit = p.matchMode !== "auto" && defAnnual > cap && empActualYr < empMaxYr - 0.5;
+    // The most match the IRS deferral limit can ever earn (e.g. 50% of $25,500), so advice never asks for more.
+    const maxMatchYr = Math.min(empMaxYr, cap * (matchRate / 100));
+    const matchLimited = p.matchMode !== "auto" && p.matchPct > 0 && empMaxYr > maxMatchYr + 0.5;
+    const needDefPct = matchLimited ? maxDefPct : reqDefPct;
+    const needsMore = p.matchMode !== "auto" && p.matchPct > 0 && shownDef < needDefPct - 0.005;
+    const matchCappedByLimit = matchLimited && empActualYr < empMaxYr - 0.5;
     const needAmt = need ? `${fmt(need.monthly)}/mo (${Math.round(need.pctPay)}% of pay)` : "";
     const needTxt = need === undefined ? `finding the saving for an ${BAR_PCT}% chance…`
       : need === null ? `Saving alone can’t reach an ${BAR_PCT}% chance. Try retiring later or spending less`
@@ -83,8 +88,10 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         <Field who={who} label="401(k) / 403(b) contribution" value={shownDef} onChange={(v) => setP(i, { defPct: v })} min={0} max={40} step={1} suffix="% of pay" accent={col} limits={[0, 100]} disabled={lockedOn} decimal
           warn={() => (defAnnual > cap
             ? `That’s ${fmt(defAnnual)}/yr, which is over the ${fmt(cap)} 2027 limit for your age. The excess is still saved in a taxable account.`
-            : p.matchPct > 0 && p.matchMode !== "auto" && shownDef < reqDefPct
-              ? `Contributing ${shownDef}% only captures ${capturedPct}% of your ${p.matchPct}% match${matchRate !== 100 ? ` (needs ${reqDefPct}% deferral at ${matchRate}% match)` : ""}. If your employer’s ${p.matchPct}% is automatic, switch it under More saving options.`
+            : needsMore
+              ? (matchLimited
+                ? `Contributing ${shownDef}% leaves part of your match unclaimed. Up to ${maxDefPct}% (the ${fmt(cap)} limit) earns the most you can: ${fmt(maxMatchYr)}/yr. If`
+                : `Contributing ${shownDef}% only captures ${capturedPct}% of your ${p.matchPct}% match${matchRate !== 100 ? ` (needs ${reqDefPct}% deferral at ${matchRate}% match)` : ""}. If`) + ` your employer’s ${p.matchPct}% is automatic, switch it under More saving options.`
               : null)} />
         {p.income > 0 && defAnnual <= cap && (
           <div className="def-echo">
@@ -133,11 +140,13 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
                   options={[{ v: 100, l: "100% (1:1)" }, { v: 50, l: "50%" }, { v: 25, l: "25%" }]} />
               </div>
             )}
-            <div className="u-retirement-sections-PersonCard-17" style={{ color: p.matchMode !== "auto" && shownDef < reqDefPct ? C.goldInk : C.sub }}>
+            <div className="u-retirement-sections-PersonCard-17" style={{ color: needsMore ? C.goldInk : C.sub }}>
               {p.matchMode === "auto"
                 ? `Non-elective: paid as a % of pay even if you contribute 0%${empMaxYr > 0 ? ` (+${fmt(empMaxYr)}/yr).` : "."}`
-                : shownDef < reqDefPct
-                  ? `Capped at your ${shownDef}% deferral${empMaxYr > 0 ? ` (${fmt(empActualYr)}/yr of ${fmt(empMaxYr)}/yr)` : ""} — needs ${reqDefPct}%+ to get the full ${p.matchPct}%.`
+                : needsMore
+                  ? (matchLimited
+                    ? `Capped at your ${shownDef}% deferral (${fmt(empActualYr)}/yr) — up to ${maxDefPct}% (the ${fmt(cap)} limit) earns the most you can: ${fmt(maxMatchYr)}/yr.`
+                    : `Capped at your ${shownDef}% deferral${empMaxYr > 0 ? ` (${fmt(empActualYr)}/yr of ${fmt(empMaxYr)}/yr)` : ""} — needs ${reqDefPct}%+ to get the full ${p.matchPct}%.`)
                   : matchRate === 100
                     ? `Matches your 401(k) deferral dollar-for-dollar up to this % of pay${empActualYr > 0 ? ` (+${fmt(empActualYr)}/yr${matchCappedByLimit ? `, capped by ${fmt(cap)} 401(k) limit` : ""}).` : "."}`
                     : `Matches ${matchRate}% of your 401(k) deferral up to ${reqDefPct}% of pay (max ${p.matchPct}%${empActualYr > 0 ? ` · +${fmt(empActualYr)}/yr${matchCappedByLimit ? `, capped by ${fmt(cap)} 401(k) limit` : ""}` : ""}).`}

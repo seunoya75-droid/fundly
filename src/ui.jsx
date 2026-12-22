@@ -89,6 +89,7 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
   const clampTimer = useRef(null);
   const justFocused = useRef(false);
   const cancelling = useRef(false);
+  const original = useRef(value); // value when the current edit began, restored by Escape
   useEffect(() => () => clearTimeout(clampTimer.current), []);
   const allowDec = decimal || (typeof step === "number" && !Number.isInteger(step));
   const allowNeg = !!limits && limits[0] < 0;
@@ -132,6 +133,7 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
               onMouseUp={(e) => { if (justFocused.current) { e.preventDefault(); justFocused.current = false; } }}
               onChange={(e) => {
                 cancelling.current = false;
+                if (draft === null) original.current = value; // an edit starts here; Escape returns to this
                 const v = e.target.value;
                 if (pattern.test(v)) {
                   setDraft(v);
@@ -148,6 +150,7 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
                 if (e.key === "Enter") { e.currentTarget.blur(); }
                 else if (e.key === "Escape") {
                   setDraft(null); justFocused.current = false;
+                  if (draft !== null && value !== original.current) onChange(original.current);
                   if (document.activeElement === e.currentTarget) { cancelling.current = true; e.currentTarget.blur(); }
                 }
               }}
@@ -374,23 +377,34 @@ export function menuKeys(e, close) {
 export const CONTACT_EMAIL = "fundlysavings@gmail.com";
 // Contact link: opens the mail app when one is registered. Many desktop browsers have no mailto handler,
 // so a click also shows the address with a Copy button (it never touches the clipboard by itself).
+// The screen-reader announcement lives in one always-mounted status region.
 export function ContactLink() {
   const [shown, setShown] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const arm = () => { clearTimeout(timer.current); timer.current = setTimeout(() => { setShown(false); setCopied(false); }, 10000); };
-  const onClick = () => { setShown(true); setCopied(false); arm(); };
+  const [state, setState] = useState("idle"); // idle | copied | manual
+  const [announce, setAnnounce] = useState("");
+  const addrRef = useRef(null);
+  const selectAddress = () => {
+    const el = addrRef.current, sel = window.getSelection?.();
+    if (el && sel) { sel.removeAllRanges(); const r = document.createRange(); r.selectNodeContents(el); sel.addRange(r); }
+  };
+  const onClick = () => { setShown(true); setState("idle"); setAnnounce(`Email address: ${CONTACT_EMAIL}`); };
   const copy = () => {
-    try { navigator.clipboard?.writeText(CONTACT_EMAIL).then(() => { setCopied(true); arm(); }, () => {}); } catch { /* clipboard unavailable */ }
+    const fail = () => { selectAddress(); setState("manual"); setAnnounce("Could not copy. The address is selected: press Ctrl+C to copy it."); };
+    try {
+      if (!navigator.clipboard?.writeText) return fail();
+      navigator.clipboard.writeText(CONTACT_EMAIL).then(() => { setState("copied"); setAnnounce("Email address copied"); }, fail);
+    } catch { fail(); }
   };
   return (
     <>
       <a href={`mailto:${CONTACT_EMAIL}`} onClick={onClick} className="tap-inline site-foot-sub">Contact</a>
+      <span role="status" className="sr-only">{announce}</span>
       {shown && (
-        <span role="status" className="site-foot-note">
-          <span style={{ userSelect: "all" }}>{CONTACT_EMAIL}</span>
-          <button type="button" className="tap-inline scrub-reset" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+        <span className="site-foot-note">
+          <span ref={addrRef} style={{ userSelect: "all" }}>{CONTACT_EMAIL}</span>
+          <button type="button" className="tap-inline scrub-reset" aria-label="Copy email address" onClick={copy}>
+            {state === "copied" ? "Copied" : state === "manual" ? "Press Ctrl+C" : "Copy"}
+          </button>
         </span>
       )}
     </>

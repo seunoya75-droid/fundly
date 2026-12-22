@@ -593,14 +593,48 @@ describe("Retirement planner smoke", () => {
     fireEvent.blur(feeIn);
     expect(document.body.textContent).toMatch(/Loss after fees/);
   }, 20000);
-  it("Max at $75k and $150k salaries does not trigger a false 'over the limit' warning (float rounding)", () => {
-    for (const income of [75000, 150000]) {
-      history.replaceState(null, "", "/#r=" + btoa(JSON.stringify({ p: { hh: 1, people: [{ age: 40, retAge: 67, income, defPct: 5, matchPct: 0 }] }, d: 1 })));
+  it("Max at $75k, $150k, $300k and $600k salaries does not trigger a false 'over the limit' warning (float rounding)", () => {
+    for (const income of [75000, 150000, 300000, 600000]) {
+      history.replaceState(null, "", "/#r=" + btoa(JSON.stringify({ p: { hh: 1, people: [{ age: 40, retAge: 67, income, defPct: 1, matchPct: 0 }] }, d: 1 })));
       const { unmount } = renderPlanner();
       fireEvent.click(screen.getByRole("button", { name: /Max .* 401\(k\) contribution/i }));
       expect(document.body.textContent).not.toMatch(/over the \$25,500 2027 limit/);
       expect(screen.queryByRole("button", { name: /Max .* 401\(k\) contribution/i })).toBeNull();
       unmount();
     }
+  }, 20000);
+  it("shows legacy spending drift in the closed Assumptions summary, keeps its box while typing through 0, and Escape restores the pre-edit value", () => {
+    const link = { p: { hh: 1, drift: -1, people: [{ age: 40, retAge: 67, income: 100000, defPct: 10 }] }, d: 1 };
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(link)));
+    renderPlanner();
+    expect(document.body.textContent).toMatch(/spending -1%\/yr/);
+    fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
+    const box = screen.getByLabelText(/Yearly spending change \(type a value\)/);
+    box.focus();
+    fireEvent.change(box, { target: { value: "0" } });
+    expect(screen.getByLabelText(/Yearly spending change \(type a value\)/)).toBe(box);
+    fireEvent.change(box, { target: { value: "0.5" } });
+    expect(box.value).toBe("0.5");
+    fireEvent.click(screen.getByRole("button", { name: /Reset to 0%/ }));
+    expect(screen.queryByLabelText(/Yearly spending change \(type a value\)/)).toBeNull();
+
+    // Escape after an in-range edit puts back what the box held when it was focused.
+    const age = screen.getByLabelText(/Current age \(type a value\)/);
+    age.focus();
+    fireEvent.change(age, { target: { value: "45" } });
+    expect(age.value).toBe("45");
+    fireEvent.keyDown(age, { key: "Escape" });
+    expect(age.value).toBe("40");
+  }, 20000);
+
+  it("match advice never asks a high earner for more than the IRS limit allows", () => {
+    const link = { p: { hh: 1, people: [{ age: 40, retAge: 67, income: 250000, defPct: 10, matchPct: 6, matchRate: 50 }] }, d: 1 };
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(link)));
+    renderPlanner();
+    fireEvent.click(screen.getByRole("button", { name: /More saving options/ }));
+    const text = document.body.textContent;
+    expect(text).toContain("Up to 10.2% (the $25,500 limit)");
+    expect(text).toContain("$12,750/yr");
+    expect(text).not.toMatch(/needs 12%/);
   }, 20000);
 });

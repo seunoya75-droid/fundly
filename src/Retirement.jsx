@@ -823,7 +823,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
             <PanelGroup label="Inputs and data">
             <Panel id="assumptions" title="Assumptions" open={!!open.assume} onToggle={() => tog("assume")}
-              summary={`${eff.rAcc}% / ${eff.rRet}% return${eff.fee > 0 ? ` · ${eff.fee}% fees` : ""}`}><AssumptionsPanelBody applyRetState={applyRetState} feeDrag={feeDrag} plan={plan} retStateInfo={retStateInfo} setPl={setPl} /></Panel>
+              summary={`${eff.rAcc}% / ${eff.rRet}% return${eff.fee > 0 ? ` · ${eff.fee}% fees` : ""}${eff.drift !== 0 ? ` · spending ${eff.drift > 0 ? "+" : ""}${eff.drift}%/yr` : ""}`} summaryColor={eff.drift !== 0 ? C.goldInk : undefined}><AssumptionsPanelBody applyRetState={applyRetState} feeDrag={feeDrag} plan={plan} retStateInfo={retStateInfo} setPl={setPl} /></Panel>
 
             <Panel id="table" title="Year by year" open={!!open.table} onToggle={() => tog("table")} summary={`${rows.length - 1} years`}><YearTablePanelBody dfl={dfl} fr={fr} n={n} real={real} retired={retired} rows={rows} setTableEnd={setTableEnd} setTableYears={setTableYears} tableEnd={tableEnd} tableYears={tableYears} /></Panel>
             </PanelGroup>

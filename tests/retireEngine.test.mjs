@@ -413,3 +413,8 @@ T("sanitizePlan guards hostile fee and matchRate values", (() => {
   const clean2 = E.sanitizePlan({ fee: -5, people: [{ matchRate: 999 }] });
   return clean.fee === 5 && clean.people[0].matchRate === 1 && clean2.fee === 0 && clean2.people[0].matchRate === 200;
 })());
+
+T("stripRetirementTemplate resets spending drift to 0 while Exact and Anonymized plans keep it", (() => {
+  const p = E.sanitizePlan({ hh: 1, drift: -1.5, people: [{ age: 45, retAge: 65, income: 90000 }] });
+  return p.drift === -1.5 && E.stripRetirementTemplate(p).drift === 0 && E.stripRetirementAnon(p).drift === -1.5;
+})());
