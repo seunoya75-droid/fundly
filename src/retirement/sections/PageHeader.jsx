@@ -1,4 +1,4 @@
-import { C, F, MenuItem, ShareMenu, menuKeys, preloadQr } from "../../ui.jsx";
+import { C, MenuItem, ShareMenu, menuKeys, preloadQr } from "../../ui.jsx";
 
 export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, isExampleNumbers, menuBtnRef, menuOpen, planUrl, setMenuOpen, setQrRequested, templateUrl }) {
   return (

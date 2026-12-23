@@ -1,4 +1,4 @@
-import { C, CurrencyInput, F, Field, fmt } from "../../ui.jsx";
+import { C, CurrencyInput, Field, fmt } from "../../ui.jsx";
 
 export function HealthPanelBody({ dfl, plan, real, rows, setPl }) {
   return (

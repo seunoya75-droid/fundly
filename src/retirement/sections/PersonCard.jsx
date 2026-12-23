@@ -1,5 +1,5 @@
 import { LIMITS, NAME_MAX, claimFactor, isRetiredNow } from "../../retireEngine.js";
-import { C, Chevron, CurrencyInput, F, Field, LockRow, fmt } from "../../ui.jsx";
+import { C, Chevron, CurrencyInput, Field, LockRow, fmt } from "../../ui.jsx";
 import { BAR_PCT } from "../constants.js";
 import { Seg } from "../parts.jsx";
 

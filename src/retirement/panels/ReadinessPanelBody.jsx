@@ -1,4 +1,3 @@
-import { C, F } from "../../ui.jsx";
 import { Check } from "../parts.jsx";
 
 export function ReadinessPanelBody({ checks }) {

@@ -1,4 +1,4 @@
-import { C, F, fmt } from "../../ui.jsx";
+import { fmt } from "../../ui.jsx";
 import { ODDS_BAR, isRetiredNow, ownMonthly } from "../../retireEngine.js";
 import React from "react";
 import { WhatRow } from "../parts.jsx";

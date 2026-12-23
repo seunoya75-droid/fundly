@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";

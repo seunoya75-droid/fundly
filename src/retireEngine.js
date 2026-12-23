@@ -10,7 +10,7 @@ import { STATE_TAX, retirementStateInfo } from "./stateTax.js";
 //   thresholds) · SSA 2027 COLA fact sheet · IRS Pub. 590-B (Uniform Lifetime Table).
 // ESTIMATES for planning only.
 
-import { BASE_YEAR, LIMITS, saversMatch, LTCG, SS, IRMAA, irmaaMonthly, FICA, ultDivisor, rmdAgeForBirthYear, estimatePIA, SURV_MIN_AGE, survivorFactor, claimFactor, spousalFactor, federalTax, top22 } from "./retireRules.js";
+import { BASE_YEAR, LIMITS, saversMatch, SS, irmaaMonthly, FICA, ultDivisor, rmdAgeForBirthYear, estimatePIA, SURV_MIN_AGE, survivorFactor, claimFactor, spousalFactor, federalTax, top22 } from "./retireRules.js";
 export { BASE_YEAR, LIMITS, saversMatch, SS, IRMAA, irmaaMonthly, ultDivisor, rmdAgeForBirthYear, estimatePIA, SURV_MIN_AGE, survivorFactor, claimFactor, spousalFactor, federalTax } from "./retireRules.js";
 
 // ── Plan sanitizing / defaults ───────────────────────────

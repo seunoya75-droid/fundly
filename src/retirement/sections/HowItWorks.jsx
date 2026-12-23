@@ -1,6 +1,6 @@
-import { C, F, SectionLabel, Step } from "../../ui.jsx";
+import { C, SectionLabel, Step } from "../../ui.jsx";
 
-export function HowItWorks({  }) {
+export function HowItWorks() {
   return (
     <section id="how" aria-label="How it works" className="u-retirement-sections-HowItWorks-1">
           <SectionLabel color={C.goldInk}>How it works</SectionLabel>

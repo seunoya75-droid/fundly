@@ -1,4 +1,4 @@
-import { C, F, Row, fmt } from "../ui.jsx";
+import { C, Row, fmt } from "../ui.jsx";
 
 export function ChildCard({ name, color, textColor = color, age, end, goal, lossLabel = "Market loss" }) {
   const years = 18 - age;

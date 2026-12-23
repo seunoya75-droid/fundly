@@ -1,4 +1,4 @@
-import { C, F, Field } from "../../ui.jsx";
+import { C, Field } from "../../ui.jsx";
 import { Seg } from "../parts.jsx";
 
 export function SurvivorPanelBody({ plan, pn, setPl }) {

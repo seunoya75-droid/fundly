@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, within, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, within, fireEvent, waitFor } from "@testing-library/react";
 import CollegePlanner from "../../src/College.jsx";
 import { setActiveTheme } from "../../src/ui.jsx";
 import { encodeState, childDefaults } from "../../src/collegeMath.js";

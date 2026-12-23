@@ -1,4 +1,4 @@
-import { C, F, fmt } from "../../ui.jsx";
+import { fmt } from "../../ui.jsx";
 
 export function TaxesPanelBody({ dfl, eff, effStateInfo, ft, fyRow, lifeTax, n, people, rawFt, res, retired, rmdAge, setOpen }) {
   return (

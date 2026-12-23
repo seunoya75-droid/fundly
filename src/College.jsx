@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Area, ComposedChart, LabelList, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarStat, BasisToggle, C, ChartTabs, Chevron, CurrencyInput, F, Field, HeroContext, Legend, LockRow, MenuItem, SectionGroup, SectionLabel, ShareMenu, StaleNote, Step, TopNav, UndoToast, fmt, fmtK, menuKeys, niceTicks, preloadQr, useQr } from "./ui.jsx";
+import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, TopNav, UndoToast, fmt, niceTicks, useQr } from "./ui.jsx";
 import { QuickStart } from "./QuickStart.jsx";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
-import { NAME_MAX, TAX_RATE_MAX, chartPeak, childDefaults, clampTaxRate, csvCell, csvCommentRow, encodeState, fourYrFuture as fourYr, goalCrossAge, parseHash as parseHashStr, project, realRate, solveMonthly, stateTaxSaving, stripCollegeAnon, stripCollegeTemplate } from "./collegeMath.js";
+import { chartPeak, childDefaults, csvCell, csvCommentRow, encodeState, fourYrFuture as fourYr, goalCrossAge, parseHash as parseHashStr, project, realRate, solveMonthly, stateTaxSaving, stripCollegeAnon, stripCollegeTemplate } from "./collegeMath.js";
 import { BIG, STATE_TAX } from "./stateTax.js";
 import { routePreset } from "./seoRoutes.js";
 import { PrintReport } from "./college/PrintReport.jsx";
 import { ChildCard } from "./college/ChildCard.jsx";
-import { sentence } from "./college/text.js";
 import { COLLEGE, COLLEGE_INFL } from "./college/data.js";
 import { AssumptionsCard } from "./college/sections/AssumptionsCard.jsx";
 import { ResultCard } from "./college/sections/ResultCard.jsx";

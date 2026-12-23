@@ -1,4 +1,4 @@
-import { C, F, fmt } from "../../ui.jsx";
+import { C, fmt } from "../../ui.jsx";
 
 export function SsTimingPanelBody({ dfl, eff, lensSpend, n, nm, res, setPlan, ssCompare, youI }) {
   return (

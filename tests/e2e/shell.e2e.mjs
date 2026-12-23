@@ -60,7 +60,7 @@ const open = async (w = 1280, opts = {}) => {
 }
 { // On track already: no Apply button that would raise saving and lower the odds.
   const page = await open();
-  await page.goto(BASE + rlink({ people: [{ defPct: 0, matchMode: "auto", otherMo: 1300, otherDest: "taxable" }] }), { waitUntil: "domcontentloaded" });
+  await page.goto(BASE + rlink({ people: [{ defPct: 0, matchMode: "auto", otherMo: 1600, otherDest: "taxable" }] }), { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(4500);
   await page.click('button:has-text("What would it take")');
   await page.waitForTimeout(500);
