@@ -1,6 +1,7 @@
 // Engine unit tests: tax, Social Security, RMD rules, invariants, limits, and regressions for this branch's fixes.
 // Run: npm test   (node --test; no dependencies). ENGINE env var points the suite at another copy of the engine
 // (used to prove a regression test fails on the code before its fix).
+import { stateIncomeTax } from "../src/stateBrackets.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
@@ -352,10 +353,10 @@ T("retirement-exempt state presets still tax working wages at their general rate
     people: [{ age: 40, retAge: 41, income: 100000, defPct: 0, matchPct: 0, otherMo: 0, preTax: 0, roth: 0, taxable: 0 }] })).rows[0];
   const custom = E.simulate(E.sanitizePlan({ retState: "IL", stateTax: 2, planTo: 41, wage: 0,
     people: [{ age: 40, retAge: 41, income: 100000, defPct: 0, matchPct: 0, otherMo: 0, preTax: 0, roth: 0, taxable: 0 }] })).rows[0];
-  return approx(working.stateTax, 4700, 0.01) && approx(custom.stateTax, 2000, 0.01);
+  return approx(working.stateTax, (100000 - 2925) * 0.0495, 0.01) && approx(custom.stateTax, 2000, 0.01);
 })());
 T("IA, MS, and PA retirement-income presets do not exempt modeled pre-tax distributions before the qualifying-age proxy", (() => {
-  const distributionTax = (state, age) => E.simulate(E.sanitizePlan({ retState: state, stateTax: 0, planTo: age + 1, spend: 10000, healthPre: 0, healthMed: 0,
+  const distributionTax = (state, age) => E.simulate(E.sanitizePlan({ retState: state, stateTax: 0, planTo: age + 1, spend: 40000, healthPre: 0, healthMed: 0,
     people: [{ age, retAge: age, income: 0, preTax: 100000, roth: 0, taxable: 0, defPct: 0, matchPct: 0, otherMo: 0, ssMode: "manual", ssPia: 0 }] })).rows[0].stateTax;
   return retirementStateInfo("IA").retExemptAge === 55
     && retirementStateInfo("MS").retExemptAge === 60 && retirementStateInfo("PA").retExemptAge === 60
@@ -436,7 +437,7 @@ T("IRMAA applies from the first year for someone already retired on a high incom
 T("PA age test is per person: a younger working spouse does not tax the older spouse's withdrawals", (() => {
   const r = E.simulate(E.sanitizePlan({ hh: 2, spend: 90000, retState: "PA", stateTax: 0, intYield: 0, divYield: 0,
     people: [solo({ age: 65, preTax: 900000 }), solo({ age: 50, retAge: 65, income: 60000 })] }));
-  return r.rows[0].wP > 0 && approx(r.rows[0].stateTax, 0.031 * 60000, 1);
+  return r.rows[0].wP > 0 && approx(r.rows[0].stateTax, 0.0307 * 60000, 1);
 })());
 T("dividends and interest are taxed on what is still invested after the year's withdrawal", (() => {
   const run = (y) => E.simulate(E.sanitizePlan({ hh: 1, spend: 170000, divYield: y, intYield: y, gainPct: 0,
@@ -459,4 +460,16 @@ T("each spouse's required distribution uses their own age and balance", (() => {
   const r = E.simulate(E.sanitizePlan({ hh: 2, spend: 10000, order: "conv",
     people: [solo({ age: 76, retAge: 65, preTax: 100000 }), solo({ age: 66, retAge: 65, preTax: 1000000 })] }));
   return approx(r.rows[0].rmd, 100000 / E.ultDivisor(76), 1); // the 66-year-old owes nothing yet
+})());
+
+T("a chosen state is taxed with its brackets and standard deduction, single or joint", (() => {
+  const single = stateIncomeTax("MN", 50000), joint = stateIncomeTax("MN", 50000, { joint: true });
+  return stateIncomeTax("PA", 60000) === 60000 * 0.0307 && stateIncomeTax("TX", 90000) === 0
+    && stateIncomeTax("MS", 8000) === 0 && joint < single && joint >= 0;
+})());
+T("Roth IRA income limit counts a partner's pension, not just pay", (() => {
+  const p = { defPct: 0, matchPct: 0, preTax: 0, roth: 0, taxable: 0, ssMode: "manual", ssPia: 0 };
+  const run = (pension) => E.simulate(E.sanitizePlan({ hh: 2, spend: 0, healthPre: 0, healthMed: 0, planTo: 70, wage: 0, infl: 0,
+    people: [{ ...p, age: 50, retAge: 67, income: 100000, otherMo: 500, otherDest: "roth" }, { ...p, age: 66, retAge: 66, income: 0, otherMo: 0, pension, pensionAge: 65 }] })).rows[0];
+  return run(0).contribRoth === 6000 && run(30000).contribRoth === 0; // pension is monthly
 })());

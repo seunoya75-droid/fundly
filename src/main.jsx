@@ -6,9 +6,8 @@ import App from "./App.jsx";
 // third-party (Google Fonts) request and nothing about the visitor leaves
 // their browser. Fraunces (display), Geist (UI/body), IBM Plex Mono (numbers).
 import "@fontsource-variable/fraunces/standard.css";
-import "@fontsource-variable/fraunces/standard-italic.css";
+import "@fontsource-variable/fraunces/wght-italic.css";
 import "@fontsource-variable/geist/wght.css";
-import "@fontsource-variable/geist/wght-italic.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";

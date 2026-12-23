@@ -10,10 +10,10 @@ export function stateSummaryNote(info, isCouple, currentRate) {
     bits.push("No state income tax.");
   } else if (info.retExempt) {
     bits.push(info.retExemptAge
-      ? `The model assumes each person’s own pension and pre-tax withdrawals are tax-free from age ${info.retExemptAge}; it applies the ${info.wageRatePct}% general rate before then. Disability, survivor, and plan-specific exceptions are not modeled.`
-      : `Qualifying retirement withdrawals are modeled tax-free; a ${info.wageRatePct}% general rate applies to wages and realized gains.`);
+      ? `The model assumes each person’s own pension and pre-tax withdrawals are tax-free from age ${info.retExemptAge}; it applies the state’s general tax rules before then. Disability, survivor, and plan-specific exceptions are not modeled.`
+      : `Qualifying retirement withdrawals are modeled tax-free; ${info.name}’s general tax rules apply to wages and realized gains.`);
   } else {
-    bits.push(`Estimated average 2026 rate (${info.ratePct}%) on $60,000 of retirement income for a single filer. Edit it in Assumptions if yours differs.`);
+    bits.push(`Each year is taxed with ${info.name}’s 2026 brackets and standard deduction (joint for couples), indexed for inflation. The ${info.ratePct}% in Assumptions is the average on $60,000 for a single filer; type a different figure there to use one flat rate instead.`);
   }
   const rule = STATE_RETIREMENT_RULES[info.code];
   if (!custom && !info.noIncomeTax && !info.retExempt) {

@@ -52,7 +52,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     if (preset.retAge != null) next.people = next.people.map((p, idx) => (idx === 0 ? { ...p, retAge: preset.retAge, ssYears: Math.min(35, Math.max(10, preset.retAge - 22)) } : p));
     return next;
   });
-  const [real, setReal] = useState(() => (boot ? boot.real : true));
+  const [real, setReal] = useState(() => (boot ? boot.real : false));
   const [view, setView] = useState("balance");
   const [crashTest, setCrashTest] = useState(false); // optional −25% crash in year 1 of retirement (Good vs. bad markets)
   const [scrub, setScrub] = useState(null); // age under the pointer or keyboard slider
@@ -170,7 +170,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       setUndoSnap({ plan, real, open, ssOpen, indivTaxOpen, pin, view, crashTest });
       undoTimer.current = setTimeout(() => setUndoSnap(null), 6000);
     }
-    setPlan(planDefaults()); setReal(true); setOpen({}); setSsOpen({}); setIndivTaxOpen(false); setPin(null); setView("balance"); setCrashTest(false); setScrub(null);
+    setPlan(planDefaults()); setReal(false); setOpen({}); setSsOpen({}); setIndivTaxOpen(false); setPin(null); setView("balance"); setCrashTest(false); setScrub(null);
   };
   const undoReset = () => {
     if (!undoSnap) return;
@@ -192,14 +192,14 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   }, [plan, real]); // eslint-disable-line react-hooks/exhaustive-deps
   const { planUrl, anonUrl, templateUrl, qrUrl, isExampleNumbers } = useMemo(() => {
     const enc = encodePlan(plan, real);
-    const encReal = encodePlan(plan, true);
+    const encDefaultBasis = encodePlan(plan, false);
     const aEnc = encodePlan(stripRetirementAnon(plan), real);
     const tEnc = encodePlan(stripRetirementTemplate(plan), real);
     const base = typeof window !== "undefined" ? window.location.origin + "/" : "https://fundlysavings.com/";
     const isDef = !enc || enc === DEFAULT_ENCODED;
     return {
       isDefaultPlan: isDef,
-      isExampleNumbers: !encReal || encReal === DEFAULT_ENCODED,
+      isExampleNumbers: !encDefaultBasis || encDefaultBasis === DEFAULT_ENCODED,
       planUrl: isDef ? `${base}s/plan/#retirement` : `${base}s/plan/#r=${enc}`,
       anonUrl: !aEnc || aEnc === DEFAULT_ENCODED ? `${base}s/anon/#retirement` : `${base}s/anon/#r=${aEnc}`,
       templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#retirement` : `${base}s/template/#r=${tEnc}`,
@@ -744,7 +744,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <div className="m-basis u-Retirement-12" >
               <span className="basis-lead u-Retirement-13" >Show amounts in</span>
               <BasisToggle real={real} onChange={setReal} futureSub="with inflation" />
-              <span className="basis-why hide-narrow">Retirement starts in Today’s $ because it spans decades. College starts in Future $.</span>
             </div>
             <div className="u-Retirement-14">
               <span>Assuming</span>

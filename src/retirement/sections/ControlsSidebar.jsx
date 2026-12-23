@@ -85,14 +85,14 @@ export function ControlsSidebar({ applyRetState, hh, indivTaxOpen, n, personCard
               <div className="u-retirement-sections-ControlsSidebar-20">
                 <div className="u-retirement-sections-ControlsSidebar-21">
                   <label htmlFor="ret-state" className="u-retirement-sections-ControlsSidebar-22">State in retirement</label>
-                  <span className="u-retirement-sections-ControlsSidebar-23">{plan.stateTax}% tax</span>
+                  <span className="u-retirement-sections-ControlsSidebar-23">{retStateInfo && !retStateInfo.noIncomeTax && !retStateInfo.retExempt && Math.abs(plan.stateTax - retStateInfo.ratePct) <= 0.005 ? "state brackets" : `${plan.stateTax}% tax`}</span>
                 </div>
                 <select id="ret-state" value={plan.retState || ""} onChange={(e) => applyRetState(e.target.value)}
                   className="u-retirement-sections-ControlsSidebar-24">
                   <option value="">Not set (default 3% tax)</option>
                   {RETIREMENT_STATES.map((s) => (
                     <option key={s.code} value={s.code}>
-                      {s.name} ({s.noIncomeTax ? "0% · no income tax" : s.retExempt ? "0% qualifying retirement" : `${s.ratePct}%`})
+                      {s.name} ({s.noIncomeTax ? "0% · no income tax" : s.retExempt ? "0% qualifying retirement" : "state brackets"})
                     </option>
                   ))}
                 </select>

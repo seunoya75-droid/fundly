@@ -41,7 +41,7 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                 </div>
                 <div>
                   <Field label="Market swings (volatility)" value={plan.vol} onChange={(v) => setPl({ vol: v })} min={0} max={25} step={1} suffix="%" accent={C.palette[3]} limits={[0, 40]} />
-                  <div className="u-retirement-panels-AssumptionsPanelBody-2">How much markets swing year to year (about 10% to 12% for a balanced mix, or 16% to 18% for all stocks). Used only for the 500 simulated markets.</div>
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">How much markets swing year to year (about 10% to 12% for a balanced mix, or 16% to 18% for all stocks). Used only for the 500 simulated markets. Those treat your return as the typical (median) year, so if yours is a long-run average, enter about half a point less.</div>
                 </div>
                 <div>
                   <Field label={`State income tax${retStateInfo ? ` (${retStateInfo.name})` : ""}`} value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
@@ -49,10 +49,10 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   <div className="u-retirement-panels-AssumptionsPanelBody-3">
                     <select id="assume-state" aria-label="State in retirement (Assumptions)" value={plan.retState || ""} onChange={(e) => applyRetState(e.target.value)}
                       className="u-retirement-panels-AssumptionsPanelBody-4">
-                      <option value="">Select state to prefill 2026 rate…</option>
+                      <option value="">Select state to use its 2026 rules…</option>
                       {RETIREMENT_STATES.map((s) => (
                         <option key={s.code} value={s.code}>
-                          {s.name} ({s.noIncomeTax ? "0% · no income tax" : s.retExempt ? "0% qualifying retirement" : `${s.ratePct}%`})
+                          {s.name} ({s.noIncomeTax ? "0% · no income tax" : s.retExempt ? "0% qualifying retirement" : "state brackets"})
                         </option>
                       ))}
                     </select>
@@ -60,7 +60,7 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   <div className="u-retirement-panels-AssumptionsPanelBody-5">
                     {retStateInfo
                       ? stateSummaryNote(retStateInfo, plan.hh === 2, plan.stateTax)
-                      : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Select a state above to prefill a 2026 rate and apply its main retirement rules."}
+                      : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Select a state above to use its 2026 brackets and main retirement rules."}
                   </div>
                 </div>
                 <div>

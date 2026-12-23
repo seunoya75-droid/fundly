@@ -4,7 +4,7 @@ import { planDefaults, sanitizePlan } from "../retireEngine.js";
 // ── URL state: #r=<base64 JSON {p: plan, d: 1 for Today's $}> ──────────────────────────────────
 export const encodePlan = (plan, real) => encodeB64({ p: { ...plan, people: plan.people.slice(0, plan.hh) }, d: real ? 1 : 0 });
 
-export const DEFAULT_ENCODED = encodePlan(planDefaults(), true);
+export const DEFAULT_ENCODED = encodePlan(planDefaults(), false);
 
 export function parseHash() {
   try {

@@ -1,5 +1,6 @@
 import { stateRetirementAdjustment } from "./stateRetirement.js";
 import { STATE_TAX, retirementStateInfo } from "./stateTax.js";
+import { STATE_BRACKETS, stateIncomeTax } from "./stateBrackets.js";
 
 // Retirement planning engine — pure functions, no React. One canonical plan in NOMINAL dollars
 // (like the college planner): the UI's "Today's $" view is a display lens that deflates by
@@ -21,7 +22,7 @@ const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ?
 
 export const personDefaults = (i) => (i === 0
   ? { name: "", age: 40, retAge: 67, income: 90000, preTax: 120000, rule55: 0, roth: 20000, taxable: 15000,
-      defPct: 10, rothShare: 0, matchPct: 4, matchRate: 100, matchMode: "match", otherMo: 300, otherDest: "roth",
+      defPct: 10, rothShare: 0, matchPct: 4, matchRate: 100, matchMode: "match", otherMo: 500, otherDest: "roth",
       ssMode: "est", ssPia: 2600, ssYears: 35, claimAge: 67, pension: 0, pensionAge: 65, pensionCola: false, saverMatchEligible: false, lock: false }
   : { name: "", age: 38, retAge: 67, income: 70000, preTax: 60000, rule55: 0, roth: 10000, taxable: 5000,
       defPct: 8, rothShare: 0, matchPct: 3, matchRate: 100, matchMode: "match", otherMo: 0, otherDest: "roth",
@@ -30,7 +31,7 @@ export const personDefaults = (i) => (i === 0
 export const planDefaults = () => ({
   hh: 1,
   people: [personDefaults(0), personDefaults(1)],
-  spend: 66000,        // annual after-tax household spending in retirement, today's dollars
+  spend: 60000,        // annual after-tax household spending in retirement, today's dollars
   healthPre: 10000,    // per person per year before Medicare (today's $)
   healthMed: 6500,     // per person per year at 65+ (today's $)
   rAcc: 7, rRet: 5, fee: 0, infl: 2.5, wage: 3, vol: 11, planTo: 95,
@@ -352,28 +353,6 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const emp = P[i].matchMode === "auto" ? empMax : Math.min(d.def * mRate, empMax);
       employer += emp; cPreByPerson[i] += emp; cRule55ByPerson[i] += emp;
     });
-    // pass 2 — other monthly saving (IRA limits; Roth IRA income phase-out on modified AGI)
-    const magi = Math.max(0, hhWages - defPreTotal);
-    P.forEach((p, i) => {
-      if (!working[i]) return;
-      const a = ages[i];
-      const other = p.otherMo * 12 * Math.pow(1 + wg, t);
-      if (other <= 0) return;
-      outOfPay += other;
-      if (p.otherDest === "taxable") { cTax += other; return; }
-      const iraLim = (LIMITS.ira + (a >= 50 ? LIMITS.iraCatchUp : 0)) * f;
-      let allowed = iraLim;
-      if (p.otherDest === "roth") {
-        const [lo, hi] = LIMITS.rothPhase[jointY ? "joint" : "single"];
-        allowed = iraLim * (1 - Math.min(1, Math.max(0, (magi - lo * f) / ((hi - lo) * f))));
-      }
-      const ira = Math.min(other, allowed);
-      cTax += other - ira; overflow += other - ira;
-      qualifiedByPerson[i] += ira;
-      if (p.otherDest === "roth") { cRoth += ira; cRothByPerson[i] += ira; } else { cPre += ira; cPreByPerson[i] += ira; tradIRA += ira; }
-    });
-    cPre += employer;
-
     // ---- income streams
     let ssGross = 0, pensionGross = 0;
     const ssByPerson = P.map(() => 0), pensionByPerson = P.map(() => 0); // for state exclusions
@@ -413,17 +392,46 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     if (hhWages > FICA.addlThreshold[jointY ? "joint" : "single"]) fica += FICA.addl * (hhWages - FICA.addlThreshold[jointY ? "joint" : "single"]);
 
     const nSeniors = ages.filter((a, i) => alive[i] && a >= 65).length;
-    const workOrd = hhWages - defPreTotal - tradIRA; // taxable wages after pre-tax deferrals
     const stateRate = plan.stateTax / 100;
     const stateInfo = plan.retState ? retirementStateInfo(plan.retState) : null;
     const customStateRate = stateInfo && Math.abs(plan.stateTax - stateInfo.ratePct) > 0.005;
-    const wageStateRate = stateInfo?.retExempt && !customStateRate ? stateInfo.wageRatePct / 100 : stateRate;
-    const netWork = hhWages - outOfPay - fica;
-
+    // A chosen state uses its own brackets on that year's income; a typed rate (or no state) stays flat.
+    const stateOn = (base) => (stateInfo && !customStateRate
+      ? stateIncomeTax(stateInfo.code, base, { joint: jointY, f })
+      : stateRate * Math.max(0, base));
     // ---- RMD floor
     // Each person's required distribution comes from their own balance at their own age.
     const rmdByPerson = P.map((p, i) => (alive[i] && preTaxByPerson[i] > 0 && ages[i] >= rmdAgeForBirthYear(BASE_YEAR - p.age) ? preTaxByPerson[i] / ultDivisor(ages[i]) : 0));
     const rmdFloor = rmdByPerson.reduce((s, v) => s + v, 0);
+
+    // pass 2 — other monthly saving (IRA limits; Roth IRA income phase-out on modified AGI)
+    // MAGI counts all income, not just pay: pensions, taxable Social Security (at its 85% ceiling), dividends and
+    // interest, required distributions and, once someone has retired, last year's other pre-tax withdrawals.
+    const prev = rows[t - 1];
+    const drawn = prev?.retired ? Math.max(0, prev.wP - prev.rmd) * (1 + infl) : 0;
+    const magi = Math.max(0, hhWages - defPreTotal) + pensionGross + 0.85 * ssGross + bX * yieldRate + rmdFloor + drawn;
+    P.forEach((p, i) => {
+      if (!working[i]) return;
+      const a = ages[i];
+      const other = p.otherMo * 12 * Math.pow(1 + wg, t);
+      if (other <= 0) return;
+      outOfPay += other;
+      if (p.otherDest === "taxable") { cTax += other; return; }
+      const iraLim = (LIMITS.ira + (a >= 50 ? LIMITS.iraCatchUp : 0)) * f;
+      let allowed = iraLim;
+      if (p.otherDest === "roth") {
+        const [lo, hi] = LIMITS.rothPhase[jointY ? "joint" : "single"];
+        allowed = iraLim * (1 - Math.min(1, Math.max(0, (magi - lo * f) / ((hi - lo) * f))));
+      }
+      const ira = Math.min(other, allowed);
+      cTax += other - ira; overflow += other - ira;
+      qualifiedByPerson[i] += ira;
+      if (p.otherDest === "roth") { cRoth += ira; cRothByPerson[i] += ira; } else { cPre += ira; cPreByPerson[i] += ira; tradIRA += ira; }
+    });
+    cPre += employer;
+
+    const workOrd = hhWages - defPreTotal - tradIRA; // taxable wages after pre-tax deferrals
+    const netWork = hhWages - outOfPay - fica;
 
     // ---- spending need (only once someone has retired)
     let need = 0, health = 0, irmaa = 0, irmaaCount = 0;
@@ -518,15 +526,15 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         // Where there's an age test, it applies to each person's own pension and share of the withdrawals.
         const young = (i) => alive[i] && !!stateInfo.retExemptAge && ages[i] < stateInfo.retExemptAge;
         const notExempt = P.reduce((s, _, i) => (young(i) ? s + pensionByPerson[i] + (bP > 0 ? (a.wP + rothEarn) * preTaxByPerson[i] / bP : 0) : s), 0);
-        state = wageStateRate * (Math.max(0, workOrd + gains) + int + notExempt);
+        state = stateOn(Math.max(0, workOrd + gains) + int + notExempt);
       } else if (stateInfo && !customStateRate) {
         // The state's own exclusions and Social Security rule. Pre-tax withdrawals are split by who holds the balance.
         const drawn = a.wP + rothEarn;
         const adj = stateRetirementAdjustment(stateInfo.code, {
-          joint: jointY, f, rate: stateRate, investment: gains + int, agi: r.agi, taxableSS: r.taxableSS, ssGross,
+          joint: jointY, f, rate: (STATE_BRACKETS[stateInfo.code]?.brackets[0][0] ?? 0) / 100, investment: gains + int, agi: r.agi, taxableSS: r.taxableSS, ssGross,
           people: P.map((p, i) => (alive[i] ? { age: ages[i], ss: ssByPerson[i], pension: pensionByPerson[i], draw: bP > 0 ? drawn * preTaxByPerson[i] / bP : 0 } : null)),
         });
-        state = stateRate * Math.max(0, ordinary + gains - adj.exclude + adj.ss);
+        state = stateOn(ordinary + gains - adj.exclude + adj.ss);
       } else {
         state = stateRate * (ordinary + gains); // your own rate: everything but Social Security
       }

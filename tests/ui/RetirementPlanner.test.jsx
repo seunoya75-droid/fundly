@@ -409,20 +409,20 @@ describe("Retirement planner smoke", () => {
     expect(screen.getByRole("radio", { name: "Community prop." })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText(/No state income tax/)).toBeInTheDocument();
 
-    // Illinois -> 0% retirement default (3A) + switches back to Common law + notes 4.7% general rate
+    // Illinois -> 0% retirement default (3A) + switches back to Common law + notes general rules before retirement
     fireEvent.change(stateSel, { target: { value: "IL" } });
     expect(screen.getByText("0% tax")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Common law" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText(/Qualifying retirement withdrawals are modeled tax-free.*4\.7% general rate applies to wages and realized gains/i)).toBeInTheDocument();
+    expect(screen.getByText(/Qualifying retirement withdrawals are modeled tax-free.*Illinois’s general tax rules apply to wages and realized gains/i)).toBeInTheDocument();
 
     // Colorado -> 3.2% + Social Security tax note
     fireEvent.change(stateSel, { target: { value: "CO" } });
-    expect(screen.getByText("3.2% tax")).toBeInTheDocument();
+    expect(screen.getByText("state brackets")).toBeInTheDocument();
     expect(screen.getByText(/Social Security is deductible from 65/i)).toBeInTheDocument();
 
     // California -> 2.7% + Community prop., then manually override to 6% in Assumptions
     fireEvent.change(stateSel, { target: { value: "CA" } });
-    expect(screen.getByText("2.7% tax")).toBeInTheDocument();
+    expect(screen.getByText("state brackets")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Community prop." })).toHaveAttribute("aria-checked", "true");
 
     fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
@@ -430,7 +430,7 @@ describe("Retirement planner smoke", () => {
     expect(assumeState.value).toBe("CA");
     fireEvent.change(assumeState, { target: { value: "NY" } });
     expect(stateSel.value).toBe("NY");
-    expect(screen.getByText("4.4% tax")).toBeInTheDocument();
+    expect(screen.getByText("state brackets")).toBeInTheDocument();
     fireEvent.change(assumeState, { target: { value: "CA" } });
     const taxBox = screen.getByLabelText(/State income tax \(California\) \(type a value\)/);
     fireEvent.change(taxBox, { target: { value: "6" } });

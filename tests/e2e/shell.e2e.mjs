@@ -64,7 +64,7 @@ const open = async (w = 1280, opts = {}) => {
   await page.waitForTimeout(4500);
   await page.click('button:has-text("What would it take")');
   await page.waitForTimeout(500);
-  check("no Apply offered when the plan already reaches 85%", (await page.locator('button:has-text("Apply")').count()) === 0);
+  check("no saving Apply offered when the plan already reaches 85%", (await page.locator('button[aria-label^="Apply: save"]').count()) === 0);
 }
 { // The year-by-year table shows saving while one partner still works.
   const page = await open();

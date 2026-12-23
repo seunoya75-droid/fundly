@@ -455,7 +455,6 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <div className="m-basis u-College-12" >
               <span className="basis-lead u-College-13" >Show amounts in</span>
               <BasisToggle real={realDollars} onChange={setRealDollars} />
-              <span className="basis-why hide-narrow">College starts in Future $, the bill you’ll face. Retirement starts in Today’s $.</span>
               
             </div>
             <div className="u-College-14">

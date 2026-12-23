@@ -153,7 +153,7 @@ plan age. Each year it adds contributions (within limits) while people work, the
 spending, healthcare and tax from Social Security, pensions and withdrawals in the chosen order, with RMDs
 taken first. Roth contributions come out free at any age, and Roth earnings taken before 59½ are taxed and
 penalized. Qualified dividends (capital-gains rates) and interest (ordinary income) in taxable accounts are taxed each year. A state preset fills in an
-estimated average rate on $60,000 of single-filer retirement income (`src/stateBrackets.js`). Market odds rerun the same plan over 500 seeded random return paths. Every solver is checked
+state’s 2026 brackets and standard deduction, single or joint (`src/stateBrackets.js`). Market odds rerun the same plan over 500 seeded random return paths. Every solver is checked
 against those same paths, so the solver answers and the odds shown agree.
 
 **Data.** College costs come from the College Board's *Trends in College Pricing 2026*. State 529 rules and

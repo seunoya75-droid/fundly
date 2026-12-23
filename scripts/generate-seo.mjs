@@ -316,11 +316,11 @@ const aboutFaqs = {
   retirement: [
     [
       "How does the retirement calculator project my savings and spending?",
-      `We follow your household year by year from today to your plan age, saving while you work and drawing down in retirement in the order you pick. The math uses the announced ${RETIREMENT_DATA_YEAR} contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, 3.8% net investment income tax, and Medicare IRMAA surcharges (based on income two years earlier and counted with healthcare), indexed for inflation except the thresholds the law leaves fixed (such as those for the net investment income tax and for taxing Social Security). You can set employer contributions as a match or an automatic percent of pay, and add the Saver’s Match estimate or annual investment fees if you want. State tax uses one estimated average rate. Picking a state fills it in and applies that state’s main retirement exclusions and Social Security rule, in simplified form. If you type your own rate, only the rate is used.`,
+      `We follow your household year by year from today to your plan age, saving while you work and drawing down in retirement in the order you pick. The math uses the announced ${RETIREMENT_DATA_YEAR} contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, 3.8% net investment income tax, and Medicare IRMAA surcharges (based on income two years earlier and counted with healthcare), indexed for inflation except the thresholds the law leaves fixed (such as those for the net investment income tax and for taxing Social Security). You can set employer contributions as a match or an automatic percent of pay, and add the Saver’s Match estimate or annual investment fees if you want. With no state chosen, state tax uses one flat rate. Picking a state applies its 2026 brackets and standard deduction, plus its main retirement exclusions and Social Security rule, in simplified form. If you type your own rate, only the rate is used.`,
     ],
     [
       "Why does “Good vs. bad markets” differ from the main Savings curve?",
-      "The main Savings curve uses one steady average return every year. Real markets don’t grow in a straight line, and a drop right around the year you retire hurts much more than one later because you’re pulling money out while balances are down. “Good vs. bad markets” and the “Chance money lasts” score test your plan across 500 simulated markets. You can also flip on the −25% crash test to see how a rough first year of retirement hits your plan.",
+      "The main Savings curve uses one steady average return every year. Real markets don’t grow in a straight line, and a drop right around the year you retire hurts much more than one later because you’re pulling money out while balances are down. “Good vs. bad markets” and the “Chance money lasts” score test your plan across 500 simulated markets. The simulated markets treat the return you enter as the typical (median) year, so enter a slightly lower figure if yours is a long-run average. The score is from 500 runs, so it can move a few points by chance. You can also flip on the −25% crash test to see how a rough first year of retirement hits your plan.",
     ],
     [
       "How do you handle Social Security, RMDs, Rule of 55, and couples?",
@@ -328,7 +328,7 @@ const aboutFaqs = {
     ],
     [
       "What does the retirement model leave out?",
-      "We leave out long-term-care costs (build them into your healthcare or spending inputs), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (we treat traditional IRA contributions under “other saving” as deductible up to the annual IRA limit), state tax rules beyond one estimated rate and each state’s main retirement exclusion and Social Security rule (government-pension rules and most state credits are left out), home equity, and part-time work. The optional Saver’s Match estimate assumes you qualify and doesn’t reduce contributions for recent account distributions. The surviving-spouse test is one what-if scenario, not a probability.",
+      "We leave out long-term-care costs (build them into your healthcare or spending inputs), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (we treat traditional IRA contributions under “other saving” as deductible up to the annual IRA limit), state tax rules beyond the brackets, standard deduction and each state’s main retirement exclusion and Social Security rule (government-pension rules and most state credits are left out), home equity, and part-time work. The optional Saver’s Match estimate assumes you qualify and doesn’t reduce contributions for recent account distributions. The surviving-spouse test is one what-if scenario, not a probability.",
     ],
   ],
   college: [
@@ -512,5 +512,20 @@ ${sitemapUrls.map((u) => `  <url><loc>${esc(u.loc)}</loc><lastmod>${today}</last
 </urlset>
 `;
 writeFile("sitemap.xml", sitemap);
+
+// 6. Give the static reading pages the app's own fonts (the hashed files the app already ships).
+const assets = fs.readdirSync(path.join(DIST, "assets"));
+const font = (prefix) => {
+  const file = assets.find((f) => f.startsWith(prefix) && f.endsWith(".woff2"));
+  if (!file) throw new Error(`generate-seo: missing font ${prefix}`);
+  return `/assets/${file}`;
+};
+const face = (family, prefix) => `@font-face{font-family:'${family}';src:url(${font(prefix)}) format('woff2-variations');font-weight:100 900;font-display:swap}`;
+const staticFonts = `<style>${face("Fraunces Variable", "fraunces-latin-standard-normal")}${face("Geist Variable", "geist-latin-wght-normal")}
+body{font-family:'Geist Variable',system-ui,sans-serif}h1,h2{font-family:'Fraunces Variable',Georgia,serif}</style>`;
+for (const page of ["about/index.html", "529-tax-deduction/index.html", "legal/index.html", "404.html"]) {
+  const file = path.join(DIST, page);
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("</head>", `${staticFonts}\n</head>`), "utf8");
+}
 
 console.log(`Generated SEO pages: ${statesSorted.length} states + 1 hub + ${RETIREMENT_SEO_PAGES.length} retirement guides (${sitemapUrls.length} URLs in sitemap.xml).`);

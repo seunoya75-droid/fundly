@@ -23,6 +23,7 @@ export function buildBaseCss(C, F, print) {
           .panel-head:hover { opacity: 0.88; }
         }
         .chart-wrap { height: 468px; }
+        @media (min-width: 881px) and (max-height: 1040px){ .chart-wrap { height: clamp(290px, calc(100vh - 610px), 468px); } }
         @media (max-width: 600px) { nav.tapnav { gap: 12px !important; } }
         @media (pointer: coarse) {
           .tap { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; padding-right: 8px; box-sizing: border-box; }
@@ -93,7 +94,6 @@ export function buildBaseCss(C, F, print) {
         .goal-card { transition: background .15s, color .15s, box-shadow .15s; }
         .goal-card:not([aria-checked=true]):hover { color: ${C.ink} !important; }
         .show-narrow { display: none; }
-        .basis-why { flex-basis: 100%; font-size: 12px; color: ${C.sub}; }
         .head-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
         @media (max-width: 880px){ .head-actions { align-items: flex-start; width: 100%; } }
         .panel-h { margin: 0; font: inherit; }

@@ -1,8 +1,9 @@
-// 2026 state income-tax brackets for a single filer, from Tax Foundation, "State Individual Income Tax
+// 2026 state income-tax brackets (single filer first, joint below), from Tax Foundation, "State Individual Income Tax
 // Rates and Brackets, 2026", updated in December 2026 for the retroactive 2026
 // changes in Arkansas, Georgia, South Carolina, Utah and West Virginia. Each entry: [[rate %, income it starts at], ...], standard deduction,
 // personal exemption, credit. Phase-outs, local taxes and retirement-income exclusions are not modeled.
-// Used only to estimate an EFFECTIVE rate for retirement; 529 estimates use STATE_TAX's marginal rate.
+// Used by the retirement engine for a chosen state (unless the user types their own flat rate); 529 estimates
+// use STATE_TAX's marginal rate.
 export const REFERENCE_INCOME = 60000; // taxable retirement income other than Social Security
 
 // phase = [from, to]: the standard deduction shrinks in a straight line to zero between these incomes.
@@ -53,16 +54,70 @@ export const STATE_BRACKETS = {
   WI: s([[3.5, 0], [4.4, 15110], [5.3, 51950], [7.65, 332720]], 13960, 700),
 };
 
-// Tax on the reference income as a percentage of it, to one decimal.
-export function effectiveStateRate(code, income = REFERENCE_INCOME) {
-  const t = STATE_BRACKETS[code];
-  if (!t) return 0;
-  const left = t.phase ? 1 - Math.min(1, Math.max(0, (income - t.phase[0]) / (t.phase[1] - t.phase[0]))) : 1;
-  const taxable = Math.max(0, income - t.ded * left - t.exempt);
+// Married filing jointly, same source. Arkansas, Georgia, South Carolina, Utah and West Virginia follow the
+// retroactive 2026 changes used above (South Carolina's joint deduction: SC DOR information letter 26-20).
+export const STATE_BRACKETS_JOINT = {
+  AL: s([[2, 0], [4, 1000], [5, 6000]], 8500, 3000),
+  AZ: s([[2.5, 0]], 16700),
+  AR: s([[2, 5600], [3, 11200], [3.4, 16000], [3.7, 26400]], 4940, 0, 58),
+  CA: s([[1, 0], [2, 22158], [4, 52528], [6, 82904], [8, 115084], [9.3, 145448], [10.3, 742958], [11.3, 891542], [12.3, 1000000], [13.3, 1485906]], 11080, 0, 306),
+  CO: s([[4.4, 0]], 32200),
+  CT: s([[2, 0], [4.5, 20000], [5.5, 100000], [6, 200000], [6.5, 400000], [6.9, 500000], [6.99, 1000000]], 0, 24000),
+  DE: s([[2.2, 2000], [3.9, 5000], [4.8, 10000], [5.2, 20000], [5.55, 25000], [6.6, 60000]], 6500, 0, 220),
+  DC: s([[4, 0], [6, 10000], [6.5, 40000], [8.5, 60000], [9.25, 250000], [9.75, 500000], [10.75, 1000000]], 32200),
+  GA: s([[4.99, 0]], 30000),
+  HI: s([[1.4, 0], [3.2, 19200], [5.5, 28800], [6.4, 38400], [6.8, 48000], [7.2, 72000], [7.6, 96000], [7.9, 250000], [8.25, 350000], [9, 450000], [10, 550000], [11, 650000]], 8800, 2288),
+  ID: s([[5.3, 9622]], 32200),
+  IL: s([[4.95, 0]], 0, 5850),
+  IN: s([[2.95, 0]], 0, 2000),
+  IA: s([[3.8, 0]], 32200, 0, 80),
+  KS: s([[5.2, 0], [5.58, 46000]], 8240, 18320),
+  KY: s([[3.5, 0]], 3360),
+  LA: s([[3, 0]], 25750),
+  ME: s([[5.8, 0], [6.75, 54849], [7.15, 129749]], 16700, 10600),
+  MD: s([[2, 0], [3, 1000], [4, 2000], [4.75, 3000], [5, 150000], [5.25, 175000], [5.5, 225000], [5.75, 300000], [6.25, 600000], [6.5, 1200000]], 6700, 6400),
+  MA: s([[5, 0], [9, 1083150]], 0, 8800),
+  MI: s([[4.25, 0]], 0, 11800),
+  MN: s([[5.35, 0], [6.8, 48700], [7.85, 193480], [9.85, 337930]], 30600),
+  MS: s([[4, 10000]], 4600, 12000),
+  MO: s([[2, 1348], [2.5, 2696], [3, 4044], [3.5, 5392], [4, 6740], [4.5, 8088], [4.7, 9436]], 32200),
+  MT: s([[4.7, 0], [5.65, 95000]], 32200),
+  NE: s([[2.46, 0], [3.51, 8250], [4.55, 49530]], 17700, 0, 352),
+  NJ: s([[1.4, 0], [1.75, 20000], [2.45, 50000], [3.5, 70000], [5.53, 80000], [6.37, 150000], [8.97, 500000], [10.75, 1000000]], 0, 2000),
+  NM: s([[1.5, 0], [3.2, 8000], [4.3, 25000], [4.7, 50000], [4.9, 100000], [5.9, 315000]], 32200),
+  NY: s([[3.9, 0], [4.4, 17150], [5.15, 23600], [5.4, 27900], [5.9, 161550], [6.85, 323200], [9.65, 2155350], [10.3, 5000000], [10.9, 25000000]], 16050),
+  NC: s([[3.99, 0]], 25500),
+  ND: s([[1.95, 80975], [2.5, 298075]], 32200),
+  OH: s([[2.75, 26050]], 0, 4800),
+  OK: s([[2.5, 7500], [3.5, 9800], [4.5, 14400]], 12700, 2000),
+  OR: s([[4.75, 0], [6.75, 9100], [8.75, 22800], [9.9, 250000]], 5820, 0, 512),
+  PA: s([[3.07, 0]]),
+  RI: s([[3.75, 0], [4.75, 82050], [5.99, 186450]], 22400, 10500),
+  SC: s([[1.99, 0], [5.21, 30000]], 30000, 0, 0, [80000, 190000]),
+  UT: s([[4.45, 0]]),
+  VT: s([[3.35, 0], [6.6, 82500], [7.6, 199450], [8.75, 304000]], 15300, 10600),
+  VA: s([[2, 0], [3, 3000], [5, 5000], [5.75, 17000]], 17500, 1860),
+  WV: s([[2.11, 0], [2.81, 10000], [3.16, 25000], [4.22, 40000], [4.58, 60000]], 0, 4000),
+  WI: s([[3.5, 0], [4.4, 20150], [5.3, 69260], [7.65, 443630]], 25840, 1400),
+};
+
+// Tax on `income` under a state's brackets. `f` scales the dollar thresholds with inflation (most states index
+// theirs; holding them fixed would overstate tax decades out).
+export function stateIncomeTax(code, income, { joint = false, f = 1 } = {}) {
+  const t = (joint ? STATE_BRACKETS_JOINT : STATE_BRACKETS)[code];
+  if (!t || income <= 0) return 0;
+  const real = income / f;
+  const left = t.phase ? 1 - Math.min(1, Math.max(0, (real - t.phase[0]) / (t.phase[1] - t.phase[0]))) : 1;
+  const taxable = Math.max(0, real - t.ded * left - t.exempt);
   let tax = 0;
   t.brackets.forEach(([rate, from], i) => {
     const to = i + 1 < t.brackets.length ? t.brackets[i + 1][1] : Infinity;
     if (taxable > from) tax += (Math.min(taxable, to) - from) * rate / 100;
   });
-  return Math.round((Math.max(0, tax - t.credit) / income) * 1000) / 10;
+  return Math.max(0, tax - t.credit) * f;
+}
+
+// Tax on the reference income as a percentage of it, to one decimal.
+export function effectiveStateRate(code, income = REFERENCE_INCOME) {
+  return Math.round((stateIncomeTax(code, income) / income) * 1000) / 10;
 }
