@@ -121,12 +121,14 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   claim factors, spousal excess, start never before retirement if claiming < 67 — capped at FRA 67 when the earnings test ends), pensions, healthcare,
   RMDs (Uniform Lifetime Table; 73/75 by birth year; applied to the pooled pre-tax balance using the older living spouse's age), 10% early-withdrawal penalty (Rule-of-55 approx.; both `conv` and `smart` avoid pre-tax while `penaltyOn`),
   federal tax with SS taxation + LTCG stacking + senior deduction (through 2028) + the 3.8% NIIT (on realized
-  gains only; threshold not indexed), flat state % (optionally prefilled from `plan.retState`), FICA, Medicare IRMAA (CMS 2027 tiers on income two years
+  gains, dividends and interest; threshold not indexed), one state % (optionally prefilled from `plan.retState`, which
+  also applies that state's retirement exclusion and Social Security rule from `src/stateRetirement.js`; a custom rate
+  skips those rules), FICA, Medicare IRMAA (CMS 2027 tiers on income two years
   earlier, per retired person 65+, counted inside healthcare), three withdrawal orders (`conv` / `smart` /
-  `prop`, with `smart` solving exact 22% bracket room via `federalTax` and drawing `Pfill → X → R → P` so Roth is used before >22% pre-tax). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, state-specific rules (incl. states that
-  tax Social Security). Roth earnings before 59½ are taxed and penalized (`plan.rothBasisPct`, default 50);
+  `prop`, with `smart` solving exact 22% bracket room via `federalTax` and drawing `Pfill → X → R → P` so Roth is used before >22% pre-tax). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, government-pension rules and most state
+  credits. Roth earnings before 59½ are taxed and penalized (`plan.rothBasisPct`, default 50);
   qualified dividends (`plan.divYield`, default 1.5, capital-gains rates) and interest
-  (`plan.intYield`, default 0, ordinary income) from taxable accounts are taxed yearly; state presets are effective
+  (`plan.intYield`, default 0.5, ordinary income) from taxable accounts are taxed yearly; state presets are effective
   rates from `src/stateBrackets.js` (refresh with the annual data).
 - **Couples joint & individual brokerage (Option 1+):** In `Just me` mode (`hh=1`), `Taxable (brokerage, savings)` lives in your card. In `Me + partner` mode (`hh=2`), individual cards hold `Pre-tax` and `Roth`, followed by a `C.steel`-accented **`Joint & taxable savings`** card with `Joint brokerage` (`plan.jointTaxable`) up front and a 1-click **`Separate individual brokerages`** disclosure for `Your individual` and `Partner's individual` (`people[i].taxable`). Switching `1 → 2` on untouched defaults moves `$15k+$5k` into `$20k` joint; switching with edited balances preserves them and auto-expands individual brokerages; switching `2 → 1` carries `jointTaxable` into `people[0].taxable` so nothing typed is lost. `stripRetirementTemplate` strips `jointTaxable` to `0`.
 - **Surviving-spouse test** (couples, off by default): `plan.stress = { who, age }` + `survivorSpend` (% of couple
@@ -227,7 +229,8 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 
 ## Data refresh
 
-College-cost figures (College Board) live in `src/College.jsx` (`COLLEGE`), state 529 tax rules and retirement state exemptions (`STATE_TAX`, `RETIREMENT_EXEMPT_STATES`, `SS_TAXING_STATES`) live in `src/stateTax.js` (which also drives the 51 generated state SEO pages), the state income-tax brackets behind the retirement presets live in `src/stateBrackets.js`, and the retirement constants live in `src/retireRules.js`. A scheduled annual task opens a PR to update them; review the diff
+College-cost figures (College Board) live in `src/College.jsx` (`COLLEGE`), state 529 tax rules and retirement state exemptions (`STATE_TAX`, `RETIREMENT_EXEMPT_STATES`, `SS_TAXING_STATES`) live in `src/stateTax.js` (which also drives the 51 generated state SEO pages), the state income-tax brackets behind the retirement presets live in `src/stateBrackets.js`, state retirement
+exclusions and Social Security rules live in `src/stateRetirement.js`, and the retirement constants live in `src/retireRules.js`. A scheduled annual task opens a PR to update them; review the diff
 and merge only on the owner's approval, like any other change.
 
 ## Roadmap notes

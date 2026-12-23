@@ -1,3 +1,5 @@
+import { STATE_RETIREMENT_RULES } from "../stateRetirement.js";
+
 export function stateSummaryNote(info, isCouple, currentRate) {
   if (!info) return null;
   const custom = Math.abs(currentRate - info.ratePct) > 0.005;
@@ -13,7 +15,12 @@ export function stateSummaryNote(info, isCouple, currentRate) {
   } else {
     bits.push(`Estimated average 2026 rate (${info.ratePct}%) on $60,000 of retirement income for a single filer. Edit it in Assumptions if yours differs.`);
   }
-  if (info.taxesSS) bits.push("Taxes some Social Security above state thresholds, which this flat rate doesn’t add.");
+  const rule = STATE_RETIREMENT_RULES[info.code];
+  if (!custom && !info.noIncomeTax && !info.retExempt) {
+    bits.push(rule ? rule.note : "No general exclusion for private retirement income is modeled, and Social Security is left out.");
+  } else if (custom && rule) {
+    bits.push("A custom rate doesn’t apply this state’s exclusions or Social Security rule.");
+  }
   if (isCouple && info.communityProp) bits.push("Community-property state (100% basis step-up on death).");
   return bits.join(" ");
 }

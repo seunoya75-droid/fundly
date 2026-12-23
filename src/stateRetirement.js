@@ -1,0 +1,103 @@
+// 2026 state rules for Social Security and retirement income, applied to the preset state rate.
+// Sources (checked Dec 2026): state-by-state summaries at simretire.com/guides/state-taxes-on-retirement-income,
+// clearmoneyguide.com/state-tax-on-401k-and-ira-withdrawals and benefitsusa.org/en/blog/states-that-tax-social-security.
+// These are summaries, not the statutes: recheck with each state's revenue department in the annual refresh.
+// Simplified on purpose, leaning toward more tax: small income-tested breaks, credits and government-pension
+// rules are left out. IL, IA, MS and PA exempt retirement income and are handled in the engine.
+// Dollar limits that states index by law are multiplied by `f`; the rest stay fixed.
+
+const by = (joint, single, couple) => (joint ? couple : single);
+const fade = (x, from, to) => Math.min(1, Math.max(0, (to - x) / (to - from))); // 1 below `from`, 0 above `to`
+
+// cap(person, ctx): the most retirement income (pre-tax withdrawals + pension) one person can exclude.
+const perPerson = (cap) => (c) => c.people.reduce((s, p) => s + (p ? Math.min(p.draw + p.pension, cap(p, c)) : 0), 0);
+
+export const STATE_RETIREMENT_RULES = {
+  AL: { note: "Pensions are exempt, plus $6,000 of other retirement income from age 65.",
+    exclude: (c) => c.people.reduce((s, p) => s + (p ? p.pension + (p.age >= 65 ? Math.min(p.draw, 6000) : 0) : 0), 0) },
+  AR: { note: "Up to $6,000 of retirement income per person is excluded.",
+    exclude: perPerson((p) => (p.age >= 59.5 ? 6000 : Math.min(6000, p.pension))) },
+  CO: { note: "Social Security is deductible from 65 (55 to 64 under an income limit), and up to $24,000 of retirement income is excluded ($20,000 before 65).",
+    // Social Security subtracted counts against the same per-person limit.
+    exclude: (c) => c.people.reduce((s, p) => {
+      if (!p || p.age < 55) return s;
+      const cap = p.age >= 65 ? 24000 : 20000;
+      const ssFree = p.age >= 65 || c.agi <= by(c.joint, 75000, 95000) ? p.taxableSS : 0;
+      return s + Math.min(p.draw + p.pension, Math.max(0, cap - ssFree));
+    }, 0),
+    ss: (c) => c.people.reduce((s, p) => {
+      if (!p || p.age >= 65) return s;
+      if (p.age < 55) return s + p.taxableSS;
+      return s + (c.agi <= by(c.joint, 75000, 95000) ? 0 : Math.max(0, p.taxableSS - 20000));
+    }, 0) },
+  CT: { note: "Retirement income and Social Security are exempt under $75,000 single or $100,000 joint, phasing out above.",
+    exclude: (c) => fade(c.agi, by(c.joint, 75000, 100000), by(c.joint, 100000, 150000)) * perPerson(() => Infinity)(c),
+    ss: (c) => (c.agi < by(c.joint, 75000, 100000) ? 0 : Math.min(c.taxableSS, 0.25 * c.ssGross)) },
+  DE: { note: "Up to $12,500 of retirement income per person is excluded from age 60.",
+    exclude: perPerson((p) => (p.age >= 60 ? 12500 : 0)) },
+  GA: { note: "Up to $35,000 per person at 62 to 64, and $65,000 from 65, including interest and gains.",
+    exclude: (c) => {
+      const cap = c.people.reduce((s, p) => s + (!p ? 0 : p.age >= 65 ? 65000 : p.age >= 62 ? 35000 : 0), 0);
+      const eligible = c.people.reduce((s, p) => s + (p && p.age >= 62 ? p.draw + p.pension : 0), 0);
+      return Math.min(cap, eligible + (cap > 0 ? c.investment : 0));
+    } },
+  HI: { note: "Employer pensions are exempt. 401(k) and IRA withdrawals are taxed.",
+    exclude: (c) => c.people.reduce((s, p) => s + (p ? p.pension : 0), 0) },
+  KY: { note: "Up to $31,110 of retirement income per person is excluded.", exclude: perPerson(() => 31110) },
+  LA: { note: "Up to $12,000 of retirement income per person is excluded from age 65.",
+    exclude: perPerson((p, c) => (p.age >= 65 ? 12000 * c.f : 0)) },
+  MD: { note: "From 65, employer-plan income up to $41,200 less Social Security is excluded. IRAs don’t qualify in law; this plan treats pre-tax savings as employer-plan money.",
+    exclude: perPerson((p, c) => (p.age >= 65 ? Math.max(0, 41200 * c.f - p.ss) : 0)) },
+  ME: { note: "Up to $48,216 of retirement income per person is excluded, less Social Security.",
+    exclude: perPerson((p, c) => Math.max(0, 48216 * c.f - p.ss)) },
+  MI: { note: "Up to $67,610 single or $135,220 joint of retirement income is excluded.",
+    exclude: (c) => Math.min(by(c.joint, 67610, 135220) * c.f, perPerson(() => Infinity)(c)) },
+  MN: { note: "Social Security is exempt under about $86,000 single or $111,000 joint, phasing out above.",
+    ss: (c) => c.taxableSS * Math.min(1, 0.1 * Math.ceil(Math.max(0, c.agi - by(c.joint, 86410, 110780) * c.f) / (4000 * c.f))) },
+  MT: { note: "Federally taxable Social Security is taxed, less a $5,500 subtraction per person from 65.",
+    exclude: (c) => c.people.reduce((s, p) => s + (p && p.age >= 65 ? 5500 : 0), 0), ss: (c) => c.taxableSS },
+  NJ: { note: "From 62, up to $75,000 single or $100,000 joint is excluded when income is $100,000 or less, with less up to $150,000.",
+    exclude: (c) => {
+      const eligible = c.people.reduce((s, p) => s + (p && p.age >= 62 ? p.draw + p.pension : 0), 0);
+      const income = c.agi - c.taxableSS;
+      if (income <= 100000) return Math.min(by(c.joint, 75000, 100000), eligible);
+      if (income <= 125000) return by(c.joint, 0.375, 0.5) * eligible;
+      return income <= 150000 ? by(c.joint, 0.1875, 0.25) * eligible : 0;
+    } },
+  NM: { note: "Social Security is exempt under $100,000 single or $150,000 joint.",
+    ss: (c) => (c.agi <= by(c.joint, 100000, 150000) ? 0 : c.taxableSS) },
+  NY: { note: "Up to $20,000 of retirement income per person is excluded from age 59½.",
+    exclude: perPerson((p) => (p.age >= 59.5 ? 20000 : 0)) },
+  OK: { note: "Up to $10,000 of retirement income per person is excluded.", exclude: perPerson(() => 10000) },
+  RI: { note: "From 67 and under the income limit, up to $50,000 per person and all Social Security are exempt.",
+    exclude: (c) => (c.agi <= by(c.joint, 110500, 138100) * c.f ? perPerson((p) => (p.age >= 67 ? 50000 * c.f : 0))(c) : 0),
+    ss: (c) => c.people.reduce((s, p) => s + (!p || (p.age >= 67 && c.agi <= by(c.joint, 110500, 138100) * c.f) ? 0 : p.taxableSS), 0) },
+  SC: { note: "Up to $3,000 of retirement income per person before 65 and $10,000 from 65 is excluded.",
+    exclude: perPerson((p) => (p.age >= 65 ? 10000 : 3000)) },
+  UT: { note: "A credit offsets tax on Social Security under $54,000 single or $90,000 joint, fading above.",
+    ss: (c) => (c.rate > 0 ? Math.min(c.taxableSS, 0.025 * Math.max(0, c.agi - by(c.joint, 54000, 90000)) / c.rate) : 0) },
+  VA: { note: "A $12,000 deduction per person from 65, reduced dollar for dollar over $50,000 single or $75,000 joint.",
+    exclude: (c) => {
+      const max = c.people.reduce((s, p) => s + (p && p.age >= 65 ? 12000 : 0), 0);
+      const room = Math.max(0, max - Math.max(0, c.agi - c.taxableSS - by(c.joint, 50000, 75000)));
+      return Math.min(room, perPerson(() => Infinity)(c));
+    } },
+  VT: { note: "Social Security is exempt under $50,000 single or $65,000 joint, phasing out over the next $10,000.",
+    ss: (c) => c.taxableSS * (1 - fade(c.agi, by(c.joint, 50000, 65000) * c.f, by(c.joint, 60000, 75000) * c.f)) },
+  WI: { note: "Up to $24,000 of retirement income per person is excluded from age 67.",
+    exclude: perPerson((p) => (p.age >= 67 ? 24000 : 0)) },
+  WV: { note: "Up to $8,000 of retirement income per person is excluded from age 65.",
+    exclude: perPerson((p) => (p.age >= 65 ? 8000 : 0)) },
+};
+
+// Change to the state's taxable base: `exclude` comes off retirement income, `ss` (taxable Social Security) goes on.
+// people[i] is null once that person has died; `draw` is their share of this year's taxed withdrawals.
+export function stateRetirementAdjustment(code, { joint, f, rate, people, investment, agi, taxableSS, ssGross }) {
+  const rule = STATE_RETIREMENT_RULES[code];
+  if (!rule) return { exclude: 0, ss: 0 };
+  const ctx = {
+    joint, f, rate, investment, agi, taxableSS, ssGross,
+    people: people.map((p) => p && { ...p, taxableSS: ssGross > 0 ? taxableSS * p.ss / ssGross : 0 }),
+  };
+  return { exclude: rule.exclude ? rule.exclude(ctx) : 0, ss: rule.ss ? rule.ss(ctx) : 0 };
+}

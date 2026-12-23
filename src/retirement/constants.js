@@ -18,7 +18,7 @@ export const ORDERS = [
     id: "smart",
     name: "Pre-tax first (to 22%)",
     steps: [["Pre-tax ≤22%", "P"], ["Taxable", "X"], ["Roth", "R"]],
-    desc: "Fill up to the 22% bracket with pre-tax withdrawals before RMDs rise, then draw taxable and Roth.",
+    desc: "Fill up to the 22% bracket with pre-tax withdrawals before RMDs rise, then draw taxable and Roth. A rule of thumb, not an optimizer, so compare the tax on each card.",
   },
   {
     id: "prop",

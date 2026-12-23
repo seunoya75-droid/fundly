@@ -263,7 +263,7 @@ T("jointTaxable pools with individual taxable for couples, clamps to 0 for singl
 
 T("IRC 1014 basis step-up on surviving-spouse death: community (100%) < common-law joint (50%) < none (0%) tax", (() => {
   const mk = (basisStepUp, jointTaxable, ind0, ind1) => E.simulate(E.sanitizePlan({
-    hh: 2, spend: 120000, order: "conv", rRet: 0, divYield: 0, infl: 0, stateTax: 5, gainPct: 80,
+    hh: 2, spend: 120000, order: "conv", rRet: 0, divYield: 0, intYield: 0, infl: 0, stateTax: 5, gainPct: 80,
     jointTaxable, basisStepUp, stress: { who: 0, age: 70 }, survivorSpend: 100,
     people: [
       { age: 70, retAge: 70, income: 0, preTax: 0, roth: 0, taxable: ind0, ssMode: "manual", ssPia: 0, claimAge: 70 },
@@ -283,7 +283,7 @@ T("IRC 1014 basis step-up on surviving-spouse death: community (100%) < common-l
 
 T("basis step-up applies only once at death so post-death market growth creates new taxable gains later", (() => {
   const r = E.simulate(E.sanitizePlan({
-    hh: 2, spend: 150000, order: "conv", rRet: 10, divYield: 0, infl: 0, stateTax: 5, gainPct: 80,
+    hh: 2, spend: 150000, order: "conv", rRet: 10, divYield: 0, intYield: 0, infl: 0, stateTax: 5, gainPct: 80,
     jointTaxable: 3000000, basisStepUp: "community", stress: { who: 0, age: 70 }, survivorSpend: 100,
     people: [
       { age: 70, retAge: 70, income: 0, preTax: 0, roth: 0, taxable: 0, ssMode: "manual", ssPia: 0, claimAge: 70 },

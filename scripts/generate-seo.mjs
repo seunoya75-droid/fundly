@@ -326,7 +326,7 @@ const aboutFaqs = {
     ],
     [
       "What does the retirement model leave out?",
-      "We leave out long-term-care costs (build them into your healthcare or spending inputs), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (we treat traditional IRA contributions under “other saving” as deductible up to the annual IRA limit), state-specific tax rules beyond the flat rate, home equity, and part-time work. The optional Saver’s Match estimate assumes you qualify and doesn’t reduce contributions for recent account distributions. The surviving-spouse test is one what-if scenario, not a probability.",
+      "We leave out long-term-care costs (build them into your healthcare or spending inputs), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (we treat traditional IRA contributions under “other saving” as deductible up to the annual IRA limit), state tax rules beyond one estimated rate and each state’s main retirement exclusion and Social Security rule (government-pension rules and most state credits are left out), home equity, and part-time work. The optional Saver’s Match estimate assumes you qualify and doesn’t reduce contributions for recent account distributions. The surviving-spouse test is one what-if scenario, not a probability.",
     ],
   ],
   college: [

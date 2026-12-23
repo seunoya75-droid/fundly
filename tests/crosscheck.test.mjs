@@ -385,3 +385,43 @@ test("2026 effective state rates: hand-worked from the new tables", () => {
   near(effectiveStateRate("SC"), Math.round((30000 * 1.99 + (scTaxable - 30000) * 5.21) / 60000 * 10) / 10);
   near(effectiveStateRate("UT"), Math.round(4.45 * 10) / 10);
 });
+
+// ── State retirement rules (hand-worked from each state's published limits) ──
+import { stateRetirementAdjustment, STATE_RETIREMENT_RULES } from "../src/stateRetirement.js";
+
+const who = (age, o = {}) => ({ age, ss: 0, pension: 0, draw: 0, ...o });
+const adjust = (code, people, o = {}) => stateRetirementAdjustment(code, { joint: people.length === 2, f: 1, rate: 0.04, investment: 0, agi: 60000, taxableSS: 0, ssGross: 0, people, ...o });
+
+test("State exclusions respect the age test and the per-person limit", () => {
+  near(adjust("GA", [who(63, { draw: 50000 })]).exclude, 35000);
+  near(adjust("GA", [who(70, { draw: 50000 })], { investment: 30000 }).exclude, 65000);
+  near(adjust("GA", [who(55, { draw: 50000 })], { investment: 30000 }).exclude, 0);
+  near(adjust("NY", [who(59, { draw: 50000 })]).exclude, 0);
+  near(adjust("NY", [who(65, { draw: 50000 }), who(65, { pension: 5000 })]).exclude, 25000);
+  near(adjust("KY", [who(50, { draw: 50000 })]).exclude, 31110);
+  near(adjust("ME", [who(70, { draw: 60000, ss: 20000 })]).exclude, 48216 - 20000);
+  near(adjust("NJ", [who(65, { draw: 80000 })], { agi: 90000 }).exclude, 75000);
+  near(adjust("NJ", [who(65, { draw: 80000 })], { agi: 160000 }).exclude, 0);
+  near(adjust("VA", [who(66, { draw: 80000 })], { agi: 55000 }).exclude, 7000);
+  near(adjust("CA", [who(70, { draw: 80000 })]).exclude, 0);
+});
+test("State Social Security rules: exempt under the limit, taxed over it", () => {
+  const p = [who(70, { ss: 30000 })];
+  const ss = (code, agi, age = 70) => adjust(code, [who(age, { ss: 30000 })], { agi, ssGross: 30000, taxableSS: 25500 }).ss;
+  near(ss("CT", 70000), 0); near(ss("CT", 120000), 7500);
+  near(ss("NM", 90000), 0); near(ss("NM", 120000), 25500);
+  near(ss("MN", 80000), 0); near(ss("MN", 94410), 25500 * 0.2); near(ss("MN", 200000), 25500);
+  near(ss("RI", 90000), 0); near(ss("RI", 90000, 64), 25500);
+  near(ss("VT", 45000), 0); near(ss("VT", 55000), 25500 * 0.5);
+  near(ss("UT", 54000), 0); near(ss("UT", 64000), 0.025 * 10000 / 0.04);
+  near(ss("CO", 200000), 0); // deductible from 65
+  near(adjust("MT", p, { ssGross: 30000, taxableSS: 25500 }).ss, 25500);
+  near(adjust("AZ", p, { ssGross: 30000, taxableSS: 25500 }).ss, 0);
+});
+test("A preset applies the state's rules and a custom rate does not", () => {
+  const retiree = { ...E.planDefaults().people[0], age: 70, retAge: 70, income: 0, preTax: 500000, roth: 0, taxable: 0, pension: 0, ssMode: "manual", ssPia: 0 };
+  const tax = (stateTax) => E.simulate(E.sanitizePlan({ ...E.planDefaults(), retState: "KY", stateTax, spend: 25000, healthMed: 0, healthPre: 0, intYield: 0, divYield: 0, people: [retiree] })).rows[0].stateTax;
+  near(tax(3.3), 0); // the whole withdrawal is under Kentucky's $31,110
+  assert.ok(tax(5) > 1000);
+  for (const code of Object.keys(STATE_RETIREMENT_RULES)) assert.ok(STATE_RETIREMENT_RULES[code].note.length > 10, code);
+});

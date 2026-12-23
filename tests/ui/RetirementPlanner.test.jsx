@@ -418,7 +418,7 @@ describe("Retirement planner smoke", () => {
     // Colorado -> 3.2% + Social Security tax note
     fireEvent.change(stateSel, { target: { value: "CO" } });
     expect(screen.getByText("3.2% tax")).toBeInTheDocument();
-    expect(screen.getByText(/Taxes some Social Security above state thresholds/i)).toBeInTheDocument();
+    expect(screen.getByText(/Social Security is deductible from 65/i)).toBeInTheDocument();
 
     // California -> 2.7% + Community prop., then manually override to 6% in Assumptions
     fireEvent.change(stateSel, { target: { value: "CA" } });

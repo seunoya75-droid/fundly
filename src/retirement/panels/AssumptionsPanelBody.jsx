@@ -60,7 +60,7 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   <div className="u-retirement-panels-AssumptionsPanelBody-5">
                     {retStateInfo
                       ? stateSummaryNote(retStateInfo, plan.hh === 2, plan.stateTax)
-                      : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Select a state above to prefill a 2026 rate (including 0% for no-income-tax and retirement-exempt states)."}
+                      : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Select a state above to prefill a 2026 rate and apply its main retirement rules."}
                   </div>
                 </div>
                 <div>
@@ -77,7 +77,7 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                 </div>
                 <div>
                   <Field label="Interest" value={plan.intYield} onChange={(v) => setPl({ intYield: v })} min={0} max={5} step={0.25} suffix="% / yr" accent={C.steel} limits={[0, 10]} decimal />
-                  <div className="u-retirement-panels-AssumptionsPanelBody-2">From savings, CDs and bonds in taxable accounts, taxed each year as ordinary income. Also part of your return.</div>
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">From savings, CDs and bonds in taxable accounts, taxed each year as ordinary income. Also part of your return. 0.5% suits a mostly invested account with some cash.</div>
                 </div>
                 {showDrift && (
                   <div>

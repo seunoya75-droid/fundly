@@ -1,3 +1,4 @@
+import { stateRetirementAdjustment } from "./stateRetirement.js";
 import { STATE_TAX, retirementStateInfo } from "./stateTax.js";
 
 // Retirement planning engine — pure functions, no React. One canonical plan in NOMINAL dollars
@@ -41,7 +42,7 @@ export const planDefaults = () => ({
   gainPct: 25,         // share of today's taxable balance that is unrealized gain (taxed as LTCG when sold)
   rothBasisPct: 50,    // share of today's Roth balance that is your own contributions (withdrawable tax- and penalty-free at any age)
   divYield: 1.5,       // qualified dividends paid by taxable accounts each year (%), taxed as capital gains when paid
-    intYield: 0,         // interest paid by taxable accounts each year (%), taxed as ordinary income when paid
+    intYield: 0.5,       // interest paid by taxable accounts each year (%), taxed as ordinary income when paid
   jointTaxable: 0,     // couples only: joint brokerage & savings balance (pooled with any individual taxable balances)
   stress: null,        // couples only: { who, age } — that person dies at that age (surviving-spouse test)
   basisStepUp: "common", // couples survivor test: "common" (50% joint, 100% deceased indiv., 0% survivor indiv.) | "community" (100% all) | "none" (0%)
@@ -368,9 +369,11 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
 
     // ---- income streams
     let ssGross = 0, pensionGross = 0;
+    const ssByPerson = P.map(() => 0), pensionByPerson = P.map(() => 0); // for state exclusions
     // Someone who dies before claiming leaves the survivor their PIA (no early-claiming cut, and no delayed credits they never earned).
     const own = P.map((p, i) => pia[i] * 12 * claimFactor(st && st.who === i && st.age < ssStart[i] ? Math.max(SS.fra, Math.min(ssStart[i], st.age)) : ssStart[i]) * f);
     P.forEach((p, i) => {
+      const ssBefore = ssGross, pensionBefore = pensionGross;
       if (alive[i] && widowed) {
         // A surviving spouse is paid the larger of their own check (from their claim age) and the survivor check, whose reduction was locked when it started.
         const ownPaid = ages[i] >= ssStart[i] ? own[i] : 0;
@@ -393,6 +396,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         // A pension keeps paying the survivor `pensionSurv`% (joint-and-survivor) once the deceased's would-be start age is reached.
         pensionGross += p.pension * 12 * (p.pensionCola ? f : Math.pow(1 + infl, yrsToStart)) * (alive[i] ? 1 : plan.pensionSurv / 100);
       }
+      ssByPerson[i] += ssGross - ssBefore;
+      pensionByPerson[alive[i] ? i : 1 - i] += pensionGross - pensionBefore; // a survivor's pension is the survivor's income
     });
 
     // ---- FICA on wages
@@ -499,9 +504,20 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const rothEarn = Math.max(0, a.wR - freeR);
       const ordinary = Math.max(0, workOrd + pensionGross + a.wP + rothEarn) + int;
       const r = federalTax({ ordinary, ltcg: gains, interest: int, ssGross, joint: jointY, f, year, nSeniors });
-      const state = stateInfo?.retExempt && !customStateRate
-        ? wageStateRate * (Math.max(0, workOrd + gains) + int) + retirementStateRate * Math.max(0, pensionGross + a.wP + rothEarn)
-        : stateRate * (ordinary + gains);
+      let state;
+      if (stateInfo?.retExempt && !customStateRate) {
+        state = wageStateRate * (Math.max(0, workOrd + gains) + int) + retirementStateRate * Math.max(0, pensionGross + a.wP + rothEarn);
+      } else if (stateInfo && !customStateRate) {
+        // The state's own exclusions and Social Security rule. Pre-tax withdrawals are split by who holds the balance.
+        const drawn = a.wP + rothEarn;
+        const adj = stateRetirementAdjustment(stateInfo.code, {
+          joint: jointY, f, rate: stateRate, investment: gains + int, agi: r.agi, taxableSS: r.taxableSS, ssGross,
+          people: P.map((p, i) => (alive[i] ? { age: ages[i], ss: ssByPerson[i], pension: pensionByPerson[i], draw: bP > 0 ? drawn * preTaxByPerson[i] / bP : 0 } : null)),
+        });
+        state = stateRate * Math.max(0, ordinary + gains - adj.exclude + adj.ss);
+      } else {
+        state = stateRate * (ordinary + gains); // your own rate: everything but Social Security
+      }
       const penaltyBase = Math.max(0, a.wP - Math.max(rmdFloor, penaltyFreeP));
       const pen = 0.10 * (penaltyBase + rothEarn);
       return { total: r.fed + state + pen, fed: r.fed, state, pen, taxableSS: r.taxableSS, marginal: r.marginal, gains, niit: r.niit, agi: r.agi };
