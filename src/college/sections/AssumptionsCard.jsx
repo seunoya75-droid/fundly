@@ -1,9 +1,9 @@
-import { C, Chevron, F, Field, fmt } from "../../ui.jsx";
+import { C, Chevron, CurrencyInput, F, Field, fmt } from "../../ui.jsx";
 import { BIG, STATE_TAX } from "../../stateTax.js";
 import { TAX_RATE_MAX, clampTaxRate } from "../../collegeMath.js";
 import { sentence } from "../text.js";
 
-export function AssumptionsCard({ fee = 0, feeDrag = 0, inflation, rate, rr, setFee, setInflation, setRate, setShowAdvanced, setTaxDraft, setTaxJoint, setTaxOpen, setTaxRate, setTaxState, showAdvanced, taxContribTotal, taxDraft, taxInfo, taxJoint, taxOpen, taxRate, taxSavingLife, taxSavingYr, taxState }) {
+export function AssumptionsCard({ fee = 0, feeDrag = 0, inflation, rate, rr, setFee, setInflation, setRate, setShowAdvanced, setTaxDraft, setTaxJoint, setTaxOpen, setTaxRate, setTaxState, showAdvanced, taxContribTotal, taxDraft, taxInfo, taxJoint, taxOpen, taxRate, taxSavingLife, taxSavingYr, taxState, taxIncome, setTaxIncome }) {
   return (
     <div className="panel-card u-college-sections-AssumptionsCard-1" >
               <div style={{ padding: showAdvanced ? "17px 22px 20px" : "15px 22px" }}>
@@ -91,6 +91,10 @@ export function AssumptionsCard({ fee = 0, feeDrag = 0, inflation, rate, rr, set
                           <strong className="u-college-sections-AssumptionsCard-22">{fmt(taxSavingYr)}/yr</strong> in state income tax
                           {taxSavingLife > taxSavingYr ? <>, or roughly <strong className="u-college-sections-AssumptionsCard-22">{fmt(taxSavingLife)}</strong> over the life of your contributions</> : null}.
                         </div>
+                        {(taxInfo.pctByIncome || taxInfo.altCredit) && (
+                          <CurrencyInput label={taxJoint ? "Household salary (optional)" : "Your salary (optional)"} hint="per year, sets your credit"
+                            value={taxIncome} onChange={setTaxIncome} base={250000} step={1000} noSlider />
+                        )}
                         {taxInfo.type === "deduction" && (
                           <div className="u-college-sections-AssumptionsCard-23">
                             <span>Assuming a</span>

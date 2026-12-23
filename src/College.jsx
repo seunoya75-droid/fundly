@@ -44,6 +44,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const [taxJoint, setTaxJoint] = useState(() => boot?.tj ?? true); // married filing jointly
   const [taxDraft, setTaxDraft] = useState(null); // what's being typed in the rate box, so it can be cleared and retyped
   const [taxRate, setTaxRate] = useState(() => boot?.tr ?? null);   // user override of marginal rate (%), 0…TAX_RATE_MAX
+  const [taxIncome, setTaxIncome] = useState(() => boot?.ti ?? 0); // optional household salary; 0 = not given
   const [showBar, setShowBar] = useState(false);
   const [editGoal, setEditGoal] = useState({});
   const [openKids, setOpenKids] = useState({}); // per-child expand override; default collapses extras at 3+
@@ -70,10 +71,10 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   }, [menuOpen]);
 
   const resetAll = () => {
-    const curEnc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
+    const curEnc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate, ti: taxIncome });
     if (curEnc && curEnc !== DEFAULT_ENCODED) {
       clearTimeout(undoTimer.current);
-      setUndoSnap({ children, schoolType, rate, fee, inflation, realDollars, aidPct, editGoal, openKids, focus, showAdvanced, taxOpen, taxState, taxJoint, taxRate });
+      setUndoSnap({ children, schoolType, rate, fee, inflation, realDollars, aidPct, editGoal, openKids, focus, showAdvanced, taxOpen, taxState, taxJoint, taxRate, taxIncome });
       undoTimer.current = setTimeout(() => setUndoSnap(null), 6000);
     }
     setChildren([childDefaults(0), childDefaults(1)]);
@@ -81,7 +82,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     setRate(7); setFee(0); setInflation(2.5); setRealDollars(false); setAidPct(0);
     setEditGoal({}); setOpenKids({});
     setFocus(null); setScrub(null); setShowAdvanced(false);
-    setTaxOpen(false); setTaxState(""); setTaxJoint(true); setTaxRate(null);
+    setTaxOpen(false); setTaxState(""); setTaxJoint(true); setTaxRate(null); setTaxIncome(0);
     // URL is cleaned automatically by the sync effect once state matches defaults.
   };
   const undoReset = () => {
@@ -91,20 +92,20 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     setChildren(s.children); setSchoolType(s.schoolType); setRate(s.rate); setFee(s.fee || 0); setInflation(s.inflation);
     setRealDollars(s.realDollars); setAidPct(s.aidPct); setEditGoal(s.editGoal); setOpenKids(s.openKids);
     setFocus(s.focus); setShowAdvanced(s.showAdvanced); setTaxOpen(s.taxOpen); setTaxState(s.taxState);
-    setTaxJoint(s.taxJoint); setTaxRate(s.taxRate);
+    setTaxJoint(s.taxJoint); setTaxRate(s.taxRate); setTaxIncome(s.taxIncome);
     setUndoSnap(null);
   };
 
   // Keep the URL hash in sync so the current scenario is always shareable.
   useEffect(() => {
-    const enc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
+    const enc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate, ti: taxIncome });
     // Keep the URL clean for the default scenario; only add a hash once customized.
     try {
       if (!enc || enc === DEFAULT_ENCODED) history.replaceState(null, "", location.pathname + location.search);
       else history.replaceState(null, "", `#p=${enc}`);
     } catch { /* ignore */ }
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`); // the shell restores it after a goal switch
-  }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate, taxIncome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Name the saved PDF sensibly ("Save as PDF" uses the page title), then restore it.
   useEffect(() => {
@@ -123,7 +124,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   // Share links route through /s/plan/, /s/anon/, /s/template/, or /s/qr/ so Cloudflare Web Analytics
   // can count shared-link visits cookielessly without seeing the hash.
   const { planUrl, anonUrl, templateUrl, qrUrl, isExampleNumbers } = useMemo(() => {
-    const stateObj = { c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate };
+    const stateObj = { c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate, ti: taxIncome };
     const enc = encodeState(stateObj);
     const encNom = encodeState({ ...stateObj, d: false });
     const aEnc = encodeState(stripCollegeAnon(stateObj));
@@ -137,7 +138,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#college` : `${base}s/template/#p=${tEnc}`,
       qrUrl: isDef ? `${base}s/qr/#college` : `${base}s/qr/#p=${enc}`,
     };
-  }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]);
+  }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate, taxIncome]);
   const qr = useQr(qrUrl, menuOpen || qrRequested);
 
   useEffect(() => {
@@ -345,14 +346,14 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   // nominal deposit in both the Future-$ and Today's-$ views, so it is used directly.
   const nominalAnnual = computed.map((c) => c.effMonthly * 12);
   const taxContribTotal = nominalAnnual.reduce((a, b) => a + b, 0);
-  const taxSavingYr = taxInfo ? stateTaxSaving(taxInfo, nominalAnnual, taxJoint, rateOv) : 0;
+  const taxSavingYr = taxInfo ? stateTaxSaving(taxInfo, nominalAnnual, taxJoint, rateOv, taxIncome) : 0;
   // Lifetime: sum each year's saving while kids still contribute, so per-return caps
   // (credits, aggregate deductions) apply correctly in years children overlap.
   let taxSavingLife = 0;
   if (taxInfo) {
     const maxYr = Math.max(0, ...computed.map((c) => c.yrs));
     for (let t = 0; t < maxYr; t++) {
-      taxSavingLife += stateTaxSaving(taxInfo, computed.map((c, i) => (c.yrs > t ? nominalAnnual[i] : null)).filter((x) => x != null), taxJoint, rateOv);
+      taxSavingLife += stateTaxSaving(taxInfo, computed.map((c, i) => (c.yrs > t ? nominalAnnual[i] : null)).filter((x) => x != null), taxJoint, rateOv, taxIncome);
     }
   }
 
@@ -487,7 +488,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             </div>
 
             <SectionGroup label="Inputs and data">
-            <AssumptionsCard fee={fee} feeDrag={feeDrag} inflation={inflation} rate={rate} rr={rr} setFee={setFee} setInflation={setInflation} setRate={setRate} setShowAdvanced={setShowAdvanced} setTaxDraft={setTaxDraft} setTaxJoint={setTaxJoint} setTaxOpen={setTaxOpen} setTaxRate={setTaxRate} setTaxState={setTaxState} showAdvanced={showAdvanced} taxContribTotal={taxContribTotal} taxDraft={taxDraft} taxInfo={taxInfo} taxJoint={taxJoint} taxOpen={taxOpen} taxRate={taxRate} taxSavingLife={taxSavingLife} taxSavingYr={taxSavingYr} taxState={taxState} />
+            <AssumptionsCard setTaxIncome={setTaxIncome} taxIncome={taxIncome} fee={fee} feeDrag={feeDrag} inflation={inflation} rate={rate} rr={rr} setFee={setFee} setInflation={setInflation} setRate={setRate} setShowAdvanced={setShowAdvanced} setTaxDraft={setTaxDraft} setTaxJoint={setTaxJoint} setTaxOpen={setTaxOpen} setTaxRate={setTaxRate} setTaxState={setTaxState} showAdvanced={showAdvanced} taxContribTotal={taxContribTotal} taxDraft={taxDraft} taxInfo={taxInfo} taxJoint={taxJoint} taxOpen={taxOpen} taxRate={taxRate} taxSavingLife={taxSavingLife} taxSavingYr={taxSavingYr} taxState={taxState} />
             </SectionGroup>
           </main>
         </div>
