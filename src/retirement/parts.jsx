@@ -31,6 +31,7 @@ export function Panel({ id, title, summary, summaryColor, open, onToggle, groupe
     <div id={id} className={grouped ? undefined : "panel-card no-print"} style={grouped
       ? { scrollMarginTop: 80, padding: open ? "17px 22px 20px" : "15px 22px" }
       : { marginTop: 16, scrollMarginTop: 80, background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: open ? "18px 22px 20px" : "16px 22px" }}>
+      <h3 className="panel-h">
       <button onClick={onToggle} aria-expanded={open} className="panel-head u-retirement-parts-6" >
         <span className="u-retirement-parts-7">{title}</span>
         <span className="panel-sum u-retirement-parts-8" >
@@ -38,12 +39,13 @@ export function Panel({ id, title, summary, summaryColor, open, onToggle, groupe
           <Chevron open={open} />
         </span>
       </button>
+      </h3>
       {open && <div className="u-retirement-parts-10">{children}</div>}
     </div>
   );
 }
 
-export function Seg({ options, value, onChange, label, accent = C.gold, ink = C.goldInk, tint = C.goldTint }) {
+export function Seg({ options, value, onChange, label, accent = C.ink, ink = C.ink, tint = C.neutralTint }) {
   return (
     <div role="radiogroup" aria-label={label} onKeyDown={arrowNav} className="u-retirement-parts-11">
       {options.map((o) => {

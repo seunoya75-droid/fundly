@@ -1,6 +1,6 @@
 import { C, MenuItem, ShareMenu, menuKeys, preloadQr } from "../../ui.jsx";
 
-export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, isExampleNumbers, menuBtnRef, menuOpen, planUrl, setMenuOpen, setQrRequested, templateUrl }) {
+export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, isExampleNumbers, menuBtnRef, menuOpen, planUrl, setMenuOpen, setQrRequested, templateUrl, beforeActions }) {
   return (
     <section id="calculator" aria-label="Calculator" className="m-head u-college-sections-PageHeader-1" >
           <div className="u-college-sections-PageHeader-2">
@@ -12,6 +12,7 @@ export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, i
               Compare 1 to 4 children’s 529 plans side by side, in future or today’s dollars.
             </p>
           </div>
+          {beforeActions}
           <div className="no-print head-actions">
             <div className="u-college-sections-PageHeader-7">
               {/* Share modes: full plan, anonymized (numbers only), or blank template */}

@@ -1,6 +1,6 @@
 import { C, MenuItem, ShareMenu, menuKeys, preloadQr } from "../../ui.jsx";
 
-export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, isExampleNumbers, menuBtnRef, menuOpen, planUrl, setMenuOpen, setQrRequested, templateUrl }) {
+export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, isExampleNumbers, menuBtnRef, menuOpen, planUrl, setMenuOpen, setQrRequested, templateUrl, beforeActions }) {
   return (
     <section id="calculator" aria-label="Calculator" className="m-head u-retirement-sections-PageHeader-1" >
           <div className="u-retirement-sections-PageHeader-2">
@@ -12,6 +12,7 @@ export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, i
               See what you’ll save, what Social Security pays, and whether your money lasts.
             </p>
           </div>
+          {beforeActions}
           <div className="no-print head-actions">
             <div className="u-retirement-sections-PageHeader-7">
               <ShareMenu exactUrl={planUrl} anonUrl={anonUrl} templateUrl={templateUrl} shareTitle="My Fundly retirement plan" primary={!isExampleNumbers} />

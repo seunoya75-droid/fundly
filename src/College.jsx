@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, TopNav, UndoToast, fmt, niceTicks, useQr } from "./ui.jsx";
 import { QuickStart } from "./QuickStart.jsx";
+import { useNarrow } from "./useNarrow.js";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
 import { chartPeak, childDefaults, csvCell, csvCommentRow, encodeState, fourYrFuture as fourYr, goalCrossAge, parseHash as parseHashStr, project, realRate, solveMonthly, stateTaxSaving, stripCollegeAnon, stripCollegeTemplate } from "./collegeMath.js";
 import { BIG, STATE_TAX } from "./stateTax.js";
@@ -28,6 +29,7 @@ const DEFAULT_ENCODED = encodeState({
 export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
   const preset = useMemo(() => (boot ? null : routePreset()), [boot]);
+  const narrow = useNarrow();
   const [children, setChildren] = useState(() =>
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
   const [schoolType, setSchoolType] = useState(() => boot?.s && Object.prototype.hasOwnProperty.call(COLLEGE, boot.s) ? boot.s : "In-state public");
@@ -417,6 +419,13 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     setTimeout(() => URL.revokeObjectURL?.(url), 1000);
   }
 
+  const quickStart = (
+    <QuickStart isExample={isExampleNumbers}>
+              <Field who="Quick start" label="Child 1’s age" value={children[0].age} onChange={(v) => updateChild(0, { age: v })} min={0} max={17} step={1} suffix="yrs" limits={[0, 17]} />
+              <CurrencyInput who="Quick start" label="Saved so far" value={children[0].start} onChange={(v) => updateChild(0, { start: v })} base={25000} step={500} noSlider />
+              <CurrencyInput who="Quick start" label="Monthly contribution" hint={children[0].lock ? "locked to your goal" : undefined} value={children[0].lock && computed[0].need != null ? Math.round(computed[0].effMonthly) : children[0].monthly} onChange={(v) => updateChild(0, { monthly: v })} base={2000} step={25} noSlider disabled={children[0].lock} />
+            </QuickStart>
+  );
   return (
     <>
       <div role="region" aria-label="Plan summary" className="no-print u-College-1" style={{ transform: showBar ? "translateY(0)" : "translateY(-100%)" }}>
@@ -436,17 +445,13 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
         <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} aboutHref="/about/#college" />
         <StaleNote stale={collegeStale() || (!!taxState && stateTaxStale())} what="college costs and state 529 rules" year={`${COLLEGE_DATA_YEAR}–${String(COLLEGE_DATA_YEAR + 1).slice(2)}`} />
 
-        <PageHeader anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
+        <PageHeader beforeActions={narrow ? quickStart : null} anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
         <div  className="grid u-College-7">
           <ControlsSidebar aidPct={aidPct} annualToday={annualToday} basisWord={basisWord} kids={children} computed={computed} editGoal={editGoal} infl={infl} kidOpen={kidOpen} realDollars={realDollars} resetAll={resetAll} schoolType={schoolType} setAidPct={setAidPct} setCount={setCount} setEditGoal={setEditGoal} setSchoolType={setSchoolType} showBar={showBar} toggleKid={toggleKid} updateChild={updateChild} />
 
           <main className="u-College-8">
-            <QuickStart isExample={isExampleNumbers}>
-              <Field who="Quick start" label="Child 1’s age" value={children[0].age} onChange={(v) => updateChild(0, { age: v })} min={0} max={17} step={1} suffix="yrs" limits={[0, 17]} />
-              <CurrencyInput who="Quick start" label="Saved so far" value={children[0].start} onChange={(v) => updateChild(0, { start: v })} base={25000} step={500} noSlider />
-              <CurrencyInput who="Quick start" label="Monthly contribution" value={children[0].lock && computed[0].need != null ? Math.round(computed[0].effMonthly) : children[0].monthly} onChange={(v) => updateChild(0, { monthly: v })} base={2000} step={25} noSlider disabled={children[0].lock} />
-            </QuickStart>
+            {!narrow && quickStart}
             <div className="m-basis u-College-12" >
               <span className="basis-lead u-College-13" >Show amounts in</span>
               <BasisToggle real={realDollars} onChange={setRealDollars} />

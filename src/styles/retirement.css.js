@@ -229,7 +229,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-ResultCard-3{margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .u-retirement-sections-ResultCard-4{font-family:${F.sans};font-size:12px;color:${C.goldInk};background:${C.goldTint};border:1px solid ${C.gold};border-radius:999px;padding:2px 10px;white-space:nowrap;font-weight:600}
 .u-retirement-sections-ResultCard-5{font-family:${F.sans};font-size:12px;color:${C.sub}}
-.u-retirement-sections-ResultCard-6{font-family:${F.mono};font-size:clamp(32px, 7vw, 48px);font-weight:600;color:${C.ink};letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.u-retirement-sections-ResultCard-6{font-family:${F.sans};font-size:clamp(32px, 7vw, 48px);font-weight:600;color:${C.ink};letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
 .u-retirement-sections-ResultCard-7{margin-top:8px;font-family:${F.sans};font-size:14px;color:${C.sub};transition:opacity .2s}
 .u-retirement-sections-ResultCard-8{font-weight:700}
 .u-retirement-sections-ResultCard-9{margin-top:10px;padding:9px 12px;border-radius:14px;background:${C.goldTint};border:1px solid ${C.warn};font-family:${F.sans};font-size:12.5px;color:${C.ink};line-height:1.45;display:flex;align-items:flex-start;gap:12px}

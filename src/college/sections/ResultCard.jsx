@@ -50,7 +50,8 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                 {isExampleNumbers && (
                   <div className="no-print u-college-sections-ResultCard-3" >
                     <span className="u-college-sections-ResultCard-4">Example plan</span>
-                    <span className="u-college-sections-ResultCard-5">Sample numbers loaded. Edit any input to model your own plan.</span>
+                    <span className="hide-narrow u-college-sections-ResultCard-5">Sample numbers loaded. Edit any input to model your own plan.</span>
+                    <span className="show-narrow u-college-sections-ResultCard-5">Edit any input to use your own.</span>
                   </div>
                 )}
                 <span className="u-college-sections-ResultCard-6">{fmt(heroTotal)}</span>

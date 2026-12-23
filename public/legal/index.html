@@ -11,11 +11,14 @@
   <meta property="og:description" content="Terms of use, financial disclaimer, and privacy policy for Fundly." />
   <meta property="og:url" content="https://fundlysavings.com/legal/" />
   <meta property="og:image" content="https://fundlysavings.com/og.png" />
+  <script src="/theme.js"></script>
   <style>
     :root { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#895F12; --jade:#127159; --pill:#F0ECE2; }
     @media (prefers-color-scheme: dark) {
       :root { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --jade:#4FC2A3; --pill:#1C232D; }
     }
+    :root[data-theme="light"] { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#895F12; --jade:#127159; --pill:#F0ECE2; }
+    :root[data-theme="dark"] { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --jade:#4FC2A3; --pill:#1C232D; }
     * { box-sizing: border-box; }
     body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,sans-serif; line-height:1.62; }
     /* Header and footer share the app's 1178px chrome edges; only the reading column is narrower. */

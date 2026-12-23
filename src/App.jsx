@@ -78,8 +78,8 @@ function GoalPicker({ goal, onChange, theme }) {
           const active = goal === g.id;
           return (
             <button key={g.id} role="radio" aria-checked={active} aria-label={`${g.title}: ${g.sub}`} title={g.sub} tabIndex={active ? 0 : -1} className="goal-card tap" onClick={() => onChange(g.id)}
-              style={{ display: "inline-flex", alignItems: "center", gap: 7, cursor: "pointer", padding: "6px 14px 6px 11px", borderRadius: 8, border: `1px solid ${active ? C.gold : "transparent"}`,
-                background: active ? C.goldTint : "transparent", color: active ? C.goldInk : C.sub,
+              style={{ display: "inline-flex", alignItems: "center", gap: 7, cursor: "pointer", padding: "6px 14px 6px 11px", borderRadius: 8, border: `1px solid ${active ? C.controlEdge : "transparent"}`,
+                background: active ? C.neutralTint : "transparent", color: active ? C.ink : C.sub,
                 fontFamily: F.sans, fontSize: 13.5, fontWeight: active ? 600 : 500, whiteSpace: "nowrap" }}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={active ? (dark ? C.gold : C.goldInk) : "currentColor"} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{g.icon}</svg>
               {g.short}

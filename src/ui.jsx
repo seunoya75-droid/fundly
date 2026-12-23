@@ -166,7 +166,7 @@ export function Field({ who, label, hint, suffix, value, onChange, min, max, ste
   );
 }
 
-export function CurrencyInput({ who, label, hint, value, onChange, accent = C.gold, base, step, disabled, noSlider }) {
+export function CurrencyInput({ who, label, hint, value, onChange, accent = C.gold, base, step, disabled, noSlider, max = 1e9 }) {
   // The slider's range grows in steps of `base` to fit the value; while the slider is in use the range is
   // frozen, so dragging down past a step doesn't shrink it and jump the thumb under the finger.
   const [frozenMax, setFrozenMax] = useState(null);
@@ -184,7 +184,9 @@ export function CurrencyInput({ who, label, hint, value, onChange, accent = C.go
     const shown = (intDigits ? Number(intDigits).toLocaleString("en-US") : "") + (dot === -1 ? "" : "." + dec);
     setDraft(shown);
     setFrozenMax(null); // typing a value re-fits the slider's range
-    onChange(Math.round(parseFloat((intDigits || "0") + (dec ? "." + dec : "")) || 0));
+    const typed = Math.round(parseFloat((intDigits || "0") + (dec ? "." + dec : "")) || 0);
+    if (typed > max) setDraft(max.toLocaleString("en-US")); // same ceiling a shared link is clamped to
+    onChange(Math.min(typed, max));
     requestAnimationFrame(() => {
       const node = ref.current;
       if (!node) return;
@@ -431,8 +433,8 @@ export function arrowNav(e) {
 export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
   const opt = (label, sub, active, onClick) => (
     <button className="basis-opt" onClick={onClick} aria-pressed={active} style={{
-      padding: "4px 10px", borderRadius: 8, border: `1px solid ${active ? C.gold : "transparent"}`, cursor: "pointer",
-      background: active ? C.goldTint : "transparent", color: active ? C.goldInk : C.sub,
+      padding: "4px 10px", borderRadius: 8, border: `1px solid ${active ? C.controlEdge : "transparent"}`, cursor: "pointer",
+      background: active ? C.neutralTint : "transparent", color: active ? C.ink : C.sub,
       fontFamily: F.sans, transition: ".15s", display: "flex", flexDirection: "column",
       alignItems: "center", gap: 1, lineHeight: 1.15,
     }}>
@@ -451,7 +453,7 @@ export function BasisToggle({ real, onChange, futureSub = "at age 18" }) {
 export function SectionGroup({ label, children, className = "" }) {
   return (
     <section className={`no-print ${className}`.trim()} style={{ marginTop: 26 }}>
-      <div className="group-label u-ui-25" >{label}</div>
+      <h2 className="group-label u-ui-25" >{label}</h2>
       {children}
     </section>
   );
@@ -472,8 +474,8 @@ export function ChartTabs({ ariaLabel, options, value, onChange, right }) {
               <button key={String(option.value)} type="button" role="tab" aria-selected={active} tabIndex={active ? 0 : -1}
                 onClick={() => onChange(option.value)} className="seg-btn"
                 style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: F.sans, fontSize: 13, fontWeight: active ? 600 : 500,
-                  color: active ? C.goldInk : C.sub, background: active ? C.goldTint : "transparent",
-                  border: `1px solid ${active ? C.gold : "transparent"}`,
+                  color: active ? C.ink : C.sub, background: active ? C.neutralTint : "transparent",
+                  border: `1px solid ${active ? C.controlEdge : "transparent"}`,
                   borderRadius: 6, padding: "6px 12px", cursor: "pointer", transition: "background .15s, color .15s, border-color .15s" }}>
                 {option.color && <span aria-hidden="true" className="u-ui-30" style={{ background: option.color }} />}
                 {option.label}
@@ -510,7 +512,7 @@ export function Step({ n, color, title, children }) {
 }
 
 export function SectionLabel({ children, color }) {
-  return <div className="u-ui-39" style={{ color }}>{children}</div>;
+  return <h2 className="u-ui-39" style={{ color }}>{children}</h2>;
 }
 
 export function Legend({ color, label, dashed, soft }) {

@@ -69,6 +69,7 @@ export function buildBaseCss(C, F, print) {
         }
         .print-report { display: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .mobile-only { display: none; }
+        .m-quick { width: 100%; }
         @media (max-width: 880px){ .mobile-only { display: flex; } }
         /* Desktop: the sticky controls column scrolls on its own, below the summary bar when it shows, with a subtle bottom scroll fade. */
         @media (min-width: 881px){
@@ -95,6 +96,8 @@ export function buildBaseCss(C, F, print) {
         .basis-why { flex-basis: 100%; font-size: 12px; color: ${C.sub}; }
         .head-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
         @media (max-width: 880px){ .head-actions { align-items: flex-start; width: 100%; } }
+        .panel-h { margin: 0; font: inherit; }
+        @media (min-width: 881px){ a[href="#controls"].tap { display: none !important; } } /* the controls are already beside the chart */
         .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0; margin: 14px 10px 0; padding-top: 12px; border-top: 1px solid ${C.panelEdge}; }
         .stat-strip > div { background: transparent; padding: 2px 14px; border-left: 1px solid ${C.panelEdge}; }
         .stat-strip > div:first-child { padding-left: 0; border-left: none; }

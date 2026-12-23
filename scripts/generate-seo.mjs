@@ -48,14 +48,14 @@ function renderAppPage({ urlPath, title, description, h1, lead, bullets, faq }) 
   };
 
   // Semantic fallback inside <div id="root"> for search crawlers before React mounts.
-  const fallback = `<main style="max-width:780px;margin:48px auto;padding:0 24px;font-family:system-ui,-apple-system,sans-serif;color:#9AA3B3;line-height:1.6">
-      <p style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#E5B567;font-weight:600">◆ FUNDLY</p>
-      <h1 style="color:#F4F1EA;font-size:32px;line-height:1.15;margin:8px 0 14px">${esc(h1)}</h1>
+  const fallback = `<style>:root{--f-ink:#F4F1EA;--f-sub:#9AA3B3;--f-faint:#8B94A5;--f-gold:#E5B567}@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--f-ink:#1C1E24;--f-sub:#5F6672;--f-faint:#5F6672;--f-gold:#895F12}}:root[data-theme="light"]{--f-ink:#1C1E24;--f-sub:#5F6672;--f-faint:#5F6672;--f-gold:#895F12}</style><main style="max-width:780px;margin:48px auto;padding:0 24px;font-family:system-ui,-apple-system,sans-serif;color:var(--f-sub);line-height:1.6">
+      <p style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--f-gold);font-weight:600">◆ FUNDLY</p>
+      <h1 style="color:var(--f-ink);font-size:32px;line-height:1.15;margin:8px 0 14px">${esc(h1)}</h1>
       <p style="font-size:16px;margin:0 0 18px">${esc(lead)}</p>
       ${bullets?.length ? `<ul style="margin:0 0 22px;padding-left:20px">${bullets.map((b) => `<li style="margin:6px 0">${esc(b)}</li>`).join("")}</ul>` : ""}
-      ${faq?.length ? `<section>${faq.map(([q, a]) => `<h2 style="color:#F4F1EA;font-size:18px;margin:18px 0 6px">${esc(q)}</h2><p style="margin:0 0 10px">${esc(a)}</p>`).join("")}</section>` : ""}
-      <p style="margin-top:20px;font-size:12.5px;color:#8B94A5">Fundly produces hypothetical estimates for educational use only. Nothing here is financial, investment, tax, or legal advice, and using the site does not create an advisory or fiduciary relationship. Tax rules, caps, and rates change over time, and results are provided “as is” with no guarantee of accuracy, so check your numbers with a qualified professional.</p>
-      <p style="margin-top:16px;font-size:13px"><a href="/#college" style="color:#E5B567">Open College Calculator</a> · <a href="/#retirement" style="color:#E5B567">Open Retirement Calculator</a> · <a href="/529-tax-deduction/" style="color:#E5B567">All 50 states’ 529 tax rules</a> · <a href="/legal/" style="color:#E5B567">Terms &amp; Privacy</a></p>
+      ${faq?.length ? `<section>${faq.map(([q, a]) => `<h2 style="color:var(--f-ink);font-size:18px;margin:18px 0 6px">${esc(q)}</h2><p style="margin:0 0 10px">${esc(a)}</p>`).join("")}</section>` : ""}
+      <p style="margin-top:20px;font-size:12.5px;color:var(--f-faint)">Fundly produces hypothetical estimates for educational use only. Nothing here is financial, investment, tax, or legal advice, and using the site does not create an advisory or fiduciary relationship. Tax rules, caps, and rates change over time, and results are provided “as is” with no guarantee of accuracy, so check your numbers with a qualified professional.</p>
+      <p style="margin-top:16px;font-size:13px"><a href="/#college" style="color:var(--f-gold)">Open College Calculator</a> · <a href="/#retirement" style="color:var(--f-gold)">Open Retirement Calculator</a> · <a href="/529-tax-deduction/" style="color:var(--f-gold)">All 50 states’ 529 tax rules</a> · <a href="/legal/" style="color:var(--f-gold)">Terms &amp; Privacy</a></p>
     </main>`;
 
   let html = baseHtml;
@@ -67,7 +67,7 @@ function renderAppPage({ urlPath, title, description, h1, lead, bullets, faq }) 
   html = html.replace(/<meta\s+name="twitter:title"[\s\S]*?\/>/, () => `<meta name="twitter:title" content="${esc(title)}" />`);
   html = html.replace(/<meta\s+name="twitter:description"[\s\S]*?\/>/, () => `<meta name="twitter:description" content="${esc(description)}" />`);
   html = html.replace(/<link\s+rel="canonical"[\s\S]*?\/>/, () => `<link rel="canonical" href="${esc(canonical)}" />`);
-  html = html.replace("</head>", () => `    <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>\n  </head>`);
+  html = html.replace("</head>", () => `    <script src="/theme.js"></script>\n    <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>\n  </head>`);
   html = html.replace('<div id="root"></div>', () => `<div id="root">${fallback}</div>`);
   return html;
 }
@@ -322,7 +322,7 @@ const aboutFaqs = {
     ],
     [
       "How do you handle Social Security, RMDs, Rule of 55, and couples?",
-      "We estimate Social Security from your current pay and covered work years, or you can type in your age-67 benefit from ssa.gov for a closer number. We pool accounts by type (pre-tax, Roth, and taxable, combining joint and individual brokerage accounts for couples), so required minimum distributions apply to the pooled pre-tax balance using the older living spouse’s age. Before 59½, the Rule of 55 covers only the eligible current-employer 401(k) or 403(b) balance you enter for someone retiring at 55 or later. Traditional IRAs and a spouse’s accounts don’t qualify through them. We assume both partners live to your plan age unless you turn on the surviving-spouse test, which adds single filing, the larger Social Security check, survivor spending, optional pension continuation, and common-law or community-property cost-basis step-up.",
+      "We estimate Social Security from your current pay and covered work years, or you can type in your age-67 benefit from ssa.gov for a closer number. We pool accounts by type (pre-tax, Roth, and taxable, combining joint and individual brokerage accounts for couples) for growth and withdrawals. Required minimum distributions are figured for each person on their own balance and age. Before 59½, the Rule of 55 covers only the eligible current-employer 401(k) or 403(b) balance you enter for someone retiring at 55 or later. Traditional IRAs and a spouse’s accounts don’t qualify through them. We assume both partners live to your plan age unless you turn on the surviving-spouse test, which adds single filing, the larger Social Security check, survivor spending, optional pension continuation, and common-law or community-property cost-basis step-up.",
     ],
     [
       "What does the retirement model leave out?",

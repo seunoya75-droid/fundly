@@ -101,7 +101,8 @@ describe("SEO routes", () => {
     expect(legal).toContain('id="privacy"');
     expect(legal).toContain("Cloudflare Web Analytics");
     expect(legal).toContain("fundly-theme");
-    expect(legal).not.toMatch(/<script\b/i);
+    // no inline scripts (strict CSP); the only script is the shared theme file
+    expect(legal.match(/<script\b[^>]*>/gi)).toEqual(['<script src="/theme.js">']);
     const legalMain = legal.match(/<main>([\s\S]*?)<\/main>/)?.[1] || "";
     expect(legalMain).not.toContain("—");
     expect(legalMain.replace(/&amp;/g, "&")).not.toContain(";");
@@ -112,7 +113,7 @@ describe("SEO routes", () => {
     expect(about).toContain('id="retirement"');
     expect(about).toContain('id="college"');
     expect(about).toContain('id="privacy"');
-    expect(about).toContain("older living spouse’s age");
+    expect(about).toContain("figured for each person on their own balance and age");
     expect(about).toMatch(/traditional IRA workplace-plan deductibility phase-outs/i);
     const aboutMain = about.match(/<main>([\s\S]*?)<\/main>/)?.[1] || "";
     expect(aboutMain).not.toContain("—");

@@ -3,6 +3,7 @@ import { ReferenceLine, XAxis, YAxis } from "recharts";
 import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, TopNav, UndoToast, fmt, fmtK, niceTicks, useQr } from "./ui.jsx";
 import { exportRetirementCSV } from "./retirement/exportCsv.js";
 import { QuickStart } from "./QuickStart.jsx";
+import { useNarrow } from "./useNarrow.js";
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
 import { routePreset } from "./seoRoutes.js";
 import { retirementStateInfo } from "./stateTax.js";
@@ -37,6 +38,7 @@ function makeWorker() {
 export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
   const preset = useMemo(() => (boot ? null : routePreset()), [boot]);
+  const narrow = useNarrow();
   const [plan, setPlan] = useState(() => {
     if (boot?.plan) return boot.plan;
     const base = planDefaults();
@@ -707,6 +709,15 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         ? n === 2 ? "Combined household savings · today" : "Savings today"
         : `${n === 2 ? "Combined household savings" : "Retirement savings"} · ${youI(0) ? `when you turn ${fr.age}` : `when ${nm(0)} turns ${fr.age}`} (${retYear})`;
 
+  const quickStart = (
+    <QuickStart isExample={isExampleNumbers}>
+              <Field who="Quick start" label="Your age" value={plan.people[0].age} onChange={(v) => setP(0, { age: v })} min={18} max={75} step={1} suffix="yrs" limits={[18, 85]} />
+              {isRetiredNow(plan.people[0])
+        ? <CurrencyInput who="Quick start" label="Lifestyle spending per year" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} max={50000000} noSlider />
+        : <CurrencyInput who="Quick start" label="Salary today" value={plan.people[0].income} onChange={(v) => setP(0, { income: v })} base={250000} step={1000} max={5000000} noSlider />}
+              <CurrencyInput who="Quick start" label="Pre-tax savings (401(k), IRA)" value={plan.people[0].preTax} onChange={(v) => setP(0, { preTax: v })} base={500000} step={5000} noSlider />
+            </QuickStart>
+  );
   return (
     <>
       <div role="region" aria-label="Plan summary" className="no-print u-Retirement-2" style={{ transform: showBar ? "translateY(0)" : "translateY(-100%)" }}>
@@ -723,17 +734,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} aboutHref="/about/#retirement" />
         <StaleNote stale={retirementStale()} what="tax rules, Social Security and Medicare figures" year={RETIREMENT_DATA_YEAR} />
 
-        <PageHeader anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
+        <PageHeader beforeActions={narrow ? quickStart : null} anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
         <div  className="grid u-Retirement-7">
           <ControlsSidebar applyRetState={applyRetState} hh={hh} indivTaxOpen={indivTaxOpen} n={n} personCard={personCard} plan={plan} pn={pn} resetAll={resetAll} retStateInfo={retStateInfo} setCount={setCount} setIndivTaxOpen={setIndivTaxOpen} setP={setP} setPl={setPl} showBar={showBar} totalIncome={totalIncome} />
 
           <main className="u-Retirement-8">
-            <QuickStart isExample={isExampleNumbers}>
-              <Field who="Quick start" label="Your age" value={plan.people[0].age} onChange={(v) => setP(0, { age: v })} min={18} max={75} step={1} suffix="yrs" limits={[18, 85]} />
-              <CurrencyInput who="Quick start" label="Salary today" value={plan.people[0].income} onChange={(v) => setP(0, { income: v })} base={250000} step={1000} noSlider />
-              <CurrencyInput who="Quick start" label="Pre-tax savings (401(k), IRA)" value={plan.people[0].preTax} onChange={(v) => setP(0, { preTax: v })} base={500000} step={5000} noSlider />
-            </QuickStart>
+            {!narrow && quickStart}
             <div className="m-basis u-Retirement-12" >
               <span className="basis-lead u-Retirement-13" >Show amounts in</span>
               <BasisToggle real={real} onChange={setReal} futureSub="with inflation" />

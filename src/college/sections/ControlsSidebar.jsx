@@ -17,9 +17,9 @@ export function ControlsSidebar({ aidPct, annualToday, basisWord, kids, computed
                 return (
                   <button key={n} className="tap-ctrl" onClick={() => setCount(n)} aria-pressed={active} aria-label={`${n} ${n === 1 ? "child" : "children"}`} style={{
                     flex: 1, padding: "10px 0", borderRadius: 8,
-                    border: `1px solid ${active ? C.gold : C.controlEdge}`,
-                    background: active ? C.goldTint : "transparent",
-                    color: active ? C.goldInk : C.sub, fontFamily: F.mono, fontSize: 14,
+                    border: `1px solid ${active ? C.ink : C.controlEdge}`,
+                    background: active ? C.neutralTint : "transparent",
+                    color: active ? C.ink : C.sub, fontFamily: F.mono, fontSize: 14,
                     fontWeight: active ? 600 : 400, cursor: "pointer", transition: ".15s",
                   }}>{n}</button>
                 );
@@ -37,9 +37,9 @@ export function ControlsSidebar({ aidPct, annualToday, basisWord, kids, computed
                 return (
                   <button key={type} className="tap-ctrl" onClick={() => setSchoolType(type)} aria-pressed={active} aria-label={type} style={{
                     flex: 1, padding: "9px 4px", borderRadius: 8, cursor: "pointer", transition: ".15s",
-                    border: `1px solid ${active ? C.gold : C.controlEdge}`,
-                    background: active ? C.goldTint : "transparent",
-                    color: active ? C.goldInk : C.sub, fontFamily: F.sans, fontSize: 12.5,
+                    border: `1px solid ${active ? C.ink : C.controlEdge}`,
+                    background: active ? C.neutralTint : "transparent",
+                    color: active ? C.ink : C.sub, fontFamily: F.sans, fontSize: 12.5,
                     fontWeight: active ? 600 : 400, lineHeight: 1.25,
                   }}>{short}</button>
                 );
@@ -86,7 +86,7 @@ export function ControlsSidebar({ aidPct, annualToday, basisWord, kids, computed
                   <input type="text" value={c.name} maxLength={NAME_MAX} aria-label={`Child ${c.i + 1} name`} placeholder={`Child ${c.i + 1}’s name (optional)`}
                     onChange={(e) => updateChild(c.i, { name: e.target.value })}
                     className="u-college-sections-ControlsSidebar-22" />
-                  <Field who={c.displayName || `Child ${c.i + 1}`} label="Current age" value={c.age} onChange={(v) => updateChild(c.i, { age: v })} min={0} max={17} step={1} suffix=" yrs" accent={c.color} />
+                  <Field who={c.displayName || `Child ${c.i + 1}`} label="Current age" value={c.age} onChange={(v) => updateChild(c.i, { age: v })} min={0} max={17} step={1} suffix=" yrs" accent={c.color} limits={[0, 17]} />
                   <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Starting balance" hint="already saved" value={c.start} onChange={(v) => updateChild(c.i, { start: v })} base={50000} step={500} accent={c.color} />
                   <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Monthly contribution" hint="every month" value={c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly} onChange={(v) => updateChild(c.i, { monthly: v })} base={2000} step={25} accent={c.color} disabled={c.lock} />
                   {c.need != null && <LockRow on={c.lock} color={c.textColor} need={c.need} onClick={() => updateChild(c.i, { lock: !c.lock })} disabled={false} />}

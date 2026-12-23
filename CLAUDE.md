@@ -93,6 +93,8 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 - **College a11y:** segmented buttons use `aria-pressed`; `LockRow` is a `switch`; drawers have `aria-expanded`;
   the `Save / Export` menu (both planners: `Print / Save PDF` and `Download CSV`) is a `menu` with arrow keys and Escape back to the button; the chart is a
   keyboard `slider` over age; plan changes are announced in a polite live region.
+- **Selected state is neutral:** pickers, tabs and toggles mark the choice with `neutralTint` + ink + `controlEdge`; gold is for actions and data.
+- **Phone order:** `useNarrow()` moves `QuickStart` above Share/Export; static pages (`/legal/`, `404.html`, SEO) follow the theme via `/theme.js`. `/college/` and `/retirement/` redirect (`public/_redirects`).
 - **Text colors & controls:** light-mode text uses the AA-contrast `…Ink` tokens (`goldInk`, `jadeInk`, `steelInk`, `roseInk`, `warnInk`, `palInk`); `warn`/`warnInk` stays distinct from brand `gold`/`goldInk` and `rose`/`roseInk`; interactive borders use `controlEdge` (≥3:1 non-text contrast); base accents are for fills/marks only. Re-run axe after color changes.
 - **Touch targets:** `.tap`, `.tap-ctrl`, and `.tap-inline` give 44px on `pointer: coarse` (nav uses `.tapnav` to stay on one line); add them to new small links/buttons.
 - **Assumption inputs** accept typed values beyond the slider range (slider pins at its
@@ -119,16 +121,16 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   to 2 people, timeline ends when the younger person reaches the plan age. Tax-year constants are the
   announced **2027** figures (t=0 ↔ 2027) indexed at the plan's inflation. Includes employer contribution modes (`p.matchMode`: `"match"` default capped by actual 401(k) deferral `min(def, matchPct% of pay)` vs `"auto"` non-elective `% of pay`), SS (PIA bend points,
   claim factors, spousal excess, start never before retirement if claiming < 67 — capped at FRA 67 when the earnings test ends), pensions, healthcare,
-  RMDs (Uniform Lifetime Table; 73/75 by birth year; applied to the pooled pre-tax balance using the older living spouse's age), 10% early-withdrawal penalty (Rule-of-55 approx.; a late spouse's pre-tax money passes to the survivor and stays penalty-free at any age; both `conv` and `smart` avoid pre-tax while `penaltyOn`),
+  RMDs (Uniform Lifetime Table; 73/75 by birth year; figured per person on their own pre-tax balance and age, and taken before other draws), 10% early-withdrawal penalty (Rule-of-55 approx.; a late spouse's pre-tax money passes to the survivor and stays penalty-free at any age; both `conv` and `smart` avoid pre-tax while `penaltyOn`),
   federal tax with SS taxation + LTCG stacking + senior deduction (through 2028) + the 3.8% NIIT (on realized
   gains, dividends and interest; threshold not indexed), one state % (optionally prefilled from `plan.retState`, which
   also applies that state's retirement exclusion and Social Security rule from `src/stateRetirement.js`; a custom rate
   skips those rules), FICA, Medicare IRMAA (CMS 2027 tiers on income two years
   earlier, per retired person 65+, counted inside healthcare; for someone already retired at the start, years 0 and 1 use that year's own income as the lookback), three withdrawal orders (`conv` / `smart` /
-  `prop`, with `smart` solving exact 22% bracket room via `federalTax` and drawing `Pfill → X → R → P` so Roth is used before >22% pre-tax). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, government-pension rules and most state
+  `prop`, with `smart` solving 22% bracket room via `federalTax`, re-trimmed if gains or Social Security push ordinary income over and drawing `Pfill → X → R → P` so Roth is used before >22% pre-tax). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, government-pension rules and most state
   credits. Roth earnings before 59½ are taxed and penalized (`plan.rothBasisPct`, default 50);
-  qualified dividends (`plan.divYield`, default 1.5, capital-gains rates) and interest
-  (`plan.intYield`, default 0.5, ordinary income) from taxable accounts are taxed yearly; state presets are effective
+  the survivor SS benefit has the 82.5% floor when the late spouse claimed early; qualified dividends (`plan.divYield`, default 1.5, capital-gains rates) and interest
+  (`plan.intYield`, default 0.5, ordinary income) from taxable accounts are taxed yearly on the balance that stays invested; state presets are effective
   rates from `src/stateBrackets.js` (refresh with the annual data).
 - **Couples joint & individual brokerage (Option 1+):** In `Just me` mode (`hh=1`), `Taxable (brokerage, savings)` lives in your card. In `Me + partner` mode (`hh=2`), individual cards hold `Pre-tax` and `Roth`, followed by a `C.steel`-accented **`Joint & taxable savings`** card with `Joint brokerage` (`plan.jointTaxable`) up front and a 1-click **`Separate individual brokerages`** disclosure for `Your individual` and `Partner's individual` (`people[i].taxable`). Switching `1 → 2` on untouched defaults moves `$15k+$5k` into `$20k` joint; switching with edited balances preserves them and auto-expands individual brokerages; switching `2 → 1` carries `jointTaxable` into `people[0].taxable` so nothing typed is lost. `stripRetirementTemplate` strips `jointTaxable` to `0`.
 - **Surviving-spouse test** (couples, off by default): `plan.stress = { who, age }` + `survivorSpend` (% of couple

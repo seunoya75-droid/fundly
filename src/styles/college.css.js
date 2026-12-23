@@ -151,7 +151,7 @@ export function collegeCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) {
 .u-college-sections-ResultCard-3{margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .u-college-sections-ResultCard-4{font-family:${F.sans};font-size:12px;color:${C.goldInk};background:${C.goldTint};border:1px solid ${C.gold};border-radius:999px;padding:2px 10px;white-space:nowrap;font-weight:600}
 .u-college-sections-ResultCard-5{font-family:${F.sans};font-size:12px;color:${C.sub}}
-.u-college-sections-ResultCard-6{font-family:${F.mono};font-size:clamp(32px, 7vw, 48px);font-weight:600;color:${C.ink};letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.u-college-sections-ResultCard-6{font-family:${F.sans};font-size:clamp(32px, 7vw, 48px);font-weight:600;color:${C.ink};letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
 .u-college-sections-ResultCard-7{margin-top:12px}
 .u-college-sections-ResultCard-8{display:flex;justify-content:space-between;align-items:baseline;font-family:${F.sans};font-size:12.5px;color:${C.sub};margin-bottom:6px;gap:4px 8px;flex-wrap:wrap}
 .u-college-sections-ResultCard-9{color:${C.jadeInk};font-weight:600}

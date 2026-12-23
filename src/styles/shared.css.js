@@ -43,7 +43,7 @@ export function sharedCss(C, F) {
 .u-ui-22{font-size:13px}
 .u-ui-23{font-size:12px;font-weight:400}
 .u-ui-24{display:inline-grid;grid-template-columns:repeat(2, minmax(0, 1fr));width:208px;box-sizing:border-box;gap:2px;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:3px}
-.u-ui-25{margin-bottom:8px;padding-left:2px;font-family:${F.sans};font-size:13px;letter-spacing:0;color:${C.sub};font-weight:600}
+.u-ui-25{margin:0 0 8px;line-height:inherit;padding-left:2px;font-family:${F.sans};font-size:13px;letter-spacing:0;color:${C.sub};font-weight:600}
 .u-ui-26{margin-top:5px;font-family:${F.sans};font-size:12.5px;color:${C.sub};line-height:1.4}
 .u-ui-27{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;padding:8px 10px 6px;flex-wrap:wrap}
 .u-ui-28{font-family:${F.sans};font-size:12px;color:${C.sub};text-transform:uppercase;letter-spacing:.06em}
@@ -57,7 +57,7 @@ export function sharedCss(C, F) {
 .u-ui-36{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .u-ui-37{font-family:${F.serif};font-size:18px;color:${C.ink}}
 .u-ui-38{margin:0;font-size:14px;color:${C.sub};line-height:1.6}
-.u-ui-39{font-family:${F.serif};font-size:16px;margin-bottom:16px}
+.u-ui-39{font-family:${F.serif};font-size:16px;font-weight:400;margin:0 0 16px}
 .u-ui-40{display:flex;align-items:center;gap:8px;color:${C.sub}}
 .u-ui-41{width:14px;height:3px;border-radius:2px}
 .u-ui-42{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid ${C.panelEdge}}
