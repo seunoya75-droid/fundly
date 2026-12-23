@@ -109,7 +109,7 @@ describe("SEO routes", () => {
 
     const about = fs.readFileSync(path.join(dist, "about/index.html"), "utf8");
     expect(about).toContain('"@type":"FAQPage"');
-    expect(about).toContain('<script src="/theme.js"></script>');
+    expect(about).toContain('<script src="/theme.js?v=2"></script>');
     expect(about).toContain('id="retirement"');
     expect(about).toContain('id="college"');
     expect(about).toContain('id="privacy"');
