@@ -19,14 +19,14 @@ export const STATE_TAX = {
   AL: { name: "Alabama", type: "deduction", capS: 5000, capJ: 10000, rate: 0.05, perReturn: true },
   AK: { name: "Alaska", type: "none", note: "no state income tax" },
   AZ: { name: "Arizona", type: "deduction", capS: 2000, capJ: 4000, rate: 0.025, parity: true, perReturn: true },
-  AR: { name: "Arkansas", type: "deduction", capS: 5000, capJ: 10000, rate: 0.039, parity: true, perReturn: true },
+  AR: { name: "Arkansas", type: "deduction", capS: 5000, capJ: 10000, rate: 0.037, parity: true, perReturn: true },
   CA: { name: "California", type: "none", note: "no 529 contribution deduction" },
   CO: { name: "Colorado", type: "deduction", capS: 26200, capJ: 39200, rate: 0.044 },
   CT: { name: "Connecticut", type: "deduction", capS: 5000, capJ: 10000, rate: 0.055, perReturn: true, note: "5-year carryforward" },
   DE: { name: "Delaware", type: "deduction", capS: 1000, capJ: 2000, rate: 0.066, perReturn: true, note: "AGI limits apply ($100k/$200k)" },
   DC: { name: "District of Columbia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.085, perReturn: true },
   FL: { name: "Florida", type: "none", note: "no state income tax" },
-  GA: { name: "Georgia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.0519 },
+  GA: { name: "Georgia", type: "deduction", capS: 4000, capJ: 8000, rate: 0.0499 },
   HI: { name: "Hawaii", type: "none", note: "no 529 contribution deduction" },
   ID: { name: "Idaho", type: "deduction", capS: 6000, capJ: 12000, rate: 0.053 },
   IL: { name: "Illinois", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0495, perReturn: true },
@@ -56,15 +56,15 @@ export const STATE_TAX = {
   OR: { name: "Oregon", type: "credit", pct: 0.05, maxS: 180, maxJ: 360, rate: 0.099, note: "refundable credit, income-dependent" },
   PA: { name: "Pennsylvania", type: "deduction", capS: 19000, capJ: 38000, rate: 0.0307, parity: true },
   RI: { name: "Rhode Island", type: "deduction", capS: 500, capJ: 1000, rate: 0.0475, perReturn: true, note: "unlimited carryforward" },
-  SC: { name: "South Carolina", type: "deduction", capS: BIG, capJ: BIG, rate: 0.062 },
+  SC: { name: "South Carolina", type: "deduction", capS: BIG, capJ: BIG, rate: 0.0521 },
   SD: { name: "South Dakota", type: "none", note: "no state income tax" },
   TN: { name: "Tennessee", type: "none", note: "no state income tax" },
   TX: { name: "Texas", type: "none", note: "no state income tax" },
-  UT: { name: "Utah", type: "credit", pct: 0.0445, maxS: 113.92, maxJ: 227.84, rate: 0.045, perReturn: false },
+  UT: { name: "Utah", type: "credit", pct: 0.0445, maxS: 113.92, maxJ: 227.84, rate: 0.0445, perReturn: false },
   VT: { name: "Vermont", type: "credit", pct: 0.10, maxS: 250, maxJ: 500, rate: 0.066, perReturn: false },
   VA: { name: "Virginia", type: "deduction", capS: 4000, capJ: 4000, rate: 0.0575, note: "per account, with unlimited carryforward" },
   WA: { name: "Washington", type: "none", note: "no state income tax" },
-  WV: { name: "West Virginia", type: "deduction", capS: BIG, capJ: BIG, rate: 0.0482, note: "5-year carryforward" },
+  WV: { name: "West Virginia", type: "deduction", capS: BIG, capJ: BIG, rate: 0.0458, note: "5-year carryforward" },
   WI: { name: "Wisconsin", type: "deduction", capS: 5280, capJ: 5280, rate: 0.053, note: "unlimited carryforward" },
   WY: { name: "Wyoming", type: "none", note: "no state income tax" },
 };
@@ -83,8 +83,6 @@ export const NO_INCOME_TAX_STATES = new Set(["AK", "FL", "NV", "NH", "SD", "TN",
 export const RETIREMENT_EXEMPT_STATES = new Set(["IL", "IA", "MS", "PA"]);
 export const COMMUNITY_PROPERTY_STATES = new Set(["AZ", "CA", "ID", "LA", "NV", "NM", "TX", "WA", "WI"]);
 export const SS_TAXING_STATES = new Set(["CO", "CT", "MN", "MT", "NM", "RI", "UT", "VT"]);
-
-const roundPct = (r) => Math.round(r * 10000) / 100;
 
 export function retirementStateInfo(code) {
   const k = typeof code === "string" ? code.toUpperCase() : "";

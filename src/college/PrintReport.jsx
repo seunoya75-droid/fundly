@@ -2,7 +2,7 @@ import React from "react";
 import { F, P_COLORS, P_DASH, P_GOLD, P_INK, P_RULE, P_SUB, P_TINT, fmt, niceTicks } from "../ui.jsx";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
-export const PrintReport = React.memo(function PrintReport({ goalPct, computed, merged, qr, planUrl, totalWealth, totalPrincipal, totalInterest, rate, fee = 0, inflation, rr,
+export const PrintReport = React.memo(function PrintReport({ goalPct, computed, merged, qr, totalWealth, totalPrincipal, totalInterest, rate, fee = 0, inflation, rr,
   realDollars, schoolType, aidPct, taxInfo, taxState, taxJoint, taxSavingYr, taxSavingLife }) {
   const sans = F.sans, mono = F.mono, serif = F.serif;
   const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });

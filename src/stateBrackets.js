@@ -1,21 +1,23 @@
 // 2026 state income-tax brackets for a single filer, from Tax Foundation, "State Individual Income Tax
-// Rates and Brackets, 2026". Each entry: [[rate %, income it starts at], ...], standard deduction,
+// Rates and Brackets, 2026", updated in December 2026 for the retroactive 2026
+// changes in Arkansas, Georgia, South Carolina, Utah and West Virginia. Each entry: [[rate %, income it starts at], ...], standard deduction,
 // personal exemption, credit. Phase-outs, local taxes and retirement-income exclusions are not modeled.
 // Used only to estimate an EFFECTIVE rate for retirement; 529 estimates use STATE_TAX's marginal rate.
 export const REFERENCE_INCOME = 60000; // taxable retirement income other than Social Security
 
-const s = (brackets, ded = 0, exempt = 0, credit = 0) => ({ brackets, ded, exempt, credit });
+// phase = [from, to]: the standard deduction shrinks in a straight line to zero between these incomes.
+const s = (brackets, ded = 0, exempt = 0, credit = 0, phase = null) => ({ brackets, ded, exempt, credit, phase });
 
 export const STATE_BRACKETS = {
   AL: s([[2, 0], [4, 500], [5, 3000]], 3000, 1500),
   AZ: s([[2.5, 0]], 8350),
-  AR: s([[2, 0], [3.9, 4600]], 2470, 0, 29),
+  AR: s([[2, 5600], [3, 11200], [3.4, 16000], [3.7, 26400]], 2470, 0, 29),
   CA: s([[1, 0], [2, 11079], [4, 26264], [6, 41452], [8, 57542], [9.3, 72724], [10.3, 371479], [11.3, 445771], [12.3, 742953], [13.3, 1000000]], 5540, 0, 153),
   CO: s([[4.4, 0]], 16100),
   CT: s([[2, 0], [4.5, 10000], [5.5, 50000], [6, 100000], [6.5, 200000], [6.9, 250000], [6.99, 500000]], 0, 15000),
   DE: s([[2.2, 2000], [3.9, 5000], [4.8, 10000], [5.2, 20000], [5.55, 25000], [6.6, 60000]], 3250, 0, 110),
   DC: s([[4, 0], [6, 10000], [6.5, 40000], [8.5, 60000], [9.25, 250000], [9.75, 500000], [10.75, 1000000]], 16100),
-  GA: s([[5.19, 0]], 12000),
+  GA: s([[4.99, 0]], 15000),
   HI: s([[1.4, 0], [3.2, 9600], [5.5, 14400], [6.4, 19200], [6.8, 24000], [7.2, 36000], [7.6, 48000], [7.9, 125000], [8.25, 175000], [9, 225000], [10, 275000], [11, 325000]], 4400, 1144),
   ID: s([[5.3, 4811]], 16100),
   IL: s([[4.95, 0]], 0, 2925),
@@ -43,11 +45,11 @@ export const STATE_BRACKETS = {
   OR: s([[4.75, 0], [6.75, 4550], [8.75, 11400], [9.9, 125000]], 2910, 0, 256),
   PA: s([[3.07, 0]]),
   RI: s([[3.75, 0], [4.75, 82050], [5.99, 186450]], 11200, 5250),
-  SC: s([[3, 3640], [6, 18230]], 8350),
-  UT: s([[4.5, 0]]), // Utah's taxpayer credit phases out around this income and is left out
+  SC: s([[1.99, 0], [5.21, 30000]], 15000, 0, 0, [40000, 95000]),
+  UT: s([[4.45, 0]]), // Utah's taxpayer credit phases out around this income and is left out
   VT: s([[3.35, 0], [6.6, 49400], [7.6, 119700], [8.75, 249700]], 7650, 5300),
   VA: s([[2, 0], [3, 3000], [5, 5000], [5.75, 17000]], 8750, 930),
-  WV: s([[2.22, 0], [2.96, 10000], [3.33, 25000], [4.44, 40000], [4.82, 60000]], 0, 2000),
+  WV: s([[2.11, 0], [2.81, 10000], [3.16, 25000], [4.22, 40000], [4.58, 60000]], 0, 2000),
   WI: s([[3.5, 0], [4.4, 15110], [5.3, 51950], [7.65, 332720]], 13960, 700),
 };
 
@@ -55,7 +57,8 @@ export const STATE_BRACKETS = {
 export function effectiveStateRate(code, income = REFERENCE_INCOME) {
   const t = STATE_BRACKETS[code];
   if (!t) return 0;
-  const taxable = Math.max(0, income - t.ded - t.exempt);
+  const left = t.phase ? 1 - Math.min(1, Math.max(0, (income - t.phase[0]) / (t.phase[1] - t.phase[0]))) : 1;
+  const taxable = Math.max(0, income - t.ded * left - t.exempt);
   let tax = 0;
   t.brackets.forEach(([rate, from], i) => {
     const to = i + 1 < t.brackets.length ? t.brackets[i + 1][1] : Infinity;

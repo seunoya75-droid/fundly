@@ -48,8 +48,8 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   `F` fonts (Fraunces `standard.css` subset), formatters (`fmt` writes negatives as "−$"), `Field` (blur/Enter clamping, `justFocused` selection guard, Escape cancel), `CurrencyInput` (comma Backspace/Delete handling), `LockRow`, `ShareMenu` (3-mode copy: Exact / Anonymized / Blank template), `BasisToggle`, `Chevron`, `menuKeys`, `TopNav`,
   `useQr`/`preloadQr`, `encodeB64/decodeB64`, and `baseCss()` (the one shared stylesheet).
 - `src/College.jsx` — the 529 planner UI and College Board cost table (`COLLEGE`); imports/re-exports `STATE_TAX` and `BIG` from `src/stateTax.js`. Since the Dec 2026
-  review fixes it intentionally differs from the old site (negative-return chart, tax in links, a11y); the
-  default plan's hero and chart are unchanged.
+  review fixes it intentionally differs from the old site (negative-return chart, tax in links, a11y, and
+  the corrected college math, so the default plan's figures differ too).
 - `src/stateTax.js` — single source of truth for all 50 states + DC: 529 tax rules (`STATE_TAX`, `BIG`, slug helpers) plus retirement state income-tax metadata (`RETIREMENT_STATES`, `retirementStateInfo`, `NO_INCOME_TAX_STATES`, `RETIREMENT_EXEMPT_STATES`, `COMMUNITY_PROPERTY_STATES`, `SS_TAXING_STATES`, and 2026 rates for non-529 taxed states CA/HI/KY/NC), shared by `College.jsx`, `Retirement.jsx`, `retireEngine.js`, `seoRoutes.js`, and `scripts/generate-seo.mjs`.
 - `src/seoRoutes.js` + `scripts/generate-seo.mjs` — maps clean SEO paths (`/529-tax-deduction/<state>/` and 4 niche retirement guides) to live planner presets, and runs post-build (`npm run build`) to emit 56 pre-rendered static HTML pages, 6 noindex/no-referrer share & activation entrypoints (`/s/`, `/s/plan/`, `/s/anon/`, `/s/template/`, `/s/qr/`, `/start/from-share/`), and the 58-URL `dist/sitemap.xml` (including `/legal/`).
 - `src/collegeMath.js` — pure college math and share-link encoding (`project`, `solveMonthly`, `fourYrFuture`,
@@ -125,7 +125,8 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   earlier, per retired person 65+, counted inside healthcare), three withdrawal orders (`conv` / `smart` /
   `prop`, with `smart` solving exact 22% bracket room via `federalTax` and drawing `Pfill → X → R → P` so Roth is used before >22% pre-tax). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, state-specific rules (incl. states that
   tax Social Security). Roth earnings before 59½ are taxed and penalized (`plan.rothBasisPct`, default 50);
-  taxable dividends and interest are taxed yearly (`plan.divYield`, default 1.5); state presets are effective
+  qualified dividends (`plan.divYield`, default 1.5, capital-gains rates) and interest
+  (`plan.intYield`, default 0, ordinary income) from taxable accounts are taxed yearly; state presets are effective
   rates from `src/stateBrackets.js` (refresh with the annual data).
 - **Couples joint & individual brokerage (Option 1+):** In `Just me` mode (`hh=1`), `Taxable (brokerage, savings)` lives in your card. In `Me + partner` mode (`hh=2`), individual cards hold `Pre-tax` and `Roth`, followed by a `C.steel`-accented **`Joint & taxable savings`** card with `Joint brokerage` (`plan.jointTaxable`) up front and a 1-click **`Separate individual brokerages`** disclosure for `Your individual` and `Partner's individual` (`people[i].taxable`). Switching `1 → 2` on untouched defaults moves `$15k+$5k` into `$20k` joint; switching with edited balances preserves them and auto-expands individual brokerages; switching `2 → 1` carries `jointTaxable` into `people[0].taxable` so nothing typed is lost. `stripRetirementTemplate` strips `jointTaxable` to `0`.
 - **Surviving-spouse test** (couples, off by default): `plan.stress = { who, age }` + `survivorSpend` (% of couple

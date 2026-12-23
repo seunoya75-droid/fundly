@@ -109,7 +109,8 @@ export function bracketTax(income, table, f) {
 }
 // ordinary: wages + pension + pre-tax withdrawals + taxable interest... (excluding Social Security)
 // ltcg: long-term gains realized. f: index factor for inflation-indexed parameters. nSeniors: people 65+.
-export function federalTax({ ordinary, ltcg = 0, ssGross = 0, joint, f, year, nSeniors = 0 }) {
+// `interest` is the part of `ordinary` that is investment income, which also counts for the NIIT.
+export function federalTax({ ordinary, ltcg = 0, interest = 0, ssGross = 0, joint, f, year, nSeniors = 0 }) {
   const k = joint ? "joint" : "single";
   const [t1, t2] = SS_TAX[k];
   const pi = ordinary + ltcg + 0.5 * ssGross;
@@ -129,7 +130,7 @@ export function federalTax({ ordinary, ltcg = 0, ssGross = 0, joint, f, year, nS
   const ordTaxable = Math.max(0, ordInc - ded);
   const ltcgTaxable = Math.max(0, ltcg - Math.max(0, ded - Math.max(0, ordInc)));
   const ordTax = bracketTax(ordTaxable, BRACKETS[k], f);
-  const niit = NIIT.rate * Math.min(ltcg, Math.max(0, agi - NIIT.threshold[k]));
+  const niit = NIIT.rate * Math.min(ltcg + interest, Math.max(0, agi - NIIT.threshold[k]));
   // Long-term gains stack on top of ordinary taxable income.
   const [c0, c1] = LTCG[k];
   const lo = ordTaxable, hi = ordTaxable + ltcgTaxable;

@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { ReferenceLine, XAxis, YAxis } from "recharts";
 import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, TopNav, UndoToast, fmt, fmtK, niceTicks, useQr } from "./ui.jsx";
 import { exportRetirementCSV } from "./retirement/exportCsv.js";
@@ -69,7 +69,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     if (reset) el.scrollTop = 0;
     setTableEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 4);
   };
-  useEffect(() => measureTable(true), [tableYears, open.table]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => measureTable(true), [tableYears, open.table]);
   const [ssOpen, setSsOpen] = useState(() => (preset?.openPanel === "ss" ? { on: true } : {}));
   const [indivTaxOpen, setIndivTaxOpen] = useState(() => !!(plan.hh === 2 && (plan.people[0].taxable > 0 || plan.people[1].taxable > 0)));
   const [menuOpen, setMenuOpen] = useState(false);
@@ -188,7 +188,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     } catch { /* ignore */ }
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#r=${enc}`); // the shell restores it after a goal switch
   }, [plan, real]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { planUrl, anonUrl, templateUrl, qrUrl, isDefaultPlan, isExampleNumbers } = useMemo(() => {
+  const { planUrl, anonUrl, templateUrl, qrUrl, isExampleNumbers } = useMemo(() => {
     const enc = encodePlan(plan, real);
     const encReal = encodePlan(plan, true);
     const aEnc = encodePlan(stripRetirementAnon(plan), real);
@@ -320,7 +320,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const n = eff.hh;
   const people = eff.people.slice(0, n);
   const infl = eff.infl / 100;
-  const dfl = (t) => (real ? Math.pow(1 + infl, -t) : 1);
+  const dfl = useCallback((t) => (real ? Math.pow(1 + infl, -t) : 1), [real, infl]);
   const rows = res.rows;
   const fr = res.firstRet ?? { t: res.T, total: res.endTotal, age: res.endAge, P: 0, R: 0, X: 0 };
   const retired = !!res.firstRet;
@@ -380,11 +380,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const chartData = useMemo(() => rows.map((r) => {
     const d = dfl(r.t);
     return { age: r.age, age2: n === 2 ? r.age2 : undefined, year: r.year, P: r.P * d, R: r.R * d, X: r.X * d };
-  }), [rows, real, infl, n]);
+  }), [rows, n, dfl]);
   const incomeData = useMemo(() => rows.filter((r) => r.t >= fr.t && r.need > 0).map((r) => {
     const d = dfl(r.t);
     return { age: r.age, age2: n === 2 ? r.age2 : undefined, year: r.year, ss: r.ss * d, pension: r.pension * d, earn: Math.max(0, r.netWork) * d, wP: r.wP * d, wR: r.wR * d, wX: r.wX * d, gap: r.shortfall * d, surplus: r.surplus || 0, line: (r.need + r.tax) * d, tax: r.tax * d, fed: r.fedTax * d, state: r.stateTax * d, pen: r.penalty * d };
-  }), [rows, real, infl, fr.t, n]);
+  }), [rows, fr.t, n, dfl]);
   // Optional interactive stress test: a −25% market drop in year 1 of retirement (full tax/RMD fidelity).
   const crashRes = useMemo(() => {
     if (!crashTest || view !== "odds" || !retired) return null;
@@ -401,7 +401,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const r = rows[t];
     const cr = crashRes?.rows?.[t];
     return { age: age0 + t, age2: n === 2 ? (r ? r.age2 : people[1].age + t) : undefined, year: r ? r.year : undefined, base: b.p10 * d, lo: (b.p50 - b.p10) * d, hi: (b.p90 - b.p50) * d, p50: b.p50 * d, crash: cr ? cr.total * d : undefined };
-  }), [mc, real, infl, age0, rows, n, people, crashRes]);
+  }), [mc, age0, rows, n, people, crashRes, dfl]);
   const mcSummary = useMemo(() => {
     if (!mcData.length) return null;
     const last = mcData[mcData.length - 1];
@@ -537,14 +537,14 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     }
     const growth = heroValue - totalBal - youSaved - empMatch;
     return { start: totalBal, youSaved, empMatch, growth, share: (growth / heroValue) * 100 };
-  }, [retired, fr.t, heroValue, rows, real, infl, totalBal]);
+  }, [retired, fr.t, heroValue, rows, totalBal, dfl]);
   // Lazy fee-drag estimate: only computed when Assumptions is open and fee > 0.
   const feeDrag = useMemo(() => {
     if (!open.assume || !(eff.fee > 0) || !retired) return 0;
     const noFee = simulate({ ...eff, fee: 0 }, { keepRows: false });
     const baseAtRet = (noFee.firstRet?.total ?? noFee.endTotal) * dfl(fr.t);
     return Math.max(0, baseAtRet - heroValue);
-  }, [open.assume, eff, retired, fr.t, heroValue, real, infl]);
+  }, [open.assume, eff, retired, fr.t, heroValue, dfl]);
   const multiple = totalIncome > 0 ? totalBal / totalIncome : null;
   const gMult = guideMultiple(avgAge);
   const overflowYr = saveRow ? saveRow.overflow : 0;
@@ -677,6 +677,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       assume: [[allRetiredNow ? "Return" : "Return before/after", allRetiredNow ? `${eff.rRet}%${eff.fee > 0 ? ` (−${eff.fee}% fee)` : ""}` : `${eff.rAcc}% / ${eff.rRet}%${eff.fee > 0 ? ` (−${eff.fee}% fee)` : ""}`], ["Inflation · raises", `${eff.infl}% · ${eff.wage}%`],
         ...(n === 2 ? [["Joint brokerage", fmtK(eff.jointTaxable || 0)]] : []),
         ["Lifestyle (today’s $)", `${fmt(eff.spend)}/yr${eff.drift !== 0 ? ` (${eff.drift > 0 ? "+" : ""}${eff.drift}%/yr)` : ""}`], ["Plan runs to age", `${eff.planTo}`], ["State tax", effStateInfo ? `${eff.stateTax}% (${effStateInfo.code})` : `${eff.stateTax}% flat`],
+        ["Roth money you put in", `${eff.rothBasisPct}%`], ["Dividends · interest", `${eff.divYield}% · ${eff.intYield}%`],
         ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name], ["Chance money lasts", succLabel]],
       notes: `Balances grow at the annual return you entered, the same every year. Healthcare costs rise faster than inflation. Required minimum distributions and the 10% early-withdrawal penalty are modeled.${eff.stress && eff.hh === 2 ? ` Test: ${dies(eff.stress.who)} at ${eff.stress.age} (${eff.basisStepUp === "community" ? "community-property 100% basis step-up" : eff.basisStepUp === "none" ? "no basis step-up" : "common-law basis step-up"}${eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% pension continues` : ""}).` : ""}`,
     };

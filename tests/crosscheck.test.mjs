@@ -359,3 +359,29 @@ test("State presets are effective rates: California on $60,000 is well under its
 test("A college balance grows by the entered annual return", () => {
   near(CM.finalBalance(8, 10000, 0, 7), 10000 * Math.pow(1.07, 10), 1e-9);
 });
+
+// ── Dividends, interest and the 2026 state-rate changes ──────
+const saver = (over) => ({ ...E.planDefaults(), stateTax: 0, ...over });
+const taxed = (over) => E.simulate(saver(over)).rows[0];
+
+test("Interest is taxed as ordinary income, qualified dividends at capital-gains rates", () => {
+  const people = [{ ...E.planDefaults().people[0], age: 45, retAge: 67, income: 100000, taxable: 100000, matchPct: 0, defPct: 0, otherMo: 0 }];
+  const base = taxed({ people, divYield: 0, intYield: 0 }).fedTax;
+  const marginal = E.federalTax({ ordinary: 100000, joint: false, f: 1, year: 2027 }).marginal; // 22%
+  near(taxed({ people, divYield: 0, intYield: 4 }).fedTax - base, 4000 * marginal);
+  near(taxed({ people, divYield: 4, intYield: 0 }).fedTax - base, 4000 * 0.15);
+});
+test("Couple with only individual brokerages: the tax on their yield never creates a negative joint balance", () => {
+  const def = E.planDefaults();
+  const people = [0, 1].map((i) => ({ ...def.people[0], age: 45, retAge: 67, income: 100000, taxable: i ? 0 : 200000, matchPct: 0, defPct: 0, otherMo: 0 }));
+  const rows = E.simulate(saver({ hh: 2, people, jointTaxable: 0, intYield: 4 })).rows;
+  const lost = 200000 * (1 + def.rAcc / 100) - rows[1].X;
+  assert.ok(lost > 0 && lost < 5000, `tax came out of the brokerage: ${lost}`);
+});
+test("2026 effective state rates: hand-worked from the new tables", () => {
+  near(effectiveStateRate("GA"), Math.round((60000 - 15000) * 4.99 / 60000 * 10) / 10);
+  // SC: the $15,000 deduction has shrunk by 20/55 at $60,000 of income
+  const scTaxable = 60000 - 15000 * (1 - 20000 / 55000);
+  near(effectiveStateRate("SC"), Math.round((30000 * 1.99 + (scTaxable - 30000) * 5.21) / 60000 * 10) / 10);
+  near(effectiveStateRate("UT"), Math.round(4.45 * 10) / 10);
+});

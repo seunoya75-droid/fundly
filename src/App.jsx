@@ -159,8 +159,8 @@ export default function App() {
     savedHash.current[g] = h;
     try { sessionStorage.setItem("fundly-hashes", JSON.stringify(savedHash.current)); } catch { /* ignore */ }
   };
-  const rememberCollege = React.useMemo(() => remember("college"), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const rememberRetirement = React.useMemo(() => remember("retirement"), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const rememberCollege = React.useMemo(() => remember("college"), []);
+  const rememberRetirement = React.useMemo(() => remember("retirement"), []);
   // Switching with the arrow keys re-creates the picker inside the other planner, which drops keyboard focus.
   // Remember that focus was in the picker and give it back to the selected card once the new one is on screen.
   const kbdFocus = React.useRef(false);

@@ -86,7 +86,7 @@ describe("state 529 tax benefit", () => {
   });
 
   it("per-beneficiary caps apply to each child (GA deduction; UT, VT credits)", () => {
-    expect(stateTaxSaving(STATE_TAX.GA, [10000, 2000], true)).toBeCloseTo((8000 + 2000) * 0.0519, 6);
+    expect(stateTaxSaving(STATE_TAX.GA, [10000, 2000], true)).toBeCloseTo((8000 + 2000) * 0.0499, 6);
     expect(stateTaxSaving(STATE_TAX.UT, [6000, 6000], true)).toBeCloseTo(2 * 227.84, 6);
     expect(stateTaxSaving(STATE_TAX.VT, [3000, 1000], true)).toBeCloseTo(300 + 100, 6);
   });

@@ -187,10 +187,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const infl = inflation / 100;
 
   // One high-level choice (school tier) drives each child’s own goal.
-  const g = COLLEGE_INFL;
   const currentYear = new Date().getFullYear();
   const annualToday = COLLEGE[schoolType];
-  const fourYrFuture = (yrs) => fourYr(annualToday, yrs, g);
 
   // One canonical plan, always in nominal (future) dollars: the full inflated 4-year
   // sticker cost, nominal growth, and a flat nominal monthly deposit. "Today's $" is a
@@ -200,7 +198,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const computed = useMemo(() => children.map((c, i) => {
     const yrs = Math.max(0, 18 - c.age);
     // Nominal sticker 4-year cost, net of expected aid (the auto goal targets net cost).
-    const grossGoalNom = Math.round(fourYrFuture(yrs));
+    const grossGoalNom = Math.round(fourYr(annualToday, yrs, COLLEGE_INFL));
     const autoGoalNom = Math.round(grossGoalNom * (1 - aidPct / 100));
     // A custom goal is stored in nominal (future) dollars; the plan targets it directly.
     const goalNom = c.goalOverride != null ? c.goalOverride : autoGoalNom;
@@ -213,7 +211,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       grossGoal: Math.round(toDisp(grossGoalNom)), autoGoal: Math.round(toDisp(autoGoalNom)),
       goal: Math.round(toDisp(goalNom)), goalNom, need, effMonthly, series, end,
       displayName: c.name.trim() || `Child ${i + 1}` };
-  }), [children, realDollars, infl, netRate, schoolType, annualToday, theme, aidPct]);
+  }), [children, realDollars, inflation, infl, netRate, annualToday, theme, aidPct, currentYear]); // eslint-disable-line react-hooks/exhaustive-deps -- theme: C is module-level
   const merged = useMemo(() => {
     const ages = new Set([0, 18]);
     computed.forEach((c) => c.series.forEach((p) => ages.add(p.age)));
@@ -248,12 +246,11 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     }, 0);
     return Math.max(0, noFeeTotal - totalWealth);
   }, [showAdvanced, fee, computed, rate, realDollars, inflation, totalWealth]);
-  const interestShare = totalWealth ? (totalInterest / totalWealth) * 100 : 0;
   const multi = computed.length > 1;
   // Focus: null = all/combined; otherwise a single child's index. (Falls back to all
   // if the focused child was removed.) Drives the hero, the chart, and the y-scale.
   const focusedC = focus != null ? computed.find((c) => c.i === focus) : null;
-  const shown = focusedC ? [focusedC] : computed;
+  const shown = useMemo(() => (focusedC ? [focusedC] : computed), [focusedC, computed]);
   const singleView = shown.length === 1;
   // A negative return can leave the balance under what was put in: no growth band to stack.
   const lossView = singleView && shown[0].series.some((p) => p.interest < -0.5);
@@ -448,7 +445,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             <QuickStart isExample={isExampleNumbers}>
               <Field who="Quick start" label="Child 1’s age" value={children[0].age} onChange={(v) => updateChild(0, { age: v })} min={0} max={17} step={1} suffix="yrs" limits={[0, 17]} />
               <CurrencyInput who="Quick start" label="Saved so far" value={children[0].start} onChange={(v) => updateChild(0, { start: v })} base={25000} step={500} noSlider />
-              <CurrencyInput who="Quick start" label="Monthly contribution" value={children[0].monthly} onChange={(v) => updateChild(0, { monthly: v })} base={2000} step={25} noSlider disabled={children[0].lock} />
+              <CurrencyInput who="Quick start" label="Monthly contribution" value={children[0].lock && computed[0].need != null ? Math.round(computed[0].effMonthly) : children[0].monthly} onChange={(v) => updateChild(0, { monthly: v })} base={2000} step={25} noSlider disabled={children[0].lock} />
             </QuickStart>
             <div className="m-basis u-College-12" >
               <span className="basis-lead u-College-13" >Show amounts in</span>

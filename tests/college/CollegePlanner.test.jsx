@@ -80,6 +80,17 @@ describe("Lock to goal", () => {
   });
 });
 
+describe("Phone quick start", () => {
+  it("shows the solved monthly amount while child 1 is locked to the goal", () => {
+    renderPlanner();
+    fireEvent.click(screen.getAllByRole("switch")[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Enter your own numbers|Adjust your numbers/ }));
+    const quick = screen.getByRole("textbox", { name: /Quick start.*Monthly contribution/ });
+    const card = screen.getAllByRole("textbox", { name: /Monthly contribution/ }).find((el) => el !== quick);
+    expect(quick.value).toBe(card.value);
+  });
+});
+
 describe("Negative return", () => {
   it("renders single- and multi-child views without crashing and says 'market loss'", () => {
     const kid = (o) => ({ ...childDefaults(0), start: 200000, monthly: 100, ...o });

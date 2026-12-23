@@ -72,8 +72,12 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   <div className="u-retirement-panels-AssumptionsPanelBody-2">Contributions can come out at any age. Growth taken before 59½ is taxed and penalized. Leave at 50% if you’re unsure.</div>
                 </div>
                 <div>
-                  <Field label="Dividends and interest" value={plan.divYield} onChange={(v) => setPl({ divYield: v })} min={0} max={5} step={0.25} suffix="% / yr" accent={C.steel} limits={[0, 10]} decimal />
-                  <div className="u-retirement-panels-AssumptionsPanelBody-2">Paid by taxable accounts and taxed each year. It is part of your return, not added to it.</div>
+                  <Field label="Dividends" value={plan.divYield} onChange={(v) => setPl({ divYield: v })} min={0} max={5} step={0.25} suffix="% / yr" accent={C.steel} limits={[0, 10]} decimal />
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">Qualified dividends from taxable accounts, taxed each year at capital-gains rates. Part of your return, not added to it.</div>
+                </div>
+                <div>
+                  <Field label="Interest" value={plan.intYield} onChange={(v) => setPl({ intYield: v })} min={0} max={5} step={0.25} suffix="% / yr" accent={C.steel} limits={[0, 10]} decimal />
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">From savings, CDs and bonds in taxable accounts, taxed each year as ordinary income. Also part of your return.</div>
                 </div>
                 {showDrift && (
                   <div>
