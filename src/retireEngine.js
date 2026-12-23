@@ -181,6 +181,8 @@ export const planDefaults = () => ({
   retState: "",        // optional 2-letter US state code for retirement (prefills stateTax & basisStepUp)
   order: "conv",       // withdrawal order: conv | smart | prop
   gainPct: 25,         // share of today's taxable balance that is unrealized gain (taxed as LTCG when sold)
+  rothBasisPct: 50,    // share of today's Roth balance that is your own contributions (withdrawable tax- and penalty-free at any age)
+  divYield: 1.5,       // dividends & interest paid by taxable accounts each year (%), taxed as it is paid
   jointTaxable: 0,     // couples only: joint brokerage & savings balance (pooled with any individual taxable balances)
   stress: null,        // couples only: { who, age } — that person dies at that age (surviving-spouse test)
   basisStepUp: "common", // couples survivor test: "common" (50% joint, 100% deceased indiv., 0% survivor indiv.) | "community" (100% all) | "none" (0%)
@@ -246,6 +248,8 @@ export function sanitizePlan(o) {
     })(),
     order: ["conv", "smart", "prop"].includes(o?.order) ? o.order : d.order,
     gainPct: num(o?.gainPct, 0, 100, d.gainPct),
+    rothBasisPct: num(o?.rothBasisPct, 0, 100, d.rothBasisPct),
+    divYield: num(o?.divYield, 0, 10, d.divYield),
     jointTaxable: hh === 2 ? Math.round(num(o?.jointTaxable, 0, 1e9, d.jointTaxable)) : 0,
     stress: hh === 2 && o?.stress && [0, 1, "0", "1"].includes(o.stress.who)
       ? { who: Number(o.stress.who), age: Math.max(people[Number(o.stress.who)].age, Math.round(num(o.stress.age ?? 80, 50, 100, 80))) } : null,
@@ -287,6 +291,8 @@ export function stripRetirementTemplate(plan) {
     retState: plan?.retState ?? def.retState,
     stress: hh === 2 && plan?.stress ? { who: plan.stress.who, age: plan.stress.age } : null,
     basisStepUp: plan?.basisStepUp ?? def.basisStepUp,
+    rothBasisPct: plan?.rothBasisPct ?? def.rothBasisPct,
+    divYield: plan?.divYield ?? def.divYield,
     survivorSpend: plan?.survivorSpend ?? def.survivorSpend,
     people: (Array.isArray(plan?.people) ? plan.people : def.people).map((p, i) => {
       const pd = personDefaults(i);
@@ -384,7 +390,10 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
   const preTaxByPerson = P.map((p) => p.preTax);
   const rule55ByPerson = P.map((p) => Math.min(p.preTax, p.rule55 || 0));
   let bP = preTaxByPerson.reduce((s, v) => s + v, 0);
-  let bR = P.reduce((s, p) => s + p.roth, 0);
+  const rothByPerson = P.map((p) => p.roth);
+  const rothBasisByPerson = P.map((p) => p.roth * (plan.rothBasisPct ?? 50) / 100); // contributions, not earnings
+  let bR = rothByPerson.reduce((s, v) => s + v, 0);
+  const yieldRate = (plan.divYield ?? 0) / 100;
   const keepBasis = 1 - (plan.gainPct ?? 0) / 100;
   let bXJ = joint ? (plan.jointTaxable || 0) : 0;
   let bXInd = P.map((p) => p.taxable);
@@ -419,6 +428,10 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         if (bXInd[d] > 0) basInd[d] = bXInd[d];
       }
       basis = basJ + basInd.reduce((s, v) => s + v, 0);
+      // The survivor takes over the Roth balance and its contribution basis as their own.
+      const d = st.who, sv = 1 - d;
+      rothByPerson[sv] += rothByPerson[d]; rothByPerson[d] = 0;
+      rothBasisByPerson[sv] += rothBasisByPerson[d]; rothBasisByPerson[d] = 0;
       wasWidowed = true;
     }
     const working = P.map((p, i) => alive[i] && ages[i] < p.retAge);
@@ -440,6 +453,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const wages = P.map((p, i) => (working[i] ? p.income * Math.pow(1 + wg, t) : 0));
     const hhWages = wages.reduce((a, b) => a + b, 0);
     let cPre = 0, cRoth = 0, cTax = 0, outOfPay = 0, tradIRA = 0, employer = 0, overflow = 0, defPreTotal = 0;
+    const cRothByPerson = P.map(() => 0);
     const cPreByPerson = P.map(() => 0), cRule55ByPerson = P.map(() => 0), qualifiedByPerson = P.map(() => 0);
     const warn = [];
     // pass 1 — 401(k)/403(b) deferrals (limit-capped; the excess is still saved, in a taxable account)
@@ -460,7 +474,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     defs.forEach((d, i) => {
       if (!d) return;
       cPre += d.def - d.rothDef; cPreByPerson[i] += d.def - d.rothDef; cRule55ByPerson[i] += d.def - d.rothDef;
-      cRoth += d.rothDef; defPreTotal += d.def - d.rothDef;
+      cRoth += d.rothDef; cRothByPerson[i] += d.rothDef; defPreTotal += d.def - d.rothDef;
       qualifiedByPerson[i] += d.def;
       outOfPay += d.want; cTax += d.want - d.def; overflow += d.want - d.def;
       const empMax = (P[i].matchPct / 100) * wages[i];
@@ -486,7 +500,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const ira = Math.min(other, allowed);
       cTax += other - ira; overflow += other - ira;
       qualifiedByPerson[i] += ira;
-      if (p.otherDest === "roth") cRoth += ira; else { cPre += ira; cPreByPerson[i] += ira; tradIRA += ira; }
+      if (p.otherDest === "roth") { cRoth += ira; cRothByPerson[i] += ira; } else { cPre += ira; cPreByPerson[i] += ira; tradIRA += ira; }
     });
     cPre += employer;
 
@@ -565,6 +579,10 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         : !working[i] && p.retAge >= 55 ? rule55ByPerson[i] : 0);
     const penaltyFreeP = freePByPerson.reduce((sum, v) => sum + v, 0);
     const penaltyOn = anyRet && penaltyFreeP < bP;
+    // Roth money that comes out free: everything from 59½, contributions only before that.
+    const freeRothByPerson = P.map((p, i) => (ages[i] >= 59.5 ? rothByPerson[i] : Math.min(rothByPerson[i], rothBasisByPerson[i])));
+    const freeR = freeRothByPerson.reduce((s, v) => s + v, 0);
+    const dividends = bX * yieldRate;
     const gainFrac = bX > 0 ? Math.max(0, 1 - basis / bX) : 0;
 
     // Pre-tax room up to the top of the 22% bracket (only for "smart" order when no early-withdrawal penalty applies).
@@ -597,11 +615,13 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         const tot = (bP - wP) + bR + bX;
         if (tot > 0) { const k = Math.min(1, rest / tot); wP += (bP - wP) * k; wR = bR * k; wX = bX * k; }
       } else {
-        const seq = penaltyOn ? ["X", "R", "P"] : (plan.order === "smart" ? ["Pfill", "X", "R", "P"] : ["X", "P", "R"]);
+        // "Re" is Roth earnings before 59½ (taxed and penalized), so it is drawn last.
+        const seq = penaltyOn ? ["X", "R", "P", "Re"] : (plan.order === "smart" ? ["Pfill", "X", "R", "P", "Re"] : ["X", "P", "R", "Re"]);
         for (const s of seq) {
           if (rest <= 0) break;
           if (s === "X") { const w = Math.min(bX, rest); wX += w; rest -= w; }
-          else if (s === "R") { const w = Math.min(bR, rest); wR += w; rest -= w; }
+          else if (s === "R") { const w = Math.min(freeR, rest); wR += w; rest -= w; }
+          else if (s === "Re") { const w = Math.min(bR - wR, rest); wR += w; rest -= w; }
           else if (s === "P") { const w = Math.min(bP - wP, rest); wP += w; rest -= w; }
           else if (s === "Pfill") {
             const w = Math.min(bP - wP, rest, pfillRoom); wP += w; rest -= w;
@@ -610,15 +630,16 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       }
       return { wP, wR, wX };
     };
-    const taxFor = (a) => {
-      const gains = a.wX * gainFrac;
-      const ordinary = Math.max(0, workOrd + pensionGross + a.wP);
+    const taxFor = (a, div = dividends) => {
+      const gains = a.wX * gainFrac + div; // dividends & interest are taxed like realized gains
+      const rothEarn = Math.max(0, a.wR - freeR);
+      const ordinary = Math.max(0, workOrd + pensionGross + a.wP + rothEarn);
       const r = federalTax({ ordinary, ltcg: gains, ssGross, joint: jointY, f, year, nSeniors });
       const state = stateInfo?.retExempt && !customStateRate
-        ? wageStateRate * Math.max(0, workOrd + gains) + retirementStateRate * Math.max(0, pensionGross + a.wP)
+        ? wageStateRate * Math.max(0, workOrd + gains) + retirementStateRate * Math.max(0, pensionGross + a.wP + rothEarn)
         : stateRate * (ordinary + gains);
       const penaltyBase = Math.max(0, a.wP - Math.max(rmdFloor, penaltyFreeP));
-      const pen = 0.10 * penaltyBase;
+      const pen = 0.10 * (penaltyBase + rothEarn);
       return { total: r.fed + state + pen, fed: r.fed, state, pen, taxableSS: r.taxableSS, marginal: r.marginal, gains, niit: r.niit, agi: r.agi };
     };
 
@@ -636,6 +657,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       // Still working everywhere: tax shown for information (tax saved by pre-tax contributions)
       tx = taxFor(a);
     }
+    // While working, the tax on dividends & interest is paid out of the taxable account itself.
+    const yieldTax = !anyRet && dividends > 0 ? Math.max(0, tx.total - taxFor(a, 0).total) : 0;
     // MAGI for this estimate adds back pre-tax workplace and deductible IRA saving.
     // Eligibility (18+, not a student/dependent) is an explicit household assumption.
     const saverMatchByPerson = P.map((p, i) => working[i] && p.saverMatchEligible
@@ -667,13 +690,29 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const take = Math.min(remainingP, Math.max(0, preTaxByPerson[i] - stillFree));
       preTaxByPerson[i] -= take; remainingP -= take;
     }
-    bP -= a.wP; bR -= a.wR;
-    const cTaxAll = cTax + surplus;
+    bP -= a.wP;
+    // Take Roth money from contributions and qualified balances first, then from unqualified earnings.
+    let remainingR = a.wR;
+    for (let i = 0; i < P.length && remainingR > 0; i++) {
+      const take = Math.min(remainingR, freeRothByPerson[i]);
+      rothByPerson[i] -= take; rothBasisByPerson[i] = Math.max(0, rothBasisByPerson[i] - take); remainingR -= take;
+    }
+    for (let i = 0; i < P.length && remainingR > 0; i++) {
+      const take = Math.min(remainingR, rothByPerson[i]);
+      rothByPerson[i] -= take; remainingR -= take;
+    }
+    // Reinvested dividends have been taxed, so they add to cost basis.
+    if (dividends > 0 && bX > 0) {
+      const left = Math.max(0, 1 - a.wX / bX) * yieldRate;
+      basJ += bXJ * left;
+      for (let i = 0; i < bXInd.length; i++) basInd[i] += bXInd[i] * left;
+    }
+    const cTaxAll = cTax + surplus - yieldTax;
     if (joint) basJ += cTaxAll; else basInd[0] += cTaxAll;
 
     // grow the year (annual expense ratio / fees reduce the effective return)
     const rAnn = (anyRet ? plan.rRet : plan.rAcc) - (plan.fee || 0);
-    const gDet = Math.pow(1 + rAnn / 100 / 12, 12);
+    const gDet = 1 + rAnn / 100; // the entered return is an annual (effective) rate
     const g = growth ? (typeof growth === "function" ? growth(t, anyRet) : growth[t]) : gDet; // a function gets (year, anyRet) so market returns follow the same accumulation/retirement regime as the plan
     const rm = Math.pow(g, 1 / 12) - 1;
     const fv = Math.abs(rm) < 1e-12 ? 1 : (g - 1) / (12 * rm);
@@ -681,7 +720,12 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       preTaxByPerson[i] = preTaxByPerson[i] * g + cPreByPerson[i] * fv;
       rule55ByPerson[i] = rule55ByPerson[i] * g + cRule55ByPerson[i] * fv;
     }
-    bP = preTaxByPerson.reduce((s, v) => s + v, 0); bR = bR * g + cRoth * fv;
+    bP = preTaxByPerson.reduce((s, v) => s + v, 0);
+    for (let i = 0; i < P.length; i++) {
+      rothByPerson[i] = rothByPerson[i] * g + cRothByPerson[i] * fv;
+      rothBasisByPerson[i] += cRothByPerson[i];
+    }
+    bR = rothByPerson.reduce((s, v) => s + v, 0);
     if (joint) {
       bXJ = bXJ * g + cTaxAll * fv;
       for (let i = 0; i < bXInd.length; i++) bXInd[i] *= g;
@@ -730,7 +774,7 @@ export function monteCarlo(plan, sims = 500) {
   const z = normals(sims, Z_YEARS);
   const sig = plan.vol / 100;
   const fee = plan.fee || 0;
-  const gDetAcc = Math.pow(1 + (plan.rAcc - fee) / 100 / 12, 12), gDetRet = Math.pow(1 + (plan.rRet - fee) / 100 / 12, 12);
+  const gDetAcc = 1 + (plan.rAcc - fee) / 100, gDetRet = 1 + (plan.rRet - fee) / 100;
   const sl = (g) => Math.sqrt(Math.log(1 + (sig / g) * (sig / g)));
   const sAcc = sl(gDetAcc), sRet = sl(gDetRet), mAcc = Math.log(gDetAcc), mRet = Math.log(gDetRet);
   let ok = 0;
@@ -787,7 +831,7 @@ export function successRate(plan, sims = 250, over = null) {
   const z = normals(500, Z_YEARS);
   const sig = plan.vol / 100;
   const fee = plan.fee || 0;
-  const gA = Math.pow(1 + (plan.rAcc - fee) / 100 / 12, 12), gR = Math.pow(1 + (plan.rRet - fee) / 100 / 12, 12);
+  const gA = 1 + (plan.rAcc - fee) / 100, gR = 1 + (plan.rRet - fee) / 100;
   const sl = (g) => Math.sqrt(Math.log(1 + (sig / g) * (sig / g)));
   const sA = sl(gA), sR = sl(gR), mA = Math.log(gA), mR = Math.log(gR);
   let ok = 0;

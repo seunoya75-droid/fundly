@@ -88,7 +88,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                     <div className="chart-how-body">
                       {!singleView && realDollars && <p>The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
                       <p>Each child’s goal is the projected 4-year cost (growing ~5%/yr{aidPct > 0 ? `, after ~${aidPct}% expected aid` : ""}) saved by age 18; growth during the college years isn’t counted, which errs on the safe side.</p>
-                      <p>Assumes a steady monthly-compounded return and doesn’t model {fee > 0 ? "market ups and downs" : "investment fees (unless set in Assumptions), market ups and downs"}, or financial aid beyond the % you set.</p>
+                      <p>Assumes the same annual return every year and doesn’t model {fee > 0 ? "market ups and downs" : "investment fees (unless set in Assumptions), market ups and downs"}, or financial aid beyond the % you set.</p>
                     </div>
                   </details>
                 )} />

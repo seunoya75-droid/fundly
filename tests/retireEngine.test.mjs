@@ -263,7 +263,7 @@ T("jointTaxable pools with individual taxable for couples, clamps to 0 for singl
 
 T("IRC 1014 basis step-up on surviving-spouse death: community (100%) < common-law joint (50%) < none (0%) tax", (() => {
   const mk = (basisStepUp, jointTaxable, ind0, ind1) => E.simulate(E.sanitizePlan({
-    hh: 2, spend: 120000, order: "conv", rRet: 0, infl: 0, stateTax: 5, gainPct: 80,
+    hh: 2, spend: 120000, order: "conv", rRet: 0, divYield: 0, infl: 0, stateTax: 5, gainPct: 80,
     jointTaxable, basisStepUp, stress: { who: 0, age: 70 }, survivorSpend: 100,
     people: [
       { age: 70, retAge: 70, income: 0, preTax: 0, roth: 0, taxable: ind0, ssMode: "manual", ssPia: 0, claimAge: 70 },
@@ -283,7 +283,7 @@ T("IRC 1014 basis step-up on surviving-spouse death: community (100%) < common-l
 
 T("basis step-up applies only once at death so post-death market growth creates new taxable gains later", (() => {
   const r = E.simulate(E.sanitizePlan({
-    hh: 2, spend: 150000, order: "conv", rRet: 10, infl: 0, stateTax: 5, gainPct: 80,
+    hh: 2, spend: 150000, order: "conv", rRet: 10, divYield: 0, infl: 0, stateTax: 5, gainPct: 80,
     jointTaxable: 3000000, basisStepUp: "community", stress: { who: 0, age: 70 }, survivorSpend: 100,
     people: [
       { age: 70, retAge: 70, income: 0, preTax: 0, roth: 0, taxable: 0, ssMode: "manual", ssPia: 0, claimAge: 70 },
@@ -337,12 +337,12 @@ T("retirementStateInfo covers all 50 states + DC (no-tax, retirement-exempt, CA/
   const tpl = E.stripRetirementTemplate(clean);
   return RETIREMENT_STATES.length === 51
     && RETIREMENT_STATES.every((s) => s.ratePct >= 0 && s.ratePct <= 10)
-    && ca.ratePct === 9.3 && ca.communityProp
-    && hi.ratePct === 7.9 && ky.ratePct === 3.5 && nc.ratePct === 3.99
+    && ca.ratePct === 2.7 && ca.communityProp
+    && hi.ratePct === 5 && ky.ratePct === 3.3 && nc.ratePct === 3.1
     && tx.ratePct === 0 && tx.noIncomeTax && tx.communityProp
-    && il.ratePct === 0 && il.retExempt && il.wageRatePct === 4.95
-    && pa.ratePct === 0 && pa.retExempt && pa.wageRatePct === 3.07
-    && co.ratePct === 4.4 && co.taxesSS
+    && il.ratePct === 0 && il.retExempt && il.wageRatePct === 4.7
+    && pa.ratePct === 0 && pa.retExempt && pa.wageRatePct === 3.1
+    && co.ratePct === 3.2 && co.taxesSS
     && clean.retState === "CA" && bad1.retState === "" && bad2.retState === ""
     && tpl.retState === "CA" && tpl.stateTax === 9.3;
 })());
@@ -352,7 +352,7 @@ T("retirement-exempt state presets still tax working wages at their general rate
     people: [{ age: 40, retAge: 41, income: 100000, defPct: 0, matchPct: 0, otherMo: 0, preTax: 0, roth: 0, taxable: 0 }] })).rows[0];
   const custom = E.simulate(E.sanitizePlan({ retState: "IL", stateTax: 2, planTo: 41, wage: 0,
     people: [{ age: 40, retAge: 41, income: 100000, defPct: 0, matchPct: 0, otherMo: 0, preTax: 0, roth: 0, taxable: 0 }] })).rows[0];
-  return approx(working.stateTax, 4950, 0.01) && approx(custom.stateTax, 2000, 0.01);
+  return approx(working.stateTax, 4700, 0.01) && approx(custom.stateTax, 2000, 0.01);
 })());
 T("IA, MS, and PA retirement-income presets do not exempt modeled pre-tax distributions before the qualifying-age proxy", (() => {
   const distributionTax = (state, age) => E.simulate(E.sanitizePlan({ retState: state, stateTax: 0, planTo: age + 1, spend: 10000, healthPre: 0, healthMed: 0,

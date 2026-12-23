@@ -46,7 +46,7 @@ export function ControlsSidebar({ aidPct, annualToday, basisWord, kids, computed
               })}
             </div>
             <div className="u-college-sections-ControlsSidebar-7">
-              {fmt(annualToday)}/yr today (tuition, housing &amp; food), rising ~{Math.round(COLLEGE_INFL * 100)}%/yr{realDollars ? " (shown in today’s $)" : ""}. Target is the 4-year {aidPct > 0 ? <strong className="u-college-sections-ControlsSidebar-8">cost after ~{aidPct}% aid</strong> : "sticker cost before aid"} (College Board 2026).
+              {fmt(annualToday)}/yr today (tuition, housing, food, books, transportation &amp; personal costs), rising ~{Math.round(COLLEGE_INFL * 100)}%/yr{realDollars ? " (shown in today’s $)" : ""}. Target is the 4-year {aidPct > 0 ? <strong className="u-college-sections-ControlsSidebar-8">cost after ~{aidPct}% aid</strong> : "sticker cost before aid"} (College Board 2026).
             </div>
 
             {/* Expected aid (optional) — nets grants/scholarships off the sticker goal. */}

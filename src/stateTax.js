@@ -1,3 +1,5 @@
+import { effectiveStateRate } from "./stateBrackets.js";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // State 529 income-tax benefits. ESTIMATES for planning only — rules, caps and
 // rates change; verify for your situation. Sources: savingforcollege.com,
@@ -77,14 +79,6 @@ const SLUG_TO_CODE = Object.assign(
 export const stateCodeBySlug = (slug) => SLUG_TO_CODE[String(slug || "").toLowerCase()] || null;
 
 // ── Retirement state income-tax metadata (2026, Tax Foundation) ───────────────
-// Four taxed states have no 529 deduction (so STATE_TAX omits `rate`); supply their
-// representative 2026 income-tax rates here so all 50 states + DC are covered.
-const EXTRA_INCOME_RATES = {
-  CA: 0.093,   // 9.3% middle-upper bracket (~$71k–$360k single / $141k–$721k joint)
-  HI: 0.079,   // 7.9% middle retiree bracket
-  KY: 0.035,   // 3.5% flat (2026)
-  NC: 0.0399,  // 3.99% flat (2026)
-};
 export const NO_INCOME_TAX_STATES = new Set(["AK", "FL", "NV", "NH", "SD", "TN", "TX", "WA", "WY"]);
 export const RETIREMENT_EXEMPT_STATES = new Set(["IL", "IA", "MS", "PA"]);
 export const COMMUNITY_PROPERTY_STATES = new Set(["AZ", "CA", "ID", "LA", "NV", "NM", "TX", "WA", "WI"]);
@@ -98,9 +92,9 @@ export function retirementStateInfo(code) {
   const base = STATE_TAX[k];
   const noIncomeTax = NO_INCOME_TAX_STATES.has(k);
   const retExempt = RETIREMENT_EXEMPT_STATES.has(k);
-  const rawRate = noIncomeTax ? 0 : (base.rate ?? EXTRA_INCOME_RATES[k] ?? 0);
-  const wageRatePct = roundPct(rawRate);
-  const ratePct = noIncomeTax || retExempt ? 0 : wageRatePct;
+  // Effective (average) rates on a typical retirement income, not the top bracket reached.
+  const wageRatePct = noIncomeTax ? 0 : effectiveStateRate(k);
+  const ratePct = retExempt ? 0 : wageRatePct;
   return {
     code: k,
     name: base.name,

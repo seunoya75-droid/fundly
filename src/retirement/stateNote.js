@@ -11,7 +11,7 @@ export function stateSummaryNote(info, isCouple, currentRate) {
       ? `The model assumes the 0% retirement-income exclusion applies once all household members reach age ${info.retExemptAge}; it applies the ${info.wageRatePct}% general rate before then. Disability, survivor, and plan-specific exceptions are not modeled.`
       : `Qualifying retirement withdrawals are modeled tax-free; a ${info.wageRatePct}% general rate applies to wages and realized gains.`);
   } else {
-    bits.push(`2026 planning rate (${info.ratePct}%), editable in Assumptions for your bracket.`);
+    bits.push(`Estimated average 2026 rate (${info.ratePct}%) on $60,000 of retirement income for a single filer. Edit it in Assumptions if yours differs.`);
   }
   if (info.taxesSS) bits.push("Taxes some Social Security above state thresholds, which this flat rate doesn’t add.");
   if (isCouple && info.communityProp) bits.push("Community-property state (100% basis step-up on death).");

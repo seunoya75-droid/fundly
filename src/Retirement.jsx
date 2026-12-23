@@ -389,8 +389,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const crashRes = useMemo(() => {
     if (!crashTest || view !== "odds" || !retired) return null;
     const crashT = fr.t;
-    const gAcc = Math.pow(1 + (eff.rAcc - (eff.fee || 0)) / 100 / 12, 12);
-    const gRet = Math.pow(1 + (eff.rRet - (eff.fee || 0)) / 100 / 12, 12);
+    const gAcc = 1 + (eff.rAcc - (eff.fee || 0)) / 100;
+    const gRet = 1 + (eff.rRet - (eff.fee || 0)) / 100;
     return simulate(eff, {
       growth: (t, anyRet) => (t === crashT ? 0.75 : (anyRet ? gRet : gAcc)),
     });

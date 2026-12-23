@@ -183,9 +183,9 @@ describe("Numbers on screen follow first principles", () => {
     fireEvent.click(screen.getByRole("button", { name: /Today/ }));
     expect(document.body.textContent).toContain(money(goalFuture / Math.pow(1.025, 14)));
   });
-  it("the balance at 18 is the monthly-compounded future value, and Today's $ deflates it by inflation", () => {
+  it("the balance at 18 is the future value at the annual return, and Today's $ deflates it by inflation", () => {
     load();
-    const i = 0.08 / 12, g = Math.pow(1 + i, 168), fv = 2000 * g + (450 * (g - 1)) / i; // $2,000 + $450/mo for 14 years at 8%
+    const i = Math.pow(1.08, 1 / 12) - 1, g = Math.pow(1 + i, 168), fv = 2000 * g + (450 * (g - 1)) / i; // $2,000 + $450/mo for 14 years at 8%
     expect(document.body.textContent).toContain(money(fv));
     fireEvent.click(screen.getByRole("button", { name: /Today/ }));
     expect(document.body.textContent).toContain(money(fv / Math.pow(1.025, 14)));

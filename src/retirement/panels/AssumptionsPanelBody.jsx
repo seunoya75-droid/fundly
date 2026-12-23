@@ -67,6 +67,14 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   <Field label="Gains in taxable accounts" value={plan.gainPct} onChange={(v) => setPl({ gainPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.steel} limits={[0, 100]} />
                   <div className="u-retirement-panels-AssumptionsPanelBody-2">How much of today’s brokerage balance is profit (subject to capital-gains tax when sold). Leave at 25% if you’re unsure.</div>
                 </div>
+                <div>
+                  <Field label="Roth money you put in" value={plan.rothBasisPct} onChange={(v) => setPl({ rothBasisPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.jade} limits={[0, 100]} />
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">Contributions can come out at any age. Growth taken before 59½ is taxed and penalized. Leave at 50% if you’re unsure.</div>
+                </div>
+                <div>
+                  <Field label="Dividends and interest" value={plan.divYield} onChange={(v) => setPl({ divYield: v })} min={0} max={5} step={0.25} suffix="% / yr" accent={C.steel} limits={[0, 10]} decimal />
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">Paid by taxable accounts and taxed each year. It is part of your return, not added to it.</div>
+                </div>
                 {showDrift && (
                   <div>
                     <Field label="Yearly spending change" value={plan.drift} onChange={(v) => setPl({ drift: v })} min={-3} max={3} step={0.5} suffix="%/yr" accent={C.steel} limits={[-5, 5]} />

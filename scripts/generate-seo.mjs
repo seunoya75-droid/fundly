@@ -314,7 +314,7 @@ const aboutFaqs = {
   retirement: [
     [
       "How does the retirement calculator project my savings and spending?",
-      `We follow your household year by year from today to your plan age, saving while you work and drawing down in retirement in the order you pick. The math uses the announced ${RETIREMENT_DATA_YEAR} contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, 3.8% net investment income tax, and Medicare IRMAA surcharges (based on income two years earlier and counted with healthcare), all indexed for inflation. You can set employer contributions as a match or an automatic percent of pay, and add the Saver’s Match estimate or annual investment fees if you want. State tax uses one flat rate.`,
+      `We follow your household year by year from today to your plan age, saving while you work and drawing down in retirement in the order you pick. The math uses the announced ${RETIREMENT_DATA_YEAR} contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, 3.8% net investment income tax, and Medicare IRMAA surcharges (based on income two years earlier and counted with healthcare), all indexed for inflation. You can set employer contributions as a match or an automatic percent of pay, and add the Saver’s Match estimate or annual investment fees if you want. State tax uses one flat rate. Picking a state fills in an estimated average rate, which you can change.`,
     ],
     [
       "Why does “Good vs. bad markets” differ from the main Savings curve?",
@@ -326,13 +326,13 @@ const aboutFaqs = {
     ],
     [
       "What does the retirement model leave out?",
-      "We leave out long-term-care costs (build them into your healthcare or spending inputs), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (we treat traditional IRA contributions under “other saving” as deductible up to the annual IRA limit), state-specific tax rules beyond the flat rate, taxable interest and dividends, home equity, and part-time work. The optional Saver’s Match estimate assumes you qualify and doesn’t reduce contributions for recent account distributions. The surviving-spouse test is one what-if scenario, not a probability.",
+      "We leave out long-term-care costs (build them into your healthcare or spending inputs), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (we treat traditional IRA contributions under “other saving” as deductible up to the annual IRA limit), state-specific tax rules beyond the flat rate, home equity, and part-time work. The optional Saver’s Match estimate assumes you qualify and doesn’t reduce contributions for recent account distributions. The surviving-spouse test is one what-if scenario, not a probability.",
     ],
   ],
   college: [
     [
       "How does the 529 college fund calculator work?",
-      `It projects a 529 plan or index-fund account with monthly deposits and monthly compounding (net of any expense ratio you enter in Assumptions) for up to four children side by side. Unlike a regular taxable account, 529 growth is federal-tax-free when you spend it on qualified education costs. School-tier targets start from College Board ${COLLEGE_DATA_YEAR} to ${COLLEGE_DATA_YEAR + 1} national averages and rise around 5% a year.`,
+      `It projects a 529 plan or index-fund account with monthly deposits growing at the annual return you enter (net of any expense ratio you enter in Assumptions) for up to four children side by side. Unlike a regular taxable account, 529 growth is federal-tax-free when you spend it on qualified education costs. School-tier targets start from College Board ${COLLEGE_DATA_YEAR} to ${COLLEGE_DATA_YEAR + 1} national averages and rise around 5% a year.`,
     ],
     [
       "Why do projections stop at age 18 with a steady return?",

@@ -1,5 +1,6 @@
 // Cross-check: results compared with independent arithmetic and published figures, not with the engine's own code.
 // Each case states where its expected value comes from; docs/validation/2026-12-09-crosscheck.md lists them.
+import { effectiveStateRate } from "../src/stateBrackets.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../src/retireEngine.js";
@@ -77,23 +78,23 @@ test("RMD at 75 on $1,000,000 pre-tax is balance ÷ 24.6", () => {
 });
 
 // ── Compound growth (closed-form finance formulas) ───────────
-test("Lump sum compounds monthly: 100,000 × (1 + 7%/12)^(12 × 40)", () => {
+test("Lump sum grows at the annual rate: 100,000 × 1.07^40", () => {
   const plan = E.planDefaults();
   Object.assign(plan.people[0], { age: 40, retAge: 80, income: 0, preTax: 1e5, roth: 0, taxable: 0, otherMo: 0, defPct: 0, matchPct: 0 });
   plan.rAcc = 7; plan.planTo = 80;
   const rows = E.simulate(plan).rows;
-  near(rows[rows.length - 1].P, 1e5 * Math.pow(1 + 0.07 / 12, 480), 1e-9);
+  near(rows[rows.length - 1].P, 1e5 * Math.pow(1.07, 40), 1e-9);
 });
 test("Steady saving is an ordinary annuity: 500/month at 7% for 30 years", () => {
   const plan = E.planDefaults();
   Object.assign(plan.people[0], { age: 40, retAge: 70, income: 60000, preTax: 0, roth: 0, taxable: 0, otherMo: 0, defPct: 10, matchPct: 0, rothShare: 0 });
   plan.rAcc = 7; plan.wage = 0; plan.planTo = 70;
-  const rows = E.simulate(plan).rows, r = 0.07 / 12;
+  const rows = E.simulate(plan).rows, r = Math.pow(1.07, 1 / 12) - 1;
   near(rows[rows.length - 1].P, 500 * (Math.pow(1 + r, 360) - 1) / r, 1e-9);
 });
 test("College projection matches the future-value formula", () => {
   const pts = CM.project(8, 5000, 300, 6);
-  const r = 0.06 / 12, n = 120;
+  const r = Math.pow(1.06, 1 / 12) - 1, n = 120;
   near(pts[pts.length - 1].balance, 5000 * Math.pow(1 + r, n) + 300 * (Math.pow(1 + r, n) - 1) / r, 1e-9);
 });
 
@@ -229,7 +230,7 @@ test("Saving solver: finds a working saving even when saving everything does sli
   const plan = E.sanitizePlan({ hh: 2, spend: 130821, people: [
     { age: 37, retAge: 51, income: 216927, preTax: 761738, taxable: 245534, defPct: 5, otherMo: 100, otherDest: "trad" },
     { age: 66, retAge: 66, income: 0, preTax: 532275, roth: 5e4, taxable: 1e5 }] });
-  const r = E.savingForOdds(plan, 0, 0.345, 500);
+  const r = E.savingForOdds(plan, 0, 0.3, 500);
   assert.ok(r && r.monthly > 0, "not 'can't get there'");
 });
 
@@ -321,4 +322,40 @@ test("A deceased spouse's pension stops by default and continues at the chosen s
   near(withP(50).pension, 2000 * 12 * 0.5, 1e-6);
   near(withP(100).pension, 2000 * 12, 1e-6);
   assert.equal(E.sanitizePlan({ hh: 2, pensionSurv: 500 }).pensionSurv, 100);
+});
+
+// ── Review fixes, December 2026 ──────────────────────────────
+const early = (over = {}) => {
+  const plan = E.planDefaults();
+  Object.assign(plan.people[0], { age: 50, retAge: 50, income: 0, preTax: 0, roth: 1e6, taxable: 0, otherMo: 0, defPct: 0, matchPct: 0 });
+  return Object.assign(plan, { spend: 50000, healthPre: 0, stateTax: 0, infl: 0 }, over);
+};
+test("Early Roth withdrawals are free only up to contributions", () => {
+  const within = E.simulate(early({ rothBasisPct: 100 })).rows[0];
+  assert.equal(within.tax, 0);
+  const beyond = E.simulate(early({ rothBasisPct: 0 })).rows[0];
+  near(beyond.penalty, 0.10 * beyond.wR, 1e-6);
+  assert.ok(beyond.fedTax > 0, "earnings are ordinary income before 59½");
+});
+test("Roth contribution basis runs out, then earnings are penalized", () => {
+  const rows = E.simulate(early({ rothBasisPct: 10 })).rows; // $100,000 basis, about $50,000 a year
+  assert.equal(rows[0].penalty, 0);
+  assert.ok(rows[3].penalty > 0);
+  assert.equal(rows[10].penalty, 0, "everything is qualified from 59½");
+});
+test("Dividends in taxable accounts are taxed while working and reduce the balance", () => {
+  const plan = E.planDefaults();
+  Object.assign(plan.people[0], { age: 40, retAge: 60, income: 200000, preTax: 0, roth: 0, taxable: 1e6, otherMo: 0, defPct: 0, matchPct: 0 });
+  plan.planTo = 70;
+  const taxed = E.simulate({ ...plan, divYield: 2 }).rows[10].X, free = E.simulate({ ...plan, divYield: 0 }).rows[10].X;
+  assert.ok(taxed < free);
+});
+test("State presets are effective rates: California on $60,000 is well under its 9.3% bracket", () => {
+  // taxable 60,000 − 5,540 = 54,460; bracket tax 1,801.99 − 153 credit = 1,648.99 → 2.7%
+  assert.equal(effectiveStateRate("CA"), 2.7);
+  assert.equal(effectiveStateRate("PA"), 3.1);
+  assert.equal(effectiveStateRate("TX"), 0);
+});
+test("A college balance grows by the entered annual return", () => {
+  near(CM.finalBalance(8, 10000, 0, 7), 10000 * Math.pow(1.07, 10), 1e-9);
 });

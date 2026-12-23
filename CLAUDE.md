@@ -69,7 +69,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 ## Key behavior to preserve
 
 - **Model:** one canonical plan, always in nominal (future) dollars: monthly contributions,
-  monthly compounding at a constant rate, full inflated 4-year cost (`COLLEGE_INFL`, 5%/yr)
+  a constant annual return credited monthly, full inflated 4-year cost (`COLLEGE_INFL`, 5%/yr)
   net of expected aid; the "lock to goal" solver is closed-form. Custom goals are stored
   nominal. State-tax benefit uses the nominal contribution amount.
 - **Dollar basis:** Future $ vs Today's $ is a pure **display lens** (PR #2): Today's $
@@ -113,8 +113,8 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 
 ## Retirement planner — key behavior to preserve
 
-- **Engine model:** one canonical plan in **nominal** dollars, annual steps (monthly-compounding convention
-  `(1+r/12)^12`, mid-year contribution timing), pooled pre-tax / Roth / taxable buckets (tracking joint `plan.jointTaxable` and per-person `people[i].taxable` sub-buckets & cost basis separately for IRC §1014 step-up while pooling withdrawals/growth), up
+- **Engine model:** one canonical plan in **nominal** dollars, annual steps (entered returns are annual effective
+  rates, mid-year contribution timing), pooled pre-tax / Roth / taxable buckets (tracking joint `plan.jointTaxable` and per-person `people[i].taxable` sub-buckets & cost basis separately for IRC §1014 step-up while pooling withdrawals/growth), up
   to 2 people, timeline ends when the younger person reaches the plan age. Tax-year constants are the
   announced **2027** figures (t=0 ↔ 2027) indexed at the plan's inflation. Includes employer contribution modes (`p.matchMode`: `"match"` default capped by actual 401(k) deferral `min(def, matchPct% of pay)` vs `"auto"` non-elective `% of pay`), SS (PIA bend points,
   claim factors, spousal excess, start never before retirement if claiming < 67 — capped at FRA 67 when the earnings test ends), pensions, healthcare,
@@ -123,7 +123,9 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   gains only; threshold not indexed), flat state % (optionally prefilled from `plan.retState`), FICA, Medicare IRMAA (CMS 2027 tiers on income two years
   earlier, per retired person 65+, counted inside healthcare), three withdrawal orders (`conv` / `smart` /
   `prop`, with `smart` solving exact 22% bracket room via `federalTax` and drawing `Pfill → X → R → P` so Roth is used before >22% pre-tax). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, state-specific rules (incl. states that
-  tax Social Security), taxable interest/dividends.
+  tax Social Security). Roth earnings before 59½ are taxed and penalized (`plan.rothBasisPct`, default 50);
+  taxable dividends and interest are taxed yearly (`plan.divYield`, default 1.5); state presets are effective
+  rates from `src/stateBrackets.js` (refresh with the annual data).
 - **Couples joint & individual brokerage (Option 1+):** In `Just me` mode (`hh=1`), `Taxable (brokerage, savings)` lives in your card. In `Me + partner` mode (`hh=2`), individual cards hold `Pre-tax` and `Roth`, followed by a `C.steel`-accented **`Joint & taxable savings`** card with `Joint brokerage` (`plan.jointTaxable`) up front and a 1-click **`Separate individual brokerages`** disclosure for `Your individual` and `Partner's individual` (`people[i].taxable`). Switching `1 → 2` on untouched defaults moves `$15k+$5k` into `$20k` joint; switching with edited balances preserves them and auto-expands individual brokerages; switching `2 → 1` carries `jointTaxable` into `people[0].taxable` so nothing typed is lost. `stripRetirementTemplate` strips `jointTaxable` to `0`.
 - **Surviving-spouse test** (couples, off by default): `plan.stress = { who, age }` + `survivorSpend` (% of couple
   spending, default 75) + `basisStepUp` (`"common"` default: 50% joint, 100% deceased's individual, 0% survivor's individual; `"community"`: 100% across taxable accounts; `"none"`: 0% conservative; applied once at the start of the first widowed year). The person is alive through the year they reach `age`; from the next year the survivor

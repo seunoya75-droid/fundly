@@ -20,7 +20,7 @@ describe("compounding and the solver", () => {
   it("negative return (−5%) loses money and the solver still answers", () => {
     const end = finalBalance(5, 200000, 0, -5);
     expect(end).toBeLessThan(200000);
-    expect(end).toBeCloseTo(200000 * Math.pow(1 - 0.05 / 12, 156), 4);
+    expect(end).toBeCloseTo(200000 * Math.pow(0.95, 13), 4);
     const s = project(5, 200000, 100, -5);
     expect(s[s.length - 1].interest).toBeLessThan(0);
     const need = solveMonthly(5, 1000, -5, 50000);

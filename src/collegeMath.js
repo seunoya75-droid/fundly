@@ -11,6 +11,9 @@ export function realRate(nominalPct, inflationPct) {
   return ((1 + nominalPct / 100) / (1 + inflationPct / 100) - 1) * 100;
 }
 
+// Monthly rate that compounds to exactly `ratePct` over a year.
+export const monthlyRate = (ratePct) => Math.pow(1 + ratePct / 100, 1 / 12) - 1;
+
 // Full inflated 4-year cost for a child starting college `yrs` from now: years yrs … yrs+3
 // at `annualToday` grown by `g` per year. g = 0 is the plain sum.
 export function fourYrFuture(annualToday, yrs, g) {
@@ -24,7 +27,7 @@ export function fourYrFuture(annualToday, yrs, g) {
 // (today) plus each monthly deposit deflated from the month it is made.
 export function project(currentAge, startBalance, monthly, ratePct, inflPct = 0) {
   const months = Math.max(0, (18 - currentAge) * 12);
-  const r = ratePct / 100 / 12;
+  const r = monthlyRate(ratePct);
   const infl = inflPct / 100;
   const out = [];
   let bal = startBalance, principal = startBalance, realPrincipal = startBalance;
@@ -47,7 +50,7 @@ export function project(currentAge, startBalance, monthly, ratePct, inflPct = 0)
 
 export function finalBalance(currentAge, startBalance, monthly, ratePct) {
   const months = Math.max(0, (18 - currentAge) * 12);
-  const r = ratePct / 100 / 12;
+  const r = monthlyRate(ratePct);
   let bal = startBalance;
   for (let m = 1; m <= months; m++) bal = bal * (1 + r) + monthly;
   return bal;

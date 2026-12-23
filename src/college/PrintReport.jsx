@@ -132,7 +132,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
           )}
           {taxInfo && taxState && taxSavingLife > taxSavingYr && <Row k="Over contribution years" v={`≈ ${money(taxSavingLife)}`} />}
           <Row k="Cost data" v="College Board 2026" />
-          <div className="u-college-PrintReport-25" style={{ color: P_SUB }}>Contributions are monthly, and growth compounds monthly at a constant rate. Goals are 4-year costs starting at age 18.</div>
+          <div className="u-college-PrintReport-25" style={{ color: P_SUB }}>Contributions are monthly, and growth builds to the annual return you entered. Goals are 4-year costs starting at age 18.</div>
         </div>
       </div>
 
