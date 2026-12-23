@@ -10,6 +10,8 @@ import { effectiveStateRate } from "./stateBrackets.js";
 //   rate:       representative state marginal income-tax rate used to value a
 //               deduction (the user can override to their own bracket).
 //   pct/maxS/maxJ (credit states): credit = min(contributions × pct, max), per return.
+//   altCredit:  a credit that can be taken instead of the deduction, per return; the larger is used.
+//   pctRange:   the rate depends on income; pct is the assumed middle rate.
 //   parity:     deduction applies to any state's plan (else in-state plan only).
 //   note:       extra condition surfaced in the UI.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -39,7 +41,7 @@ export const STATE_TAX = {
   MD: { name: "Maryland", type: "deduction", capS: 2500, capJ: 5000, rate: 0.05, note: "state rate only (local tax adds), with a 10-year carryforward" },
   MA: { name: "Massachusetts", type: "deduction", capS: 1000, capJ: 2000, rate: 0.05, perReturn: true },
   MI: { name: "Michigan", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0425, perReturn: true },
-  MN: { name: "Minnesota", type: "deduction", capS: 1500, capJ: 3000, rate: 0.068, parity: true, perReturn: true, note: "or a credit up to $500 (income-based)" },
+  MN: { name: "Minnesota", type: "deduction", capS: 1500, capJ: 3000, rate: 0.068, parity: true, perReturn: true, altCredit: { pct: 0.5, max: 250 }, note: "you can take a 50% credit instead, up to $500 and less at higher incomes. This estimate uses whichever is larger, the deduction or a middle $250 credit" },
   MS: { name: "Mississippi", type: "deduction", capS: 10000, capJ: 20000, rate: 0.04, perReturn: true },
   MO: { name: "Missouri", type: "deduction", capS: 8000, capJ: 16000, rate: 0.047, parity: true, perReturn: true },
   MT: { name: "Montana", type: "deduction", capS: 4600, capJ: 9200, rate: 0.0565, parity: true, perReturn: true },
@@ -53,7 +55,7 @@ export const STATE_TAX = {
   ND: { name: "North Dakota", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0195, perReturn: true },
   OH: { name: "Ohio", type: "deduction", capS: 4000, capJ: 4000, rate: 0.0275, parity: true, note: "per beneficiary, with unlimited carryforward" },
   OK: { name: "Oklahoma", type: "deduction", capS: 10000, capJ: 20000, rate: 0.045, perReturn: true, note: "5-year carryforward" },
-  OR: { name: "Oregon", type: "credit", pct: 0.05, maxS: 190, maxJ: 380, rate: 0.099, note: "refundable credit, income-dependent" },
+  OR: { name: "Oregon", type: "credit", pct: 0.25, pctRange: "5% to 100%", maxS: 190, maxJ: 380, rate: 0.099, note: "refundable, income-dependent credit. This estimate uses the middle 25% rate" },
   PA: { name: "Pennsylvania", type: "deduction", capS: 19000, capJ: 38000, rate: 0.0307, parity: true },
   RI: { name: "Rhode Island", type: "deduction", capS: 500, capJ: 1000, rate: 0.0475, perReturn: true, note: "unlimited carryforward" },
   SC: { name: "South Carolina", type: "deduction", capS: BIG, capJ: BIG, rate: 0.0521 },

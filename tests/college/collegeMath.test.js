@@ -80,8 +80,11 @@ describe("compounding and the solver", () => {
 
 describe("state 529 tax benefit", () => {
   it("perReturn deductions cap the household total (MN, NY)", () => {
-    expect(stateTaxSaving(STATE_TAX.MN, [2000, 2000], true)).toBeCloseTo(3000 * 0.068, 6);
-    expect(stateTaxSaving(STATE_TAX.MN, [2000, 2000], false)).toBeCloseTo(1500 * 0.068, 6);
+    // the $250 middle credit beats the deduction at the default rate
+    expect(stateTaxSaving(STATE_TAX.MN, [2000, 2000], true)).toBe(250);
+    expect(stateTaxSaving(STATE_TAX.MN, [2000, 2000], false)).toBe(250);
+    expect(stateTaxSaving(STATE_TAX.MN, [2000, 2000], true, 0.0985)).toBeCloseTo(3000 * 0.0985, 6); // deduction wins
+    expect(stateTaxSaving(STATE_TAX.MN, [300], true)).toBeCloseTo(150, 6); // 50% of a small contribution
     expect(stateTaxSaving(STATE_TAX.NY, [8000, 8000], true)).toBeCloseTo(10000 * 0.0685, 6);
   });
 
@@ -94,7 +97,7 @@ describe("state 529 tax benefit", () => {
   it("household credits (IN, OR)", () => {
     expect(stateTaxSaving(STATE_TAX.IN, [5000, 5000], true)).toBe(1500);
     expect(stateTaxSaving(STATE_TAX.IN, [1000], true)).toBeCloseTo(200, 6);
-    expect(stateTaxSaving(STATE_TAX.OR, [3000], true)).toBeCloseTo(150, 6);
+    expect(stateTaxSaving(STATE_TAX.OR, [1000], true)).toBeCloseTo(250, 6); // middle 25% rate
     expect(stateTaxSaving(STATE_TAX.OR, [30000], true)).toBe(380);
   });
 

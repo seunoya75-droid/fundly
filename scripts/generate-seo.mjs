@@ -109,22 +109,24 @@ function stateCopy(code, info) {
       : `${money(info.maxS)}/yr single or ${money(info.maxJ)}/yr married filing jointly`;
     const capTxt = `up to ${capRange}`;
     const perTxt = info.perReturn === false ? "per child" : "per return";
+    const rateTxt = info.pctRange ?? pctStr(info.pct);
+    const byIncome = info.pctRange ? " depending on income" : "";
     return {
       title: `${name} 529 Tax Credit Calculator (${STATE_TAX_DATA_YEAR}): ${money(info.maxJ)}/yr Credit | Fundly`,
       h1: `${name} 529 Tax Credit Calculator (${STATE_TAX_DATA_YEAR})`,
-      description: `Calculate your ${name} 529 state tax credit (${pctStr(info.pct)} of contributions, ${capTxt} ${perTxt}) and project college fund growth to age 18. Free and private, with no signup.`,
-      lead: `${name} gives a ${pctStr(info.pct)} state income-tax credit on 529 contributions, ${capTxt} ${perTxt}${info.note ? ` (${info.note})` : ""}.`,
+      description: `Calculate your ${name} 529 state tax credit (${rateTxt} of contributions${byIncome}, ${capTxt} ${perTxt}) and project college fund growth to age 18. Free and private, with no signup.`,
+      lead: `${name} gives a ${rateTxt} state income-tax credit on 529 contributions${byIncome}, ${capTxt} ${perTxt}.${info.note ? ` ${info.note.charAt(0).toUpperCase() + info.note.slice(1)}.` : ""}`,
       capShort: `${info.maxS === info.maxJ ? `${money(info.maxJ)}/yr` : `${money(info.maxS)} / ${money(info.maxJ)}`} credit (${perTxt})${agiTag}`,
-      benefitType: `${pctStr(info.pct)} tax credit`,
+      benefitType: `${rateTxt} tax credit`,
       planShort: info.parity ? "Any state’s plan" : "In-state plan",
       bullets: [
-        `Tax credit rate: ${pctStr(info.pct)} of annual 529 contributions.`,
+        `Tax credit rate: ${rateTxt} of annual 529 contributions${byIncome}.`,
         `Annual credit cap: ${capTxt} (${perTxt}).`,
         ...(info.note ? [`Additional rule: ${info.note}.`] : []),
         planRule,
       ],
       faq: [
-        [`How much is the ${name} 529 tax credit in ${STATE_TAX_DATA_YEAR}?`, `${name} gives a ${pctStr(info.pct)} state income-tax credit on 529 contributions, ${capTxt} (${perTxt}).${info.note ? ` ${info.note.charAt(0).toUpperCase() + info.note.slice(1)}.` : ""}`],
+        [`How much is the ${name} 529 tax credit in ${STATE_TAX_DATA_YEAR}?`, `${name} gives a ${rateTxt} state income-tax credit on 529 contributions${byIncome}, ${capTxt} (${perTxt}).${info.note ? ` ${info.note.charAt(0).toUpperCase() + info.note.slice(1)}.` : ""}`],
         [`Do I have to use ${name}’s in-state 529 plan for the tax credit?`, planRule],
       ],
     };
@@ -138,7 +140,7 @@ function stateCopy(code, info) {
     : info.capS === info.capJ
       ? `up to ${money(info.capJ)}/yr ${scope}`
       : `up to ${money(info.capS)}/yr single or ${money(info.capJ)}/yr married filing jointly (${scope})`;
-  const maxEstJ = uncapped ? null : Math.round(info.capJ * info.rate);
+  const maxEstJ = uncapped ? null : Math.round(Math.max(info.capJ * info.rate, info.altCredit?.max ?? 0));
 
   return {
     title: `${name} 529 Tax Deduction Calculator (${STATE_TAX_DATA_YEAR}): Cap & Savings | Fundly`,

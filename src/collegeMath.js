@@ -91,7 +91,8 @@ export function stateTaxSaving(info, childrenAnnual, joint, rateOverride) {
   const deductible = info.perReturn
     ? Math.min(total, cap)
     : childrenAnnual.reduce((s, a) => s + Math.min(a, cap), 0);
-  return deductible * rate;
+  const alt = info.altCredit ? Math.min(total * info.altCredit.pct, info.altCredit.max) : 0;
+  return Math.max(deductible * rate, alt);
 }
 
 // Age at which a balance series first reaches a goal (linear-interpolated between
