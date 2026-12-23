@@ -5,6 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../src/retireEngine.js";
 import * as CM from "../src/collegeMath.js";
+import { stateTaxSaving } from "../src/collegeMath.js";
+import { STATE_TAX } from "../src/stateTax.js";
 import { RETIREMENT_DATA_YEAR, COLLEGE_DATA_YEAR, retirementStale, collegeStale } from "../src/dataFreshness.js";
 
 const near = (a, b, rel = 1e-9) => assert.ok(Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * rel), `${a} vs ${b}`);
@@ -435,4 +437,10 @@ test("529 caps: Arizona is per child, Oklahoma per return", async () => {
   const { STATE_TAX } = await import("../src/stateTax.js");
   assert.equal(stateTaxSaving(STATE_TAX.AZ, [5000, 5000], true), 8000 * STATE_TAX.AZ.rate);
   assert.equal(stateTaxSaving(STATE_TAX.OK, [15000, 15000], true), 20000 * STATE_TAX.OK.rate);
+});
+
+test("Idaho's 529 cap is per return and Oregon uses the 2026 credit maximum (tax.idaho.gov, oregon.gov/dor)", () => {
+  assert.equal(stateTaxSaving(STATE_TAX.ID, [10000, 10000], true), 12000 * STATE_TAX.ID.rate);
+  assert.equal(stateTaxSaving(STATE_TAX.OR, [10000], true), 380);
+  assert.equal(stateTaxSaving(STATE_TAX.OR, [10000], false), 190);
 });

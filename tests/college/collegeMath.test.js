@@ -95,7 +95,7 @@ describe("state 529 tax benefit", () => {
     expect(stateTaxSaving(STATE_TAX.IN, [5000, 5000], true)).toBe(1500);
     expect(stateTaxSaving(STATE_TAX.IN, [1000], true)).toBeCloseTo(200, 6);
     expect(stateTaxSaving(STATE_TAX.OR, [3000], true)).toBeCloseTo(150, 6);
-    expect(stateTaxSaving(STATE_TAX.OR, [30000], true)).toBe(360);
+    expect(stateTaxSaving(STATE_TAX.OR, [30000], true)).toBe(380);
   });
 
   it("uncapped (BIG) states deduct everything; 'none' states give nothing", () => {
