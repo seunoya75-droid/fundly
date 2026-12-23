@@ -77,24 +77,21 @@ export function clampTaxRate(v) {
 // childrenAnnual = each child's yearly contribution. Caps apply per return when
 // perReturn is set, otherwise per beneficiary — for both deductions and credits.
 // rateOverride is a fraction (0.05 = 5%) and is clamped like the input.
-// income is the household's salary (standing in for adjusted gross income); 0 or missing keeps each state's middle assumption.
-export function stateTaxSaving(info, childrenAnnual, joint, rateOverride, income) {
+export function stateTaxSaving(info, childrenAnnual, joint, rateOverride) {
   const total = childrenAnnual.reduce((a, b) => a + b, 0);
   if (!info || info.type === "none" || total <= 0) return 0;
   if (info.type === "credit") {
     const max = joint ? info.maxJ : info.maxS;
-    const pct = income > 0 && info.pctByIncome ? info.pctByIncome.find(([upTo]) => income <= upTo)[1] : info.pct;
     return info.perReturn === false
-      ? childrenAnnual.reduce((s, a) => s + Math.min(a * pct, max), 0)
-      : Math.min(total * pct, max);
+      ? childrenAnnual.reduce((s, a) => s + Math.min(a * info.pct, max), 0)
+      : Math.min(total * info.pct, max);
   }
   const cap = joint ? info.capJ : info.capS;
   const rate = rateOverride != null && isFinite(rateOverride) ? Math.min(TAX_RATE_MAX / 100, Math.max(0, rateOverride)) : info.rate;
   const deductible = info.perReturn
     ? Math.min(total, cap)
     : childrenAnnual.reduce((s, a) => s + Math.min(a, cap), 0);
-  const altMax = info.altCredit ? (income > 0 ? info.altCredit.maxFor(income, joint) : info.altCredit.max) : 0;
-  const alt = info.altCredit ? Math.min(total * info.altCredit.pct, altMax) : 0;
+  const alt = info.altCredit ? Math.min(total * info.altCredit.pct, info.altCredit.max) : 0;
   return Math.max(deductible * rate, alt);
 }
 
@@ -137,7 +134,7 @@ export function encodeState(s) {
   try {
     const o = { c: s.c, s: s.s, r: s.r, i: s.i, d: s.d, a: s.a };
     if (s.f > 0) o.f = s.f;
-    if (s.ts) { o.ts = s.ts; o.tj = !!s.tj; if (s.tr != null) o.tr = s.tr; if (s.ti > 0) o.ti = s.ti; }
+    if (s.ts) { o.ts = s.ts; o.tj = !!s.tj; if (s.tr != null) o.tr = s.tr; }
     const j = JSON.stringify(o);
     // Plain printable-ASCII JSON without "%" round-trips through the decoder
     // (decodeURIComponent is the identity on it) and is ~3x shorter than the URI-escaped form.
@@ -150,7 +147,6 @@ export function encodeState(s) {
 export function stripCollegeAnon(s) {
   return {
     ...s,
-    ti: 0, // household income is personal
     c: (Array.isArray(s.c) ? s.c : []).map((k) => ({ ...k, name: "" })),
   };
 }
@@ -160,7 +156,6 @@ export function stripCollegeAnon(s) {
 export function stripCollegeTemplate(s) {
   return {
     ...s,
-    ti: 0,
     c: (Array.isArray(s.c) ? s.c : []).map((k, i) => {
       const d = childDefaults(i);
       return {
@@ -200,7 +195,6 @@ export function sanitizeBoot(o, isState = () => false) {
     ts,
     tj: ts ? o.tj !== false : true,
     tr: ts && o.tr != null ? clampTaxRate(o.tr) : null,
-    ti: ts && Number.isFinite(o.ti) ? Math.round(Math.min(1e9, Math.max(0, o.ti))) : 0,
   };
 }
 

@@ -444,12 +444,3 @@ test("Idaho's 529 cap is per return and Oregon uses the 2026 credit maximum (tax
   assert.equal(stateTaxSaving(STATE_TAX.OR, [10000], true), 380);
   assert.equal(stateTaxSaving(STATE_TAX.OR, [10000], false), 190);
 });
-
-test("Oregon and Minnesota credits follow household income (ORS 315.650, Minn. Stat. 290.0684)", async () => {
-  const or = (income) => stateTaxSaving(STATE_TAX.OR, [1000], true, undefined, income);
-  assert.deepEqual([30000, 70000, 100000, 250000, 250001].map(or), [380, 380, 250, 100, 50]);
-  assert.equal(stateTaxSaving(STATE_TAX.OR, [300], false, undefined, 72000), 75);
-  const mn = (income, joint) => stateTaxSaving(STATE_TAX.MN, [5000], joint, 0, income);
-  assert.deepEqual([98410, 110000, 150000, 177140, 190000, 202140].map((i) => mn(i, true)), [500, 384.1, 250, 250, 121.4, 0].map((v) => Math.round(v * 10) / 10));
-  assert.deepEqual([98410, 110910, 123410].map((i) => mn(i, false)), [500, 250, 0]);
-});
