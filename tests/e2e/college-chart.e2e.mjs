@@ -5,7 +5,7 @@
 // Uses the Playwright install named by PLAYWRIGHT (default: the sandbox's global copy).
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT || "/opt/npm-tools/node_modules/playwright/index.js");
+const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 const BASE = process.env.BASE_URL || "http://localhost:4789/";
 
 const kid = (o) => ({ name: "", age: 5, start: 200000, monthly: 100, lock: false, goalOverride: null, ...o });

@@ -214,6 +214,7 @@ const hubHtml = `<!DOCTYPE html>
     .nav { display:flex; flex-wrap:wrap; gap:10px 18px; }
     .nav a { color:var(--sub); text-decoration:none; font-size:13.5px; }
     .nav a:hover { color:var(--ink); }
+    .theme-btn { background:transparent; border:0; padding:0; color:var(--sub); font:inherit; font-size:13.5px; cursor:pointer; } .theme-btn:hover { color:var(--ink); } @media (pointer: coarse) { .theme-btn { min-height:44px; } }
     h1 { font-family:Georgia,serif; font-size:clamp(28px,4.5vw,42px); line-height:1.1; margin:0 0 12px; letter-spacing:-.02em; }
     .lead { color:var(--sub); font-size:15.5px; max-width:660px; margin:0 0 24px; }
     .card { background:var(--panel); border:1px solid var(--edge); border-radius:14px; overflow-x:auto; }
@@ -240,6 +241,7 @@ const hubHtml = `<!DOCTYPE html>
       <nav class="nav" aria-label="Primary">
         <a href="/#college">College calculator</a>
         <a href="/#retirement">Retirement calculator</a>
+        <button type="button" class="theme-btn" data-theme-toggle hidden></button>
       </nav>
     </header>
     <main>
@@ -405,6 +407,7 @@ const aboutHtml = `<!DOCTYPE html>
     .nav { display:flex; flex-wrap:wrap; gap:10px 18px; }
     .nav a { color:var(--sub); text-decoration:none; font-size:13.5px; }
     .nav a:hover { color:var(--ink); }
+    .theme-btn { background:transparent; border:0; padding:0; color:var(--sub); font:inherit; font-size:13.5px; cursor:pointer; } .theme-btn:hover { color:var(--ink); } @media (pointer: coarse) { .theme-btn { min-height:44px; } }
     h1 { font-family:Georgia,serif; font-size:clamp(28px,4.5vw,40px); line-height:1.12; margin:0 0 10px; letter-spacing:-.02em; }
     .lead { font-size:15px; color:var(--sub); margin:0 0 20px; max-width:62ch; }
     .jump { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 28px; }
@@ -443,6 +446,7 @@ const aboutHtml = `<!DOCTYPE html>
         <a href="/#retirement">Retirement calculator</a>
         <a href="/529-tax-deduction/">529 state rules</a>
         <a href="/legal/">Terms &amp; Privacy</a>
+        <button type="button" class="theme-btn" data-theme-toggle hidden></button>
       </nav>
     </header>
 

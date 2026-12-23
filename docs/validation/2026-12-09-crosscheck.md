@@ -1,5 +1,7 @@
 # Cross-check: Fundly against independent arithmetic and published figures
 
+First written 2026-12-09. Last brought up to date with the engine on 2026-12-23 (see History at the end).
+
 Run by `tests/crosscheck.test.mjs` (part of `npm test`). Each expected value is written out independently of the
 engine's own code, from a published table or a closed-form formula, so a bug that is consistent inside the engine
 still fails here.
@@ -30,13 +32,19 @@ spending cut, IRMAA ignored, pension continues, stays a joint filer) makes at le
 
 - **Survivor benefit:** claimed once, and an early claim locks its reduction for life (71.5% at 60 rising to 100% at 67).
   If the deceased's check is the bigger one, the survivor waits for full retirement age instead; before 67 it never
-  starts while the survivor is still working. The survivor then gets the larger of that check and their own. SSA's 82.5%-of-PIA cap and the widow(er)'s-limit rule are not
-  modelled. A pension stops by default; a share can be set to continue (joint-and-survivor). It is a what-if, not a probability.
-- **IRMAA:** uses income from two years earlier; for the first two years a pre-withdrawal estimate stands in.
-  Applies per retired person aged 65+. Counts Part B and Part D surcharges, not the base premiums.
-- **NIIT:** applies to realized gains only; taxable interest and dividends are not modelled.
-- **State tax:** one flat rate on wages, pensions and withdrawals; Social Security is excluded. Colorado, Connecticut,
-  Minnesota, Montana, New Mexico, Rhode Island, Utah and Vermont tax some Social Security, which is not added.
+  starts while the survivor is still working. The survivor then gets the larger of that check and their own. The 82.5% floor
+  for a spouse who claimed early is applied. A pension stops by default; a share can be set to continue. It is a what-if,
+  not a probability.
+- **IRMAA:** uses income from two years earlier. For the first two years, someone already retired uses that year's own
+  income; otherwise a pre-withdrawal estimate stands in. Applies per retired person aged 65+. Counts Part B and Part D
+  surcharges, not the base premiums.
+- **NIIT and investment income:** the 3.8% tax applies to realized gains, dividends and interest.
+- **State tax:** with no state chosen, one flat rate on wages, pensions, withdrawals and realized gains, with Social
+  Security left out. With a state chosen, its 2026 brackets and standard deduction (single or joint, indexed at
+  inflation) plus a simplified version of its main retirement exclusion and Social Security rule. Most state credits,
+  phase-outs and government-pension rules are left out.
+- **State rules are not yet checked against official sources.** The retirement exclusions and Social Security rules in
+  `src/stateRetirement.js` come from summary websites listed in that file, not from statutes or revenue departments.
 - **Long-term care, Roth conversions, home equity, part-time work:** not modelled.
 
 ## Still to do by hand (needs a person with web access)
@@ -52,5 +60,13 @@ simplifications above; larger ones are worth a look.
 | 4 | $1.2M pre-tax, age 75 | Any RMD calculator | $48,780 (÷ 24.6) | | ÷ 24.6 |
 | 5 | Retired couple, $120k income, 2027 rules | A federal tax calculator set to the 2027 brackets | $9,904 federal if both under 65, $8,056 if both 65+ ($86,800 taxable after the 2027 joint standard deduction) | | federal tax |
 | 6 | Single, $300k MAGI at 67 | CMS IRMAA table | $548.90/mo per person (Parts B and D surcharges, single filer) | | IRMAA |
-| 7 | Default 40-year-old plan | One free retirement calculator, e.g. a brokerage's | $1.41M at 67 in today's $ ($2.75M future $); 77% odds; $66k/yr target | | odds / balance |
+| 7 | Default 40-year-old plan | One free retirement calculator, e.g. a brokerage's | $1.47M at 67 in today's $ ($2.87M future $); 88% odds; $60k/yr target | | odds / balance |
 | 8 | One child, age 5, $300/month, 6% | Any 529 calculator | $70,634 balance ($46,800 contributed) | | balance at 18 |
+
+## History
+
+- **2026-12-09:** first version. At that date state tax was one flat rate with no state Social Security rules, taxable
+  dividends and interest were not taxed, and the survivor 82.5% floor was not modelled. Default plan (row 7): $66k/yr
+  target, $1.41M at 67 in today's $, 77% odds.
+- **2026-12-23:** limitations updated to match the engine; row 7 updated for the new example plan. No new outside
+  comparisons were run.

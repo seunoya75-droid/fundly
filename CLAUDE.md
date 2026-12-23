@@ -223,7 +223,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 
 ## Gotchas when testing
 
-- Playwright is at `/opt/npm-tools/node_modules/playwright/index.js`. The sandbox proxy
+- Playwright is a dev dependency (`npx playwright install chromium` once, or set `BROWSER_EXECUTABLE` to a local Chrome). The sandbox proxy
   blocks the Cloudflare beacon, which stalls `load`/`networkidle`: use
   `waitUntil: "domcontentloaded"` and `page.route("**cloudflareinsights**", r => r.abort())`.
 - The live site is not reachable from the sandbox; review a local `npm run build` of `main`.

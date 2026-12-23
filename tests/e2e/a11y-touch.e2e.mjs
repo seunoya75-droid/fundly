@@ -3,7 +3,7 @@
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
-const { chromium, devices } = require(process.env.PLAYWRIGHT || "/opt/npm-tools/node_modules/playwright/index.js");
+const { chromium, devices } = require(process.env.PLAYWRIGHT || "playwright");
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const BASE = process.env.BASE_URL || "http://localhost:4789/";
 const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || undefined });

@@ -197,6 +197,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-PersonCard-5{margin-bottom:18px}
 .u-retirement-sections-PersonCard-6{margin-top:-12px;margin-bottom:16px}
 .u-retirement-sections-PersonCard-7{background:transparent;border:none;padding:0;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;text-decoration:underline;text-align:left}
+.u-retirement-sections-PersonCard-rule55{margin:-6px 0 12px;font-family:${F.sans};font-size:12px;line-height:1.45;color:${C.warnInk}}
 .u-retirement-sections-PersonCard-8{height:1px;background:${C.panelEdge};margin:6px 0 16px}
 .u-retirement-sections-PersonCard-9{font-family:${F.sans};font-size:12px;color:${C.sub};letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin-bottom:12px}
 .u-retirement-sections-PersonCard-10{font-size:12px;color:${C.sub};font-family:${F.sans};margin-bottom:8px}

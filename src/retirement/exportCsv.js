@@ -30,7 +30,7 @@ export function exportRetirementCSV({ allRetiredNow, real, eff, succ, succLabel,
     ["Withdrawal order", ORDERS.find((o) => o.id === eff.order)?.name || eff.order],
     ...(n === 2 ? [["Joint brokerage & savings", eff.jointTaxable || 0]] : []),
     ...(eff.stress && n === 2 ? [["Surviving-spouse test", `${dies(eff.stress.who)} at ${eff.stress.age}, spending ${eff.survivorSpend}% of the couple's afterwards, ${eff.basisStepUp === "community" ? "community-property 100% basis step-up" : eff.basisStepUp === "none" ? "no basis step-up" : "common-law basis step-up"}${eff.pensionSurv > 0 ? `, ${eff.pensionSurv}% of a deceased spouse's pension continues` : ""}`]] : []),
-    ["Note", "Planning estimate using 2027 tax and Social Security rules indexed for inflation, a steady return, Medicare IRMAA, and the net investment income tax. Both spouses are modeled to plan age unless a surviving-spouse test is listed. Educational use only, not financial, investment, tax, or legal advice."],
+    ["Note", "Planning estimate using 2027 federal tax and Social Security rules indexed for inflation, 2026 state tax rules when a state is chosen, a steady return, Medicare IRMAA, and the net investment income tax. Both spouses are modeled to plan age unless a surviving-spouse test is listed. Educational use only, not financial, investment, tax, or legal advice."],
   ].map(csvCommentRow);
   const who = people.map((p, i) => csvCommentRow([
     nm(i), `age ${p.age}`, isRetiredNow(p) ? "retired" : `retires ${p.retAge}`,

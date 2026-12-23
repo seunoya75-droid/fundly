@@ -2,7 +2,7 @@
 // Needs a running build: `npm run build && npx vite preview --port 4789 --strictPort`, then `npm run e2e`.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT || "/opt/npm-tools/node_modules/playwright/index.js");
+const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 const BASE = process.env.BASE_URL || "http://localhost:4789/";
 const rlink = (plan) => "#r=" + Buffer.from(JSON.stringify({ p: plan, d: 1 })).toString("base64");
 

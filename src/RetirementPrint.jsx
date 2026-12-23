@@ -118,7 +118,7 @@ export default React.memo(function RetirementPrint({ rep }) {
         )}
         <div className="u-RetirementPrint-34" style={{ color: P_SUB }}>
           {qr && <div className="u-RetirementPrint-35" style={{ color: P_INK }}>Scan to open this exact plan and adjust it.</div>}
-          This is a planning estimate using 2027 tax and Social Security rules indexed for inflation. It assumes a steady return and a simplified state tax estimate, includes Medicare IRMAA and the net investment income tax, and leaves out long-term care. State retirement rules are simplified. Both spouses are assumed to live to the plan age unless a surviving-spouse test is listed. It’s an educational tool, not financial or tax advice.
+          This is a planning estimate using 2027 federal tax and Social Security rules and 2026 state tax rules, indexed for inflation. It assumes a steady return and a simplified state tax estimate, includes Medicare IRMAA and the net investment income tax, and leaves out long-term care. State retirement rules are simplified. Both spouses are assumed to live to the plan age unless a surviving-spouse test is listed. It’s an educational tool, not financial or tax advice.
           <div className="u-RetirementPrint-36">Made with Fundly · fundlysavings.com</div>
         </div>
       </div>
