@@ -2,14 +2,22 @@
 // Sources (checked Dec 2026): state-by-state summaries at simretire.com/guides/state-taxes-on-retirement-income,
 // clearmoneyguide.com/state-tax-on-401k-and-ira-withdrawals and benefitsusa.org/en/blog/states-that-tax-social-security.
 // These are summaries, not the statutes: recheck with each state's revenue department in the annual refresh.
-// GA, MD, ME, RI, SC, VT and WV were checked against official state pages or statute on Dec 23, 2026
-// (docs/validation/2026-12-23-state-rules.md). The others still rest on the summaries.
+// Every state with a rule here, and IL, IA, MS and PA, was checked against official state pages or statute on
+// Dec 23, 2026 (docs/validation/2026-12-23-state-rules.md says how deeply). States without a rule were not.
 // Simplified on purpose, leaning toward more tax: small income-tested breaks, credits and government-pension
 // rules are left out. IL, IA, MS and PA exempt retirement income and are handled in the engine.
 // Dollar limits that states index by law are multiplied by `f`; the rest stay fixed.
 
 const by = (joint, single, couple) => (joint ? couple : single);
 const fade = (x, from, to) => Math.min(1, Math.max(0, (to - x) / (to - from))); // 1 below `from`, 0 above `to`
+
+// Connecticut's share of retirement income still deductible: fixed steps (not indexed). Single bands are half as
+// wide as joint ones, so single income over $75,000 counts double against the joint table.
+const CT_STEPS = [[5000, 0.85], [10000, 0.7], [15000, 0.55], [20000, 0.4], [25000, 0.25], [30000, 0.1], [40000, 0.05], [50000, 0.025]];
+const ctShare = (agi, joint) => {
+  const over = joint ? agi - 100000 : (agi - 75000) * 2;
+  return over < 0 ? 1 : (CT_STEPS.find(([to]) => over < to)?.[1] ?? 0);
+};
 
 // cap(person, ctx): the most retirement income (pre-tax withdrawals + pension) one person can exclude.
 const perPerson = (cap) => (c) => c.people.reduce((s, p) => s + (p ? Math.min(p.draw + p.pension, cap(p, c)) : 0), 0);
@@ -32,11 +40,21 @@ export const STATE_RETIREMENT_RULES = {
       if (p.age < 55) return s + p.taxableSS;
       return s + (c.agi <= by(c.joint, 75000, 95000) ? 0 : Math.max(0, p.taxableSS - 20000));
     }, 0) },
-  CT: { note: "Retirement income and Social Security are exempt under $75,000 single or $100,000 joint, phasing out above.",
-    exclude: (c) => fade(c.agi, by(c.joint, 75000, 100000), by(c.joint, 100000, 150000)) * perPerson(() => Infinity)(c),
+  CT: { note: "Retirement income and Social Security are exempt under $75,000 single or $100,000 joint, phasing out quickly above.",
+    exclude: (c) => ctShare(c.agi, c.joint) * perPerson(() => Infinity)(c),
     ss: (c) => (c.agi < by(c.joint, 75000, 100000) ? 0 : Math.min(c.taxableSS, 0.25 * c.ssGross)) },
-  DE: { note: "Up to $12,500 of retirement income per person is excluded from age 60.",
-    exclude: perPerson((p) => (p.age >= 60 ? 12500 : 0)) },
+  DE: { note: "From 60, up to $12,500 per person of retirement income, interest and gains is excluded. Before 60, up to $2,000 of pension.",
+    exclude: (c) => {
+      let used = 0, spare = 0; // `spare` is unused 60+ limit, which interest and gains can fill
+      for (const p of c.people) {
+        if (!p) continue;
+        if (p.age < 60) { used += Math.min(p.pension, 2000); continue; }
+        const own = Math.min(p.draw + p.pension, 12500);
+        used += own;
+        spare += 12500 - own;
+      }
+      return used + Math.min(spare, c.investment);
+    } },
   GA: { note: "Up to $35,000 per person at 62 to 64, and $70,000 from 65, including interest and gains.",
     exclude: (c) => {
       const cap = c.people.reduce((s, p) => s + (!p ? 0 : p.age >= 65 ? 70000 : p.age >= 62 ? 35000 : 0), 0);
@@ -56,8 +74,8 @@ export const STATE_RETIREMENT_RULES = {
     exclude: (c) => Math.min(by(c.joint, 67610, 135220) * c.f, perPerson(() => Infinity)(c)) },
   MN: { note: "Social Security is exempt under about $86,000 single or $111,000 joint, phasing out above.",
     ss: (c) => c.taxableSS * Math.min(1, 0.1 * Math.ceil(Math.max(0, c.agi - by(c.joint, 86410, 110780) * c.f) / (4000 * c.f))) },
-  MT: { note: "Federally taxable Social Security is taxed, less a $5,500 subtraction per person from 65.",
-    exclude: (c) => c.people.reduce((s, p) => s + (p && p.age >= 65 ? 5500 : 0), 0), ss: (c) => c.taxableSS },
+  MT: { note: "Federally taxable Social Security is taxed, less a subtraction of at least $5,660 per person from 65.",
+    exclude: (c) => c.people.reduce((s, p) => s + (p && p.age >= 65 ? 5660 * c.f : 0), 0), ss: (c) => c.taxableSS },
   NJ: { note: "From 62, up to $75,000 single or $100,000 joint is excluded when income is $100,000 or less, with less up to $150,000.",
     exclude: (c) => {
       const eligible = c.people.reduce((s, p) => s + (p && p.age >= 62 ? p.draw + p.pension : 0), 0);

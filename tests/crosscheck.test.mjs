@@ -456,3 +456,16 @@ test("Idaho's 529 cap is per return and Oregon uses the 2026 credit maximum (tax
   assert.equal(stateTaxSaving(STATE_TAX.OR, [10000], true), 380);
   assert.equal(stateTaxSaving(STATE_TAX.OR, [10000], false), 190);
 });
+
+test("Connecticut steps, Delaware eligible income and the indexed Montana senior amount", () => {
+  const ex = (code, people, o) => adjust(code, people, o).exclude;
+  // CGA OLR 2025-R-0152, table 1
+  for (const [agi, share] of [[74999, 1], [75000, 0.85], [85000, 0.25], [92000, 0.05], [99999, 0.025], [100000, 0]])
+    near(ex("CT", [who(70, { draw: 40000 })], { agi }), 40000 * share);
+  for (const [agi, share] of [[99999, 1], [120000, 0.25], [135000, 0.05], [150000, 0]])
+    near(ex("CT", [who(70, { draw: 40000 })], { joint: true, agi }), 40000 * share);
+  near(ex("DE", [who(65, { draw: 5000 })], { investment: 20000 }), 12500);
+  near(ex("DE", [who(55, { pension: 9000, draw: 9000 })], { investment: 20000 }), 2000);
+  near(ex("DE", [who(65, { draw: 30000 }), who(63, {})], { joint: true, investment: 4000 }), 16500);
+  near(ex("MT", [who(66)], { f: 1.1 }), 5660 * 1.1);
+});
