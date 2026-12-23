@@ -23,13 +23,13 @@ Everything runs in the browser.
 React 18 + Vite 6, Recharts 2 for charts, `qrcode-generator` (lazy-loaded for the print
 QR), self-hosted Fontsource fonts (Fraunces headings, Geist body, IBM Plex Mono numbers).
 Static site: no backend, no database, no framework CSS. Styling is inline plus one shared
-stylesheet (`baseCss()` in `ui.jsx`). Hosted on Cloudflare Workers static assets: `wrangler.jsonc` (Worker
+stylesheet (`baseCss()` in `ui.jsx`, built by `src/styles/base.css.js`). Hosted on Cloudflare Workers static assets: `wrangler.jsonc` (Worker
 `fundly`, assets `./dist`, `previews: {}`) is read by every build; pushes to `main` deploy production with
 `npx wrangler deploy`, other branches get a Preview via `npx wrangler preview`
 (`https://<branch>-fundly.seunoya75.workers.dev`). Cookieless Cloudflare Web Analytics.
 
 Commands: `npm run dev`, `npm run build`, `npm run preview` (use `--port 4789 --strictPort`
-when testing), `npm run gate` (`npm run build && npm test`). `npm test` = retirement engine and cross-checks (`node:test`, `tests/*.test.mjs`; `crosscheck.test.mjs` compares
+when testing), `npm run gate` (`npm run lint && npm run build && npm test`; `.github/workflows/ci.yml` runs it on every push and pull request). `npm test` = retirement engine and cross-checks (`node:test`, `tests/*.test.mjs`; `crosscheck.test.mjs` compares
 against independent arithmetic and published tables) + Vitest (`tests/college/`, `tests/ui/` incl. `InputControls.test.jsx`, `tests/pwa/sw.test.js` runs `public/sw.js` in a fake worker scope: unit tests of
 `collegeMath.js` and React Testing Library tests of both planners). `npm run e2e` runs three real-browser checks against a
 running preview: the college chart's y-scale (`college-chart.e2e.mjs`) and the app shell / retirement controls
@@ -55,7 +55,8 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 - `src/collegeMath.js` — pure college math and share-link encoding (`project`, `solveMonthly`, `fourYrFuture`,
   `stateTaxSaving`, `clampTaxRate`, `encodeState`/`parseHash`/`sanitizeBoot`, `csvCell`, `chartPeak`). Unit-tested.
 - `src/Retirement.jsx` + `src/RetirementPrint.jsx` — the retirement planner UI and its one-page print report.
-- `src/retireEngine.js` — pure retirement engine (no React): tax/SS/RMD/IRMAA/NIIT constants, `simulate`, `monteCarlo`,
+- `src/retireRules.js` — tax/SS/RMD/IRMAA/NIIT constants and their functions (re-exported by the engine).
+- `src/retireEngine.js` — pure retirement engine (no React): `simulate`, `monteCarlo`,
   solvers (`sustainableSpend`, `savingForOdds`, `earliestForOdds`, `spendForOdds`), `sanitizePlan`, `stripRetirementAnon`, `stripRetirementTemplate`.
 - `public/` — manifest, `sw.js` service worker, `_headers` (CSP + security headers + `/s/*` & `/start/from-share/*` `no-referrer`/`noindex`), `legal/index.html` (humanized Terms of Use & Privacy Policy, zero inline scripts / strict CSP clean, linked from all app and SEO footers), `licenses.txt` (OFL-1.1 / MIT third-party notices), icons, `og.png` (link preview, 1200×630),
   `thumbnail.png` (16:9) and `thumbnail-43.png` (4:3) for directory listings,
@@ -225,7 +226,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 
 ## Data refresh
 
-College-cost figures (College Board) live in `src/College.jsx` (`COLLEGE`), state 529 tax rules and retirement state income-tax rates/exemptions (`STATE_TAX`, `EXTRA_INCOME_RATES` for CA/HI/KY/NC, `RETIREMENT_EXEMPT_STATES`, `SS_TAXING_STATES`) live in `src/stateTax.js` (which also drives the 51 generated state SEO pages), and the retirement constants live in `src/retireEngine.js`. A scheduled annual task opens a PR to update them; review the diff
+College-cost figures (College Board) live in `src/College.jsx` (`COLLEGE`), state 529 tax rules and retirement state exemptions (`STATE_TAX`, `RETIREMENT_EXEMPT_STATES`, `SS_TAXING_STATES`) live in `src/stateTax.js` (which also drives the 51 generated state SEO pages), the state income-tax brackets behind the retirement presets live in `src/stateBrackets.js`, and the retirement constants live in `src/retireRules.js`. A scheduled annual task opens a PR to update them; review the diff
 and merge only on the owner's approval, like any other change.
 
 ## Roadmap notes
