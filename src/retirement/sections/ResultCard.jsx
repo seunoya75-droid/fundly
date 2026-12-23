@@ -46,7 +46,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                 {/* The progress bar directly follows the result status; metrics sit below it. */}
                 <div className="u-retirement-sections-ResultCard-12">
                   <div className="u-retirement-sections-ResultCard-13">
-                    <span>Chance money lasts <strong className="u-retirement-sections-ResultCard-14" style={{ color: verdict.color }}>{succLabel}</strong>{succ != null && succ > 0.005 && succ < 0.995 ? <span title={`Sampling range from ${mcSims} simulated markets`}> ±{Math.max(1, Math.round(196 * Math.sqrt(succ * (1 - succ) / mcSims)))}</span> : null} · target {BAR_PCT}%+{mcStale && succ != null ? <span className="u-retirement-sections-ResultCard-27"> · updating…</span> : null}</span>
+                    <span>Chance money lasts <strong className="u-retirement-sections-ResultCard-14" style={{ color: verdict.color }}>{succLabel}</strong> · target {BAR_PCT}%+{mcStale && succ != null ? <span className="u-retirement-sections-ResultCard-27"> · updating…</span> : null}</span>
                     {!pin && (
                       <button className="no-print tap-inline u-retirement-sections-ResultCard-15" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}
                         style={{ cursor: succ == null || mcStale ? "default" : "pointer" }}>
@@ -89,7 +89,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                   <details className="no-print how-to-read chart-how">
                     <summary><span aria-hidden="true">ⓘ</span> How to read this</summary>
                     <div className="chart-how-body">
-                      <p>At a steady return, your plan supports <strong className="u-Retirement-23">{fmt(lensSpend(sustain))}/yr</strong> in lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line, and a drop right around the year you retire hurts much more than one later because you’re pulling money out while balances are down. We also run your plan across {mcSims} simulated markets. The ± beside the score is how far it could move by chance with that many runs; it does not cover uncertainty in your assumptions. Planners aim for {BAR_PCT}%+ instead of 100%, since small spending adjustments usually cover the worst 15%.</p>
+                      <p>At a steady return, your plan supports <strong className="u-Retirement-23">{fmt(lensSpend(sustain))}/yr</strong> in lifestyle spending ({Math.round(fundedPct)}% of your target). Real markets don’t grow in a straight line, and a drop right around the year you retire hurts much more than one later because you’re pulling money out while balances are down. We also run your plan across {mcSims} simulated markets. The score is an estimate, so don’t worry about differences of a few points. Planners aim for {BAR_PCT}%+ instead of 100%, since small spending adjustments usually cover the worst 15%.</p>
                       <p>Lifestyle spending is after tax, separate from healthcare (including Medicare’s income-related surcharges, or IRMAA), and shown {real ? "in today’s dollars" : `in ${retYear} dollars`}. {TIERS_TXT}</p>
                       <p>We index 2027 tax and Social Security rules for inflation where the law does, estimate state tax from your state’s brackets and main retirement rules (or one flat rate if none is chosen), and leave out long-term-care costs.</p>
                     </div>
