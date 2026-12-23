@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Area, ComposedChart, LabelList, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarStat, BasisToggle, C, ChartTabs, Chevron, CurrencyInput, F, Field, HeroContext, Legend, LockRow, MenuItem, SectionGroup, SectionLabel, ShareMenu, StaleNote, Step, TopNav, UndoToast, fmt, fmtK, menuKeys, niceTicks, preloadQr, useQr } from "./ui.jsx";
+import { QuickStart } from "./QuickStart.jsx";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
 import { NAME_MAX, TAX_RATE_MAX, chartPeak, childDefaults, clampTaxRate, csvCell, csvCommentRow, encodeState, fourYrFuture as fourYr, goalCrossAge, parseHash as parseHashStr, project, realRate, solveMonthly, stateTaxSaving, stripCollegeAnon, stripCollegeTemplate } from "./collegeMath.js";
 import { BIG, STATE_TAX } from "./stateTax.js";
@@ -446,13 +447,15 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
           <ControlsSidebar aidPct={aidPct} annualToday={annualToday} basisWord={basisWord} kids={children} computed={computed} editGoal={editGoal} infl={infl} kidOpen={kidOpen} realDollars={realDollars} resetAll={resetAll} schoolType={schoolType} setAidPct={setAidPct} setCount={setCount} setEditGoal={setEditGoal} setSchoolType={setSchoolType} showBar={showBar} toggleKid={toggleKid} updateChild={updateChild} />
 
           <main className="u-College-8">
-            <a href="#controls" className="mobile-only no-print m-banner u-College-9" >
-              <span className="u-College-10">{isExampleNumbers ? "Enter your own numbers" : "Adjust your numbers"}</span>
-              <span className="bob-arrow u-College-11" >↓</span>
-            </a>
+            <QuickStart isExample={isExampleNumbers}>
+              <Field who="Quick start" label="Child 1’s age" value={children[0].age} onChange={(v) => updateChild(0, { age: v })} min={0} max={17} step={1} suffix="yrs" limits={[0, 17]} />
+              <CurrencyInput who="Quick start" label="Saved so far" value={children[0].start} onChange={(v) => updateChild(0, { start: v })} base={25000} step={500} noSlider />
+              <CurrencyInput who="Quick start" label="Monthly contribution" value={children[0].monthly} onChange={(v) => updateChild(0, { monthly: v })} base={2000} step={25} noSlider disabled={children[0].lock} />
+            </QuickStart>
             <div className="m-basis u-College-12" >
               <span className="basis-lead u-College-13" >Show amounts in</span>
               <BasisToggle real={realDollars} onChange={setRealDollars} />
+              <span className="basis-why hide-narrow">College starts in Future $, the bill you’ll face. Retirement starts in Today’s $.</span>
               
             </div>
             <div className="u-College-14">

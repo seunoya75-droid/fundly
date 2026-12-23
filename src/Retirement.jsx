@@ -1,6 +1,7 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Area, Bar, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarStat, BasisToggle, C, ChartTabs, Chevron, CurrencyInput, F, Field, HeroContext, Legend, LockRow, MenuItem, SectionLabel, ShareMenu, StaleNote, Step, TopNav, UndoToast, arrowNav, fmt, fmtK, menuKeys, niceTicks, preloadQr, useQr } from "./ui.jsx";
+import { QuickStart } from "./QuickStart.jsx";
 import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
 import { routePreset } from "./seoRoutes.js";
 import { RETIREMENT_STATES, retirementStateInfo } from "./stateTax.js";
@@ -772,13 +773,15 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           <ControlsSidebar applyRetState={applyRetState} hh={hh} indivTaxOpen={indivTaxOpen} n={n} personCard={personCard} plan={plan} pn={pn} resetAll={resetAll} retStateInfo={retStateInfo} setCount={setCount} setIndivTaxOpen={setIndivTaxOpen} setP={setP} setPl={setPl} showBar={showBar} totalIncome={totalIncome} />
 
           <main className="u-Retirement-8">
-            <a href="#controls" className="mobile-only no-print m-banner u-Retirement-9" >
-              <span className="u-Retirement-10">{isExampleNumbers ? "Enter your own numbers" : "Adjust your numbers"}</span>
-              <span className="bob-arrow u-Retirement-11" >↓</span>
-            </a>
+            <QuickStart isExample={isExampleNumbers}>
+              <Field who="Quick start" label="Your age" value={plan.people[0].age} onChange={(v) => setP(0, { age: v })} min={18} max={75} step={1} suffix="yrs" limits={[18, 85]} />
+              <CurrencyInput who="Quick start" label="Salary today" value={plan.people[0].income} onChange={(v) => setP(0, { income: v })} base={250000} step={1000} noSlider />
+              <CurrencyInput who="Quick start" label="Pre-tax savings (401(k), IRA)" value={plan.people[0].preTax} onChange={(v) => setP(0, { preTax: v })} base={500000} step={5000} noSlider />
+            </QuickStart>
             <div className="m-basis u-Retirement-12" >
               <span className="basis-lead u-Retirement-13" >Show amounts in</span>
               <BasisToggle real={real} onChange={setReal} futureSub="with inflation" />
+              <span className="basis-why hide-narrow">Retirement starts in Today’s $ because it spans decades. College starts in Future $.</span>
             </div>
             <div className="u-Retirement-14">
               <span>Assuming</span>

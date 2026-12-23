@@ -719,6 +719,7 @@ export function baseCss() {
         .goal-card { transition: background .15s, color .15s, box-shadow .15s; }
         .goal-card:not([aria-checked=true]):hover { color: ${C.ink} !important; }
         .show-narrow { display: none; }
+        .basis-why { flex-basis: 100%; font-size: 12px; color: ${C.sub}; }
         .head-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
         @media (max-width: 880px){ .head-actions { align-items: flex-start; width: 100%; } }
         .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0; margin: 14px 10px 0; padding-top: 12px; border-top: 1px solid ${C.panelEdge}; }

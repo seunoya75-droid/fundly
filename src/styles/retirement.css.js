@@ -90,7 +90,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 
 /* retirement/parts.jsx */
 .u-retirement-parts-1{padding:10px 13px;min-width:0}
-.u-retirement-parts-2{font-family:${F.sans};font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:${C.sub};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-retirement-parts-2{font-family:${F.sans};font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:${C.sub};font-weight:600;line-height:1.3}
 .u-retirement-parts-3{font-family:${F.mono};font-size:16.5px;font-weight:600;margin-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .u-retirement-parts-4{font-family:${F.sans};font-size:12px;color:${C.sub};margin-top:2px;line-height:1.35}
 .u-retirement-parts-5{background:${C.panel};border:1px solid ${C.panelEdge};border-radius:14px;overflow:hidden}
