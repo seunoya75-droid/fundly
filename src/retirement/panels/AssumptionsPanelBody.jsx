@@ -45,7 +45,7 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                 </div>
                 <div>
                   <Field label={`State income tax${retStateInfo ? ` (${retStateInfo.name})` : ""}`} value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
-                    warn={(v) => (v > 10 ? "Higher than any US state’s top rate. Treat this as a what-if." : null)} />
+                    warn={(v) => (v > 10 ? "Higher than most households pay in any state. Treat this as a what-if." : null)} />
                   <div className="u-retirement-panels-AssumptionsPanelBody-3">
                     <select id="assume-state" aria-label="State in retirement (Assumptions)" value={plan.retState || ""} onChange={(e) => applyRetState(e.target.value)}
                       className="u-retirement-panels-AssumptionsPanelBody-4">

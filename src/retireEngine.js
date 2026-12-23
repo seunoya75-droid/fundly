@@ -252,6 +252,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
   const preTaxByPerson = P.map((p) => p.preTax);
   const rule55ByPerson = P.map((p) => Math.min(p.preTax, p.rule55 || 0));
   let bP = preTaxByPerson.reduce((s, v) => s + v, 0);
+  const inheritedByPerson = P.map(() => 0); // a late spouse's pre-tax money: no 10% penalty at any age (IRC §72(t)(2)(A)(ii))
   const rothByPerson = P.map((p) => p.roth);
   const rothBasisByPerson = P.map((p) => p.roth * (plan.rothBasisPct ?? 50) / 100); // contributions, not earnings
   let bR = rothByPerson.reduce((s, v) => s + v, 0);
@@ -292,8 +293,11 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         if (bXInd[d] > 0) basInd[d] = bXInd[d];
       }
       basis = basJ + basInd.reduce((s, v) => s + v, 0);
-      // The survivor takes over the Roth balance and its contribution basis as their own.
+      // The survivor takes over the pre-tax and Roth balances (and the Roth contribution basis).
       const d = st.who, sv = 1 - d;
+      inheritedByPerson[sv] = preTaxByPerson[d];
+      preTaxByPerson[sv] += preTaxByPerson[d]; preTaxByPerson[d] = 0;
+      rule55ByPerson[d] = 0;
       rothByPerson[sv] += rothByPerson[d]; rothByPerson[d] = 0;
       rothBasisByPerson[sv] += rothBasisByPerson[d]; rothBasisByPerson[d] = 0;
       wasWidowed = true;
@@ -411,8 +415,6 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const stateInfo = plan.retState ? retirementStateInfo(plan.retState) : null;
     const customStateRate = stateInfo && Math.abs(plan.stateTax - stateInfo.ratePct) > 0.005;
     const wageStateRate = stateInfo?.retExempt && !customStateRate ? stateInfo.wageRatePct / 100 : stateRate;
-    const stateExemptionQualified = !stateInfo?.retExemptAge || ages.every((age, i) => !alive[i] || age >= stateInfo.retExemptAge);
-    const retirementStateRate = stateInfo?.retExempt && !customStateRate && !stateExemptionQualified ? wageStateRate : stateRate;
     const netWork = hhWages - outOfPay - fica;
 
     // ---- RMD floor
@@ -420,7 +422,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const rmdFloor = (bP > 0 && rmdAges.length) ? bP / ultDivisor(Math.max(...rmdAges)) : 0;
 
     // ---- spending need (only once someone has retired)
-    let need = 0, health = 0, irmaa = 0;
+    let need = 0, health = 0, irmaa = 0, irmaaCount = 0;
     if (anyRet) {
       const yrsRet = t - firstRetT;
       need = spendToday * f * Math.pow(1 + (plan.drift / 100), yrsRet) * (widowed ? plan.survivorSpend / 100 : 1);
@@ -436,6 +438,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       });
       health += irmaa;
       need += health;
+      irmaaCount = P.filter((p, i) => alive[i] && !working[i] && ages[i] >= 65).length;
     }
 
     // Early distributions are penalty-free only from that person's qualifying employer plan after
@@ -443,7 +446,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     // spouse's accounts do not inherit another person's Rule of 55 eligibility.
     const freePByPerson = P.map((p, i) => !alive[i] ? 0
       : ages[i] >= 59.5 ? preTaxByPerson[i]
-        : !working[i] && p.retAge >= 55 ? rule55ByPerson[i] : 0);
+        : Math.min(preTaxByPerson[i], inheritedByPerson[i] + (!working[i] && p.retAge >= 55 ? rule55ByPerson[i] : 0)));
     const penaltyFreeP = freePByPerson.reduce((sum, v) => sum + v, 0);
     const penaltyOn = anyRet && penaltyFreeP < bP;
     // Roth money that comes out free: everything from 59½, contributions only before that.
@@ -506,7 +509,10 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const r = federalTax({ ordinary, ltcg: gains, interest: int, ssGross, joint: jointY, f, year, nSeniors });
       let state;
       if (stateInfo?.retExempt && !customStateRate) {
-        state = wageStateRate * (Math.max(0, workOrd + gains) + int) + retirementStateRate * Math.max(0, pensionGross + a.wP + rothEarn);
+        // Where there's an age test, it applies to each person's own pension and share of the withdrawals.
+        const young = (i) => alive[i] && !!stateInfo.retExemptAge && ages[i] < stateInfo.retExemptAge;
+        const notExempt = P.reduce((s, _, i) => (young(i) ? s + pensionByPerson[i] + (bP > 0 ? (a.wP + rothEarn) * preTaxByPerson[i] / bP : 0) : s), 0);
+        state = wageStateRate * (Math.max(0, workOrd + gains) + int + notExempt);
       } else if (stateInfo && !customStateRate) {
         // The state's own exclusions and Social Security rule. Pre-tax withdrawals are split by who holds the balance.
         const drawn = a.wP + rothEarn;
@@ -530,6 +536,18 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       if (cashFor(maxW) < need) { W = maxW; shortfall = need - cashFor(maxW); }
       else W = solveUp((w) => cashFor(w) - need, Math.min(maxW, rmdFloor), maxW, 0.5);
       a = alloc(W); tx = taxFor(a);
+      // Already retired at the start: no tax return from two years ago is modeled, so take this year's income
+      // (deflated two years) as the lookback and solve again.
+      if (t < 2 && firstRetT === 0 && irmaaCount > 0) {
+        const est = irmaaMonthly(tx.agi / Math.pow(1 + infl, 2), jointY, f) * 12 * f * Math.pow(1 + hp, t) * irmaaCount;
+        if (Math.abs(est - irmaa) > 0.5) {
+          need += est - irmaa; health += est - irmaa; irmaa = est;
+          shortfall = 0;
+          if (cashFor(maxW) < need) { W = maxW; shortfall = need - cashFor(maxW); }
+          else W = solveUp((w) => cashFor(w) - need, Math.min(maxW, rmdFloor), maxW, 0.5);
+          a = alloc(W); tx = taxFor(a);
+        }
+      }
       const cash = netWork + ssGross + pensionGross + a.wP + a.wR + a.wX - tx.total;
       surplus = Math.max(0, cash - need);
       if (shortfall > 0.5 && depletedT == null) depletedT = t;
@@ -561,12 +579,14 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const free = Math.min(preTaxByPerson[i], freePByPerson[i]);
       const take = Math.min(remainingP, free);
       preTaxByPerson[i] -= take;
-      rule55ByPerson[i] = Math.max(0, rule55ByPerson[i] - take);
+      const fromInherited = Math.min(inheritedByPerson[i], take);
+      inheritedByPerson[i] -= fromInherited;
+      rule55ByPerson[i] = Math.max(0, rule55ByPerson[i] - (take - fromInherited));
       remainingP -= take;
     }
     for (let i = 0; i < P.length && remainingP > 0; i++) {
       const stillFree = alive[i] && ages[i] >= 59.5 ? preTaxByPerson[i]
-        : alive[i] && !working[i] && P[i].retAge >= 55 ? rule55ByPerson[i] : 0;
+        : alive[i] ? inheritedByPerson[i] + (!working[i] && P[i].retAge >= 55 ? rule55ByPerson[i] : 0) : 0;
       const take = Math.min(remainingP, Math.max(0, preTaxByPerson[i] - stillFree));
       preTaxByPerson[i] -= take; remainingP -= take;
     }
@@ -603,6 +623,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     for (let i = 0; i < P.length; i++) {
       preTaxByPerson[i] = preTaxByPerson[i] * g + cPreByPerson[i] * fv;
       rule55ByPerson[i] = rule55ByPerson[i] * g + cRule55ByPerson[i] * fv;
+      inheritedByPerson[i] *= g;
     }
     bP = preTaxByPerson.reduce((s, v) => s + v, 0);
     for (let i = 0; i < P.length; i++) {

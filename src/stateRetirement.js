@@ -22,8 +22,8 @@ export const STATE_RETIREMENT_RULES = {
     exclude: (c) => c.people.reduce((s, p) => {
       if (!p || p.age < 55) return s;
       const cap = p.age >= 65 ? 24000 : 20000;
-      const ssFree = p.age >= 65 || c.agi <= by(c.joint, 75000, 95000) ? p.taxableSS : 0;
-      return s + Math.min(p.draw + p.pension, Math.max(0, cap - ssFree));
+      // Over the income limit, up to $20,000 of Social Security still counts against the same cap (ss() taxes the rest).
+      return s + Math.min(p.draw + p.pension, Math.max(0, cap - p.taxableSS));
     }, 0),
     ss: (c) => c.people.reduce((s, p) => {
       if (!p || p.age >= 65) return s;

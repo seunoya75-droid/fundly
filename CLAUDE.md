@@ -119,12 +119,12 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   to 2 people, timeline ends when the younger person reaches the plan age. Tax-year constants are the
   announced **2027** figures (t=0 ↔ 2027) indexed at the plan's inflation. Includes employer contribution modes (`p.matchMode`: `"match"` default capped by actual 401(k) deferral `min(def, matchPct% of pay)` vs `"auto"` non-elective `% of pay`), SS (PIA bend points,
   claim factors, spousal excess, start never before retirement if claiming < 67 — capped at FRA 67 when the earnings test ends), pensions, healthcare,
-  RMDs (Uniform Lifetime Table; 73/75 by birth year; applied to the pooled pre-tax balance using the older living spouse's age), 10% early-withdrawal penalty (Rule-of-55 approx.; both `conv` and `smart` avoid pre-tax while `penaltyOn`),
+  RMDs (Uniform Lifetime Table; 73/75 by birth year; applied to the pooled pre-tax balance using the older living spouse's age), 10% early-withdrawal penalty (Rule-of-55 approx.; a late spouse's pre-tax money passes to the survivor and stays penalty-free at any age; both `conv` and `smart` avoid pre-tax while `penaltyOn`),
   federal tax with SS taxation + LTCG stacking + senior deduction (through 2028) + the 3.8% NIIT (on realized
   gains, dividends and interest; threshold not indexed), one state % (optionally prefilled from `plan.retState`, which
   also applies that state's retirement exclusion and Social Security rule from `src/stateRetirement.js`; a custom rate
   skips those rules), FICA, Medicare IRMAA (CMS 2027 tiers on income two years
-  earlier, per retired person 65+, counted inside healthcare), three withdrawal orders (`conv` / `smart` /
+  earlier, per retired person 65+, counted inside healthcare; for someone already retired at the start, years 0 and 1 use that year's own income as the lookback), three withdrawal orders (`conv` / `smart` /
   `prop`, with `smart` solving exact 22% bracket room via `federalTax` and drawing `Pfill → X → R → P` so Roth is used before >22% pre-tax). Not modelled (documented in About): LTC, Roth conversions, Traditional IRA workplace-plan MAGI deductibility phase-outs, government-pension rules and most state
   credits. Roth earnings before 59½ are taxed and penalized (`plan.rothBasisPct`, default 50);
   qualified dividends (`plan.divYield`, default 1.5, capital-gains rates) and interest
@@ -228,6 +228,9 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 - A preview server started in one turn may be dead in the next; restart it.
 
 ## Data refresh
+
+Before changing any calculation, record `node scripts/golden.mjs before.json`; afterwards compare with
+`node scripts/golden.mjs --diff before.json after.json` and account for every group that changed.
 
 College-cost figures (College Board) live in `src/College.jsx` (`COLLEGE`), state 529 tax rules and retirement state exemptions (`STATE_TAX`, `RETIREMENT_EXEMPT_STATES`, `SS_TAXING_STATES`) live in `src/stateTax.js` (which also drives the 51 generated state SEO pages), the state income-tax brackets behind the retirement presets live in `src/stateBrackets.js`, state retirement
 exclusions and Social Security rules live in `src/stateRetirement.js`, and the retirement constants live in `src/retireRules.js`. A scheduled annual task opens a PR to update them; review the diff

@@ -1,4 +1,5 @@
 import { fmt } from "../../ui.jsx";
+import { stateSummaryNote } from "../stateNote.js";
 
 export function TaxesPanelBody({ dfl, eff, effStateInfo, ft, fyRow, lifeTax, n, people, rawFt, res, retired, rmdAge, setOpen }) {
   return (
@@ -17,7 +18,7 @@ export function TaxesPanelBody({ dfl, eff, effStateInfo, ft, fyRow, lifeTax, n, 
                     ))}
                   </div>
                   <div className="u-retirement-panels-TaxesPanelBody-5">
-                    State tax: {eff.stateTax}% flat{effStateInfo ? ` (${effStateInfo.name})` : ""} on taxable wages, pensions, pre-tax withdrawals, and realized gains (Social Security is left out).{" "}
+                    State tax: {effStateInfo ? stateSummaryNote(effStateInfo, eff.hh === 2, eff.stateTax) : `${eff.stateTax}% flat on taxable wages, pensions, pre-tax withdrawals, and realized gains (Social Security is left out).`}{" "}
                     <button className="tap-inline u-retirement-panels-TaxesPanelBody-6" onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }}
                       >Change in Assumptions</button>
                   </div>

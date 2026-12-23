@@ -18,7 +18,7 @@ export const BIG = 1e9;
 export const STATE_TAX = {
   AL: { name: "Alabama", type: "deduction", capS: 5000, capJ: 10000, rate: 0.05, perReturn: true },
   AK: { name: "Alaska", type: "none", note: "no state income tax" },
-  AZ: { name: "Arizona", type: "deduction", capS: 2000, capJ: 4000, rate: 0.025, parity: true, perReturn: true },
+  AZ: { name: "Arizona", type: "deduction", capS: 2000, capJ: 4000, rate: 0.025, parity: true },
   AR: { name: "Arkansas", type: "deduction", capS: 5000, capJ: 10000, rate: 0.037, parity: true, perReturn: true },
   CA: { name: "California", type: "none", note: "no 529 contribution deduction" },
   CO: { name: "Colorado", type: "deduction", capS: 26200, capJ: 39200, rate: 0.044 },
@@ -52,7 +52,7 @@ export const STATE_TAX = {
   NC: { name: "North Carolina", type: "none", note: "no 529 contribution deduction" },
   ND: { name: "North Dakota", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0195, perReturn: true },
   OH: { name: "Ohio", type: "deduction", capS: 4000, capJ: 4000, rate: 0.0275, parity: true, note: "per beneficiary, with unlimited carryforward" },
-  OK: { name: "Oklahoma", type: "deduction", capS: 10000, capJ: 20000, rate: 0.045, note: "5-year carryforward" },
+  OK: { name: "Oklahoma", type: "deduction", capS: 10000, capJ: 20000, rate: 0.045, perReturn: true, note: "5-year carryforward" },
   OR: { name: "Oregon", type: "credit", pct: 0.05, maxS: 180, maxJ: 360, rate: 0.099, note: "refundable credit, income-dependent" },
   PA: { name: "Pennsylvania", type: "deduction", capS: 19000, capJ: 38000, rate: 0.0307, parity: true },
   RI: { name: "Rhode Island", type: "deduction", capS: 500, capJ: 1000, rate: 0.0475, perReturn: true, note: "unlimited carryforward" },

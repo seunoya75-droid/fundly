@@ -425,3 +425,14 @@ test("A preset applies the state's rules and a custom rate does not", () => {
   assert.ok(tax(5) > 1000);
   for (const code of Object.keys(STATE_RETIREMENT_RULES)) assert.ok(STATE_RETIREMENT_RULES[code].note.length > 10, code);
 });
+
+test("Colorado 55-64: Social Security and withdrawals share one $20,000 limit", () => {
+  const a = stateRetirementAdjustment("CO", { joint: false, f: 1, rate: 0.044, investment: 0, agi: 100000, taxableSS: 15000, ssGross: 20000, people: [{ age: 62, ss: 20000, pension: 0, draw: 20000 }, null] });
+  assert.equal(a.exclude - a.ss, 5000); // plus the $15,000 of Social Security left out = $20,000 in total
+});
+test("529 caps: Arizona is per child, Oklahoma per return", async () => {
+  const { stateTaxSaving } = await import("../src/collegeMath.js");
+  const { STATE_TAX } = await import("../src/stateTax.js");
+  assert.equal(stateTaxSaving(STATE_TAX.AZ, [5000, 5000], true), 8000 * STATE_TAX.AZ.rate);
+  assert.equal(stateTaxSaving(STATE_TAX.OK, [15000, 15000], true), 20000 * STATE_TAX.OK.rate);
+});

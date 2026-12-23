@@ -35,7 +35,7 @@ export function YearTablePanelBody({ dfl, fr, n, real, retired, rows, setTableEn
               {/* A soft fade says "there's more below" until the table is scrolled to the end. */}
               {!tableEnd && <div aria-hidden="true" className="u-retirement-panels-YearTablePanelBody-6" />}
               </div>
-              <div className="u-retirement-panels-YearTablePanelBody-7">Balance is at the start of each year, and the other columns are that year’s totals in {real ? "today’s" : "future"} dollars. “Saved” includes employer contributions and any estimated Saver’s Match. Before anyone retires, “Tax” is estimated federal and state income tax on pay (excluding FICA), shown for reference and not drawn from savings.</div>
+              <div className="u-retirement-panels-YearTablePanelBody-7">Balance is at the start of each year, and the other columns are that year’s totals in {real ? "today’s" : "future"} dollars. “Saved” includes employer contributions and any estimated Saver’s Match. Before anyone retires, “Tax” is estimated federal and state income tax on pay (excluding FICA), shown for reference. Only the part owed on dividends and interest is taken from your taxable account.</div>
             </>
   );
 }

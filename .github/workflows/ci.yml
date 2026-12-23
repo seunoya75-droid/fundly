@@ -15,3 +15,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run gate
+      # Real-browser checks (layout, keyboard, accessibility) against the built site.
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4789 --strictPort &
+          sleep 5
+          PLAYWRIGHT=playwright npm run e2e

@@ -418,3 +418,23 @@ T("stripRetirementTemplate resets spending drift to 0 while Exact and Anonymized
   const p = E.sanitizePlan({ hh: 1, drift: -1.5, people: [{ age: 45, retAge: 65, income: 90000 }] });
   return p.drift === -1.5 && E.stripRetirementTemplate(p).drift === 0 && E.stripRetirementAnon(p).drift === -1.5;
 })());
+
+// ── Regressions from the outside review (2026-12-23) ──
+const solo = (o) => ({ age: 72, retAge: 65, income: 0, preTax: 0, roth: 0, taxable: 0, defPct: 0, matchPct: 0, otherMo: 0, ssMode: "manual", ssPia: 0, claimAge: 70, ...o });
+T("survivor takes over the deceased's pre-tax money: no early-withdrawal penalty after 59½", (() => {
+  const r = E.simulate(E.sanitizePlan({ hh: 2, spend: 130000, stress: { who: 0, age: 74 }, people: [solo({ preTax: 900000 }), solo({ preTax: 50000 })] }));
+  return r.rows.every((w) => (w.penalty || 0) === 0);
+})());
+T("a survivor under 59½ pays no penalty on inherited pre-tax money", (() => {
+  const r = E.simulate(E.sanitizePlan({ hh: 2, spend: 60000, stress: { who: 0, age: 66 }, people: [solo({ age: 65, preTax: 900000 }), solo({ age: 50, retAge: 50 })] }));
+  return r.rows.filter((w) => w.widowed && w.wP > 0 && w.age2 < 59).every((w) => (w.penalty || 0) === 0);
+})());
+T("IRMAA applies from the first year for someone already retired on a high income", (() => {
+  const r = E.simulate(E.sanitizePlan({ hh: 1, spend: 180000, people: [solo({ age: 66, retAge: 66, preTax: 3000000 })] }));
+  return r.rows[0].irmaa > 0 && r.rows[1].irmaa > 0;
+})());
+T("PA age test is per person: a younger working spouse does not tax the older spouse's withdrawals", (() => {
+  const r = E.simulate(E.sanitizePlan({ hh: 2, spend: 90000, retState: "PA", stateTax: 0, intYield: 0, divYield: 0,
+    people: [solo({ age: 65, preTax: 900000 }), solo({ age: 50, retAge: 65, income: 60000 })] }));
+  return r.rows[0].wP > 0 && approx(r.rows[0].stateTax, 0.031 * 60000, 1);
+})());

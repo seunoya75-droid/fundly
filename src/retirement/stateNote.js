@@ -10,7 +10,7 @@ export function stateSummaryNote(info, isCouple, currentRate) {
     bits.push("No state income tax.");
   } else if (info.retExempt) {
     bits.push(info.retExemptAge
-      ? `The model assumes the 0% retirement-income exclusion applies once all household members reach age ${info.retExemptAge}; it applies the ${info.wageRatePct}% general rate before then. Disability, survivor, and plan-specific exceptions are not modeled.`
+      ? `The model assumes each person’s own pension and pre-tax withdrawals are tax-free from age ${info.retExemptAge}; it applies the ${info.wageRatePct}% general rate before then. Disability, survivor, and plan-specific exceptions are not modeled.`
       : `Qualifying retirement withdrawals are modeled tax-free; a ${info.wageRatePct}% general rate applies to wages and realized gains.`);
   } else {
     bits.push(`Estimated average 2026 rate (${info.ratePct}%) on $60,000 of retirement income for a single filer. Edit it in Assumptions if yours differs.`);
