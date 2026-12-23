@@ -240,12 +240,15 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
   //    own benefit and take the survivor benefit at full retirement age (or the first widowed year, if later).
   //  - Otherwise they take it as early as allowed (from 60, and not before they stop working if that is under full retirement age).
   let survStart = null, survLock = 1;
+  // SSA's RIB-LIM: if the deceased claimed early, the survivor check is based on their full benefit, limited to the
+  // larger of what they were receiving and 82.5% of it.
+  const survivorCheck = (actual, full, lock) => (actual < full ? Math.min(full * lock, Math.max(actual, 0.825 * full)) : actual * lock);
   if (st) {
     const d = st.who, sv = 1 - d;
     const widowAge = P[sv].age + (st.age - P[d].age + 1);
     const base = (i, startAge) => pia[i] * 12 * claimFactor(i === d && st.age < startAge ? Math.max(SS.fra, Math.min(startAge, st.age)) : startAge);
     const early = Math.max(SURV_MIN_AGE, widowAge, Math.min(P[sv].retAge, SS.fra));
-    survStart = base(d, ssStart[d]) > base(sv, ssStart[sv]) ? Math.max(SS.fra, widowAge) : early;
+    survStart = survivorCheck(base(d, ssStart[d]), pia[d], 1) > base(sv, ssStart[sv]) ? Math.max(SS.fra, widowAge) : early;
     survLock = survivorFactor(survStart);
   }
 
@@ -381,7 +384,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       if (alive[i] && widowed) {
         // A surviving spouse is paid the larger of their own check (from their claim age) and the survivor check, whose reduction was locked when it started.
         const ownPaid = ages[i] >= ssStart[i] ? own[i] : 0;
-        const survPaid = !alive[1 - i] && ages[i] >= survStart ? own[1 - i] * survLock : 0;
+        const survPaid = !alive[1 - i] && ages[i] >= survStart ? survivorCheck(own[1 - i], pia[1 - i] * 12 * f, survLock) : 0;
         ssGross += Math.max(ownPaid, survPaid);
       } else if (alive[i] && ages[i] >= ssStart[i]) {
         ssGross += own[i];
@@ -418,8 +421,9 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const netWork = hhWages - outOfPay - fica;
 
     // ---- RMD floor
-    const rmdAges = ages.filter((a, i) => alive[i] && a >= rmdAge);
-    const rmdFloor = (bP > 0 && rmdAges.length) ? bP / ultDivisor(Math.max(...rmdAges)) : 0;
+    // Each person's required distribution comes from their own balance at their own age.
+    const rmdByPerson = P.map((p, i) => (alive[i] && preTaxByPerson[i] > 0 && ages[i] >= rmdAgeForBirthYear(BASE_YEAR - p.age) ? preTaxByPerson[i] / ultDivisor(ages[i]) : 0));
+    const rmdFloor = rmdByPerson.reduce((s, v) => s + v, 0);
 
     // ---- spending need (only once someone has retired)
     let need = 0, health = 0, irmaa = 0, irmaaCount = 0;
@@ -452,6 +456,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     // Roth money that comes out free: everything from 59½, contributions only before that.
     const freeRothByPerson = P.map((p, i) => (ages[i] >= 59.5 ? rothByPerson[i] : Math.min(rothByPerson[i], rothBasisByPerson[i])));
     const freeR = freeRothByPerson.reduce((s, v) => s + v, 0);
+    // Withdrawals come out at the start of the year, so dividends and interest are earned on what's left.
     const dividends = bX * divRate;
     const interest = bX * intRate;
     const gainFrac = bX > 0 ? Math.max(0, 1 - basis / bX) : 0;
@@ -465,7 +470,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const rmdTaken = Math.min(bP, rmdFloor);
       const base = Math.max(0, workOrd + pensionGross + rmdTaken) + interest;
       const avail = bP - rmdTaken;
-      const ordAt = (w) => federalTax({ ordinary: base + w, ltcg: 0, interest, ssGross, joint: jointY, f, year, nSeniors }).ordTaxable;
+      const ordAt = (w) => federalTax({ ordinary: base + w, ltcg: dividends, interest, ssGross, joint: jointY, f, year, nSeniors }).ordTaxable;
       if (ordAt(0) < ceil) {
         if (ordAt(avail) <= ceil) {
           pfillRoom = avail;
@@ -502,8 +507,9 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       return { wP, wR, wX };
     };
     const taxFor = (a, withYield = true) => {
-      const gains = a.wX * gainFrac + (withYield ? dividends : 0); // qualified dividends are taxed like realized gains
-      const int = withYield ? interest : 0; // interest is ordinary income
+      const left = bX > 0 ? Math.max(0, 1 - a.wX / bX) : 0;
+      const gains = a.wX * gainFrac + (withYield ? dividends * left : 0); // qualified dividends are taxed like realized gains
+      const int = withYield ? interest * left : 0; // interest is ordinary income
       const rothEarn = Math.max(0, a.wR - freeR);
       const ordinary = Math.max(0, workOrd + pensionGross + a.wP + rothEarn) + int;
       const r = federalTax({ ordinary, ltcg: gains, interest: int, ssGross, joint: jointY, f, year, nSeniors });
@@ -526,26 +532,36 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       }
       const penaltyBase = Math.max(0, a.wP - Math.max(rmdFloor, penaltyFreeP));
       const pen = 0.10 * (penaltyBase + rothEarn);
-      return { total: r.fed + state + pen, fed: r.fed, state, pen, taxableSS: r.taxableSS, marginal: r.marginal, gains, niit: r.niit, agi: r.agi };
+      return { total: r.fed + state + pen, ordTaxable: r.ordTaxable, fed: r.fed, state, pen, taxableSS: r.taxableSS, marginal: r.marginal, gains, niit: r.niit, agi: r.agi };
     };
 
     let W = 0, a = { wP: 0, wR: 0, wX: 0 }, tx = null, shortfall = 0, surplus = 0;
     if (anyRet) {
       const cashFor = (w) => { const al = alloc(w); const x = taxFor(al); return netWork + ssGross + pensionGross + al.wP + al.wR + al.wX - x.total; };
       const maxW = bP + bR + bX;
-      if (cashFor(maxW) < need) { W = maxW; shortfall = need - cashFor(maxW); }
-      else W = solveUp((w) => cashFor(w) - need, Math.min(maxW, rmdFloor), maxW, 0.5);
-      a = alloc(W); tx = taxFor(a);
+      const solveDraw = () => {
+        const run = () => {
+          shortfall = 0;
+          if (cashFor(maxW) < need) { W = maxW; shortfall = need - cashFor(maxW); }
+          else W = solveUp((w) => cashFor(w) - need, Math.min(maxW, rmdFloor), maxW, 0.5);
+          a = alloc(W); tx = taxFor(a);
+        };
+        run();
+        // Gains realized by the sales themselves can shrink the 22% room (senior deduction, taxable Social Security),
+        // so trim the pre-tax fill and solve again until the bracket holds.
+        for (let k = 0; k < 4 && pfillRoom > 0 && tx.ordTaxable > top22(jointY, f) + 1; k++) {
+          pfillRoom = Math.max(0, Math.min(pfillRoom, a.wP - rmdFloor) - (tx.ordTaxable - top22(jointY, f)));
+          run();
+        }
+      };
+      solveDraw();
       // Already retired at the start: no tax return from two years ago is modeled, so take this year's income
       // (deflated two years) as the lookback and solve again.
       if (t < 2 && firstRetT === 0 && irmaaCount > 0) {
         const est = irmaaMonthly(tx.agi / Math.pow(1 + infl, 2), jointY, f) * 12 * f * Math.pow(1 + hp, t) * irmaaCount;
         if (Math.abs(est - irmaa) > 0.5) {
           need += est - irmaa; health += est - irmaa; irmaa = est;
-          shortfall = 0;
-          if (cashFor(maxW) < need) { W = maxW; shortfall = need - cashFor(maxW); }
-          else W = solveUp((w) => cashFor(w) - need, Math.min(maxW, rmdFloor), maxW, 0.5);
-          a = alloc(W); tx = taxFor(a);
+          solveDraw();
         }
       }
       const cash = netWork + ssGross + pensionGross + a.wP + a.wR + a.wX - tx.total;
@@ -575,14 +591,18 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     }
     // Assume penalty-free pre-tax assets are drawn first within the pooled pre-tax withdrawal.
     let remainingP = a.wP;
-    for (let i = 0; i < P.length && remainingP > 0; i++) {
-      const free = Math.min(preTaxByPerson[i], freePByPerson[i]);
-      const take = Math.min(remainingP, free);
+    const takePreTax = (i, take) => {
       preTaxByPerson[i] -= take;
       const fromInherited = Math.min(inheritedByPerson[i], take);
       inheritedByPerson[i] -= fromInherited;
       rule55ByPerson[i] = Math.max(0, rule55ByPerson[i] - (take - fromInherited));
       remainingP -= take;
+    };
+    for (let i = 0; i < P.length && remainingP > 0; i++) takePreTax(i, Math.min(remainingP, rmdByPerson[i]));
+    for (let i = 0; i < P.length && remainingP > 0; i++) {
+      const free = Math.min(preTaxByPerson[i], freePByPerson[i]);
+      const take = Math.min(remainingP, free);
+      takePreTax(i, take);
     }
     for (let i = 0; i < P.length && remainingP > 0; i++) {
       const stillFree = alive[i] && ages[i] >= 59.5 ? preTaxByPerson[i]

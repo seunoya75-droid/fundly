@@ -165,7 +165,7 @@ T("smart withdrawal 22% bracket room reflects 65+ extra standard and senior dedu
   const r62 = E.simulate(mk(62)).rows[0];
   const r66 = E.simulate(mk(66)).rows[0];
   const tax66 = E.federalTax({ ordinary: r66.wP, ltcg: 0, ssGross: 0, joint: false, f: 1, year: E.BASE_YEAR, nSeniors: 1 });
-  return r66.wP > r62.wP + 4000 && tax66.marginal <= 0.22;
+  return r66.wP > r62.wP + 1500 && tax66.marginal <= 0.22; // the age 65+ deduction; the senior deduction is phased out by the gains here
 })());
 
 T("terminal row has finite numeric flow defaults (never undefined/NaN)", (() => {
@@ -437,4 +437,26 @@ T("PA age test is per person: a younger working spouse does not tax the older sp
   const r = E.simulate(E.sanitizePlan({ hh: 2, spend: 90000, retState: "PA", stateTax: 0, intYield: 0, divYield: 0,
     people: [solo({ age: 65, preTax: 900000 }), solo({ age: 50, retAge: 65, income: 60000 })] }));
   return r.rows[0].wP > 0 && approx(r.rows[0].stateTax, 0.031 * 60000, 1);
+})());
+T("dividends and interest are taxed on what is still invested after the year's withdrawal", (() => {
+  const run = (y) => E.simulate(E.sanitizePlan({ hh: 1, spend: 170000, divYield: y, intYield: y, gainPct: 0,
+    people: [solo({ age: 70, retAge: 70, taxable: 100000, pension: 6000 })] })).rows[0];
+  const w = run(2); // everything is withdrawn, so there is nothing left to pay a dividend
+  return w.wX > 99999 && approx(w.tax, run(0).tax, 1);
+})());
+T("'Pre-tax first (to 22%)' counts dividends, so it doesn't spill into 24% while Roth is left", (() => {
+  const r = E.simulate(E.sanitizePlan({ hh: 1, spend: 160000, order: "smart",
+    people: [solo({ age: 67, retAge: 67, preTax: 2000000, taxable: 1500000, roth: 500000, ssPia: 3000, claimAge: 67 })] }));
+  const w = r.rows[0];
+  return w.marginal <= 0.22 + 1e-9;
+})());
+T("survivor of an early claimer gets at least 82.5% of the deceased's full benefit (SSA RIB-LIM)", (() => {
+  const r = E.simulate(E.sanitizePlan({ hh: 2, spend: 40000, infl: 0, stress: { who: 0, age: 70 },
+    people: [solo({ age: 66, retAge: 66, ssPia: 3000, claimAge: 62, preTax: 500000 }), solo({ age: 66, retAge: 66, ssPia: 0, preTax: 500000 })] }));
+  return approx(r.rows.find((w) => w.widowed).ss, 0.825 * 3000 * 12, 2);
+})());
+T("each spouse's required distribution uses their own age and balance", (() => {
+  const r = E.simulate(E.sanitizePlan({ hh: 2, spend: 10000, order: "conv",
+    people: [solo({ age: 76, retAge: 65, preTax: 100000 }), solo({ age: 66, retAge: 65, preTax: 1000000 })] }));
+  return approx(r.rows[0].rmd, 100000 / E.ultDivisor(76), 1); // the 66-year-old owes nothing yet
 })());

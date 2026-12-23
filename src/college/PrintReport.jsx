@@ -1,5 +1,6 @@
 import React from "react";
 import { F, P_COLORS, P_DASH, P_GOLD, P_INK, P_RULE, P_SUB, P_TINT, fmt, niceTicks } from "../ui.jsx";
+import { chartPeak } from "../collegeMath.js";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 export const PrintReport = React.memo(function PrintReport({ goalPct, computed, merged, qr, totalWealth, totalPrincipal, totalInterest, rate, fee = 0, inflation, rr,
@@ -11,7 +12,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
   const totalStart = computed.reduce((a, c) => a + c.start, 0);
   const th = { textAlign: "right", fontWeight: 600, fontSize: "7.5pt", color: P_SUB, padding: "5px 6px", borderBottom: `1.5px solid ${P_INK}`, textTransform: "uppercase", letterSpacing: ".04em", whiteSpace: "nowrap" };
   const td = { textAlign: "right", padding: "6px 6px", borderBottom: `1px solid ${P_RULE}`, fontFamily: mono, fontSize: "8.5pt", whiteSpace: "nowrap" };
-  const yMax = Math.max(1, ...computed.map((c) => c.end.balance));
+  const yMax = chartPeak(computed.map((c) => c.series), false);
   const ticks = niceTicks(yMax);
   const tickTop = ticks.length ? ticks[ticks.length - 1] : yMax;
   const money = (n) => fmt(n);
