@@ -396,16 +396,28 @@ const adjust = (code, people, o = {}) => stateRetirementAdjustment(code, { joint
 
 test("State exclusions respect the age test and the per-person limit", () => {
   near(adjust("GA", [who(63, { draw: 50000 })]).exclude, 35000);
-  near(adjust("GA", [who(70, { draw: 50000 })], { investment: 30000 }).exclude, 65000);
+  near(adjust("GA", [who(70, { draw: 50000 })], { investment: 30000 }).exclude, 70000);
   near(adjust("GA", [who(55, { draw: 50000 })], { investment: 30000 }).exclude, 0);
   near(adjust("NY", [who(59, { draw: 50000 })]).exclude, 0);
   near(adjust("NY", [who(65, { draw: 50000 }), who(65, { pension: 5000 })]).exclude, 25000);
   near(adjust("KY", [who(50, { draw: 50000 })]).exclude, 31110);
-  near(adjust("ME", [who(70, { draw: 60000, ss: 20000 })]).exclude, 48216 - 20000);
+  near(adjust("ME", [who(70, { draw: 60000, ss: 20000 })]).exclude, 49824 - 20000);
   near(adjust("NJ", [who(65, { draw: 80000 })], { agi: 90000 }).exclude, 75000);
   near(adjust("NJ", [who(65, { draw: 80000 })], { agi: 160000 }).exclude, 0);
   near(adjust("VA", [who(66, { draw: 80000 })], { agi: 55000 }).exclude, 7000);
   near(adjust("CA", [who(70, { draw: 80000 })]).exclude, 0);
+});
+test("South Carolina and West Virginia senior deductions", () => {
+  // SC: $15,000 per person from 65 against any income, $3,000 of own retirement income before that
+  near(adjust("SC", [who(70, { draw: 50000 })]).exclude, 15000);
+  near(adjust("SC", [who(70, { draw: 4000 })], { investment: 20000 }).exclude, 15000);
+  near(adjust("SC", [who(60, { draw: 50000 })], { investment: 20000 }).exclude, 3000);
+  near(adjust("SC", [who(70), who(60, { draw: 50000 })]).exclude, 3000 + 15000);
+  near(adjust("SC", [who(70, { draw: 2000 }), who(60)]).exclude, 2000);
+  // WV: the $8,000 shrinks by the Social Security already left out of state income
+  near(adjust("WV", [who(70, { draw: 50000 })]).exclude, 8000);
+  near(adjust("WV", [who(70, { draw: 50000, ss: 30000 })], { ssGross: 30000, taxableSS: 5000 }).exclude, 3000);
+  near(adjust("WV", [who(70, { draw: 50000, ss: 30000 })], { ssGross: 30000, taxableSS: 25500 }).exclude, 0);
 });
 test("State Social Security rules: exempt under the limit, taxed over it", () => {
   const p = [who(70, { ss: 30000 })];
@@ -413,8 +425,8 @@ test("State Social Security rules: exempt under the limit, taxed over it", () =>
   near(ss("CT", 70000), 0); near(ss("CT", 120000), 7500);
   near(ss("NM", 90000), 0); near(ss("NM", 120000), 25500);
   near(ss("MN", 80000), 0); near(ss("MN", 94410), 25500 * 0.2); near(ss("MN", 200000), 25500);
-  near(ss("RI", 90000), 0); near(ss("RI", 90000, 64), 25500);
-  near(ss("VT", 45000), 0); near(ss("VT", 55000), 25500 * 0.5);
+  near(ss("RI", 90000), 0); near(ss("RI", 90000, 64), 0); near(ss("RI", 120000), 25500);
+  near(ss("VT", 55000), 0); near(ss("VT", 60000), 25500 * 0.5); near(ss("VT", 65000), 25500);
   near(ss("UT", 54000), 0); near(ss("UT", 64000), 0.025 * 10000 / 0.04);
   near(ss("CO", 200000), 0); // deductible from 65
   near(adjust("MT", p, { ssGross: 30000, taxableSS: 25500 }).ss, 25500);
