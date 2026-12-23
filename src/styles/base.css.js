@@ -65,7 +65,7 @@ export function buildBaseCss(C, F, print) {
           html, body { background: #fff !important; }
           .screen-view, .no-print { display: none !important; }
           .app-root { background: #fff !important; background-image: none !important; padding: 0 !important; min-height: 0 !important; }
-          .print-report { display: block !important; padding: 8mm; box-sizing: border-box; }
+          .print-report { display: block !important; padding: 7mm 8mm; box-sizing: border-box; }
         }
         .print-report { display: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .mobile-only { display: none; }
