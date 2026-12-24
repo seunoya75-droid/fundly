@@ -51,6 +51,10 @@ export const planDefaults = () => ({
   survivorSpend: 75,   // spending after a death, as % of the couple's spending
 });
 
+// Preset rates that a later table update changed. A shared link still carrying one means "use the state's brackets",
+// not a typed rate.
+const OLD_PRESETS = { CA: 2.7 };
+
 export function sanitizePlan(o) {
   const d = planDefaults();
   const hh = o && Number(o.hh) === 2 ? 2 : 1;
@@ -102,7 +106,7 @@ export function sanitizePlan(o) {
     infl: num(o?.infl, 0, 20, d.infl), wage: num(o?.wage, -5, 20, d.wage),
     vol: num(o?.vol, 0, 40, d.vol), planTo: Math.round(num(o?.planTo, 70, 110, d.planTo)),
     drift: num(o?.drift, -5, 5, d.drift), healthPremium: num(o?.healthPremium, 0, 10, d.healthPremium),
-    stateTax: num(o?.stateTax, 0, 15, d.stateTax),
+    stateTax: ((v, k) => (k && OLD_PRESETS[k] === v ? retirementStateInfo(k).ratePct : v))(num(o?.stateTax, 0, 15, d.stateTax), String(o?.retState || "").toUpperCase()),
     retState: (() => {
       const k = typeof o?.retState === "string" ? o.retState.toUpperCase() : "";
       return Object.prototype.hasOwnProperty.call(STATE_TAX, k) ? k : "";

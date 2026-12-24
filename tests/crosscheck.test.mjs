@@ -353,8 +353,8 @@ test("Dividends in taxable accounts are taxed while working and reduce the balan
   assert.ok(taxed < free);
 });
 test("State presets are effective rates: California on $60,000 is well under its 9.3% bracket", () => {
-  // taxable 60,000 − 5,540 = 54,460; bracket tax 1,801.99 − 153 credit = 1,648.99 → 2.7%
-  assert.equal(effectiveStateRate("CA"), 2.7);
+  // FTB 2026: taxable 60,000 − 5,900 = 54,100; bracket tax 1,731 − 158 credit = 1,573 → 2.6%
+  assert.equal(effectiveStateRate("CA"), 2.6);
   assert.equal(effectiveStateRate("PA"), 3.1);
   assert.equal(effectiveStateRate("TX"), 0);
 });
@@ -516,4 +516,8 @@ test("Connecticut steps, Delaware eligible income and the indexed Montana senior
   near(ex("DE", [who(55, { pension: 9000, draw: 9000 })], { investment: 20000 }), 2000);
   near(ex("DE", [who(65, { draw: 30000 }), who(63, {})], { joint: true, investment: 4000 }), 16500);
   near(ex("MT", [who(66)], { f: 1.1 }), 5660 * 1.1);
+});
+test("A link saved with California's old preset still uses the brackets", () => {
+  const p = E.sanitizePlan({ ...E.planDefaults(), retState: "CA", stateTax: 2.7 });
+  assert.equal(p.stateTax, retirementStateInfo("CA").ratePct);
 });

@@ -338,7 +338,7 @@ T("retirementStateInfo covers all 50 states + DC (no-tax, retirement-exempt, CA/
   const tpl = E.stripRetirementTemplate(clean);
   return RETIREMENT_STATES.length === 51
     && RETIREMENT_STATES.every((s) => s.ratePct >= 0 && s.ratePct <= 10)
-    && ca.ratePct === 2.7 && ca.communityProp
+    && ca.ratePct === 2.6 && ca.communityProp
     && hi.ratePct === 5 && ky.ratePct === 3.3 && nc.ratePct === 3.1
     && tx.ratePct === 0 && tx.noIncomeTax && tx.communityProp
     && il.ratePct === 0 && il.retExempt && il.wageRatePct === 4.7

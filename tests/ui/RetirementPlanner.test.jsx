@@ -420,7 +420,7 @@ describe("Retirement planner smoke", () => {
     expect(screen.getByText("state brackets")).toBeInTheDocument();
     expect(screen.getByText(/Social Security is deductible from 65/i)).toBeInTheDocument();
 
-    // California -> 2.7% + Community prop., then manually override to 6% in Assumptions
+    // California -> 2.6% + Community prop., then manually override to 6% in Assumptions
     fireEvent.change(stateSel, { target: { value: "CA" } });
     expect(screen.getByText("state brackets")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Community prop." })).toHaveAttribute("aria-checked", "true");
