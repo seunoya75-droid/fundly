@@ -553,7 +553,9 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         // Where there's an age test, it applies to each person's own pension and share of the withdrawals.
         const young = (i) => alive[i] && !!stateInfo.retExemptAge && ages[i] < stateInfo.retExemptAge;
         const notExempt = P.reduce((s, _, i) => (young(i) ? s + pensionByPerson[i] + drawOf(i) : s), 0);
-        state = stateOn(Math.max(0, workOrd + gains) + int + notExempt);
+        // Pennsylvania taxes pay before 401(k) and IRA contributions come out.
+        const addBack = stateInfo.code === "PA" ? defPreTotal + tradIRA : 0;
+        state = stateOn(Math.max(0, workOrd + gains) + addBack + int + notExempt);
       } else if (stateInfo && !customStateRate) {
         // The state's own exclusions and Social Security rule.
         const adj = stateRetirementAdjustment(stateInfo.code, {
@@ -566,6 +568,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         state = stateRate * (ordinary + gains); // your own rate: everything but Social Security
       }
       const penaltyBase = Math.max(0, a.wP - Math.max(rmdFloor, penaltyFreeP));
+      // California adds its own 2.5% on the same early withdrawals (FTB 3805P).
+      if (stateInfo?.code === "CA" && !customStateRate) state += 0.025 * (penaltyBase + rothEarn);
       const pen = 0.10 * (penaltyBase + rothEarn);
       return { total: r.fed + state + pen, ordTaxable: r.ordTaxable, fed: r.fed, state, pen, taxableSS: r.taxableSS, marginal: r.marginal, gains, niit: r.niit, agi: r.agi };
     };

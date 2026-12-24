@@ -1,6 +1,6 @@
 // Cross-check: results compared with independent arithmetic and published figures, not with the engine's own code.
 // Each case states where its expected value comes from; docs/validation/2026-12-09-crosscheck.md lists them.
-import { effectiveStateRate } from "../src/stateBrackets.js";
+import { effectiveStateRate, stateIncomeTax } from "../src/stateBrackets.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../src/retireEngine.js";
@@ -520,4 +520,12 @@ test("Connecticut steps, Delaware eligible income and the indexed Montana senior
 test("A link saved with California's old preset still uses the brackets", () => {
   const p = E.sanitizePlan({ ...E.planDefaults(), retState: "CA", stateTax: 2.7 });
   assert.equal(p.stateTax, retirementStateInfo("CA").ratePct);
+});
+test("California adds 2.5% on early withdrawals, and Pennsylvania taxes pay before 401(k) deferrals", () => {
+  const d = E.planDefaults(), solo = (code, person) => E.simulate(E.sanitizePlan({ ...d, retState: code, stateTax: retirementStateInfo(code).ratePct,
+    intYield: 0, divYield: 0, people: [{ ...d.people[0], roth: 0, taxable: 0, pension: 0, ssMode: "manual", ssPia: 0, ...person }] })).rows[0];
+  const ca = solo("CA", { age: 50, retAge: 50, preTax: 1e6 });
+  near(ca.stateTax, stateIncomeTax("CA", ca.wP, { joint: false, f: 1 }) + 0.025 * ca.wP, 1e-6);
+  const pa = solo("PA", { age: 40, retAge: 60, income: 100000, defPct: 10, matchPct: 0, otherMo: 0 });
+  near(pa.stateTax, 3070, 1e-6);
 });
