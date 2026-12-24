@@ -121,6 +121,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-parts-30{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
 .u-retirement-parts-31{font-family:${F.sans};font-size:14px;color:${C.ink};font-weight:600}
 .u-retirement-parts-32{font-family:${F.mono};font-size:14px;font-weight:600}
+.u-retirement-parts-34{font-family:${F.sans};font-size:12px;font-weight:500;color:${C.sub};margin-left:6px}
 .u-retirement-parts-33{font-family:${F.sans};font-size:12px;color:${C.sub};margin-top:3px;line-height:1.5}
 
 /* retirement/sections/AboutSection.jsx */
@@ -239,13 +240,10 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-ResultCard-12{margin-top:12px}
 .u-retirement-sections-ResultCard-13{display:flex;justify-content:space-between;align-items:baseline;font-family:${F.sans};font-size:12.5px;color:${C.sub};margin-bottom:6px;gap:4px 8px;flex-wrap:wrap}
 .u-retirement-sections-ResultCard-14{font-family:${F.mono}}
-.u-retirement-sections-ResultCard-15{background:transparent;border:none;padding:0;color:${C.goldInk};font-family:${F.sans};font-size:12px;text-decoration:underline}
 .u-retirement-sections-ResultCard-16{position:relative;transition:opacity .2s}
 .u-retirement-sections-ResultCard-17{height:6px;background:${C.bg};border:1px solid ${C.panelEdge};border-radius:999px;overflow:hidden}
 .u-retirement-sections-ResultCard-18{height:100%;border-radius:999px;transition:width .3s}
 .u-retirement-sections-ResultCard-19{position:absolute;top:-3px;width:2px;height:14px;margin-left:-1px;background:${C.ink};opacity:0.55;border-radius:1px}
-.u-retirement-sections-ResultCard-20{margin-top:9px;font-family:${F.sans};font-size:12.5px;color:${C.sub}}
-.u-retirement-sections-ResultCard-21{background:transparent;border:none;padding:0;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12.5px;text-decoration:underline}
 .u-retirement-sections-ResultCard-22{margin:14px 10px 2px;padding:12px 0 2px;border-top:1px solid ${C.panelEdge};display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
 .u-retirement-sections-ResultCard-23{color:${C.goldInk};font-size:10px;line-height:2;align-self:flex-start;flex-shrink:0}
 .u-retirement-sections-ResultCard-24{margin:0;font-size:13.5px;color:${C.ink};line-height:1.5;flex:1 1 220px;min-width:0}

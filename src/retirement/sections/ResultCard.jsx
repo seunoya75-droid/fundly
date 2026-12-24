@@ -4,7 +4,7 @@ import { MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR } from "../../retireEngine.js";
 import { Area, Bar, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
 
-export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, infl, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, pin, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPin, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
+export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
   const chartSub = view === "balance"
     ? "Projected savings by account type at a steady average return. Hover or drag to inspect any age."
     : view === "income"
@@ -47,12 +47,6 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                 <div className="u-retirement-sections-ResultCard-12">
                   <div className="u-retirement-sections-ResultCard-13">
                     <span><span className="hide-narrow">Chance money lasts</span><span className="show-narrow">Chance it lasts</span> <strong className="u-retirement-sections-ResultCard-14" style={{ color: verdict.color }}>{succLabel}</strong> · target {BAR_PCT}%+{mcStale && succ != null ? <span className="u-retirement-sections-ResultCard-27"> · updating…</span> : null}</span>
-                    {!pin && (
-                      <button className="no-print tap-inline u-retirement-sections-ResultCard-15" onClick={() => setPin({ total: fr.total, t: fr.t, succ, sustain })} disabled={succ == null || mcStale}
-                        style={{ cursor: succ == null || mcStale ? "default" : "pointer" }}>
-                        Pin to compare
-                      </button>
-                    )}
                   </div>
                   <div className="u-retirement-sections-ResultCard-16" style={{ opacity: mcStale ? 0.6 : 1 }}
                     role="img" aria-label={succ == null ? "Chance money lasts: checking" : `Chance money lasts ${succLabel}; ${BAR_PCT}% or higher is on track.`}>
@@ -62,23 +56,6 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                     <span aria-hidden="true" className="u-retirement-sections-ResultCard-19" style={{ left: `${BAR_PCT}%` }} />
                   </div>
                 </div>
-                {pin && (() => {
-                  const dv = heroValue - pin.total * dfl(pin.t);
-                  const dOdds = succ != null && pin.succ != null ? Math.round(succ * 100) - Math.round(pin.succ * 100) : null;
-                  const dSpend = lensSpend(sustain) - (real ? pin.sustain : pin.sustain * Math.pow(1 + infl, pin.t)); // each in its own first-retirement-year dollars
-                  const sign = (x, f) => (Math.round(x) === 0 ? "no change" : `${x > 0 ? "+" : "−"}${f(Math.abs(x))}`);
-                  const col = (x) => (Math.round(x) === 0 ? C.sub : x > 0 ? C.jadeInk : C.roseInk);
-                  return (
-                    <div className="no-print u-retirement-sections-ResultCard-20" >
-                      <span role="status">
-                        vs pinned plan: <strong className="u-retirement-sections-ResultCard-14" style={{ color: col(dv) }}>{sign(dv, fmt)}</strong> {retired ? (atToday ? "saved" : "at retirement") : "at the end"}
-                        {dOdds != null && <> · <strong className="u-retirement-sections-ResultCard-14" style={{ color: col(dOdds) }}>{sign(dOdds, (x) => `${x} pts`)}</strong> chance</>}
-                        {" "}· supports <strong className="u-retirement-sections-ResultCard-14" style={{ color: col(dSpend) }}>{sign(dSpend, fmt)}</strong>/yr
-                        {" "}<button className="tap-inline u-retirement-sections-ResultCard-21" onClick={() => setPin(null)} >clear</button>
-                      </span>
-                    </div>
-                  );
-                })()}
               </div>
 
               <p id="retire-chart-summary" className="sr-only">{chartSummary}</p>
