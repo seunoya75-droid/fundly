@@ -519,6 +519,22 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       }
       return { wP, wR, wX };
     };
+    // Whose pre-tax money a household withdrawal comes from: required distributions, then penalty-free money, then
+    // the rest, each shared in proportion. State tax and the balances both use this split.
+    const splitPreTax = (w) => {
+      let left = w;
+      const take = rmdByPerson.map((v) => { const x = Math.max(0, Math.min(left, v)); left -= x; return x; });
+      const share = (room) => {
+        const total = room.reduce((s, v) => s + v, 0);
+        if (total <= 0 || left <= 0) return;
+        const k = Math.min(1, left / total);
+        room.forEach((v, i) => { take[i] += v * k; });
+        left -= total * k;
+      };
+      share(P.map((_, i) => Math.max(0, Math.min(preTaxByPerson[i] - take[i], freePByPerson[i]))));
+      share(P.map((_, i) => Math.max(0, preTaxByPerson[i] - take[i])));
+      return take;
+    };
     const taxFor = (a, withYield = true) => {
       const left = bX > 0 ? Math.max(0, 1 - a.wX / bX) : 0;
       const gains = a.wX * gainFrac + (withYield ? dividends * left : 0); // qualified dividends are taxed like realized gains
@@ -526,18 +542,19 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const rothEarn = Math.max(0, a.wR - freeR);
       const ordinary = Math.max(0, workOrd + pensionGross + a.wP + rothEarn) + int;
       const r = federalTax({ ordinary, ltcg: gains, interest: int, ssGross, joint: jointY, f, year, nSeniors });
+      const from = splitPreTax(a.wP);
+      const drawOf = (i) => from[i] + (bP > 0 ? rothEarn * preTaxByPerson[i] / bP : 0);
       let state;
       if (stateInfo?.retExempt && !customStateRate) {
         // Where there's an age test, it applies to each person's own pension and share of the withdrawals.
         const young = (i) => alive[i] && !!stateInfo.retExemptAge && ages[i] < stateInfo.retExemptAge;
-        const notExempt = P.reduce((s, _, i) => (young(i) ? s + pensionByPerson[i] + (bP > 0 ? (a.wP + rothEarn) * preTaxByPerson[i] / bP : 0) : s), 0);
+        const notExempt = P.reduce((s, _, i) => (young(i) ? s + pensionByPerson[i] + drawOf(i) : s), 0);
         state = stateOn(Math.max(0, workOrd + gains) + int + notExempt);
       } else if (stateInfo && !customStateRate) {
-        // The state's own exclusions and Social Security rule. Pre-tax withdrawals are split by who holds the balance.
-        const drawn = a.wP + rothEarn;
+        // The state's own exclusions and Social Security rule.
         const adj = stateRetirementAdjustment(stateInfo.code, {
           joint: jointY, f, rate: (STATE_BRACKETS[stateInfo.code]?.brackets[0][0] ?? 0) / 100, investment: gains + int, agi: r.agi, taxableSS: r.taxableSS, ssGross,
-          people: P.map((p, i) => (alive[i] ? { age: ages[i], ss: ssByPerson[i], pension: pensionByPerson[i], draw: bP > 0 ? drawn * preTaxByPerson[i] / bP : 0,
+          people: P.map((p, i) => (alive[i] ? { age: ages[i], ss: ssByPerson[i], pension: pensionByPerson[i], draw: drawOf(i),
             empShare: preTaxByPerson[i] > 0 ? Math.min(1, empByPerson[i] / preTaxByPerson[i]) : 0 } : null)),
         });
         state = stateOn(ordinary + gains - adj.exclude + adj.ss);
@@ -603,28 +620,13 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       bXJ *= keep; basJ *= keep;
       for (let i = 0; i < bXInd.length; i++) { bXInd[i] *= keep; basInd[i] *= keep; }
     }
-    // Assume penalty-free pre-tax assets are drawn first within the pooled pre-tax withdrawal.
-    let remainingP = a.wP;
     const preBefore = preTaxByPerson.slice();
-    const takePreTax = (i, take) => {
+    splitPreTax(a.wP).forEach((take, i) => {
       preTaxByPerson[i] -= take;
       const fromInherited = Math.min(inheritedByPerson[i], take);
       inheritedByPerson[i] -= fromInherited;
       rule55ByPerson[i] = Math.max(0, rule55ByPerson[i] - (take - fromInherited));
-      remainingP -= take;
-    };
-    for (let i = 0; i < P.length && remainingP > 0; i++) takePreTax(i, Math.min(remainingP, rmdByPerson[i]));
-    for (let i = 0; i < P.length && remainingP > 0; i++) {
-      const free = Math.min(preTaxByPerson[i], freePByPerson[i]);
-      const take = Math.min(remainingP, free);
-      takePreTax(i, take);
-    }
-    for (let i = 0; i < P.length && remainingP > 0; i++) {
-      const stillFree = alive[i] && ages[i] >= 59.5 ? preTaxByPerson[i]
-        : alive[i] ? inheritedByPerson[i] + (!working[i] && P[i].retAge >= 55 ? rule55ByPerson[i] : 0) : 0;
-      const take = Math.min(remainingP, Math.max(0, preTaxByPerson[i] - stillFree));
-      preTaxByPerson[i] -= take; remainingP -= take;
-    }
+    });
     // Withdrawals take employer and own money in proportion.
     for (let i = 0; i < P.length; i++) if (preBefore[i] > 0) empByPerson[i] *= Math.max(0, preTaxByPerson[i]) / preBefore[i];
     bP -= a.wP;

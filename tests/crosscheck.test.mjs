@@ -481,6 +481,13 @@ test("Retiring next year still pays the Medicare surcharge on last year's pay", 
   assert.ok(rows[1].irmaa > 1000);
 });
 
+test("Withdrawals are taxed as coming from the spouse who can take them without penalty", () => {
+  const d = E.planDefaults(), p = { ...d.people[0], roth: 0, taxable: 0, pension: 0, ssMode: "manual", ssPia: 0 };
+  const rows = E.simulate(E.sanitizePlan({ ...d, hh: 2, retState: "PA", stateTax: retirementStateInfo("PA").ratePct, intYield: 0, divYield: 0, spend: 50000, people: [
+    { ...p, age: 65, retAge: 65, preTax: 2000000 }, { ...p, age: 50, retAge: 50, preTax: 2000000 }] })).rows;
+  assert.ok(rows[0].wP > 0 && rows[0].stateTax < 1);
+});
+
 test("Colorado 55-64: Social Security and withdrawals share one $20,000 limit", () => {
   const a = stateRetirementAdjustment("CO", { joint: false, f: 1, rate: 0.044, investment: 0, agi: 100000, taxableSS: 15000, ssGross: 20000, people: [{ age: 62, ss: 20000, pension: 0, draw: 20000 }, null] });
   assert.equal(a.exclude - a.ss, 5000); // plus the $15,000 of Social Security left out = $20,000 in total
