@@ -62,6 +62,11 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                       ? stateSummaryNote(retStateInfo, plan.hh === 2, plan.stateTax)
                       : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Select a state above to use its 2026 brackets and main retirement rules."}
                   </div>
+                  {retStateInfo && Math.abs(plan.stateTax - retStateInfo.ratePct) > 0.005 && (
+                    <button type="button" className="tap u-retirement-sections-PersonCard-7" onClick={() => setPl({ stateTax: retStateInfo.ratePct })}>
+                      Use {retStateInfo.name}’s rules again →
+                    </button>
+                  )}
                 </div>
                 <div>
                   <Field label="Gains in taxable accounts" value={plan.gainPct} onChange={(v) => setPl({ gainPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.steel} limits={[0, 100]} />

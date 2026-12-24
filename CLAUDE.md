@@ -121,7 +121,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   to 2 people, timeline ends when the younger person reaches the plan age. Tax-year constants are the
   announced **2027** figures (t=0 ↔ 2027) indexed at the plan's inflation. Includes employer contribution modes (`p.matchMode`: `"match"` default capped by actual 401(k) deferral `min(def, matchPct% of pay)` vs `"auto"` non-elective `% of pay`), SS (PIA bend points,
   claim factors, spousal excess, start never before retirement if claiming < 67 — capped at FRA 67 when the earnings test ends), pensions, healthcare,
-  RMDs (Uniform Lifetime Table; 73/75 by birth year; figured per person on their own pre-tax balance and age, and taken before other draws), 10% early-withdrawal penalty (Rule-of-55 approx.; a late spouse's pre-tax money passes to the survivor and stays penalty-free at any age; both `conv` and `smart` avoid pre-tax while `penaltyOn`),
+  RMDs (Uniform Lifetime Table; 73/75 by birth year; figured per person on their own pre-tax balance and age, and taken before other draws; past RMDs a couple’s withdrawal comes from penalty-free money first, shared in proportion, and state tax uses the same split), 10% early-withdrawal penalty (Rule-of-55 approx.; a late spouse's pre-tax money passes to the survivor and stays penalty-free at any age; both `conv` and `smart` avoid pre-tax while `penaltyOn`),
   federal tax with SS taxation + LTCG stacking + senior deduction (through 2028) + the 3.8% NIIT (on realized
   gains, dividends and interest; threshold not indexed), one state % (optionally prefilled from `plan.retState`, which
   also applies that state's retirement exclusion and Social Security rule from `src/stateRetirement.js`; a custom rate

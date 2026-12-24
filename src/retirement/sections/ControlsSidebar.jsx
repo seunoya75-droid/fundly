@@ -53,7 +53,7 @@ export function ControlsSidebar({ applyRetState, hh, indivTaxOpen, n, personCard
               ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "15px 16px 17px" }
               : { marginTop: 18, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
               <div className="u-retirement-sections-ControlsSidebar-14">Life in retirement</div>
-              <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $, household" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} />
+              <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $, household" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} max={50000000} />
               {totalIncome > 0 && (
                 <div role="group" aria-label="Lifestyle spending presets" className="u-retirement-sections-ControlsSidebar-15">
                   {SPEND_PRESETS.map((pr) => {
