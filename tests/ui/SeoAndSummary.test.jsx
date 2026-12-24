@@ -102,7 +102,7 @@ describe("SEO routes", () => {
     expect(legal).toContain("Cloudflare Web Analytics");
     expect(legal).toContain("fundly-theme");
     // no inline scripts (strict CSP); the only script is the shared theme file
-    expect(legal.match(/<script\b[^>]*>/gi)).toEqual(['<script src="/theme.js">']);
+    expect(legal.match(/<script\b[^>]*>/gi)).toEqual(['<script src="/theme.js?v=2">']);
     const legalMain = legal.match(/<main>([\s\S]*?)<\/main>/)?.[1] || "";
     expect(legalMain).not.toContain("—");
     expect(legalMain.replace(/&amp;/g, "&")).not.toContain(";");

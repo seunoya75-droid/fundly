@@ -72,7 +72,7 @@ describe("Design tokens: WCAG contrast & OKLCH tint hue-lock", () => {
       expect(src, `${label} matches LIGHT.goldInk`).toContain(LIGHT.goldInk);
       expect(src, `${label} matches LIGHT.jadeInk`).toContain(LIGHT.jadeInk);
     }
-    expect(seo).toContain('<script src="/theme.js"></script>');
+    expect(seo).toContain('<script src="/theme.js?v=2"></script>');
     expect(themeJs).toContain('localStorage.getItem("fundly-theme")');
     expect(legal).not.toMatch(/do not model investment fees,/i);
   });

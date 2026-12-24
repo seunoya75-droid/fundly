@@ -199,11 +199,11 @@ const hubHtml = `<!DOCTYPE html>
   <meta property="og:description" content="Compare 2026 state 529 tax deductions, tax credits, and annual limits across all 50 states and DC." />
   <meta property="og:url" content="${SITE}/529-tax-deduction/" />
   <meta property="og:image" content="${SITE}/og.png" />
-  <script src="/theme.js"></script>
+  <script src="/theme.js?v=2"></script>
   <style>
-    :root { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#895F12; --jade:#127159; }
-    :root[data-theme="dark"] { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --jade:#4FC2A3; }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --jade:#4FC2A3; } }
+    :root { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#895F12; --control:#85827A; --jade:#127159; }
+    :root[data-theme="dark"] { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --control:#5E6B7E; --jade:#4FC2A3; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --control:#5E6B7E; --jade:#4FC2A3; } }
     * { box-sizing: border-box; }
     body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,sans-serif; line-height:1.5; }
     /* Header and footer share the app's 1178px chrome edges; only the reading column is narrower. */
@@ -211,10 +211,13 @@ const hubHtml = `<!DOCTYPE html>
     main { max-width:980px; }
     .top { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px; flex-wrap:wrap; }
     .brand { color:var(--gold); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-weight:700; font-size:13px; text-decoration:none; letter-spacing:.06em; }
-    .nav { display:flex; flex-wrap:wrap; gap:10px 18px; }
+    .nav { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; }
     .nav a { color:var(--sub); text-decoration:none; font-size:13.5px; }
     .nav a:hover { color:var(--ink); }
-    .theme-btn { background:transparent; border:0; padding:0; color:var(--sub); font:inherit; font-size:13.5px; cursor:pointer; } .theme-btn:hover { color:var(--ink); } @media (pointer: coarse) { .theme-btn { min-height:44px; } }
+    .theme-btn { align-items:center; justify-content:center; flex-shrink:0; width:36px; height:36px; padding:0; border-radius:8px; border:1px solid var(--control); background:var(--panel); color:var(--ink); cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.05); transition:background .15s, border-color .15s, color .15s; }
+    .theme-btn:not([hidden]) { display:flex; }
+    @media (hover: hover) and (pointer: fine) { .theme-btn:hover { background:var(--bg); border-color:var(--gold); color:var(--gold); } }
+    @media (pointer: coarse) { .theme-btn { width:44px; height:44px; } }
     h1 { font-family:Georgia,serif; font-size:clamp(28px,4.5vw,42px); line-height:1.1; margin:0 0 12px; letter-spacing:-.02em; }
     .lead { color:var(--sub); font-size:15.5px; max-width:660px; margin:0 0 24px; }
     .card { background:var(--panel); border:1px solid var(--edge); border-radius:14px; overflow-x:auto; }
@@ -449,7 +452,7 @@ const aboutHtml = `<!DOCTYPE html>
         <a href="/#retirement">Retirement calculator</a>
         <a href="/529-tax-deduction/">529 state rules</a>
         <a href="/legal/">Terms &amp; Privacy</a>
-        <button type="button" class="theme-btn" data-theme-toggle data-icon hidden></button>
+        <button type="button" class="theme-btn" data-theme-toggle hidden></button>
       </nav>
     </header>
 
