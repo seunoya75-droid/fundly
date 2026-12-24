@@ -1,10 +1,15 @@
 import { useState, useEffect } from "react";
-import { C, F, Field, fmt } from "../../ui.jsx";
+import { C, Chevron, F, Field, fmt } from "../../ui.jsx";
+import { planDefaults } from "../../retireEngine.js";
 import { RETIREMENT_STATES } from "../../stateTax.js";
 import { stateSummaryNote } from "../stateNote.js";
 
 export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInfo, setPl }) {
   const fee = plan.fee || 0;
+  // The less-used settings start closed; the count says when one of them isn't the default (e.g. from a shared link).
+  const [advanced, setAdvanced] = useState(false);
+  const defaults = planDefaults();
+  const changed = ["fee", "vol", "gainPct", "rothBasisPct", "divYield", "intYield", "drift"].filter((k) => (plan[k] || 0) !== defaults[k]).length;
   // Legacy links can carry a spending drift. Keep its control on screen while it is being edited
   // (typing through 0 must not unmount it); only Reset hides it.
   const [showDrift, setShowDrift] = useState(plan.drift !== 0);
@@ -23,25 +28,12 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
 
                 </div>
                 <div>
-                  <Field label="Investment fees (expense ratio)" value={fee} onChange={(v) => setPl({ fee: v })} min={0} max={2} step={0.05} suffix="% / yr" accent={C.rose} limits={[0, 5]} decimal
-                    warn={(v) => (v >= 0.75 ? "High annual fees compound heavily against your savings over decades." : null)} />
-                  <div className="u-retirement-panels-AssumptionsPanelBody-2">
-                    {fee > 0
-                      ? <>Subtracted from returns (net <strong style={{ color: C.ink, fontFamily: F.mono }}>{+(plan.rAcc - fee).toFixed(2)}% / {+(plan.rRet - fee).toFixed(2)}%</strong>).{feeDrag > 50 ? <> Reduces your balance at retirement by about <strong style={{ color: C.roseInk, fontFamily: F.mono }}>{fmt(feeDrag)}</strong>.</> : null}</>
-                      : "Optional annual fund & plan fees subtracted from returns (0% = your expected returns are already net of fees)."}
-                  </div>
-                </div>
-                <div>
                   <Field label="Inflation" value={plan.infl} onChange={(v) => setPl({ infl: v })} min={0} max={6} step={0.5} suffix="%" accent={C.steel} limits={[0, 20]}
                     warn={(v) => (v > 6 ? "Well above recent history. Treat this as a what-if." : null)} />
 
                 </div>
                 <div>
                   <Field label="Pay raises" value={plan.wage} onChange={(v) => setPl({ wage: v })} min={0} max={8} step={0.5} suffix="% / yr" accent={C.steel} limits={[-5, 20]} />
-                </div>
-                <div>
-                  <Field label="Market swings (volatility)" value={plan.vol} onChange={(v) => setPl({ vol: v })} min={0} max={25} step={1} suffix="%" accent={C.palette[3]} limits={[0, 40]} />
-                  <div className="u-retirement-panels-AssumptionsPanelBody-2">How much markets swing year to year (about 10% to 12% for a balanced mix, or 16% to 18% for all stocks). Used only for the 500 simulated markets. Those treat your return as the typical (median) year, so if yours is a long-run average, enter about half a point less.</div>
                 </div>
                 <div>
                   <Field label={`State income tax${retStateInfo ? ` (${retStateInfo.name})` : ""}`} value={plan.stateTax} onChange={(v) => setPl({ stateTax: v })} min={0} max={10} step={0.5} suffix="%" accent={C.gold} limits={[0, 15]}
@@ -67,6 +59,26 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                       Use {retStateInfo.name}’s rules again →
                     </button>
                   )}
+                </div>
+              </div>
+              <button type="button" className="tap u-retirement-panels-AssumptionsPanelBody-6" aria-expanded={advanced} onClick={() => setAdvanced((v) => !v)}>
+                <span>Advanced assumptions</span>
+                <span className="u-retirement-panels-AssumptionsPanelBody-7">{changed ? `${changed} changed` : "using defaults"}<Chevron open={advanced} /></span>
+              </button>
+              {advanced && (
+              <div className="u-retirement-panels-AssumptionsPanelBody-1 u-retirement-panels-AssumptionsPanelBody-8">
+                <div>
+                  <Field label="Investment fees (expense ratio)" value={fee} onChange={(v) => setPl({ fee: v })} min={0} max={2} step={0.05} suffix="% / yr" accent={C.rose} limits={[0, 5]} decimal
+                    warn={(v) => (v >= 0.75 ? "High annual fees compound heavily against your savings over decades." : null)} />
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">
+                    {fee > 0
+                      ? <>Subtracted from returns (net <strong style={{ color: C.ink, fontFamily: F.mono }}>{+(plan.rAcc - fee).toFixed(2)}% / {+(plan.rRet - fee).toFixed(2)}%</strong>).{feeDrag > 50 ? <> Reduces your balance at retirement by about <strong style={{ color: C.roseInk, fontFamily: F.mono }}>{fmt(feeDrag)}</strong>.</> : null}</>
+                      : "Optional annual fund & plan fees subtracted from returns (0% = your expected returns are already net of fees)."}
+                  </div>
+                </div>
+                <div>
+                  <Field label="Market swings (volatility)" value={plan.vol} onChange={(v) => setPl({ vol: v })} min={0} max={25} step={1} suffix="%" accent={C.palette[3]} limits={[0, 40]} />
+                  <div className="u-retirement-panels-AssumptionsPanelBody-2">How much markets swing year to year (about 10% to 12% for a balanced mix, or 16% to 18% for all stocks). Used only for the 500 simulated markets. Those treat your return as the typical (median) year, so if yours is a long-run average, enter about half a point less.</div>
                 </div>
                 <div>
                   <Field label="Gains in taxable accounts" value={plan.gainPct} onChange={(v) => setPl({ gainPct: v })} min={0} max={100} step={5} suffix="% of balance" accent={C.steel} limits={[0, 100]} />
@@ -94,6 +106,7 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   </div>
                 )}
               </div>
+              )}
             </>
   );
 }

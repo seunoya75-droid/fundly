@@ -9,6 +9,9 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-panels-AssumptionsPanelBody-3{margin-top:0;margin-bottom:8px}
 .u-retirement-panels-AssumptionsPanelBody-4{width:100%;box-sizing:border-box;background:${C.bg};border:1px solid ${C.controlEdge};border-radius:8px;padding:7px 10px;color:${C.ink};font-family:${F.sans};font-size:13px;cursor:pointer}
 .u-retirement-panels-AssumptionsPanelBody-5{font-size:12px;color:${C.sub};font-family:${F.sans};margin-bottom:0;line-height:1.5}
+.u-retirement-panels-AssumptionsPanelBody-6{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:none;border-top:1px solid ${C.panelEdge};cursor:pointer;margin-top:20px;padding:14px 0 2px;text-align:left;font-family:${F.sans};font-size:13px;font-weight:600;color:${C.goldInk}}
+.u-retirement-panels-AssumptionsPanelBody-7{display:flex;align-items:center;gap:6px;color:${C.sub};font-weight:400;font-size:12px}
+.u-retirement-panels-AssumptionsPanelBody-8{margin-top:16px}
 
 /* retirement/panels/HealthPanelBody.jsx */
 .u-retirement-panels-HealthPanelBody-1{display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:12px 32px}
