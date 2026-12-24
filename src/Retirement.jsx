@@ -4,7 +4,7 @@ import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, TopNav, Un
 import { exportRetirementCSV } from "./retirement/exportCsv.js";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
-import { RETIREMENT_DATA_YEAR, retirementStale } from "./dataFreshness.js";
+import { RETIREMENT_DATA_YEAR, STATE_TAX_DATA_YEAR, retirementStale, stateTaxStale } from "./dataFreshness.js";
 import { routePreset } from "./seoRoutes.js";
 import { retirementStateInfo } from "./stateTax.js";
 import { ODDS_BAR, SS, claimFactor, isRetiredNow, ownMonthly, personDefaults, planDefaults, simulate, stripRetirementAnon, stripRetirementTemplate, sustainableSpend, withSaving } from "./retireEngine.js";
@@ -761,6 +761,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       <div className="screen-view u-Retirement-6" >
         <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} aboutHref="/about/#retirement" />
         <StaleNote stale={retirementStale()} what="tax rules, Social Security and Medicare figures" year={RETIREMENT_DATA_YEAR} />
+        <StaleNote stale={!!plan.retState && stateTaxStale()} what="state tax rules" year={STATE_TAX_DATA_YEAR} />
 
         <PageHeader beforeActions={narrow ? quickStart : null} anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
