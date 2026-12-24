@@ -219,7 +219,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   deduction (expires after 2028) — revisit. **Staleness guard:** `src/dataFreshness.js` holds the year each table
   set covers; `StaleNote` shows "Numbers may be out of date" in the planner once the year has passed, and
   `tests/crosscheck.test.mjs` fails (set `FUNDLY_ALLOW_STALE=1` to skip) until the tables and the year are bumped
-  together. Cross-check results live in `docs/validation/`.
+  together. Cross-check results live in `docs/validation/`; `python3 scripts/households.py` taxes 30 households with a separate calculator (rerun after tax changes).
 
 ## Gotchas when testing
 
