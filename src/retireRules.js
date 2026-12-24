@@ -120,8 +120,8 @@ export function federalTax({ ordinary, ltcg = 0, interest = 0, ssGross = 0, join
     else if (pi > t1) taxableSS = Math.min(0.5 * (pi - t1), 0.5 * ssGross);
   }
   const agi = ordinary + taxableSS + ltcg;
-  let ded = STD_DED[k] * f;
-  ded += (joint ? EXTRA_STD_65.jointEach : EXTRA_STD_65.single) * nSeniors * f;
+  const std = (STD_DED[k] + (joint ? EXTRA_STD_65.jointEach : EXTRA_STD_65.single) * nSeniors) * f;
+  let ded = std;
   if (year <= SENIOR_DED.through && nSeniors > 0) {
     // $6,000 per eligible person, each reduced by 6% of income over the threshold (gone at $175k single / $250k joint).
     ded += Math.max(0, SENIOR_DED.amount - 0.06 * Math.max(0, agi - SENIOR_DED.phaseStart[k])) * nSeniors;
@@ -137,7 +137,7 @@ export function federalTax({ ordinary, ltcg = 0, interest = 0, ssGross = 0, join
   const band = (a, b) => Math.max(0, Math.min(hi, b) - Math.max(lo, a));
   const gainTax = band(c0 * f, c1 * f) * 0.15 + band(c1 * f, Infinity) * 0.20;
   const top = bracketTop(ordTaxable, BRACKETS[k], f);
-  return { fed: ordTax + gainTax + niit, ordTax, gainTax, niit, taxableSS, agi, ordTaxable, marginal: top };
+  return { fed: ordTax + gainTax + niit, ordTax, gainTax, niit, taxableSS, agi, ordTaxable, marginal: top, std, senior: ded - std };
 }
 export function bracketTop(income, table, f) {
   let r = table[0][1];

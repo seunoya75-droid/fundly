@@ -1,7 +1,8 @@
 // 2026 state income-tax brackets (single filer first, joint below), from Tax Foundation, "State Individual Income Tax
 // Rates and Brackets, 2026", updated in December 2026 for the retroactive 2026
 // changes in Arkansas, Georgia, South Carolina, Utah and West Virginia. Each entry: [[rate %, income it starts at], ...], standard deduction,
-// personal exemption, credit. Phase-outs, local taxes and retirement-income exclusions are not modeled.
+// personal exemption, credit. Local taxes are not modeled; retirement-income exclusions are in stateRetirement.js.
+// The age and high-income rules below the tables are applied when the caller passes the household's details.
 // Used by the retirement engine for a chosen state (unless the user types their own flat rate); 529 estimates
 // use STATE_TAX's marginal rate.
 export const REFERENCE_INCOME = 60000; // taxable retirement income other than Social Security
@@ -101,20 +102,56 @@ export const STATE_BRACKETS_JOINT = {
   WI: s([[3.5, 0], [4.4, 20150], [5.3, 69260], [7.65, 443630]], 25840, 1400),
 };
 
+// States that use the current federal deductions. "all": they start from federal taxable income, so the basic,
+// 65+ and $6,000 senior deductions all count. "std": they copy the federal standard deduction (with the 65+
+// amount) but not the senior deduction. DC, Arizona and South Carolina keep their own figures above.
+export const FEDERAL_DEDUCTION_STATES = { CO: "all", ID: "all", IA: "all", MT: "all", ND: "all", MO: "std", NM: "std" };
+
+// The deduction, exemption and credit after a state's age and high-income rules. Amounts are in today's
+// (tax-year) dollars, like the tables; `agi` is in the same terms, `nominalAgi` is for limits set in law
+// that don't rise with inflation.
+function adjusted(code, t, { joint, f, agi, nominalAgi, seniors, fed }) {
+  let { ded, exempt, credit } = t;
+  const conforms = FEDERAL_DEDUCTION_STATES[code];
+  if (conforms && fed) {
+    let std = fed.std / f;
+    // Colorado, 2026 on: over $300,000 of AGI only $1,000 ($2,000 joint) of the standard deduction stays.
+    if (code === "CO" && nominalAgi > 300000) std = Math.min(std, joint ? 2000 : 1000);
+    ded = std + (conforms === "all" ? fed.senior / f : 0);
+  }
+  if (code === "MN") {
+    ded += seniors * (joint ? 1600 : 2000);
+    const cut = 0.03 * Math.max(0, Math.min(agi, 337800) - 244400) + 0.10 * Math.max(0, agi - 337800);
+    ded -= Math.min(0.8 * ded, cut);
+  }
+  if (code === "IL") {
+    exempt += seniors * (1000 / f);
+    if (nominalAgi > (joint ? 500000 : 250000)) exempt = 0;
+  }
+  if (code === "CA") {
+    const n = (joint ? 2 : 1) + seniors; // personal credits plus one more for each person 65+
+    const over = Math.max(0, agi - (joint ? 521561 : 260778));
+    credit = Math.max(0, 158 * n - 6 * Math.ceil(over / 2500) * n);
+  }
+  return { ded, exempt, credit };
+}
+
 // Tax on `income` under a state's brackets. `f` scales the dollar thresholds with inflation (most states index
-// theirs; holding them fixed would overstate tax decades out).
-export function stateIncomeTax(code, income, { joint = false, f = 1 } = {}) {
+// theirs; holding them fixed would overstate tax decades out). `agi`, `seniors` and `fed` (the federal
+// standard and senior deductions) switch on the age and income rules; without them it is the plain table.
+export function stateIncomeTax(code, income, { joint = false, f = 1, agi = 0, seniors = 0, fed = null } = {}) {
   const t = (joint ? STATE_BRACKETS_JOINT : STATE_BRACKETS)[code];
   if (!t || income <= 0) return 0;
   const real = income / f;
   const left = t.phase ? 1 - Math.min(1, Math.max(0, (real - t.phase[0]) / (t.phase[1] - t.phase[0]))) : 1;
-  const taxable = Math.max(0, real - t.ded * left - t.exempt);
+  const { ded, exempt, credit } = adjusted(code, t, { joint, f, agi: agi / f, nominalAgi: agi, seniors, fed });
+  const taxable = Math.max(0, real - ded * left - exempt);
   let tax = 0;
   t.brackets.forEach(([rate, from], i) => {
     const to = i + 1 < t.brackets.length ? t.brackets[i + 1][1] : Infinity;
     if (taxable > from) tax += (Math.min(taxable, to) - from) * rate / 100;
   });
-  return Math.max(0, tax - t.credit) * f;
+  return Math.max(0, tax - credit) * f;
 }
 
 // Tax on the reference income as a percentage of it, to one decimal.

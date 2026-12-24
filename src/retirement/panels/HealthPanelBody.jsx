@@ -11,7 +11,7 @@ export function HealthPanelBody({ dfl, plan, real, rows, setPl }) {
                 <Field label="Extra healthcare inflation" value={plan.healthPremium} onChange={(v) => setPl({ healthPremium: v })} min={0} max={5} step={0.5} suffix="% / yr above general" accent={C.rose} limits={[0, 10]} />
               </div>
               <div className="u-retirement-panels-HealthPanelBody-3">
-                Counts once a person retires, including Medicare surcharges (IRMAA) at high income. Part B alone is about $209/mo in 2027, before Part D and out-of-pocket costs. Fidelity’s lifetime estimate for a 65-year-old is about $172,500 ($345,000 a couple) over retirement (Fidelity, 2025), excluding long-term care. Your plan spends {fmt((rows.reduce((a, r) => a + (r.health || 0) * dfl(r.t), 0)))} {real ? "in today’s dollars" : "in future dollars"}.
+                Counts once a person retires, including Medicare surcharges (IRMAA) at high income. Part B alone is about $209/mo in 2027, before Part D and out-of-pocket costs. Fidelity’s lifetime estimate for a 65-year-old is about $172,500 ($345,000 a couple) over retirement (Fidelity, 2025), excluding long-term care. The surcharge is an estimate: Medicare sets it from your tax return two years earlier. Your plan spends {fmt((rows.reduce((a, r) => a + (r.health || 0) * dfl(r.t), 0)))} {real ? "in today’s dollars" : "in future dollars"}.
               </div>
             </>
   );

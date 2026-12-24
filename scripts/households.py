@@ -33,8 +33,9 @@ def federal(k, ordinary, gains, interest, ss, ages):
     lo, hi = GAINS[k]
     band = lambda a, b: max(0, min(ord_ti+g, b) - max(ord_ti, a))
     niit = 0.038 * min(gains + interest, max(0, agi - (200000 if k == "s" else 250000)))
+    std = STD[k] + EXTRA65[k]*old
     return dict(tax=tax_by(BR[k], ord_ti) + .15*band(lo, hi) + .2*band(hi, math.inf) + niit,
-                agi=agi, tss=tss, ti=max(0, agi - ded))
+                agi=agi, tss=tss, ti=max(0, agi - ded), std=std, senior=ded - std)
 
 # ── States, 2026 figures (the newest published forms), applied to 2027 income as Fundly does.
 def mn(h):  # DOR 2026 inflation-adjusted amounts; Minn. Stat. 290.0123 and 290.0132 subd. 26
@@ -59,7 +60,9 @@ def co(h):  # DR 0104 / 0104AD; C.R.S. 39-22-104(4)(f): 4.4% of federal taxable 
         limit = 75000 if h["k"] == "s" else 95000
         if p["age"] >= 65 or f["agi"] <= limit: sub += tss + min(inc, max(0, cap - tss))
         else: sub += min(cap, tss + inc)
-    return 0.044 * max(0, f["ti"] - sub)
+    std = f["std"]
+    if f["agi"] > 300000: std = min(std, 1000 if h["k"] == "s" else 2000)  # Proposition MM addback, 2026 on
+    return 0.044 * max(0, f["agi"] - std - f["senior"] - sub)
 
 def pa(h):  # PA-40: 3.07% of pay (including your own plan and IRA contributions), interest, dividends and gains
     early = sum(p["draw"] for p in h["people"] if p["age"] < 59.5)  # cost recovery ignored: all treated as taxable
@@ -106,8 +109,16 @@ def households():
                  people=[person(63, preTax=800000, ssPia=2400, claimAge=62),
                          person(55, 62, preTax=400000, income=120000, defPct=10, ssPia=1800, claimAge=67)]),
         ]
+    # Two cases past income limits that the thirty above don't reach.
+    out += [
+        dict(id="CA-6", state="CA", kind="Single, 76, above the credit phase-out", spend=260000,
+             people=[person(76, preTax=4000000, taxable=800000, ssPia=3800, claimAge=70, pension=4000, pensionAge=65)]),
+        dict(id="FL-6", state="FL", kind="Couple, both 68, senior deduction phasing out", spend=150000,
+             people=[person(68, preTax=2000000, ssPia=3000, claimAge=67), person(68, preTax=800000, ssPia=2000, claimAge=67)]),
+    ]
     return out
 
+# A retiree already collecting is entered by the check they get now: ssPia x the factor (3,800 x 1.24 = 4,712 a month).
 FACTOR = {62: .70, 63: .75, 64: .80, 65: 1-2/15, 66: 1-1/15, 67: 1, 68: 1.08, 69: 1.16, 70: 1.24}
 
 def check(h, c):
@@ -141,10 +152,6 @@ def check(h, c):
             "FICA": (fica, c["fica"]), "Cash covers spending": (cash, c["need"] + c["surplus"] - c["shortfall"])}
 
 WHY = {
-    ("CO", "State tax"): "Colorado starts from federal taxable income, so the extra 65+ and senior deductions lower it. Fundly gives only the basic deduction, so it charges more.",
-    ("MN", "State tax"): "Fundly leaves out Minnesota’s extra 65+ deduction (charges more) and the phase-down of the standard deduction above $244,400 (charges less).",
-    ("IL", "State tax"): "Fundly leaves out the $1,000 65+ exemption (charges more) and the loss of exemptions above $250,000 single or $500,000 joint (charges less).",
-    ("CA", "State tax"): "Fundly leaves out California’s extra 65+ credit (charges more) and the credit phase-out at high income.",
     ("PA", "State tax"): "Fundly treats withdrawals before 60 as taxable; the return taxes them before 59½ and only above what was already taxed.",
 }
 
@@ -173,7 +180,7 @@ def main():
         lines.append(f"| {i} | {n} | {w:,.0f} | {g:,.0f} | {g-w:+,.0f} | {(g-w)/w*100 if w else 0:+.1f}% | {why} |")
     print(lines[0]); print("\n".join(lines[-len(diffs):]) if diffs else "")
     if len(sys.argv) > 1:
-        head = """# 30 households checked against a second calculator, Dec 23, 2026
+        head = """# 30 households checked against a second calculator, Dec 24, 2026
 
 `python3 scripts/households.py <this file>` rebuilds it. The second calculator is written from the 2027 federal
 figures (Rev. Proc. 2026-35, CMS IRMAA, SSA) and 2026 state figures, and imports nothing from `src/`. Fundly supplies

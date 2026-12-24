@@ -1,4 +1,4 @@
-import { LIMITS, NAME_MAX, claimFactor, isRetiredNow } from "../../retireEngine.js";
+import { BASE_YEAR, LIMITS, NAME_MAX, claimFactor, isRetiredNow } from "../../retireEngine.js";
 import { C, Chevron, CurrencyInput, Field, LockRow, fmt } from "../../ui.jsx";
 import { BAR_PCT } from "../constants.js";
 import { Seg } from "../parts.jsx";
@@ -30,6 +30,8 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const needDefPct = matchLimited ? maxDefPct : reqDefPct;
     const needsMore = !lockedOn && p.matchMode !== "auto" && p.matchPct > 0 && shownDef < needDefPct - 0.005;
     const matchCappedByLimit = matchLimited && empActualYr < empMaxYr - 0.5;
+    // Early-withdrawal penalties across the plan, in future dollars (household total).
+    const penaltyTotal = (res.rows || []).reduce((s, r) => s + (r.penalty || 0), 0);
     const needAmt = need ? `${fmt(need.monthly)}/mo (${Math.round(need.pctPay)}% of pay)` : "";
     const needTxt = need === undefined ? `finding the saving for an ${BAR_PCT}% chance…`
       : need === null ? `Saving alone can’t reach an ${BAR_PCT}% chance. Try retiring later or spending less`
@@ -79,7 +81,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         <div className="u-retirement-sections-PersonCard-9">Saved so far</div>
         <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setP(i, { preTax: v })} base={1000000} step={5000} accent={C.palette[3]} noSlider />
         {p.retAge >= 55 && p.retAge < 60 && <CurrencyInput who={who} label="Of that, eligible current-employer 401(k) / 403(b)" hint="Rule of 55 eligible balance, counted first; included above" value={p.rule55 || 0} onChange={(v) => setP(i, { rule55: v })} base={p.preTax || 100000} step={2500} accent={C.palette[3]} noSlider />}
-        {p.retAge >= 55 && p.retAge < 60 && p.preTax > 0 && !(p.rule55 > 0) && <div role="note" className="u-retirement-sections-PersonCard-rule55">Left at $0, pre-tax money you take before 59½ pays a 10% penalty. If some of it is in the 401(k) or 403(b) of the job you’re leaving, enter that amount above.</div>}
+        {p.retAge >= 55 && p.retAge < 60 && p.preTax > 0 && !(p.rule55 > 0) && <div role="note" className="u-retirement-sections-PersonCard-rule55">Left at $0, pre-tax money you take before 59½ pays a 10% penalty{penaltyTotal > 0 ? `, about ${fmt(penaltyTotal)} in future dollars in this plan` : ""}. If some of it is in the 401(k) or 403(b) of the job you’re leaving, enter that amount above.</div>}
         <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setP(i, { roth: v })} base={500000} step={2500} accent={C.palette[1]} noSlider />
         {n === 1 && <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setP(i, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />}
 
@@ -197,7 +199,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
             <div className="u-retirement-sections-PersonCard-28">
               {collecting
                 ? <>Already collecting since {res.ssStart[i]}: <strong className="u-retirement-sections-PersonCard-19">{fmt(ssMonthly)}/mo</strong> in today’s $ ({Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount), rising with inflation.</>
-                : <>Starts at {res.ssStart[i]}{res.ssStart[i] !== p.claimAge ? (res.ssStart[i] < p.retAge ? " (earnings test ends at 67)" : " (not before you stop working)") : ""}: <strong className="u-retirement-sections-PersonCard-19">{fmt(ssMonthly)}/mo</strong> in today’s ${claimFactor(res.ssStart[i]) !== 1 ? <> ({Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount)</> : null}.{p.age >= 62 ? ` Already collecting? Set the age you started.` : ""}</>}
+                : <>Starts at {res.ssStart[i]}{res.ssStart[i] !== p.claimAge ? (res.ssStart[i] < p.retAge ? " (earnings test ends at 67)" : " (not before you stop working)") : ""}: <strong className="u-retirement-sections-PersonCard-19">{fmt(ssMonthly)}/mo</strong> in today’s ${claimFactor(res.ssStart[i]) !== 1 ? <> ({Math.round(claimFactor(res.ssStart[i]) * 100)}% of the age-67 amount)</> : null}.{p.age >= 62 ? ` Already collecting? Set the age you started.` : ""}{BASE_YEAR - p.age < 1960 ? " Born before 1960, your full retirement age is under 67, so treat this as approximate." : ""}</>}
             </div>
             <CurrencyInput who={who} label="Pension, per month" hint="today’s $, optional" value={p.pension} onChange={(v) => setP(i, { pension: v })} base={5000} step={50} accent={col} max={100000} />
             {p.pension > 0 && (

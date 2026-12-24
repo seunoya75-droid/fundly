@@ -403,8 +403,9 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const stateInfo = plan.retState ? retirementStateInfo(plan.retState) : null;
     const customStateRate = stateInfo && Math.abs(plan.stateTax - stateInfo.ratePct) > 0.005;
     // A chosen state uses its own brackets on that year's income; a typed rate (or no state) stays flat.
-    const stateOn = (base) => (stateInfo && !customStateRate
-      ? stateIncomeTax(stateInfo.code, base, { joint: jointY, f })
+    // `r` is the year's federal result: the state's age and high-income rules need its AGI and deductions.
+    const stateOn = (base, r) => (stateInfo && !customStateRate
+      ? stateIncomeTax(stateInfo.code, base, { joint: jointY, f, seniors: nSeniors, agi: r.agi, fed: r })
       : stateRate * Math.max(0, base));
     // ---- RMD floor
     // Each person's required distribution comes from their own balance at their own age.
@@ -555,7 +556,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         const notExempt = P.reduce((s, _, i) => (young(i) ? s + pensionByPerson[i] + drawOf(i) : s), 0);
         // Pennsylvania taxes pay before 401(k) and IRA contributions come out.
         const addBack = stateInfo.code === "PA" ? defPreTotal + tradIRA : 0;
-        state = stateOn(Math.max(0, workOrd + gains) + addBack + int + notExempt);
+        state = stateOn(Math.max(0, workOrd + gains) + addBack + int + notExempt, r);
       } else if (stateInfo && !customStateRate) {
         // The state's own exclusions and Social Security rule.
         const adj = stateRetirementAdjustment(stateInfo.code, {
@@ -563,7 +564,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
           people: P.map((p, i) => (alive[i] ? { age: ages[i], ss: ssByPerson[i], pension: pensionByPerson[i], draw: drawOf(i),
             empShare: preTaxByPerson[i] > 0 ? Math.min(1, empByPerson[i] / preTaxByPerson[i]) : 0 } : null)),
         });
-        state = stateOn(ordinary + gains - adj.exclude + adj.ss);
+        state = stateOn(ordinary + gains - adj.exclude + adj.ss, r);
       } else {
         state = stateRate * (ordinary + gains); // your own rate: everything but Social Security
       }
