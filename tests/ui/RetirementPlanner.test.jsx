@@ -525,6 +525,7 @@ describe("Retirement planner smoke", () => {
 
     // Investment fees in Assumptions show net return & dollar drag
     fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Advanced assumptions/ }));
     const feeBox = screen.getByLabelText(/Investment fees \(expense ratio\) \(type a value\)/);
     fireEvent.change(feeBox, { target: { value: "0.5" } });
     fireEvent.blur(feeBox);
@@ -575,6 +576,7 @@ describe("Retirement planner smoke", () => {
 
     // Legacy non-zero drift surfaces in Assumptions with 1-click Reset to 0%
     fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Advanced assumptions/ }));
     expect(screen.getByLabelText(/Yearly spending change \(type a value\)/)).toHaveValue("-1");
     fireEvent.click(screen.getByRole("button", { name: /Reset to 0%/ }));
     expect(screen.queryByLabelText(/Yearly spending change \(type a value\)/)).toBeNull();
@@ -629,6 +631,7 @@ describe("Retirement planner smoke", () => {
     renderPlanner();
     expect(document.body.textContent).toMatch(/spending -1%\/yr/);
     fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Advanced assumptions/ }));
     const box = screen.getByLabelText(/Yearly spending change \(type a value\)/);
     box.focus();
     fireEvent.change(box, { target: { value: "0" } });
@@ -656,4 +659,18 @@ describe("Retirement planner smoke", () => {
     expect(text).toContain("$12,750/yr");
     expect(text).not.toMatch(/needs 12%/);
   }, 20000);
+
+  it("less-used assumptions start under Advanced, which says how many were changed", async () => {
+    renderPlanner();
+    fireEvent.click(await screen.findByRole("button", { name: /Assumptions/ }));
+    const toggle = screen.getByRole("button", { name: /Advanced assumptions/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle.textContent).toMatch(/using defaults/);
+    expect(screen.queryByLabelText(/Dividends \(type a value\)/)).toBeNull();
+    fireEvent.click(toggle);
+    const div = screen.getByLabelText(/Dividends \(type a value\)/);
+    fireEvent.change(div, { target: { value: "2" } });
+    fireEvent.blur(div);
+    await waitFor(() => expect(toggle.textContent).toMatch(/1 changed/));
+  }, 30000);
 });

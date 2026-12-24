@@ -195,7 +195,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   = lifestyle + healthcare + tax. Couples: say whose age a figure uses (`untilTxt`, "{name}'s age").
 - **Guideline figures** (income replaced, savings replace — Fidelity's 45% of pre-retirement pay) are measured at the first year everyone is retired and
   collecting Social Security, so bridge years don't fail early retirees; positions compare rounded values.
-- **Assumptions** hold state tax and `gainPct` (unrealized-gain share of today's taxable balance, default 25%).
+- **Assumptions** show returns, inflation, pay raises and state tax; fees, volatility, `gainPct` (unrealized-gain share of today's taxable balance, default 25%), Roth basis, dividends, interest and legacy drift sit under a closed `Advanced assumptions` disclosure that says "using defaults" or "N changed". Add any new advanced key to that count.
 - **Keyboard:** radio groups and tab lists use `arrowNav` (ui.jsx) with roving `tabIndex`; `BasisToggle`
   sets `aria-pressed`.
 - **Odds tiers** (shown in the hero caption and Market odds note): 85%+ on track, 70–84% borderline, under 70%
