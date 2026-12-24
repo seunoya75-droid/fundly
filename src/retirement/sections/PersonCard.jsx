@@ -189,7 +189,10 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
                 ? <CurrencyInput who={who} label="Your monthly check now" hint="total, incl. any spousal part" value={Math.round(p.ssPia * claimFactor(Math.min(70, Math.max(62, p.claimAge))))} onChange={(v) => setP(i, { ssPia: Math.min(12000, v / claimFactor(Math.min(70, Math.max(62, p.claimAge)))) })} base={6000} step={25} accent={col} />
                 : <CurrencyInput who={who} label="Monthly benefit at age 67" hint="from ssa.gov, today’s $" value={p.ssPia} onChange={(v) => setP(i, { ssPia: Math.min(12000, v) })} base={5000} step={25} accent={col} />)
               : <div className="u-retirement-sections-PersonCard-27">Estimated benefit at 67: <strong className="u-retirement-sections-PersonCard-19">{fmt(res.pia[i])}/mo</strong> in today’s $. It treats today’s pay as your career average, so it can run high. For your real figure, check <a href="https://www.ssa.gov/myaccount/" target="_blank" rel="noopener noreferrer" className="tap-inline" style={{ color: C.goldInk }}>ssa.gov</a>, then switch above to enter it.</div>}
-            {p.ssMode === "est" && <Field who={who} label="Years of covered earnings" value={p.ssYears} onChange={(v) => setP(i, { ssYears: v })} min={0} max={35} step={1} suffix="yrs" accent={col} limits={[0, 35]} hint="Salary estimate; SSA averages 35 years, with zeros for missing years." />}
+            {p.ssMode === "est" && <Field who={who} label="Total years worked" value={p.ssYears} onChange={(v) => setP(i, { ssYears: v })} min={0} max={35} step={1} suffix="yrs" accent={col} limits={[0, 35]} />}
+            {p.ssMode === "est" && <div className="u-retirement-sections-PersonCard-28">{retiredNow
+              ? "Your whole career, in jobs that paid Social Security tax."
+              : `Past and future years together: first job until you retire at ${p.retAge}, in jobs that pay Social Security tax.`} 35 is the most that counts. Fewer lowers the estimate.</div>}
             <Field who={who} label={collecting ? "Started Social Security at" : "Claim Social Security at"} value={p.claimAge} onChange={(v) => setP(i, { claimAge: v })} min={62} max={70} step={1} suffix=" yrs" accent={col} limits={[62, 70]} />
             <div className="u-retirement-sections-PersonCard-28">
               {collecting

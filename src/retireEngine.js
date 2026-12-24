@@ -255,6 +255,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
 
   const preTaxByPerson = P.map((p) => p.preTax);
   const rule55ByPerson = P.map((p) => Math.min(p.preTax, p.rule55 || 0));
+  // Employer-funded part of each pre-tax balance (Hawaii exempts it). Today's balance counts as the person's own.
+  const empByPerson = P.map(() => 0);
   let bP = preTaxByPerson.reduce((s, v) => s + v, 0);
   const inheritedByPerson = P.map(() => 0); // a late spouse's pre-tax money: no 10% penalty at any age (IRC §72(t)(2)(A)(ii))
   const rothByPerson = P.map((p) => p.roth);
@@ -301,6 +303,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const d = st.who, sv = 1 - d;
       inheritedByPerson[sv] = preTaxByPerson[d];
       preTaxByPerson[sv] += preTaxByPerson[d]; preTaxByPerson[d] = 0;
+      empByPerson[sv] += empByPerson[d]; empByPerson[d] = 0;
       rule55ByPerson[d] = 0;
       rothByPerson[sv] += rothByPerson[d]; rothByPerson[d] = 0;
       rothBasisByPerson[sv] += rothBasisByPerson[d]; rothBasisByPerson[d] = 0;
@@ -326,7 +329,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const hhWages = wages.reduce((a, b) => a + b, 0);
     let cPre = 0, cRoth = 0, cTax = 0, outOfPay = 0, tradIRA = 0, employer = 0, overflow = 0, defPreTotal = 0;
     const cRothByPerson = P.map(() => 0);
-    const cPreByPerson = P.map(() => 0), cRule55ByPerson = P.map(() => 0), qualifiedByPerson = P.map(() => 0);
+    const cPreByPerson = P.map(() => 0), cRule55ByPerson = P.map(() => 0), cEmpByPerson = P.map(() => 0), qualifiedByPerson = P.map(() => 0);
     // pass 1 — 401(k)/403(b) deferrals (limit-capped; the excess is still saved, in a taxable account)
     const defs = P.map((p, i) => {
       if (!working[i]) return null;
@@ -351,7 +354,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const empMax = (P[i].matchPct / 100) * wages[i];
       const mRate = (P[i].matchRate ?? 100) / 100;
       const emp = P[i].matchMode === "auto" ? empMax : Math.min(d.def * mRate, empMax);
-      employer += emp; cPreByPerson[i] += emp; cRule55ByPerson[i] += emp;
+      employer += emp; cPreByPerson[i] += emp; cRule55ByPerson[i] += emp; cEmpByPerson[i] += emp;
     });
     // ---- income streams
     let ssGross = 0, pensionGross = 0;
@@ -532,7 +535,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
         const drawn = a.wP + rothEarn;
         const adj = stateRetirementAdjustment(stateInfo.code, {
           joint: jointY, f, rate: (STATE_BRACKETS[stateInfo.code]?.brackets[0][0] ?? 0) / 100, investment: gains + int, agi: r.agi, taxableSS: r.taxableSS, ssGross,
-          people: P.map((p, i) => (alive[i] ? { age: ages[i], ss: ssByPerson[i], pension: pensionByPerson[i], draw: bP > 0 ? drawn * preTaxByPerson[i] / bP : 0 } : null)),
+          people: P.map((p, i) => (alive[i] ? { age: ages[i], ss: ssByPerson[i], pension: pensionByPerson[i], draw: bP > 0 ? drawn * preTaxByPerson[i] / bP : 0,
+            empShare: preTaxByPerson[i] > 0 ? Math.min(1, empByPerson[i] / preTaxByPerson[i]) : 0 } : null)),
         });
         state = stateOn(ordinary + gains - adj.exclude + adj.ss);
       } else {
@@ -599,6 +603,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     }
     // Assume penalty-free pre-tax assets are drawn first within the pooled pre-tax withdrawal.
     let remainingP = a.wP;
+    const preBefore = preTaxByPerson.slice();
     const takePreTax = (i, take) => {
       preTaxByPerson[i] -= take;
       const fromInherited = Math.min(inheritedByPerson[i], take);
@@ -618,6 +623,8 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       const take = Math.min(remainingP, Math.max(0, preTaxByPerson[i] - stillFree));
       preTaxByPerson[i] -= take; remainingP -= take;
     }
+    // Withdrawals take employer and own money in proportion.
+    for (let i = 0; i < P.length; i++) if (preBefore[i] > 0) empByPerson[i] *= Math.max(0, preTaxByPerson[i]) / preBefore[i];
     bP -= a.wP;
     // Take Roth money from contributions and qualified balances first, then from unqualified earnings.
     let remainingR = a.wR;
@@ -652,6 +659,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
       preTaxByPerson[i] = preTaxByPerson[i] * g + cPreByPerson[i] * fv;
       rule55ByPerson[i] = rule55ByPerson[i] * g + cRule55ByPerson[i] * fv;
       inheritedByPerson[i] *= g;
+      empByPerson[i] = empByPerson[i] * g + cEmpByPerson[i] * fv;
     }
     bP = preTaxByPerson.reduce((s, v) => s + v, 0);
     for (let i = 0; i < P.length; i++) {
