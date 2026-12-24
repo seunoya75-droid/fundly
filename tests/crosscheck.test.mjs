@@ -1,6 +1,6 @@
 // Cross-check: results compared with independent arithmetic and published figures, not with the engine's own code.
 // Each case states where its expected value comes from; docs/validation/2026-12-09-crosscheck.md lists them.
-import { effectiveStateRate } from "../src/stateBrackets.js";
+import { effectiveStateRate, stateIncomeTax } from "../src/stateBrackets.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../src/retireEngine.js";
@@ -353,8 +353,8 @@ test("Dividends in taxable accounts are taxed while working and reduce the balan
   assert.ok(taxed < free);
 });
 test("State presets are effective rates: California on $60,000 is well under its 9.3% bracket", () => {
-  // taxable 60,000 − 5,540 = 54,460; bracket tax 1,801.99 − 153 credit = 1,648.99 → 2.7%
-  assert.equal(effectiveStateRate("CA"), 2.7);
+  // FTB 2026: taxable 60,000 − 5,900 = 54,100; bracket tax 1,731 − 158 credit = 1,573 → 2.6%
+  assert.equal(effectiveStateRate("CA"), 2.6);
   assert.equal(effectiveStateRate("PA"), 3.1);
   assert.equal(effectiveStateRate("TX"), 0);
 });
@@ -460,6 +460,34 @@ test("Hawaii exempts employer-funded money but not the person's own", () => {
   assert.ok(ownOnly.some((t) => t > 100));
 });
 
+test("Georgia spouses can't use each other's limit", () => {
+  near(adjust("GA", [who(70, { pension: 100000 }), who(70)]).exclude, 70000);
+  near(adjust("GA", [who(70, { pension: 100000 }), who(70)], { investment: 20000 }).exclude, 80000);
+  near(adjust("GA", [who(70, { pension: 100000 }), who(55)], { investment: 20000 }).exclude, 70000);
+});
+
+test("A survivor waits for full retirement age when the late spouse's 82.5% floor beats their own check", () => {
+  const d = E.planDefaults(), p = d.people[0];
+  const rows = E.simulate(E.sanitizePlan({ ...d, hh: 2, stress: { who: 0, age: 67 }, people: [
+    { ...p, age: 66, retAge: 66, ssMode: "manual", ssPia: 2600, claimAge: 62 },
+    { ...p, age: 58, retAge: 58, ssMode: "manual", ssPia: 1900, claimAge: 67 }] })).rows;
+  const at67 = rows.find((r) => r.widowed && r.year - 2027 === 9);
+  near(at67.ss / Math.pow(1 + d.infl / 100, 9), 0.825 * 2600 * 12, 1);
+});
+
+test("Retiring next year still pays the Medicare surcharge on last year's pay", () => {
+  const d = E.planDefaults();
+  const rows = E.simulate(E.sanitizePlan({ ...d, people: [{ ...d.people[0], age: 66, retAge: 67, income: 225000 }] })).rows;
+  assert.ok(rows[1].irmaa > 1000);
+});
+
+test("Withdrawals are taxed as coming from the spouse who can take them without penalty", () => {
+  const d = E.planDefaults(), p = { ...d.people[0], roth: 0, taxable: 0, pension: 0, ssMode: "manual", ssPia: 0 };
+  const rows = E.simulate(E.sanitizePlan({ ...d, hh: 2, retState: "PA", stateTax: retirementStateInfo("PA").ratePct, intYield: 0, divYield: 0, spend: 50000, people: [
+    { ...p, age: 65, retAge: 65, preTax: 2000000 }, { ...p, age: 50, retAge: 50, preTax: 2000000 }] })).rows;
+  assert.ok(rows[0].wP > 0 && rows[0].stateTax < 1);
+});
+
 test("Colorado 55-64: Social Security and withdrawals share one $20,000 limit", () => {
   const a = stateRetirementAdjustment("CO", { joint: false, f: 1, rate: 0.044, investment: 0, agi: 100000, taxableSS: 15000, ssGross: 20000, people: [{ age: 62, ss: 20000, pension: 0, draw: 20000 }, null] });
   assert.equal(a.exclude - a.ss, 5000); // plus the $15,000 of Social Security left out = $20,000 in total
@@ -488,4 +516,16 @@ test("Connecticut steps, Delaware eligible income and the indexed Montana senior
   near(ex("DE", [who(55, { pension: 9000, draw: 9000 })], { investment: 20000 }), 2000);
   near(ex("DE", [who(65, { draw: 30000 }), who(63, {})], { joint: true, investment: 4000 }), 16500);
   near(ex("MT", [who(66)], { f: 1.1 }), 5660 * 1.1);
+});
+test("A link saved with California's old preset still uses the brackets", () => {
+  const p = E.sanitizePlan({ ...E.planDefaults(), retState: "CA", stateTax: 2.7 });
+  assert.equal(p.stateTax, retirementStateInfo("CA").ratePct);
+});
+test("California adds 2.5% on early withdrawals, and Pennsylvania taxes pay before 401(k) deferrals", () => {
+  const d = E.planDefaults(), solo = (code, person) => E.simulate(E.sanitizePlan({ ...d, retState: code, stateTax: retirementStateInfo(code).ratePct,
+    intYield: 0, divYield: 0, people: [{ ...d.people[0], roth: 0, taxable: 0, pension: 0, ssMode: "manual", ssPia: 0, ...person }] })).rows[0];
+  const ca = solo("CA", { age: 50, retAge: 50, preTax: 1e6 });
+  near(ca.stateTax, stateIncomeTax("CA", ca.wP, { joint: false, f: 1 }) + 0.025 * ca.wP, 1e-6);
+  const pa = solo("PA", { age: 40, retAge: 60, income: 100000, defPct: 10, matchPct: 0, otherMo: 0 });
+  near(pa.stateTax, 3070, 1e-6);
 });

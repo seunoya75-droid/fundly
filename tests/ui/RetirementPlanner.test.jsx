@@ -420,7 +420,7 @@ describe("Retirement planner smoke", () => {
     expect(screen.getByText("state brackets")).toBeInTheDocument();
     expect(screen.getByText(/Social Security is deductible from 65/i)).toBeInTheDocument();
 
-    // California -> 2.7% + Community prop., then manually override to 6% in Assumptions
+    // California -> 2.6% + Community prop., then manually override to 6% in Assumptions
     fireEvent.change(stateSel, { target: { value: "CA" } });
     expect(screen.getByText("state brackets")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Community prop." })).toHaveAttribute("aria-checked", "true");
@@ -437,6 +437,9 @@ describe("Retirement planner smoke", () => {
     fireEvent.blur(taxBox);
     expect(screen.getByText("6% tax")).toBeInTheDocument();
     expect(screen.getAllByText(/Using your custom 6% rate for wages, retirement income, and realized gains in California/i).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: /Use California’s rules again/ }));
+    expect(screen.queryByText(/Using your custom/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /rules again/ })).toBeNull();
   }, 20000);
 
   it("Lifestyle spending quick-fill pills update spend cleanly and Withdrawal strategy cards show bucket order and selection", () => {

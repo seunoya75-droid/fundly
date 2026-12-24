@@ -56,11 +56,14 @@ export const STATE_RETIREMENT_RULES = {
       }
       return used + Math.min(spare, c.investment);
     } },
-  GA: { note: "Up to $35,000 per person at 62 to 64, and $70,000 from 65, including interest and gains.",
+  // Ga. Comp. R. & Regs. 560-7-4-.02: each spouse qualifies separately, and jointly held income is split 50/50.
+  GA: { note: "Up to $35,000 per person at 62 to 64, and $70,000 from 65, including half each of a couple’s interest and gains. Spouses can’t share limits.",
     exclude: (c) => {
-      const cap = c.people.reduce((s, p) => s + (!p ? 0 : p.age >= 65 ? 70000 : p.age >= 62 ? 35000 : 0), 0);
-      const eligible = c.people.reduce((s, p) => s + (p && p.age >= 62 ? p.draw + p.pension : 0), 0);
-      return Math.min(cap, eligible + (cap > 0 ? c.investment : 0));
+      const share = c.investment / c.people.filter(Boolean).length;
+      return c.people.reduce((s, p) => {
+        const cap = !p ? 0 : p.age >= 65 ? 70000 : p.age >= 62 ? 35000 : 0;
+        return s + (cap ? Math.min(cap, p.draw + p.pension + share) : 0);
+      }, 0);
     } },
   // TIR 96-5: pensions and the employer-funded part of a plan are excluded; the person's own deferrals and IRAs are not.
   HI: { note: "Employer pensions are exempt, and so is the employer-funded part of pre-tax withdrawals from age 59½. Your own contributions are taxed, and today's balance is counted as yours.",

@@ -58,3 +58,9 @@ States with no rule, checked for general breaks on private retirement income:
 - OH: a credit of up to $200 per return, plus $50 from 65, under $100,000 of income (R.C. 5747.055, codes.ohio.gov). Left out on purpose.
 
 MO, OH and the age-based exemptions are left out under the file's rule on small income-tested breaks and credits, so those plans can show slightly more tax than due.
+
+## Found by the 30-household check, same day
+- California's brackets and standard deduction were older than the FTB's 2026 amounts. Updated (FTB Tax News, Oct 2026).
+- California's extra 2.5% on early withdrawals was missing. Added (FTB 3805P).
+- Pennsylvania taxes pay before 401(k) and IRA contributions; the plan was taking them out first. Fixed (PA PIT guide).
+- Still simplified, see `2026-12-23-households.md`.

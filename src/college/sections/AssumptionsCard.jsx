@@ -106,7 +106,7 @@ export function AssumptionsCard({ fee = 0, feeDrag = 0, inflation, rate, rr, set
                           {taxInfo.type === "credit"
                             ? <>{taxInfo.name} gives a credit of {taxInfo.pctRange ? `${taxInfo.pctRange} (by income)` : `${+(taxInfo.pct * 100).toFixed(2)}%`} of contributions, up to {fmt(taxJoint ? taxInfo.maxJ : taxInfo.maxS)}/yr{taxInfo.perReturn === false ? " per child" : " per return"}.{taxInfo.parity ? " Any state’s plan qualifies." : " Requires the in-state plan."}{sentence(taxInfo.note)}</>
                             : <>Deduction cap: {taxInfo.capS >= BIG ? "no cap" : `${fmt(taxJoint ? taxInfo.capJ : taxInfo.capS)}/yr${taxInfo.perReturn ? " per return" : " per child"}`}.{taxInfo.parity ? " Any state’s plan qualifies." : " Requires the in-state plan."}{sentence(taxInfo.note)}</>}
-                          {" "}Estimate only. Verify current rules for your situation.
+                          {" "}Estimate only: each year stands alone, so deductions carried into later years aren’t counted. Verify current rules for your situation.
                         </div>
                       </div>
                     )
