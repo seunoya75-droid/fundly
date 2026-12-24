@@ -162,6 +162,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       };
     });
   };
+  // Apply in "What would it take": remember only the fields it can change, so Undo leaves later edits alone.
+  const applyWithUndo = (message, change) => {
+    clearTimeout(undoTimer.current);
+    setUndoSnap({ message, applied: plan });
+    undoTimer.current = setTimeout(() => setUndoSnap(null), 15000);
+    change();
+  };
   const resetAll = () => {
     const curEnc = encodePlan(plan, real);
     if (curEnc && curEnc !== DEFAULT_ENCODED) {
@@ -175,6 +182,15 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     if (!undoSnap) return;
     clearTimeout(undoTimer.current);
     const s = undoSnap;
+    if (s.applied) {
+      const back = s.applied;
+      setPlan((pl) => ({ ...pl, spend: back.spend, people: pl.people.map((p, j) => {
+        const { defPct, otherMo, lock, retAge, ssYears } = back.people[j];
+        return { ...p, defPct, otherMo, lock, retAge, ssYears };
+      }) }));
+      setUndoSnap(null);
+      return;
+    }
     setPlan(s.plan); setReal(s.real); setOpen(s.open); setSsOpen(s.ssOpen);
     setIndivTaxOpen(s.indivTaxOpen); setView(s.view); setCrashTest(!!s.crashTest); setScrub(null);
     setUndoSnap(null);
@@ -615,38 +631,47 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   // Insight line
   // One lesson, in priority order: a plan that runs out → the levers; a fragile plan → what reaches the odds bar;
   // only a robust plan gets "you could retire earlier" or the claim-timing tip. Solver results come from the worker.
-  const insight = useMemo(() => {
+  // `insight` carries the numbers (the printout uses it). On screen a plan under the bar gets `insightShort`,
+  // because the "What would it take" panel right below already lists the same three answers.
+  const [insight, insightShort] = useMemo(() => {
+    const same = (node) => [node, node];
     const join = (bits) => bits.map((b, i) => <React.Fragment key={i}>{i ? (i === bits.length - 1 ? (bits.length > 2 ? ", or " : " or ") : ", ") : null}{b}</React.Fragment>);
     const need0 = needs[0], cur0 = ownMonthly(people[0]);
     const levers = (withSpend) => {
-      const bits = [];
+      const bits = [], words = [];
       if (p0Working && need0 != null && need0.monthly > cur0 + 5) bits.push(<>save <strong>{fmt(need0.monthly)}/mo</strong> ({Math.round(need0.pctPay)}% of {poss(0)} pay{people[0].matchPct > 0 ? ", excl. match" : ""}) instead of {fmt(cur0)}</>);
+      if (p0Working && need0 != null && need0.monthly > cur0 + 5) words.push("save more");
       if (p0Working && earliest != null && earliest > people[0].retAge) bits.push(<>{n === 2 ? (youI(0) ? "you retire" : `${nm(0)} retires`) : "retire"} at <strong>{earliest}</strong></>);
-      if (withSpend) bits.push(withSpend);
-      return bits;
+      if (p0Working && earliest != null && earliest > people[0].retAge) words.push("retire later");
+      if (withSpend) { bits.push(withSpend); words.push("spend less"); }
+      return { bits, words };
     };
     const spendBit = spend85 > 0 ? <>keep lifestyle spending to about <strong>{fmt(lensSpend(spend85))}</strong>/yr{real ? "" : " (first year)"}</> : spend85 === 0 ? null : <>spend less</>;
+    const wayOut = () => {
+      const { bits, words } = levers(spendBit);
+      if (!bits.length) return null;
+      return [<>To reach an <strong>{BAR_PCT}%</strong> chance: {join(bits)}.</>, <>To reach an <strong>{BAR_PCT}%</strong> chance, you could {join(words)}.</>];
+    };
     if (!res.ok) {
-      const bits = levers(spendBit);
       // The hero's verdict already says when savings run out; show the way out once the solvers answer.
-      return solversPending ? null : bits.length ? <>To reach an {BAR_PCT}% chance: {join(bits)}.</> : <>Even much lower spending doesn’t reach an {BAR_PCT}% chance. Consider working longer or adding income.</>;
+      if (solversPending) return same(null);
+      return wayOut() || same(<>Even much lower spending doesn’t reach an {BAR_PCT}% chance. Consider working longer or adding income.</>);
     }
     if (succ == null) {
-      return null; // the hero already says it is checking the odds
+      return same(null); // the hero already says it is checking the odds
     }
     if (succ < ODDS_BAR) {
-      const bits = levers(spendBit);
-      return solversPending ? null : bits.length ? <>To reach an <strong>{BAR_PCT}%</strong> chance: {join(bits)}.</> : null;
+      return (!solversPending && wayOut()) || same(null);
     }
     if (p0Working && earliest != null && earliest < people[0].retAge) {
-      return <>You could stop work as early as <strong>{earliest}</strong> ({people[0].retAge - earliest} year{people[0].retAge - earliest === 1 ? "" : "s"} sooner) and keep at least an {BAR_PCT}% chance of lasting to {eff.planTo}. <span className="u-Retirement-1">Retiring earlier means fewer years of saving and more years to fund.</span></>;
+      return same(<>You could stop work as early as <strong>{earliest}</strong> ({people[0].retAge - earliest} year{people[0].retAge - earliest === 1 ? "" : "s"} sooner) and keep at least an {BAR_PCT}% chance of lasting to {eff.planTo}. <span className="u-Retirement-1">Retiring earlier means fewer years of saving and more years to fund.</span></>);
     }
     const p = people.findIndex((q, k) => q.claimAge > q.age && res.ssStart[k] < 70);
     if (p >= 0) {
       const gain = (claimFactor(70) / claimFactor(res.ssStart[p]) - 1) * 100; // from when benefits actually start
-      return <>Waiting from <strong>{res.ssStart[p]}</strong> to <strong>70</strong> to claim Social Security raises {n === 2 ? poss(p) : "the"} monthly check by about <strong>{Math.round(gain)}%</strong>, for life.<span className="no-print u-Retirement-1" > Open “Social Security timing” below to see what it does to your plan.</span></>;
+      return same(<>Waiting from <strong>{res.ssStart[p]}</strong> to <strong>70</strong> to claim Social Security raises {n === 2 ? poss(p) : "the"} monthly check by about <strong>{Math.round(gain)}%</strong>, for life.<span className="no-print u-Retirement-1" > Open “Social Security timing” below to see what it does to your plan.</span></>);
     }
-    return null; // nothing to add beyond the hero's verdict
+    return same(null); // nothing to add beyond the hero's verdict
   }, [res, sustain, earliest, spend85, needsKey, depletedAge, real, eff, fr.t, succ, solversPending]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Export: CSV ──
@@ -756,7 +781,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap-inline u-Retirement-16" >Edit</button>
             </div>
 
-            <ResultCard accBreakdown={accBreakdown} age0={age0} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} insight={insight} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
+            <ResultCard accBreakdown={accBreakdown} age0={age0} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} insight={insightShort} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
 
             <div className="no-print tap-tail chart-meta">
               <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="/about/#retirement" target="_blank" rel="noopener noreferrer" className="tap-inline chart-meta-link">About &amp; FAQ →</a></span>
@@ -764,7 +789,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
             <PanelGroup label="Strengthen your plan">
             <Panel id="whatif" title={`What would it take for an ${BAR_PCT}% chance`} open={!!open.whatif} onToggle={() => tog("whatif")}
-              summary={solversPending ? "checking simulated markets…" : whatIfSummary} summaryColor={!solversPending && succ != null && succ < ODDS_BAR ? C.goldInk : undefined}><WhatIfPanelBody cap1={cap1} dplan={dplan} earliestAll={earliestAll} eff={eff} lensSpend={lensSpend} mcSims={mcSims} n={n} needs={needs} nm={nm} people={people} poss={poss} setP={setP} setPl={setPl} solversPending={solversPending} spend85={spend85} succ={succ} succLabel={succLabel} target={target} youI={youI} /></Panel>
+              summary={solversPending ? "checking simulated markets…" : whatIfSummary} summaryColor={!solversPending && succ != null && succ < ODDS_BAR ? C.goldInk : undefined}><WhatIfPanelBody applyWithUndo={applyWithUndo} cap1={cap1} dplan={dplan} earliestAll={earliestAll} eff={eff} lensSpend={lensSpend} mcSims={mcSims} n={n} needs={needs} nm={nm} people={people} poss={poss} setP={setP} setPl={setPl} solversPending={solversPending} spend85={spend85} succ={succ} succLabel={succLabel} target={target} youI={youI} /></Panel>
 
             <Panel id="readiness" title="Compare to guidelines" open={!!open.ready} onToggle={() => tog("ready")} summary={checksSummary}><ReadinessPanelBody checks={checks} /></Panel>
             </PanelGroup>
@@ -804,7 +829,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       </div>
 
       <RetirementPrint rep={rep} />
-      <UndoToast message={undoSnap ? "Plan reset to example numbers." : null} onUndo={undoReset} onDismiss={() => { clearTimeout(undoTimer.current); setUndoSnap(null); }} />
+      <UndoToast message={undoSnap ? undoSnap.message || "Plan reset to example numbers." : null} onUndo={undoReset} onDismiss={() => { clearTimeout(undoTimer.current); setUndoSnap(null); }} />
     </>
   );
 }

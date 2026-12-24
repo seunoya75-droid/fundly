@@ -78,11 +78,25 @@ describe("Retirement planner smoke", () => {
   it("unnamed-couple wording holds in the insight card and the Social Security table too", async () => {
     history.replaceState(null, "", "/#r=" + btoa(JSON.stringify({ p: { hh: 2, spend: 115000, people: [{ age: 38, claimAge: 65, retAge: 62 }, { age: 42, retAge: 65 }] } })));
     renderPlanner();
-    await waitFor(() => expect(document.body.textContent).toMatch(/To reach an 85% chance:/), { timeout: 40000 });
+    await waitFor(() => expect(document.body.textContent).toMatch(/To reach an 85% chance, you could/), { timeout: 40000 });
+    fireEvent.click(screen.getByRole("button", { name: "See options" }));
     for (const b of screen.queryAllByRole("button", { name: /Social Security|claim/i })) if (b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
     const txt = document.body.textContent;
-    expect(txt).toMatch(/of your pay|you retire at|raises your monthly/);
+    expect(txt).toMatch(/% of pay|You retire at|raises your monthly/);
     expect(txt).not.toMatch(/You\u2019s|You retires|You is\b|You gets|You stops|until You\b/);
+  }, 90000);
+
+  it("Apply in the 85% panel can be undone", async () => {
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify({ p: { spend: 72000, people: [{ retAge: 60 }] } })));
+    renderPlanner();
+    fireEvent.click(await screen.findByRole("button", { name: "See options" }, { timeout: 40000 }));
+    const age = () => screen.getByLabelText(/Retire at \(type a value\)/).value;
+    fireEvent.click(await screen.findByRole("button", { name: /^Apply: set your retirement age/ }, { timeout: 40000 }));
+    await waitFor(() => expect(age()).not.toBe("60"));
+    expect(screen.getByText(/^Retirement age set to \d+\.$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(age()).toBe("60"));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   }, 90000);
 
   it("already-retired flow opens Social Security options and shows 3-tile retiree summary", async () => {
