@@ -7,7 +7,7 @@ engine's own code, from a published table or a closed-form formula, so a bug tha
 still fails here.
 
 **What this is not.** The sandbox this was built in cannot reach third-party calculators, so nothing here compares
-Fundly to another product's output. Section "Still to do by hand" below is the checklist for that.
+Fundly to another product's output. Section "Outside comparison" below records that check, run separately.
 
 ## What is checked
 
@@ -47,21 +47,21 @@ spending cut, IRMAA ignored, pension continues, stays a joint filer) makes at le
   `src/stateRetirement.js` come from summary websites listed in that file, not from statutes or revenue departments.
 - **Long-term care, Roth conversions, home equity, part-time work:** not modelled.
 
-## Still to do by hand (needs a person with web access)
+## Outside comparison (run 2026-12-23)
 
-Run each scenario through the tool named and record both numbers. Differences under about 3% are expected from the
+Each scenario was run through an outside source. Differences under about 3% are expected from the
 simplifications above; larger ones are worth a look.
 
 | # | Scenario | Compare against | Fundly | Other | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Born 1986, $90k salary to 67, claim at 67 | SSA Quick Calculator, then ssa.gov/myaccount if available | $3,177/mo (2027 $) | | PIA |
-| 2 | Same, claim at 62 and at 70 | SSA Quick Calculator | $2,224 at 62 · $3,940 at 70 | | claim factors |
-| 3 | Couple, one earner $140k, one $60k, both claim 67 | SSA spousal-benefit rules or a planner | $3,900 and $2,377; spousal top-up $0 (half of $3,900 is below $2,377) | | spousal top-up |
-| 4 | $1.2M pre-tax, age 75 | Any RMD calculator | $48,780 (÷ 24.6) | | ÷ 24.6 |
-| 5 | Retired couple, $120k income, 2027 rules | A federal tax calculator set to the 2027 brackets | $9,904 federal if both under 65, $8,056 if both 65+ ($86,800 taxable after the 2027 joint standard deduction) | | federal tax |
-| 6 | Single, $300k MAGI at 67 | CMS IRMAA table | $548.90/mo per person (Parts B and D surcharges, single filer) | | IRMAA |
-| 7 | Default 40-year-old plan | One free retirement calculator, e.g. a brokerage's | $1.47M at 67 in today's $ ($2.87M future $); 88% odds; $60k/yr target | | odds / balance |
-| 8 | One child, age 5, $300/month, 6% | Any 529 calculator | $70,634 balance ($46,800 contributed) | | balance at 18 |
+| 1 | Born 1986, $90k salary to 67, claim at 67 | SSA Quick Calculator, then ssa.gov/myaccount if available | $3,177/mo (2027 $) | SSA Quick Calculator $3,109 (2026 $) | +2.2%; partly the dollar year |
+| 2 | Same, claim at 62 and at 70 | SSA Quick Calculator | $2,224 at 62 · $3,940 at 70 | SSA $2,134 at 62 and 1 month · $3,898 at 70 | +4.2% and +1.1%; SSA stops earnings at claim, this scenario works to 67 |
+| 3 | Couple, one earner $140k, one $60k, both claim 67 | SSA spousal-benefit rules or a planner | $3,900 and $2,377; spousal top-up $0 (half of $3,900 is below $2,377) | SSA $3,850 and $2,332 (2026 $); no top-up | +1.3% and +1.9% |
+| 4 | $1.2M pre-tax, age 75 | Any RMD calculator | $48,780 (÷ 24.6) | investor.gov $48,780.49 | match |
+| 5 | Retired couple, $120k income, 2027 rules | A federal tax calculator set to the 2027 brackets | $9,904 federal if both under 65, $8,056 if both 65+ ($86,800 taxable after the 2027 joint standard deduction) | Recomputed by hand from reported 2027 figures: same | no outside 2027 calculator was used |
+| 6 | Single, $300k MAGI at 67 | CMS IRMAA table | $548.90/mo per person (Parts B and D surcharges, single filer) | CMS 2027 fact sheet $460.60 + $88.30 = $548.90 | match |
+| 7 | Default 40-year-old plan | One free retirement calculator, e.g. a brokerage's | $1.47M at 67 in today's $ ($2.87M future $); 88% odds; $60k/yr target | Own formula: $2.88M / $1.48M. FIRECalc odds: 100% historical; random returns 80% (mean 6%), 100% (mean 7%) | FIRECalc has no taxes or extra health inflation; rough check only |
+| 8 | One child, age 5, $300/month, 6% | Any 529 calculator | $70,634 balance ($46,800 contributed) | investor.gov $70,634.20 | match |
 
 ## History
 
@@ -70,3 +70,5 @@ simplifications above; larger ones are worth a look.
   target, $1.41M at 67 in today's $, 77% odds.
 - **2026-12-23:** limitations updated to match the engine; row 7 updated for the new example plan. No new outside
   comparisons were run.
+- **2026-12-23 (later):** outside comparison run and recorded above. FIRECalc inputs: $155,000 saved, $18,600 a year added,
+  retire 2054, 55 years, $69,600 spending, $38,100 Social Security; random mode 11% variability, 2.5% inflation, no fee.
