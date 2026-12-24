@@ -127,16 +127,16 @@ export function WhatRow({ label, value, note, pending, onApply, applyLabel }) {
   );
 }
 
-export function Check({ label, value, guide, status, detail }) {
-  const col = status === "ok" ? C.jadeInk : status === "warn" ? C.warnInk : C.roseInk;
-  const mark = status === "ok" ? "✓" : status === "warn" ? "≈" : "!";
+export function Check({ label, value, guide, position, good, detail }) {
+  // No red and no score: amber only means "worth a look". The word beside the value carries it without colour.
+  const col = good ? C.jadeInk : C.warnInk;
   return (
     <div className="u-retirement-parts-28">
-      <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: "50%", border: `1.5px solid ${col}`, color: col, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, flexShrink: 0, marginTop: 1 }}>{mark}</span>
+      <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: "50%", border: `1.5px solid ${col}`, color: col, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, flexShrink: 0, marginTop: 1 }}>{good ? "✓" : "≈"}</span>
       <div className="u-retirement-parts-29">
         <div className="u-retirement-parts-30">
           <span className="u-retirement-parts-31">{label}</span>
-          <span className="u-retirement-parts-32" style={{ color: col }}>{value}</span>
+          <span className="u-retirement-parts-32" style={{ color: col }}>{value} <span className="u-retirement-parts-34">{position}</span></span>
         </div>
         <div className="u-retirement-parts-33">{guide}{detail ? <> {detail}</> : null}</div>
       </div>

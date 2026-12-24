@@ -182,8 +182,9 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 - **Insight strip** (inside the hero, below the chance-money-lasts bar once solvers settle) only carries the way out ("To reach an 85% chance: …", "stop work as early as…", the
   claim tip) plus a "See options" button. It is hidden while solving or when it would only repeat the hero's verdict.
 - **Layout follows college's hero-first rule and its restraint:** the `College | Retirement` segmented switcher sits inline in the top bar beside `◆ FUNDLY` (elevated thumb with crisp dark-mode contrast) and `Share plan` + `Save / Export ▾` align right of the headline so the chart appears above the fold on desktop. The hero is the number, one verdict line, a unified 3-column hairline stat strip (`Stat`: total saving, total outflow, avg tax — or `SS & pension`, `From savings`, `Total outflow` when already retired; subtitles stay visible on mobile), the `Chance money lasts` bar (with `Pin to compare` on the same row) and the inline insight strip (explicitly noting `(excl. match)` when employer match is active). The steady-return "supports $X/yr" and plain-English explanation of bumpy markets + the 85%+ target live in the "How to read this" `<details>` under the chart. Panels are inset-grouped (`PanelGroup`) into three unified cards (`Strengthen your plan` / `Go deeper` — including the couple-only `If one partner dies early` survivor panel / `Inputs and data`) with hairline dividers and one metric per summary; `401(k) / 403(b) contribution` is primary and secondary saving fields (match, Roth share, other saving) sit under "More saving options", and person name inputs / inner cards only appear in couple mode. Basis toggle sub-labels (`with inflation` / `in today's money`) stay visible on mobile. Solver answers live in the
-  collapsible "What would it take for an 85% chance" panel (each answer has an Apply button); checkpoints in a
-  "Readiness checkpoints" panel. "Pin to compare" shows deltas.
+  collapsible "What would it take for an 85% chance" panel (each answer has an Apply button); rules of thumb in a
+  "Compare to guidelines" panel that says Above / Near / Below / In range, each with a jade ✓ or an amber ≈ for "worth a look" (direction-aware: less covered by savings is good; no red, no
+  "N of M on track": the hero's odds are the only verdict). "Pin to compare" was removed (Dec 2026).
   Tax: the hero adds "tax averages $X/yr" when it is well above year one; the Taxes chart notes the first big
   jump and why. Withdrawal order id `smart` is labelled "Pre-tax first (to 22%)" (not always cheapest; the
   "lowest tax" badge decides). Fine print (lifestyle definition, odds tiers) lives under the chart. The hero follows the Savings
@@ -192,8 +193,8 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 - **Exports carry the way out:** the retirement PDF shows the insight sentence (`rep.funded.way`, plain text via `nodeText`) under the hero and must still be one page for the long-name couple; the college PDF has a "To hit goal" ($/mo, `need`) column; college CSV metadata lines give funded % and needs/mo per child plus a combined line; the retirement CSV person line names where other saving goes. Saved-balance fields are typed only (`CurrencyInput noSlider`). The dollars explainer is a `<details>` under How it works; the phone "Enter your own numbers" bar is a slim pill.
 - **Words:** "lifestyle spending" = the user's target (after tax, excludes healthcare and tax); "total outflow"
   = lifestyle + healthcare + tax. Couples: say whose age a figure uses (`untilTxt`, "{name}'s age").
-- **Checkpoints** (income replaced, savings replace — Fidelity's 45% of pre-retirement pay) are measured at the first year everyone is retired and
-  collecting Social Security, so bridge years don't fail early retirees; statuses compare rounded values.
+- **Guideline figures** (income replaced, savings replace — Fidelity's 45% of pre-retirement pay) are measured at the first year everyone is retired and
+  collecting Social Security, so bridge years don't fail early retirees; positions compare rounded values.
 - **Assumptions** hold state tax and `gainPct` (unrealized-gain share of today's taxable balance, default 25%).
 - **Keyboard:** radio groups and tab lists use `arrowNav` (ui.jsx) with roving `tabIndex`; `BasisToggle`
   sets `aria-pressed`.

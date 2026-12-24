@@ -202,7 +202,10 @@ describe("Retirement planner smoke", () => {
     history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(edge)));
     renderPlanner();
     fireEvent.click(screen.getByRole("button", { name: /Taxes in retirement/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Readiness checkpoints/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Compare to guidelines/ }));
+    // The guidelines give positions, never a second verdict next to the odds.
+    expect(document.body.textContent).not.toMatch(/\d of \d on track/);
+    expect(screen.queryByRole("button", { name: /Pin to compare/ })).toBeNull();
     expect(document.body.textContent).not.toMatch(/\bNaN\b/);
     expect(screen.getAllByRole("link", { name: /About & FAQ/i }).length).toBeGreaterThan(0);
   }, 20000);
