@@ -120,7 +120,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-parts-29{flex:1;min-width:0}
 .u-retirement-parts-30{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
 .u-retirement-parts-31{font-family:${F.sans};font-size:14px;color:${C.ink};font-weight:600}
-.u-retirement-parts-32{font-family:${F.mono};font-size:14px;font-weight:600}
+.u-retirement-parts-32{margin-left:auto;font-family:${F.mono};font-size:14px;font-weight:600}
 .u-retirement-parts-34{font-family:${F.sans};font-size:12px;font-weight:500;color:${C.sub};margin-left:6px}
 .u-retirement-parts-33{font-family:${F.sans};font-size:12px;color:${C.sub};margin-top:3px;line-height:1.5}
 

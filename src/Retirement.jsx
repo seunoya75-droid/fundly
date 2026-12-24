@@ -583,16 +583,16 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   // Where a figure sits against a rule of thumb ("Near" = within 5%). A position, not a pass or fail.
   const versus = (x, guide) => (x > guide * 1.05 ? "Above" : x < guide * 0.95 ? "Below" : "Near");
   const checks = [
-    multiple != null && { label: "Saved so far", value: `${multiple.toFixed(1)}× pay`, position: versus(multiple, gMult),
+    multiple != null && { label: "Saved so far", value: `${multiple.toFixed(1)}× pay`, position: versus(multiple, gMult), good: versus(multiple, gMult) !== "Below",
       guide: `Guideline at age ${avgAge}: about ${gMult.toFixed(1)}× salary (10× by 67).` },
-    workingNow && saveRate != null && { label: "Savings rate", value: `${saveRate.toFixed(1)}%`, position: versus(saveRate, 15),
+    workingNow && saveRate != null && { label: "Savings rate", value: `${saveRate.toFixed(1)}%`, position: versus(saveRate, 15), good: versus(saveRate, 15) !== "Below",
       guide: "Guideline: save about 15% of pay each year, counting your employer’s match." },
-    rr != null && { label: "Income replaced", value: `${rr}%`, position: rr > 80 ? "Above" : rr < 55 ? "Below" : "In range",
+    rr != null && { label: "Income replaced", value: `${rr}%`, position: rr > 80 ? "Above" : rr < 55 ? "Below" : "In range", good: rr >= 55 && rr <= 80,
       guide: `Guideline: roughly 55% to 80% of pre-retirement pay, measured at ${own} age ${ckAge} (first year everyone is retired and collecting Social Security).`,
       detail: rr > 80 ? "Yours is above that range: you plan to spend more than most retirees do." : rr < 55 ? "Yours is below that range, which is fine for a lean or early retirement if the spending target is realistic." : "" },
-    savingsReplace != null && { label: "Covered by savings", value: `${Math.round(savingsReplace)}% of pay`, position: versus(Math.round(savingsReplace), 45),
+    savingsReplace != null && { label: "Covered by savings", value: `${Math.round(savingsReplace)}% of pay`, position: versus(Math.round(savingsReplace), 45), good: versus(Math.round(savingsReplace), 45) !== "Above",
       guide: "Guideline: savings (pensions included) cover about 45% of pre-retirement pay, and Social Security covers the rest.",
-      detail: `Measured at ${own} age ${ckAge}.${Math.round(savingsReplace) > 55 ? " Yours leans on savings more than that, which takes a bigger nest egg and leaves the plan more exposed to market downturns." : ""}${bridge ? ` Before that (${bridge.to - 1 > bridge.from ? `ages ${bridge.from} to ${bridge.to - 1}` : `age ${bridge.from}`}), savings carry more of the load.` : ""}` },
+      detail: `Measured at ${own} age ${ckAge}.${versus(Math.round(savingsReplace), 45) === "Below" ? " Lower is better here: your savings have less to cover." : ""}${Math.round(savingsReplace) > 55 ? " Yours leans on savings more than that, which takes a bigger nest egg and leaves the plan more exposed to market downturns." : ""}${bridge ? ` Before that (${bridge.to - 1 > bridge.from ? `ages ${bridge.from} to ${bridge.to - 1}` : `age ${bridge.from}`}), savings carry more of the load.` : ""}` },
   ].filter(Boolean);
   // Closed panel states a fact, never a score: the hero's odds are the only verdict on the plan.
   const checksSummary = !checks.length ? "" : multiple != null ? `Saved ${multiple.toFixed(1)}× pay` : `${checks[0].label} ${checks[0].value}`;
