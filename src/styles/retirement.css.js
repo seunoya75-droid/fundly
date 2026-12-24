@@ -70,7 +70,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-panels-TaxesPanelBody-1{display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:0 28px}
 .u-retirement-panels-TaxesPanelBody-2{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid ${C.panelEdge};font-size:13.5px;font-family:${F.sans}}
 .u-retirement-panels-TaxesPanelBody-3{color:${C.sub}}
-.u-retirement-panels-TaxesPanelBody-4{font-family:${F.mono};color:${C.ink};font-weight:600}
+.u-retirement-panels-TaxesPanelBody-4{white-space:nowrap;flex-shrink:0;font-family:${F.mono};color:${C.ink};font-weight:600}
 .u-retirement-panels-TaxesPanelBody-5{margin-top:12px;font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.5}
 .u-retirement-panels-TaxesPanelBody-6{background:transparent;border:none;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;text-decoration:underline;padding:0}
 .u-retirement-panels-TaxesPanelBody-7{margin-top:14px;font-size:12.5px;color:${C.sub};font-family:${F.sans};line-height:1.55}
@@ -244,6 +244,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-ResultCard-17{height:6px;background:${C.bg};border:1px solid ${C.panelEdge};border-radius:999px;overflow:hidden}
 .u-retirement-sections-ResultCard-18{height:100%;border-radius:999px;transition:width .3s}
 .u-retirement-sections-ResultCard-19{position:absolute;top:-3px;width:2px;height:14px;margin-left:-1px;background:${C.ink};opacity:0.55;border-radius:1px}
+.u-retirement-sections-ResultCard-31{font-family:${F.sans};font-size:11.5px;color:${C.sub};margin-top:6px;line-height:1.45}
 .u-retirement-sections-ResultCard-22{margin:14px 10px 2px;padding:12px 0 2px;border-top:1px solid ${C.panelEdge};display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
 .u-retirement-sections-ResultCard-23{color:${C.goldInk};font-size:10px;line-height:2;align-self:flex-start;flex-shrink:0}
 .u-retirement-sections-ResultCard-24{margin:0;font-size:13.5px;color:${C.ink};line-height:1.5;flex:1 1 220px;min-width:0}

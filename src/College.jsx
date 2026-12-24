@@ -459,8 +459,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
             </div>
             <div className="u-College-14">
               <span>Assuming</span>
-              <strong className="u-College-15">{rate}% return{fee > 0 ? ` (−${fee}% fees)` : ""}</strong><span className="hide-narrow">·</span>
-              <span className="hide-narrow"><strong className="u-College-15">{inflation}% inflation</strong></span><span className="hide-narrow">·</span>
+              <strong className="u-College-15">{rate}% return{fee > 0 ? ` (−${fee}% fees)` : ""}</strong>
+              <span className="hide-narrow">·</span><span className="hide-narrow"><strong className="u-College-15">{inflation}% general inflation</strong></span>
+              <span>·</span><strong className="u-College-15">tuition +{Math.round(COLLEGE_INFL * 100)}%/yr</strong><span className="hide-narrow">·</span>
               <strong className="hide-narrow u-College-15" >{schoolType} plan</strong>
               <button onClick={openAssumptions} className="no-print tap-inline u-College-16" >Edit</button>
               <span className="no-print hide-narrow u-College-17" >·</span>
@@ -477,7 +478,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
             <div className="u-College-21">
               {computed.map((c) => (
-                <ChildCard key={c.i} name={c.displayName} color={c.color} textColor={c.textColor} age={c.age} end={c.end} goal={c.goal} lossLabel={netRate < 0 ? "Market loss" : "Loss after inflation"} />
+                <ChildCard key={c.i} name={c.displayName} color={c.color} textColor={c.textColor} age={c.age} end={c.end} goal={c.goal} monthly={c.effMonthly} need={c.need} lossLabel={netRate < 0 ? "Market loss" : "Loss after inflation"} />
               ))}
             </div>
 

@@ -1,4 +1,4 @@
-import { C, ChartTabs, F, HeroContext, Legend, fmt } from "../../ui.jsx";
+import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK } from "../../ui.jsx";
 import { BAR_PCT, TIERS_TXT } from "../constants.js";
 import { MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR } from "../../retireEngine.js";
@@ -55,6 +55,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                     </div>
                     <span aria-hidden="true" className="u-retirement-sections-ResultCard-19" style={{ left: `${BAR_PCT}%` }} />
                   </div>
+                  <div className="u-retirement-sections-ResultCard-31">Why {BAR_PCT}%? A common planning target: small spending cuts can usually cover a bad stretch.</div>
                 </div>
               </div>
 
@@ -217,7 +218,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                       <Stat label={matchRate > 0 ? "Total saving" : "Saving now"} value={`${fmt(savedYr / 12)}/mo`} color={C.ink}
                         sub={saveRate != null ? (matchRate > 0 ? `${saveRate.toFixed(0)}% of pay · incl. ${matchRate.toFixed(0)}% match` : `${saveRate.toFixed(0)}% of pay`) : undefined} />
                       <Stat label="Total outflow" value={`${fmt(outflow)}/yr`} color={C.ink}
-                        sub={`lifestyle + healthcare + tax${n === 2 && ft > fr.t ? ", once both retire" : ""}`}
+                        sub={`incl. ${fmtK((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmtK((fyRow?.tax || 0) * dfl(ft))} tax${n === 2 && ft > fr.t ? ", once both retire" : ""}`}
                         title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax, ${n === 2 && ft > fr.t ? "once both are retired" : atToday ? "this year" : "in the first retired year"}`} />
                       {taxLater && <Stat label="Avg tax" value={`${fmt(avgTax)}/yr`} color={C.ink} sub="over retirement" />}
                     </>
@@ -228,7 +229,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                       <Stat label="From savings" value={`${fmt(((fyRow?.wP || 0) + (fyRow?.wR || 0) + (fyRow?.wX || 0)) * dfl(ft))}/yr`} color={C.ink}
                         sub="this year’s draw" />
                       <Stat label="Total outflow" value={`${fmt(outflow)}/yr`} color={C.ink}
-                        sub="lifestyle + healthcare + tax"
+                        sub={`incl. ${fmtK((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmtK((fyRow?.tax || 0) * dfl(ft))} tax`}
                         title={`${fmt((fyRow?.spendOnly || 0) * dfl(ft))} lifestyle + ${fmt((fyRow?.health || 0) * dfl(ft))} healthcare + ${fmt((fyRow?.tax || 0) * dfl(ft))} tax this year`} />
                     </>
                   )}
