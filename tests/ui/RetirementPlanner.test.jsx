@@ -378,7 +378,7 @@ describe("Retirement planner smoke", () => {
   it("lets the salary based Social Security estimate use covered-work years", () => {
     renderPlanner();
     fireEvent.click(screen.getByRole("button", { name: /Social Security & pension/ }));
-    const years = screen.getByLabelText(/Years of covered earnings \(type a value\)/);
+    const years = screen.getByLabelText(/Total years worked \(type a value\)/);
     fireEvent.change(years, { target: { value: "0" } });
     fireEvent.blur(years);
     expect(screen.getByText(/Estimated benefit at 67:/).textContent).toContain("$0/mo");
@@ -388,7 +388,7 @@ describe("Retirement planner smoke", () => {
     history.replaceState(null, "", "/early-retirement-rule-of-55/");
     renderPlanner();
     fireEvent.click(screen.getByRole("button", { name: /Social Security & pension/ }));
-    expect(screen.getByLabelText(/Years of covered earnings \(type a value\)/).value).toBe("33");
+    expect(screen.getByLabelText(/Total years worked \(type a value\)/).value).toBe("33");
   });
 
   it("State in retirement dropdown prefills 2026 state tax rates, handles retirement-exempt & SS-taxing states, and syncs community-property basis step-up", () => {

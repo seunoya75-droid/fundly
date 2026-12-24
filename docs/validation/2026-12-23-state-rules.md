@@ -17,12 +17,7 @@ Two passes over `src/stateRetirement.js`. The planner's first year is 2027.
 ## Looked at, not changed
 
 - MI ($67,610 / $135,220, michigan.gov) and WI ($24,000 from 67, revenue.wi.gov) match.
-- MN thresholds and UT thresholds match what the search showed; the MN figures are on revenue.state.mn.us per secondary pages.
-
-## Known gaps
-
-- ME phases the pension deduction out at higher income (threshold $125,000 single). The full rule was not confirmed, so it is still not modelled; high-income Maine plans show slightly less tax than due.
-
+- MN and UT thresholds: confirmed in the third pass below.
 
 ## Second pass (same day)
 
@@ -38,10 +33,28 @@ Matched and unchanged:
 - AR $6,000, KY $31,110, LA $12,000 indexed, NJ tiers, NM $100,000 / $150,000, NY $20,000, VA $12,000 with reduction: match state pages or statute.
 - CO: $20,000 / $24,000 and the Social Security rule match tax.colorado.gov. HB26-1062 (removing the cap) did not pass.
 - OK: $10,000. HB2194 (raising it to $20,000) stalled in the Senate.
-- HI: employer-funded pensions exempt, elective 401(k) money taxed. The exemption for employer-match money is not modelled.
+- HI: employer-funded pensions exempt, elective 401(k) money taxed (employer match: see the third pass).
 - IL, IA (55+), MS, PA: retirement income exempt, as the engine treats it.
-- MN, UT: thresholds seen on legislature or secondary pages, not re-derived from a department form.
+- MN, UT: see the third pass.
 
-## Not checked
+## Third pass (same day): the four open gaps
 
-States with no rule in the file (for example AZ, CA, DC, ID, IN, KS, MA, MO, NE, ND, OH, OR, NC). They get no exclusion and no Social Security tax, so any break missed there shows slightly more tax, not less.
+| State | Was | Now | Source |
+|---|---|---|---|
+| ME | No income limit on the pension deduction | Shrinks evenly over $100,000 of federal AGI above $125,000 single / $250,000 joint (indexed) | 36 M.R.S. 5122(2)(M-3), legislature.maine.gov; MRS 2025 law changes |
+| HI | All pre-tax withdrawals taxed | Employer-funded share exempt from 59½ | Tax Information Release 96-5, files.hawaii.gov |
+
+How Hawaii is modelled: the planner tracks how much of each person's pre-tax balance came from employer money, with its growth. Today's balance is counted as the person's own, since its source is unknown. The age 59½ start is our cautious reading; the administrative rule (HAR 18-235-7-03) could not be fetched.
+
+Confirmed, no change:
+
+- MN: $86,410 single / $110,780 joint, 2026 Schedule M1M instructions, revenue.state.mn.us. The alternate method is still left out.
+- UT: $54,000 single / $90,000 joint, 2.5 cents per dollar, Utah Code 59-10-1042, le.utah.gov.
+
+States with no rule, checked for general breaks on private retirement income:
+
+- AZ, DC, ID, IN, KS, MA, NE, ND, NC: none for private 401(k), IRA or pension money. Breaks there are for government or military pensions, or are small age-based exemptions. CA: none. OR: the retirement income credit ended for 2026 (ORS 316.157). These rest mostly on state-by-state summaries, with official pages for ID and OR.
+- MO: up to $6,000 per person of private retirement income, only at low income ($25,000 single / $32,000 joint before it shrinks), dor.mo.gov. Left out on purpose.
+- OH: a credit of up to $200 per return, plus $50 from 65, under $100,000 of income (R.C. 5747.055, codes.ohio.gov). Left out on purpose.
+
+MO, OH and the age-based exemptions are left out under the file's rule on small income-tested breaks and credits, so those plans can show slightly more tax than due.
