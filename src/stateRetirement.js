@@ -3,7 +3,8 @@
 // clearmoneyguide.com/state-tax-on-401k-and-ira-withdrawals and benefitsusa.org/en/blog/states-that-tax-social-security.
 // These are summaries, not the statutes: recheck with each state's revenue department in the annual refresh.
 // Every state with a rule here, and IL, IA, MS and PA, was checked against official state pages or statute on
-// Dec 23, 2026 (docs/validation/2026-12-23-state-rules.md says how deeply). States without a rule were not.
+// Dec 23, 2026, and the other taxing states were checked for general private-retirement breaks
+// (docs/validation/2026-12-23-state-rules.md says how deeply).
 // Simplified on purpose, leaning toward more tax: small income-tested breaks, credits and government-pension
 // rules are left out. IL, IA, MS and PA exempt retirement income and are handled in the engine.
 // Dollar limits that states index by law are multiplied by `f`; the rest stay fixed.
@@ -61,15 +62,20 @@ export const STATE_RETIREMENT_RULES = {
       const eligible = c.people.reduce((s, p) => s + (p && p.age >= 62 ? p.draw + p.pension : 0), 0);
       return Math.min(cap, eligible + (cap > 0 ? c.investment : 0));
     } },
-  HI: { note: "Employer pensions are exempt. 401(k) and IRA withdrawals are taxed.",
-    exclude: (c) => c.people.reduce((s, p) => s + (p ? p.pension : 0), 0) },
+  // TIR 96-5: pensions and the employer-funded part of a plan are excluded; the person's own deferrals and IRAs are not.
+  HI: { note: "Employer pensions are exempt, and so is the employer-funded part of pre-tax withdrawals from age 59½. Your own contributions are taxed, and today's balance is counted as yours.",
+    exclude: (c) => c.people.reduce((s, p) => s + (p ? p.pension + (p.age >= 59.5 ? p.draw * (p.empShare || 0) : 0) : 0), 0) },
   KY: { note: "Up to $31,110 of retirement income per person is excluded.", exclude: perPerson(() => 31110) },
   LA: { note: "Up to $12,000 of retirement income per person is excluded from age 65.",
     exclude: perPerson((p, c) => (p.age >= 65 ? 12000 * c.f : 0)) },
   MD: { note: "From 65, employer-plan income up to $40,600 less Social Security is excluded. IRAs don’t qualify in law; this plan treats pre-tax savings as employer-plan money.",
     exclude: perPerson((p, c) => (p.age >= 65 ? Math.max(0, 40600 * c.f - p.ss) : 0)) },
-  ME: { note: "Up to $49,824 of retirement income per person is excluded, less Social Security.",
-    exclude: perPerson((p, c) => Math.max(0, 49824 * c.f - p.ss)) },
+  // 36 M.R.S. §5122(2)(M-3): the whole deduction shrinks evenly over $100,000 of federal AGI above the threshold.
+  ME: { note: "Up to $49,824 of retirement income per person is excluded, less Social Security. It phases out above $125,000 single or $250,000 joint.",
+    exclude: (c) => {
+      const start = by(c.joint, 125000, 250000) * c.f;
+      return fade(c.agi, start, start + 100000) * perPerson((p) => Math.max(0, 49824 * c.f - p.ss))(c);
+    } },
   MI: { note: "Up to $67,610 single or $135,220 joint of retirement income is excluded.",
     exclude: (c) => Math.min(by(c.joint, 67610, 135220) * c.f, perPerson(() => Infinity)(c)) },
   MN: { note: "Social Security is exempt under about $86,000 single or $111,000 joint, phasing out above.",

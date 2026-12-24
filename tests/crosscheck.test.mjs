@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import * as E from "../src/retireEngine.js";
 import * as CM from "../src/collegeMath.js";
 import { stateTaxSaving } from "../src/collegeMath.js";
-import { STATE_TAX } from "../src/stateTax.js";
+import { STATE_TAX, retirementStateInfo } from "../src/stateTax.js";
 import { RETIREMENT_DATA_YEAR, COLLEGE_DATA_YEAR, retirementStale, collegeStale } from "../src/dataFreshness.js";
 
 const near = (a, b, rel = 1e-9) => assert.ok(Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * rel), `${a} vs ${b}`);
@@ -438,6 +438,26 @@ test("A preset applies the state's rules and a custom rate does not", () => {
   near(tax(3.3), 0); // the whole withdrawal is under Kentucky's $31,110
   assert.ok(tax(5) > 1000);
   for (const code of Object.keys(STATE_RETIREMENT_RULES)) assert.ok(STATE_RETIREMENT_RULES[code].note.length > 10, code);
+});
+
+test("Maine phases its deduction out over $100,000 of income above the threshold", () => {
+  const one = [who(70, { draw: 60000, ss: 20000 })];
+  near(adjust("ME", one, { agi: 125000 }).exclude, 29824);
+  near(adjust("ME", one, { agi: 175000 }).exclude, 29824 / 2);
+  near(adjust("ME", one, { agi: 225000 }).exclude, 0);
+  near(adjust("ME", [who(70, { draw: 60000 }), who(70, { draw: 60000 })], { agi: 300000 }).exclude, 49824);
+});
+
+test("Hawaii exempts employer-funded money but not the person's own", () => {
+  near(adjust("HI", [who(65, { draw: 40000, pension: 5000, empShare: 0.25 })]).exclude, 15000);
+  near(adjust("HI", [who(55, { draw: 40000, pension: 5000, empShare: 0.25 })]).exclude, 5000);
+  const saver = { ...E.planDefaults().people[0], age: 60, retAge: 65, income: 100000, preTax: 0, roth: 0, taxable: 0, pension: 0, otherMo: 0, ssMode: "manual", ssPia: 0 };
+  const stateTax = (o) => E.simulate(E.sanitizePlan({ ...E.planDefaults(), retState: "HI", stateTax: retirementStateInfo("HI").ratePct,
+    spend: 15000, healthMed: 0, healthPre: 0, intYield: 0, divYield: 0, people: [{ ...saver, ...o }] })).rows.filter((r) => r.age >= 65 && r.wP > 0).map((r) => r.stateTax);
+  const employerOnly = stateTax({ defPct: 0, matchMode: "auto", matchPct: 20 });
+  const ownOnly = stateTax({ defPct: 20, matchPct: 0 });
+  assert.ok(employerOnly.length && employerOnly.every((t) => t < 1));
+  assert.ok(ownOnly.some((t) => t > 100));
 });
 
 test("Colorado 55-64: Social Security and withdrawals share one $20,000 limit", () => {
