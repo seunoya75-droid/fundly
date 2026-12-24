@@ -460,6 +460,27 @@ test("Hawaii exempts employer-funded money but not the person's own", () => {
   assert.ok(ownOnly.some((t) => t > 100));
 });
 
+test("Georgia spouses can't use each other's limit", () => {
+  near(adjust("GA", [who(70, { pension: 100000 }), who(70)]).exclude, 70000);
+  near(adjust("GA", [who(70, { pension: 100000 }), who(70)], { investment: 20000 }).exclude, 80000);
+  near(adjust("GA", [who(70, { pension: 100000 }), who(55)], { investment: 20000 }).exclude, 70000);
+});
+
+test("A survivor waits for full retirement age when the late spouse's 82.5% floor beats their own check", () => {
+  const d = E.planDefaults(), p = d.people[0];
+  const rows = E.simulate(E.sanitizePlan({ ...d, hh: 2, stress: { who: 0, age: 67 }, people: [
+    { ...p, age: 66, retAge: 66, ssMode: "manual", ssPia: 2600, claimAge: 62 },
+    { ...p, age: 58, retAge: 58, ssMode: "manual", ssPia: 1900, claimAge: 67 }] })).rows;
+  const at67 = rows.find((r) => r.widowed && r.year - 2027 === 9);
+  near(at67.ss / Math.pow(1 + d.infl / 100, 9), 0.825 * 2600 * 12, 1);
+});
+
+test("Retiring next year still pays the Medicare surcharge on last year's pay", () => {
+  const d = E.planDefaults();
+  const rows = E.simulate(E.sanitizePlan({ ...d, people: [{ ...d.people[0], age: 66, retAge: 67, income: 225000 }] })).rows;
+  assert.ok(rows[1].irmaa > 1000);
+});
+
 test("Colorado 55-64: Social Security and withdrawals share one $20,000 limit", () => {
   const a = stateRetirementAdjustment("CO", { joint: false, f: 1, rate: 0.044, investment: 0, agi: 100000, taxableSS: 15000, ssGross: 20000, people: [{ age: 62, ss: 20000, pension: 0, draw: 20000 }, null] });
   assert.equal(a.exclude - a.ss, 5000); // plus the $15,000 of Social Security left out = $20,000 in total

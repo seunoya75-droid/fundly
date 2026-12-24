@@ -6,14 +6,14 @@
   <title>Page not found | Fundly</title>
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <script src="/theme.js"></script>
+  <script src="/theme.js?v=2"></script>
   <style>
-    :root { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#895F12; --jade:#127159; --pill:#F0ECE2; }
+    :root { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#895F12; --control:#85827A; --jade:#127159; --pill:#F0ECE2; }
     @media (prefers-color-scheme: dark) {
-      :root { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --jade:#4FC2A3; --pill:#1C232D; }
+      :root { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --control:#5E6B7E; --jade:#4FC2A3; --pill:#1C232D; }
     }
-    :root[data-theme="light"] { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#895F12; --jade:#127159; --pill:#F0ECE2; }
-    :root[data-theme="dark"] { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --jade:#4FC2A3; --pill:#1C232D; }
+    :root[data-theme="light"] { --bg:#F6F4EF; --panel:#FFFFFF; --edge:#E7E2D7; --ink:#1C1E24; --sub:#5F6672; --gold:#895F12; --control:#85827A; --jade:#127159; --pill:#F0ECE2; }
+    :root[data-theme="dark"] { --bg:#0E1116; --panel:#161B22; --edge:#222A35; --ink:#F4F1EA; --sub:#9AA3B3; --gold:#E5B567; --control:#5E6B7E; --jade:#4FC2A3; --pill:#1C232D; }
     * { box-sizing: border-box; }
     body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,sans-serif; line-height:1.62; }
     /* Header and footer share the app's 1178px chrome edges; only the reading column is narrower. */
@@ -41,12 +41,19 @@
     .foot a { color:var(--gold); text-decoration:none; }
     @media (hover: hover) and (pointer: fine) { .foot a { display:inline-flex; align-items:center; min-height:26px; } }
     @media (pointer: coarse) { .brand, .nav a, .jump a, .foot a { display:inline-flex; align-items:center; min-height:44px; } .card p a, .card li a { display:inline-flex; align-items:center; min-height:44px; margin:-10px 0; padding:10px 0; box-sizing:border-box; } }
+    .theme-btn { align-items:center; justify-content:center; flex-shrink:0; width:36px; height:36px; padding:0; border-radius:8px; border:1px solid var(--control); background:var(--panel); color:var(--ink); cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.05); transition:background .15s, border-color .15s, color .15s; }
+    .theme-btn:not([hidden]) { display:flex; }
+    @media (hover: hover) and (pointer: fine) { .theme-btn:hover { background:var(--bg); border-color:var(--gold); color:var(--gold); } }
+    @media (pointer: coarse) { .theme-btn { width:44px; height:44px; } }
     @media (max-width:520px) { .card { padding:20px 18px; } }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="top"><a class="brand" href="/">◆ FUNDLY</a></div>
+    <header class="top">
+      <a class="brand" href="/">◆ FUNDLY</a>
+      <button type="button" class="theme-btn" data-theme-toggle hidden></button>
+    </header>
     <main>
       <h1>We couldn’t find that page</h1>
       <p>The link may be old or mistyped. Both planners are one click away.</p>

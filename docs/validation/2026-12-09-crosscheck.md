@@ -43,8 +43,9 @@ spending cut, IRMAA ignored, pension continues, stays a joint filer) makes at le
   Security left out. With a state chosen, its 2026 brackets and standard deduction (single or joint, indexed at
   inflation) plus a simplified version of its main retirement exclusion and Social Security rule. Most state credits,
   phase-outs and government-pension rules are left out.
-- **State rules are not yet checked against official sources.** The retirement exclusions and Social Security rules in
-  `src/stateRetirement.js` come from summary websites listed in that file, not from statutes or revenue departments.
+- **State rules:** on Dec 9 the retirement exclusions and Social Security rules in `src/stateRetirement.js` came only
+  from summary websites. They were checked on Dec 23; `2026-12-23-state-rules.md` says which were checked against
+  official sources, which still rest on summaries, and which small breaks are left out.
 - **Long-term care, Roth conversions, home equity, part-time work:** not modelled.
 
 ## Outside comparison (run 2026-12-23)

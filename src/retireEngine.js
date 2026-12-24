@@ -249,7 +249,7 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     const widowAge = P[sv].age + (st.age - P[d].age + 1);
     const base = (i, startAge) => pia[i] * 12 * claimFactor(i === d && st.age < startAge ? Math.max(SS.fra, Math.min(startAge, st.age)) : startAge);
     const early = Math.max(SURV_MIN_AGE, widowAge, Math.min(P[sv].retAge, SS.fra));
-    survStart = survivorCheck(base(d, ssStart[d]), pia[d], 1) > base(sv, ssStart[sv]) ? Math.max(SS.fra, widowAge) : early;
+    survStart = survivorCheck(base(d, ssStart[d]), pia[d] * 12, 1) > base(sv, ssStart[sv]) ? Math.max(SS.fra, widowAge) : early;
     survLock = survivorFactor(survStart);
   }
 
@@ -441,9 +441,11 @@ export function simulate(plan, { growth = null, over = null, keepRows = true } =
     if (anyRet) {
       const yrsRet = t - firstRetT;
       need = spendToday * f * Math.pow(1 + (plan.drift / 100), yrsRet) * (widowed ? plan.survivorSpend / 100 : 1);
-      // Medicare IRMAA uses income from two years earlier; until then, a pre-withdrawal estimate stands in.
-      const priorMagi = t >= 2 ? rows[t - 2].magi : workOrd + pensionGross + rmdFloor + 0.85 * ssGross;
-      const priorJoint = t >= 2 ? rows[t - 2].joint : jointY; // the lookback return was filed with that year's status
+      // Medicare IRMAA uses income from two years earlier. In the second year after a working start, the first
+      // working year stands in for the year before the plan; otherwise a pre-withdrawal estimate does.
+      const look = t >= 2 ? rows[t - 2] : t === 1 && firstRetT > 0 ? rows[0] : null;
+      const priorMagi = look ? look.magi : workOrd + pensionGross + rmdFloor + 0.85 * ssGross;
+      const priorJoint = look ? look.joint : jointY; // the lookback return was filed with that year's status
       const irmaaPerPerson = irmaaMonthly(priorMagi, priorJoint, f) * 12 * f * Math.pow(1 + hp, t);
       P.forEach((p, i) => {
         if (alive[i] && !working[i]) {
