@@ -72,3 +72,7 @@ simplifications above; larger ones are worth a look.
   comparisons were run.
 - **2026-12-23 (later):** outside comparison run and recorded above. FIRECalc inputs: $155,000 saved, $18,600 a year added,
   retire 2054, 55 years, $69,600 spending, $38,100 Social Security; random mode 11% variability, 2.5% inflation, no fee.
+- **2026-12-23 (T. Rowe Price Retirement Income Calculator, guest):** $90,000 salary, $155,000 saved (90% in retirement
+  accounts), $18,600 a year, moderate 60/40, retire 67, $70,000 living expenses: 95% success (97% with its own
+  defaults of retire 65 and $58,453). It claims Social Security at 70, plans to 92 and works out taxes itself.
+
