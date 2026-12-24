@@ -557,6 +557,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   // From the first year everyone is retired (ft), so a still-working partner's paycheck tax isn't counted.
   const allRetRows = rows.filter((x) => x.t >= ft && x.t < res.T && x.retired); // the last row is the end-of-plan balance, with no flows
   useEffect(() => measureTable(false), [rows.length, fr.t]); // rows can change after the deferred plan catches up
+  const topBracket = Math.round(Math.max(0, ...allRetRows.map((x) => x.marginal || 0)) * 100);
   const avgTax = allRetRows.length ? allRetRows.reduce((a, x) => a + (x.tax || 0) * dfl(x.t), 0) / allRetRows.length : 0;
   const fyTaxShown = (fyRow?.tax || 0) * dfl(ft);
   const taxLater = retired && avgTax > fyTaxShown * 1.25 && avgTax - fyTaxShown > 500;
@@ -750,7 +751,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <div className="u-Retirement-14">
               <span>Assuming</span>
               <strong className="u-Retirement-15">{allRetiredNow ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}{eff.fee > 0 ? ` (−${eff.fee}% fees)` : ""}</strong><span className="hide-narrow">·</span>
-              <span className="hide-narrow"><strong className="u-Retirement-15">{eff.infl}% inflation</strong></span>{!allRetiredNow && <><span className="hide-narrow">·</span><span className="hide-narrow"><strong className="u-Retirement-15">{eff.wage}% raises</strong></span></>}<span className="hide-narrow">·</span>
+              <span className="hide-narrow"><strong className="u-Retirement-15">{eff.infl}% general inflation</strong></span>{!allRetiredNow && <><span className="hide-narrow">·</span><span className="hide-narrow"><strong className="u-Retirement-15">{eff.wage}% raises</strong></span></>}<span className="hide-narrow">·</span>
               <strong className="hide-narrow u-Retirement-15" >to age {eff.planTo}</strong>
               <button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap-inline u-Retirement-16" >Edit</button>
             </div>
@@ -776,10 +777,10 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
               summary={`start at ${people.map((p, i) => `${res.ssStart[i]}`).join(" & ")}`}><SsTimingPanelBody dfl={dfl} eff={eff} lensSpend={lensSpend} n={n} nm={nm} res={res} setPlan={setPlan} ssCompare={ssCompare} youI={youI} /></Panel>
 
             <Panel id="taxes" title="Taxes in retirement" open={!!open.taxes} onToggle={() => tog("taxes")}
-              summary={retired && fyRow ? `${Math.round((fyRow.marginal || 0) * 100)}% bracket` : undefined}><TaxesPanelBody dfl={dfl} eff={eff} effStateInfo={effStateInfo} ft={ft} fyRow={fyRow} lifeTax={lifeTax} n={n} people={people} rawFt={rawFt} res={res} retired={retired} rmdAge={rmdAge} setOpen={setOpen} /></Panel>
+              summary={retired && fyRow ? `up to ${topBracket}% bracket` : undefined}><TaxesPanelBody topBracket={topBracket} dfl={dfl} eff={eff} effStateInfo={effStateInfo} ft={ft} fyRow={fyRow} lifeTax={lifeTax} n={n} people={people} rawFt={rawFt} res={res} retired={retired} rmdAge={rmdAge} setOpen={setOpen} /></Panel>
 
             <Panel id="health" title="Healthcare costs" open={!!open.health} onToggle={() => tog("health")}
-              summary={`${fmt(plan.healthPre)}/yr before 65`}><HealthPanelBody dfl={dfl} plan={plan} real={real} rows={rows} setPl={setPl} /></Panel>
+              summary={plan.people.slice(0, plan.hh).every((p) => Math.max(p.age, p.retAge) >= 65) ? `${fmt(plan.healthMed)}/yr at 65+` : `${fmt(plan.healthPre)}/yr before 65`}><HealthPanelBody dfl={dfl} plan={plan} real={real} rows={rows} setPl={setPl} /></Panel>
 
             {plan.hh === 2 && (
               <Panel id="survivor" title="If one partner dies early" open={!!open.survivor} onToggle={() => tog("survivor")}

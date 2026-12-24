@@ -101,7 +101,7 @@ export function ControlsSidebar({ aidPct, annualToday, basisWord, kids, computed
                       </span>
                     </div>
                     <div className="u-college-sections-ControlsSidebar-28">
-                      {custom ? "custom goal" : `${schoolType} · class of ${c.classYear}`}
+                      {custom ? "custom goal" : `${schoolType} · class of ${c.classYear} · costs rising ~5%/yr`}
                     </div>
                     {open && (
                       <div className="u-college-sections-ControlsSidebar-29">

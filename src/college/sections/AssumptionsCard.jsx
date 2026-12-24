@@ -36,7 +36,7 @@ export function AssumptionsCard({ fee = 0, feeDrag = 0, inflation, rate, rr, set
                       <Field label="Inflation rate" value={inflation} onChange={setInflation} min={0} max={8} step={0.5} suffix="%" accent={C.steel} limits={[0, 20]}
                         warn={(v) => v > 8 ? "Well above recent history. Treat this as a what-if." : null} />
                       <div className="u-college-sections-AssumptionsCard-7">
-                        Used only to translate future amounts into “Today’s $” ({rr.toFixed(2)}% return after inflation).
+                        Used only to translate future amounts into “Today’s $” ({rr.toFixed(2)}% return after inflation). College costs are separate and rise about 5% a year.
                       </div>
                     </div>
                   </div>

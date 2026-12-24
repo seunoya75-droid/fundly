@@ -332,6 +332,10 @@ const aboutFaqs = {
       "We estimate Social Security from your current pay and covered work years, or you can type in your age-67 benefit from ssa.gov for a closer number. We pool accounts by type (pre-tax, Roth, and taxable, combining joint and individual brokerage accounts for couples) for growth and withdrawals. Required minimum distributions are figured for each person on their own balance and age. Before 59½, the Rule of 55 covers only the eligible current-employer 401(k) or 403(b) balance you enter for someone retiring at 55 or later. Traditional IRAs and a spouse’s accounts don’t qualify through them. We assume both partners live to your plan age unless you turn on the surviving-spouse test, which adds single filing, the larger Social Security check, survivor spending, optional pension continuation, and common-law or community-property cost-basis step-up.",
     ],
     [
+      "Why is the target an 85% chance, not 100%?",
+      "The chance is the share of 500 simulated markets in which your money lasts to your plan age. Aiming for 100% usually means saving much more, or spending much less, to cover rare bad cases that most people would handle by trimming spending for a while. 85% is a common planning target, not a rule or a guarantee.",
+    ],
+    [
       "What does the retirement model leave out?",
       "We leave out long-term-care costs (build them into your healthcare or spending inputs), Roth conversions, traditional IRA workplace-plan deductibility phase-outs (we treat traditional IRA contributions under “other saving” as deductible up to the annual IRA limit), state tax rules beyond the brackets, standard deduction and each state’s main retirement exclusion and Social Security rule (government-pension rules and most state credits are left out), home equity, and part-time work. The optional Saver’s Match estimate assumes you qualify and doesn’t reduce contributions for recent account distributions. The surviving-spouse test is one what-if scenario, not a probability.",
     ],

@@ -1,6 +1,6 @@
 import { C, Row, fmt } from "../ui.jsx";
 
-export function ChildCard({ name, color, textColor = color, age, end, goal, lossLabel = "Market loss" }) {
+export function ChildCard({ name, color, textColor = color, age, end, goal, monthly, need, lossLabel = "Market loss" }) {
   const years = 18 - age;
   const share = end.balance ? (end.interest / end.balance) * 100 : 0;
   const goalPct = goal > 0 ? Math.min(100, (end.balance / goal) * 100) : 0;
@@ -13,6 +13,7 @@ export function ChildCard({ name, color, textColor = color, age, end, goal, loss
       <div className="u-college-ChildCard-2">
         {years > 0 ? `${years} year${years === 1 ? "" : "s"} of growth left` : "already 18"}
       </div>
+      {years > 0 && <Row label="Monthly deposit" value={`${fmt(monthly)}/mo`} color={C.ink} />}
       <Row label="Balance at 18" value={fmt(end.balance)} bold color={C.ink} />
       <Row label="You contributed" value={fmt(end.principal)} color={C.sub} />
       {end.interest >= 0
@@ -31,7 +32,7 @@ export function ChildCard({ name, color, textColor = color, age, end, goal, loss
           </div>
           {!metGoal && (
             <div className="u-college-ChildCard-9">
-              {fmt(gap)} to go toward the {fmt(goal)} goal
+              {fmt(gap)} to go toward the {fmt(goal)} goal{years > 0 && need != null ? <>. Needs <strong>{fmt(need)}/mo</strong> to get there.</> : null}
             </div>
           )}
         </div>

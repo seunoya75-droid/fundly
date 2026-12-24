@@ -1,16 +1,16 @@
-import { C, F, arrowNav, fmt, fmtK } from "../../ui.jsx";
+import { C, F, arrowNav, fmt } from "../../ui.jsx";
 import React from "react";
 
 export function StrategyPanelBody({ dfl, eff, lifeTax, orders, real, res, rmdAge, setPl }) {
   return (
     <>
               <div className="u-retirement-panels-StrategyPanelBody-1">
-                Which account you draw from first changes the tax you pay. All three cover the same spending, and whichever you pick applies across the whole plan.
+                Which account you draw from first changes the tax you pay. All three cover the same spending, and whichever you pick applies across the whole plan. Lower tax doesn’t always mean more money left: tax paid sooner can’t keep growing.
               </div>
               <div role="radiogroup" aria-label="Withdrawal order" onKeyDown={arrowNav} className="u-retirement-panels-StrategyPanelBody-2">
                 {(() => {
                   const taxVals = orders.map((q) => Math.round(lifeTax(q.r)));
-                  const minTax = Math.min(...taxVals), maxTax = Math.max(...taxVals), taxSpread = maxTax - minTax;
+                  const minTax = Math.min(...taxVals), maxTax = Math.max(...taxVals);
                   const dotCol = { X: C.steel, P: C.palette[3], R: C.palette[1] };
                   return orders.map((o, idx) => {
                     const active = eff.order === o.id;
@@ -39,7 +39,7 @@ export function StrategyPanelBody({ dfl, eff, lifeTax, orders, real, res, rmdAge
                         {best && (
                           <div className="u-retirement-panels-StrategyPanelBody-6">
                             <span className="u-retirement-panels-StrategyPanelBody-7">
-                              Lowest tax{taxSpread >= 1000 ? ` · saves ${fmtK(taxSpread)}` : ""}
+                              Lowest tax
                             </span>
                           </div>
                         )}

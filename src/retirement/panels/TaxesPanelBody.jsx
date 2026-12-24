@@ -1,7 +1,7 @@
 import { fmt } from "../../ui.jsx";
 import { stateSummaryNote } from "../stateNote.js";
 
-export function TaxesPanelBody({ dfl, eff, effStateInfo, ft, fyRow, lifeTax, n, people, rawFt, res, retired, rmdAge, setOpen }) {
+export function TaxesPanelBody({ dfl, eff, effStateInfo, ft, fyRow, lifeTax, n, people, rawFt, res, retired, rmdAge, setOpen, topBracket }) {
   return (
     <>
               {retired && fyRow ? (
@@ -9,7 +9,7 @@ export function TaxesPanelBody({ dfl, eff, effStateInfo, ft, fyRow, lifeTax, n, 
                   <div className="u-retirement-panels-TaxesPanelBody-1">
                     {[
                       [n === 2 && rawFt < res.T && !(eff.stress && eff.stress.age < people[eff.stress.who].retAge) ? "Federal tax, both retired" : "Federal tax, first year", fmt(fyRow.fedTax * dfl(ft))], [n === 2 && rawFt < res.T && !(eff.stress && eff.stress.age < people[eff.stress.who].retAge) ? "State tax, both retired" : "State tax, first year", fmt(fyRow.stateTax * dfl(ft))],
-                      ["Top bracket reached", `${Math.round(fyRow.marginal * 100)}%`], ["Social Security that’s taxable", fyRow.ss > 0 ? `${Math.round((fyRow.taxableSS / fyRow.ss) * 100)}%` : "none yet"],
+                      ["Highest federal bracket", `${topBracket}%`], ["Social Security that’s taxable", fyRow.ss > 0 ? `${Math.round((fyRow.taxableSS / fyRow.ss) * 100)}%` : "none yet"],
                       ["Required withdrawals (RMDs) begin", `age ${rmdAge}`], ["Tax over all retirement years", fmt(lifeTax(res))],
                     ].map(([k, v]) => (
                       <div key={k} className="u-retirement-panels-TaxesPanelBody-2">
