@@ -550,7 +550,7 @@ describe("Retirement planner smoke", () => {
     // Switch to Good vs. bad markets tab and toggle the crash test
     const tabs = screen.getByRole("tablist", { name: "Chart view" });
     fireEvent.click(within(tabs).getByRole("tab", { name: /Good vs\. bad markets/ }));
-    expect(screen.getByText(/Tested across \d+ bumpy paths/i)).toBeInTheDocument();
+    expect(screen.getByText(/\d+ markets with good and bad years/i)).toBeInTheDocument();
 
     const crashBtn = screen.getByRole("button", { name: /Test −25% crash at age 67/i });
     expect(crashBtn).toHaveAttribute("aria-pressed", "false");

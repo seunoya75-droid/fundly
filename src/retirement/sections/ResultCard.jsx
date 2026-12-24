@@ -11,7 +11,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
       ? "Where your retirement paycheck comes from each year — bars should reach the dashed outflow line."
       : view === "taxes"
         ? "Estimated federal and state taxes each year once you retire."
-        : `Tested across ${mcSims} bumpy paths — lucky (top) to unlucky downturn (bottom).`;
+        : `${mcSims} markets with good and bad years. Typical can differ from Savings because their order matters.`;
   return (
     <div className="panel-card u-retirement-sections-ResultCard-1" >
               <div className="u-retirement-sections-ResultCard-2">
