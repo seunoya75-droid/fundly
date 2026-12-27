@@ -69,37 +69,33 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
               : { marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.panelEdge}` }}>
               {n === 2 && <div className="setup-toggle static"><span className="setup-label"><span className="setup-dot" style={{ background: C.jade }} />Life in retirement</span> <span className="setup-sum"><small>whole household</small></span></div>}
               <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} max={50000000} />
-              <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: "-8px 0 12px" }}>
+              <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: "-8px 0 8px" }}>
                 About <strong className="u-retirement-sections-ControlsSidebar-13">{fmt(plan.spend / 12)}/mo</strong>{totalIncome > 0 ? <> ({Math.round((plan.spend / totalIncome) * 100)}% of today’s pay)</> : null}
               </div>
-              <SetupGroup id="plan-details" label="Plan age & state" summary={`to ${plan.planTo}${plan.retState ? ` · ${plan.retState}` : ""}`} open={lifeOpen}
-                onToggle={() => setSsOpen((o) => ({ ...o, life: !lifeOpen }))} onTouch={() => setSsOpen((o) => (o.life === undefined ? { ...o, life: true } : o))}>
               {totalIncome > 0 && (
                 <div role="group" aria-label="Lifestyle spending presets" className="u-retirement-sections-ControlsSidebar-15">
                   {SPEND_PRESETS.map((pr) => {
                     const amt = Math.max(1000, Math.round((totalIncome * pr.pct / 100) / 1000) * 1000);
                     const active = Math.abs(plan.spend - amt) <= 500;
                     return (
-                      <button key={pr.id} type="button" aria-pressed={active} onClick={() => setPl({ spend: amt })} className="tap-ctrl"
+                      <button key={pr.id} type="button" aria-pressed={active} aria-label={`${pr.label}, ${fmtK(amt)} a year, ${pr.pct}% of pay`} onClick={() => setPl({ spend: amt })} className="tap-ctrl spend-chip"
                         style={{
-                          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, flex: "1 1 80px",
-                          padding: "6px 2px", borderRadius: 8, cursor: "pointer",
+                          display: "flex", alignItems: "baseline", justifyContent: "center", gap: 4, flex: "1 1 auto",
+                          padding: "5px 4px", borderRadius: 8, cursor: "pointer",
                           border: `1px solid ${active ? C.jade : C.controlEdge}`,
                           background: active ? C.jadeTint : C.bg,
                           color: active ? C.jadeInk : C.ink,
                           fontFamily: F.sans, lineHeight: 1.25, transition: "background .15s, border-color .15s",
                         }}>
-                        <span className="u-retirement-sections-ControlsSidebar-16" style={{ fontWeight: active ? 600 : 500, whiteSpace: "nowrap" }}>{pr.label}</span>{" "}
-                        <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: active ? C.jadeInk : C.sub, whiteSpace: "nowrap" }}>{fmtK(amt)}</span>{" "}
-                        <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: active ? C.jadeInk : C.sub, whiteSpace: "nowrap" }}>{pr.pct}% of pay</span>
+                        <span className="u-retirement-sections-ControlsSidebar-16" style={{ fontWeight: active ? 600 : 500, whiteSpace: "nowrap" }}>{pr.label}</span>
+                        <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: active ? C.jadeInk : C.sub, whiteSpace: "nowrap" }}>{fmtK(amt)}</span>
                       </button>
                     );
                   })}
                 </div>
               )}
-              <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: "-4px 0 16px" }}>
-                Spending covers housing, food, and travel, <strong className="u-retirement-sections-ControlsSidebar-19">not</strong> healthcare or taxes (the plan adds those on top).
-              </div>
+              <SetupGroup id="plan-details" label="Plan age & state" summary={`to ${plan.planTo}${plan.retState ? ` · ${plan.retState}` : ""}`} open={lifeOpen}
+                onToggle={() => setSsOpen((o) => ({ ...o, life: !lifeOpen }))} onTouch={() => setSsOpen((o) => (o.life === undefined ? { ...o, life: true } : o))}>
               <Field label="Plan to age" value={plan.planTo} onChange={(v) => setPl({ planTo: v })} min={80} max={105} step={1} suffix=" yrs" accent={C.jade} limits={[70, 110]}
                 warn={(v) => (v < 85 ? "Many people live past 85, and a short horizon makes any plan look safer than it is." : null)} />
               <div className="u-retirement-sections-ControlsSidebar-20">
