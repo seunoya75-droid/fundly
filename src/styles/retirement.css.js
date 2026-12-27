@@ -216,11 +216,13 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .setup-sum small{font-size:11.5px;color:${C.sub};font-weight:400}
 .setup-toggle.nested{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:${C.ink};padding:4px 0 8px}
 .setup-toggle.nested .setup-sum strong{font-weight:500;color:${C.sub};font-size:12px}
+/* A nested row's summary sits beside its label when it fits and wraps to its own line when it does not, so nothing is cut off. The chevron stays at the top right. */
+.setup-toggle.nested{position:relative;flex-wrap:wrap;column-gap:10px;row-gap:0;padding-right:24px}
 .setup-toggle.nested .setup-label{white-space:nowrap;flex-shrink:0}
-.setup-toggle.nested .setup-sum{flex:1 1 0;min-width:0;justify-content:flex-end}
-.setup-toggle.nested .setup-sum-text{flex:0 1 auto;min-width:0;max-width:100%}
-.setup-toggle.nested .setup-sum svg{flex-shrink:0}
-.setup-toggle.nested .setup-sum strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;max-width:100%}
+.setup-toggle.nested .setup-sum{display:contents}
+.setup-toggle.nested .setup-sum-text{margin-left:auto;align-items:flex-end;text-align:right;max-width:100%}
+.setup-toggle.nested .setup-sum strong{white-space:normal;overflow-wrap:anywhere}
+.setup-toggle.nested .setup-sum svg{position:absolute;right:0;top:6px}
 .u-retirement-sections-PersonCard-15{display:flex;align-items:flex-start;gap:8px;margin:0 0 14px;font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.45;cursor:pointer}
 .u-retirement-sections-PersonCard-16{margin:-6px 0 18px}
 .u-retirement-sections-PersonCard-17{font-size:12px;font-family:${F.sans};margin-top:6px;line-height:1.45}
