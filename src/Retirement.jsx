@@ -770,6 +770,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
           <main className="u-Retirement-8">
             {!narrow && quickStart}
+            <div className="basis-assume">
             <div className="m-basis u-Retirement-12" >
               <span className="basis-lead u-Retirement-13" >Show amounts in</span>
               <BasisToggle real={real} onChange={setReal} futureSub="with inflation" />
@@ -777,6 +778,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             <div className="u-Retirement-14">
               <span>Assuming</span>
               <strong className="u-Retirement-15">{allRetiredNow ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}{eff.fee > 0 ? ` (−${eff.fee}% fees)` : ""}</strong><button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap-inline u-Retirement-16" >Edit</button>
+            </div>
             </div>
 
             <ResultCard accBreakdown={accBreakdown} age0={age0} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} insight={insightShort} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />

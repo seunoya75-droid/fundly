@@ -248,7 +248,8 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-ResultCard-22{margin:14px 10px 2px;padding:12px 0 2px;border-top:1px solid ${C.panelEdge};display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
 .u-retirement-sections-ResultCard-23{color:${C.goldInk};font-size:10px;line-height:2;align-self:flex-start;flex-shrink:0}
 .u-retirement-sections-ResultCard-24{margin:0;font-size:13.5px;color:${C.ink};line-height:1.5;flex:1 1 220px;min-width:0}
-.already-retired-link{align-self:flex-start;background:transparent;border:none;padding:0;margin:2px 0 4px;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:600;text-decoration:underline}
+.already-retired-link{align-self:flex-start;background:transparent;border:1px solid ${C.controlEdge};border-radius:8px;padding:5px 10px;margin:2px 0 6px;color:${C.ink};cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:500}
+.already-retired-link:hover{background:${C.neutralTint}}
 .quiet-link{background:transparent;border:none;padding:0;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:600;text-decoration:underline;white-space:nowrap}
 .insight-quiet{border-top-color:transparent;padding-top:0}
 .insight-quiet .u-retirement-sections-ResultCard-23{display:none}
@@ -275,6 +276,9 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-Retirement-9{text-decoration:none;margin-bottom:14px;padding:9px 14px;border-radius:8px;border:1.5px solid ${C.gold};background:${C.goldTint};align-items:center;justify-content:space-between;gap:12px}
 .u-Retirement-10{color:${C.ink};font-family:${F.sans};font-size:13.5px;font-weight:600}
 .u-Retirement-11{color:${C.goldInk};font-size:18px;font-weight:700;flex-shrink:0}
+.basis-assume{display:flex;align-items:center;justify-content:space-between;gap:6px 24px;flex-wrap:wrap;margin-bottom:12px}
+.basis-assume>.u-Retirement-12,.basis-assume>.u-Retirement-14{margin-bottom:0}
+@media (max-width:880px){.basis-assume{display:block;margin-bottom:0}.basis-assume>.u-Retirement-12{margin-bottom:12px}.basis-assume>.u-Retirement-14{margin-bottom:14px}}
 .u-Retirement-12{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .u-Retirement-13{font-size:12.5px;color:${C.sub};font-family:${F.sans};font-weight:500}
 .u-Retirement-14{display:flex;align-items:center;gap:6px;margin-bottom:14px;flex-wrap:wrap;font-size:12.5px;color:${C.sub};font-family:${F.sans}}
