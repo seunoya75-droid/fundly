@@ -1,6 +1,6 @@
 import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
-import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK } from "../../ui.jsx";
-import { Area, ComposedChart, LabelList, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps } from "../../ui.jsx";
+import { Area, CartesianGrid, ComposedChart, LabelList, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import React from "react";
 
 function CTip({ active, payload, label, shown }) {
@@ -118,11 +118,12 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                       </React.Fragment>
                     ))}
                   </defs>
+                  <CartesianGrid {...gridProps()} />
                   <XAxis dataKey="age" type="number" domain={[xMin, 18]} ticks={xTicks} allowDataOverflow padding={{ right: 8 }}
                     tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} stroke={C.panelEdge} tickLine={false}
                     label={{ value: "child’s age", position: "insideBottom", offset: -2, fill: C.sub, fontSize: 12 }} />
-                  {/* A whisper-quiet y-scale — labels only, no axis line or gridlines — so the
-                      magnitude is legible without the chart feeling like a spreadsheet. */}
+                  {/* A whisper-quiet y-scale: labels and one hairline per tick, no axis line, so the
+                      magnitude reads across without the chart feeling like a spreadsheet. */}
                   <YAxis domain={[0, yTop]} ticks={yTickVals} tickFormatter={fmtK} axisLine={false} tickLine={false}
                     tick={{ fill: C.sub, fontSize: 12, fontFamily: F.mono }} width={46} />
                   <Tooltip content={singleView ? () => null : <CTip shown={shown} />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />

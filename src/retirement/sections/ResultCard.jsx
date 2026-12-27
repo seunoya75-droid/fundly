@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
-import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK } from "../../ui.jsx";
+import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps } from "../../ui.jsx";
 import { BAR_PCT, TIERS_TXT } from "../constants.js";
 import { Collapse, MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR } from "../../retireEngine.js";
-import { Area, Bar, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
+import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
 
 export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
+  // When every band wears its name on the chart the legend is redundant; if any band is too thin to label, the whole legend stays so the set is complete.
+  const labelled = new Set(bandLabels.map((b) => b.l));
+  const legendEmpty = view === "balance" && [["Pre-tax", hasB.P], ["Roth", hasB.R], ["Taxable", hasB.X]].every(([l, has]) => !has || labelled.has(l));
   const chartSub = view === "balance"
-    ? "Projected savings by account type at a steady average return. Hover or drag to inspect any age."
+    ? "At a steady average return. Hover or drag to inspect any age."
     : view === "income"
       ? "Where your retirement paycheck comes from each year — bars should reach the dashed outflow line."
       : view === "taxes"
@@ -91,18 +94,19 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                       onTouchMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onTouchEnd={() => setScrub(null)}>
                       <defs>
                         <linearGradient id="retX" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={bucket.X} stopOpacity={theme === "dark" ? 0.42 : 0.28} />
+                          <stop offset="0%" stopColor={bucket.X} stopOpacity={theme === "dark" ? 0.30 : 0.28} />
                           <stop offset="100%" stopColor={bucket.X} stopOpacity={0.08} />
                         </linearGradient>
                         <linearGradient id="retR" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={bucket.R} stopOpacity={theme === "dark" ? 0.34 : 0.28} />
+                          <stop offset="0%" stopColor={bucket.R} stopOpacity={theme === "dark" ? 0.25 : 0.28} />
                           <stop offset="100%" stopColor={bucket.R} stopOpacity={0.07} />
                         </linearGradient>
                         <linearGradient id="retP" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={bucket.P} stopOpacity={theme === "dark" ? 0.36 : 0.30} />
+                          <stop offset="0%" stopColor={bucket.P} stopOpacity={theme === "dark" ? 0.26 : 0.30} />
                           <stop offset="100%" stopColor={bucket.P} stopOpacity={0.08} />
                         </linearGradient>
                       </defs>
+                      <CartesianGrid {...gridProps()} />
                       {xAxis}{yAxis}
                       <Tooltip content={<RTip total="Total" couple={n === 2} />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
                       {hasB.X && <Area type="monotone" dataKey="X" name="Taxable" stackId="a" stroke={bucket.X} strokeWidth={theme === "dark" ? 2 : 1.5} fill="url(#retX)" isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.X, stroke: C.panel, strokeWidth: 2 }} />}
@@ -116,6 +120,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                     </ComposedChart>
                   ) : view === "income" ? (
                     <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="20%">
+                      <CartesianGrid {...gridProps()} />
                       {xAxis}{yAxis}
                       <Tooltip content={<RTip total="Total income" outflowKey="line" couple={n === 2} />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
                       {hasI.ss && <Bar dataKey="ss" name="Social Security" stackId="i" fill={C.palette[0]} isAnimationActive={false} />}
@@ -129,6 +134,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                     </ComposedChart>
                   ) : view === "taxes" ? (
                     <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="20%">
+                      <CartesianGrid {...gridProps()} />
                       {xAxis}{yAxis}
                       <Tooltip content={<RTip total="Total tax" couple={n === 2} />} cursor={{ fill: C.ink, fillOpacity: 0.05 }} />
                       {hasI.fed && <Bar dataKey="fed" name="Federal" stackId="t" fill={C.palette[3]} isAnimationActive={false} />}
@@ -141,6 +147,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                     <ComposedChart data={mcData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }}
                       onTouchStart={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)}
                       onTouchMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onTouchEnd={() => setScrub(null)}>
+                      <CartesianGrid {...gridProps()} />
                       {xAxis}{yAxis}
                       <Tooltip content={<MTip couple={n === 2} crashLabel={crashTest && crashRes ? crashLabel : null} />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
                       <Area type="monotone" dataKey="base" name="_base" stackId="m" stroke="none" fill="none" isAnimationActive={false} dot={false} activeDot={false} />
@@ -167,7 +174,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                 </div>
               )}
 
-              <div className="u-retirement-sections-ResultCard-26">
+              <div className="u-retirement-sections-ResultCard-26" style={legendEmpty ? { display: "none" } : undefined}>
                 {view === "balance" && <>{hasB.P && <Legend color={bucket.P} label="Pre-tax" />}{hasB.R && <Legend color={bucket.R} label="Roth" />}{hasB.X && <Legend color={bucket.X} label="Taxable" />}</>}
                 {view === "income" && <>{hasI.ss && <Legend color={C.palette[0]} label="Social Security" />}{hasI.pension && <Legend color={C.palette[2]} label="Pension" />}{hasI.earn && <Legend color={earnColor} label="Earnings" />}{hasI.wP && <Legend color={C.palette[3]} label="Pre-tax savings" />}{hasI.wR && <Legend color={C.palette[1]} label="Roth savings" />}{hasI.wX && <Legend color={C.steel} label="Taxable savings" />}<Legend color={C.ink} label="Total outflow (lifestyle + healthcare + tax)" dashed />{hasI.gap && <Legend color={C.rose} label="Unfunded gap" />}</>}
                 {view === "taxes" && <>{hasI.fed && <Legend color={C.palette[3]} label="Federal" />}{hasI.state && <Legend color={C.palette[0]} label="State" />}{hasI.pen && <Legend color={C.rose} label="10% penalty" />}{!hasI.fed && !hasI.state && !hasI.pen && <span className="u-retirement-sections-ResultCard-27">No tax in any retired year.</span>}</>}

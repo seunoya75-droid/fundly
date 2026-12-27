@@ -46,6 +46,8 @@ export function setActiveTheme(name) { C = name === "light" ? LIGHT : DARK; }
 export const fmt = (n) => { const r = Math.round(n); return (r < 0 ? "−$" : "$") + Math.abs(r).toLocaleString("en-US"); };
 // Axis/compact money: millions get an M with one decimal only when needed ($2.2M, $1M),
 // thousands get a k, below that the bare dollars — so axes never read "$2200k".
+// Faint horizontal gridlines shared by both planners' charts: a hairline at each y tick so the floating labels can be read across.
+export const gridProps = () => ({ stroke: C.ink, strokeOpacity: 0.09, vertical: false });
 export const fmtK = (n) => {
   const a = Math.abs(n);
   if (a >= 1e6) {
