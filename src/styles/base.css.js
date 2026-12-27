@@ -74,6 +74,8 @@ export function buildBaseCss(C, F, print) {
         @media (max-width: 880px){ .mobile-only { display: flex; } }
         /* Desktop: the sticky controls column scrolls on its own, below the summary bar when it shows, with a subtle bottom scroll fade. */
         @media (min-width: 881px){
+          /* A couple's Setup (two people) is too long to pin: it flows with the page instead of scrolling inside itself. The summary bar keeps the result in view. One person stays pinned. */
+          aside#controls.ret-aside.ret-flow { position: static !important; max-height: none; overflow: visible; mask-image: none; -webkit-mask-image: none; }
           aside#controls { box-sizing: border-box; max-height: calc(100vh - var(--aside-top, 20px) - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: ${C.controlEdge} transparent; mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), rgba(0,0,0,.55) 100%); -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), rgba(0,0,0,.55) 100%); }
           aside#controls::-webkit-scrollbar { width: 6px; }
           aside#controls::-webkit-scrollbar-track { background: transparent; margin: 12px 0; }

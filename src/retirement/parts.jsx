@@ -47,20 +47,23 @@ export function Panel({ id, title, summary, summaryColor, open, onToggle, groupe
 
 // A Setup group folded to one summary row ("Saving from now  $1,250/mo  v"). Open state lives in the caller; `onTouch` pins it open
 // when the visitor edits something inside, so a field never disappears under their cursor.
-export function SetupToggle({ id, label, summary, open, onToggle, ariaSuffix, dot }) {
+export function SetupToggle({ id, label, summary, note, open, onToggle, ariaSuffix, dot, nested }) {
   return (
-    <button type="button" className="tap setup-toggle" aria-expanded={open} aria-controls={id}
-      aria-label={`${label} ${summary}${ariaSuffix ? `, ${ariaSuffix}` : ""}`} onClick={onToggle}>
-      <span className="setup-label">{dot && <span className="setup-dot" style={{ background: dot }} />}{label}</span>
-      <span className="setup-sum"><strong>{summary}</strong><Chevron open={open} /></span>
+    <button type="button" className={`tap setup-toggle${nested ? " nested" : ""}`} aria-expanded={open} aria-controls={id}
+      aria-label={`${label} ${summary}${note ? `, ${note}` : ""}${ariaSuffix ? `, ${ariaSuffix}` : ""}`} onClick={onToggle}>
+      <span className="setup-label">{dot && <span className="setup-dot" style={{ background: dot }} />}{label}</span>{" "}
+      <span className="setup-sum">
+        <span className="setup-sum-text"><strong>{summary}</strong>{note && <small>{note}</small>}</span>
+        <Chevron open={open} />
+      </span>
     </button>
   );
 }
 
-export function SetupGroup({ id, label, summary, open, onToggle, onTouch, ariaSuffix, dot, children }) {
+export function SetupGroup({ id, label, summary, note, open, onToggle, onTouch, ariaSuffix, dot, nested, children }) {
   return (
     <>
-      <SetupToggle id={id} label={label} summary={summary} open={open} onToggle={onToggle} ariaSuffix={ariaSuffix} dot={dot} />
+      <SetupToggle id={id} label={label} summary={summary} note={note} open={open} onToggle={onToggle} ariaSuffix={ariaSuffix} dot={dot} nested={nested} />
       {open && <div id={id} onChangeCapture={onTouch} onClickCapture={onTouch}>{children}</div>}
     </>
   );

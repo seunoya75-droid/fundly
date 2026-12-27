@@ -116,6 +116,8 @@ const open = async (w = 1280, opts = {}) => {
   await page.waitForTimeout(1200);
   await page.getByRole("radio", { name: "Me + partner" }).click();
   await page.waitForTimeout(400);
+  const jointRow = page.getByRole("button", { name: /^Joint & taxable savings/ });
+  if ((await jointRow.getAttribute("aria-expanded")) === "false") await jointRow.click();
   const jointVal = await page.getByLabel(/Joint brokerage/).inputValue();
   await page.getByRole("button", { name: /Separate individual brokerages/ }).click();
   await page.waitForTimeout(200);
@@ -124,8 +126,8 @@ const open = async (w = 1280, opts = {}) => {
   await page.waitForTimeout(200);
   await page.getByRole("radio", { name: "Partner", exact: true }).click();
   await page.waitForTimeout(200);
-  // A pasted link is not the untouched example, so Life in retirement starts folded: open it first
-  const lifeRow = page.getByRole("button", { name: /^Life in retirement/ });
+  // A pasted link is not the untouched example, so Plan details starts folded: open it first
+  const lifeRow = page.getByRole("button", { name: /^Plan details/ });
   if ((await lifeRow.getAttribute("aria-expanded")) === "false") await lifeRow.click();
   await page.locator("#ret-state").selectOption("CA");
   await page.waitForTimeout(200);
@@ -162,6 +164,25 @@ const open = async (w = 1280, opts = {}) => {
     const pageCount = [...pdf.toString("latin1").matchAll(/\/Type\s*\/Page\b/g)].length;
     check(`retirement PDF for ${label} fits one Letter page`, pageCount === 1, `${pageCount} page(s)`);
   }
+}
+{ // Setup column: one person stays pinned and fits after an edit; a couple flows with the page (no inner scroll) and keeps its top in view when you switch
+  const page = await open(1280);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(BASE + "#retirement", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1200);
+  const info = () => page.evaluate(() => { const a = document.querySelector("#controls"); return { pos: getComputedStyle(a).position, content: a.scrollHeight, box: a.clientHeight, top: Math.round(a.getBoundingClientRect().top) }; });
+  await page.getByLabel(/Current age \(type a value\)/).fill("41");
+  await page.getByLabel(/Current age \(type a value\)/).press("Enter");
+  await page.waitForTimeout(500);
+  const one = await info();
+  check("one person's Setup stays pinned and fits in a 900px window after one edit", one.pos === "sticky" && one.content <= one.box + 1, JSON.stringify(one));
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(400);
+  await page.getByRole("radio", { name: "Me + partner" }).click();
+  await page.waitForTimeout(700);
+  const two = await info();
+  check("a couple's Setup flows with the page: no inner scroll, and its top stays in view after switching while scrolled", two.pos === "static" && two.content <= two.box + 1 && two.top >= 0, JSON.stringify(two));
+  check("  no console errors", page.errors.length === 0, page.errors.join("; "));
 }
 await browser.close();
 if (failed) { console.error(`${failed} shell check(s) failed`); process.exit(1); }

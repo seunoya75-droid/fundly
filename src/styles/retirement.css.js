@@ -150,16 +150,11 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-ControlsSidebar-3{font-size:12.5px;color:${C.sub};font-family:${F.sans};margin-bottom:10px}
 .u-retirement-sections-ControlsSidebar-4{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:8px}
 .u-retirement-sections-ControlsSidebar-5{margin-top:18px;border:1px solid ${C.panelEdge};border-radius:14px;padding:15px 16px 17px}
-.u-retirement-sections-ControlsSidebar-6{display:flex;align-items:center;gap:9px;margin-bottom:14px}
-.u-retirement-sections-ControlsSidebar-7{width:9px;height:9px;border-radius:50%;background:${C.steel};flex-shrink:0}
-.u-retirement-sections-ControlsSidebar-8{font-family:${F.serif};font-size:17px;color:${C.ink};font-weight:600}
-.u-retirement-sections-ControlsSidebar-9{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:none;cursor:pointer;padding:2px 0 6px;text-align:left;font-family:${F.sans};font-size:13px;color:${C.goldInk};font-weight:600}
-.u-retirement-sections-ControlsSidebar-10{display:flex;align-items:center;gap:6px;color:${C.sub};font-weight:400;font-size:12px}
 .u-retirement-sections-ControlsSidebar-11{margin-top:10px;padding-top:12px;border-top:1px solid ${C.panelEdge}}
 .u-retirement-sections-ControlsSidebar-12{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:6px;line-height:1.45}
 .u-retirement-sections-ControlsSidebar-13{color:${C.ink};font-family:${F.mono}}
 .u-retirement-sections-ControlsSidebar-14{font-family:${F.serif};font-size:17px;color:${C.ink};font-weight:600;margin-bottom:14px}
-.u-retirement-sections-ControlsSidebar-15{display:flex;flex-wrap:wrap;gap:6px;margin:-10px 0 14px}
+.u-retirement-sections-ControlsSidebar-15{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .u-retirement-sections-ControlsSidebar-16{font-size:12px}
 .u-retirement-sections-ControlsSidebar-17{font-size:12px;font-family:${F.mono};font-variant-numeric:tabular-nums}
 .u-retirement-sections-ControlsSidebar-18{font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.5}
@@ -200,7 +195,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-PersonCard-6{margin-top:-12px;margin-bottom:16px}
 .u-retirement-sections-PersonCard-7{background:transparent;border:none;padding:0;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;text-decoration:underline;text-align:left}
 .u-retirement-sections-PersonCard-rule55{margin:-6px 0 12px;font-family:${F.sans};font-size:12px;line-height:1.45;color:${C.warnInk}}
-.u-retirement-sections-PersonCard-8{height:1px;background:${C.panelEdge};margin:6px 0 16px}
+.u-retirement-sections-PersonCard-8{height:1px;background:${C.panelEdge};margin:4px 0 8px}
 .u-retirement-sections-PersonCard-9{font-family:${F.sans};font-size:12px;color:${C.sub};letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin-bottom:12px}
 .u-retirement-sections-PersonCard-10{font-size:12px;color:${C.sub};font-family:${F.sans};margin-bottom:8px}
 .def-echo{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:-8px 0 12px;font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.45;flex-wrap:wrap}
@@ -213,14 +208,21 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .setup-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
 .setup-sum{white-space:nowrap;display:flex;align-items:center;gap:6px;letter-spacing:0;text-transform:none;font-weight:400}
 .setup-sum strong{color:${C.ink};font-weight:600;font-size:13px}
-.u-retirement-sections-PersonCard-13{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:none;cursor:pointer;padding:4px 0 8px;text-align:left;font-family:${F.sans};font-size:13px;color:${C.goldInk};font-weight:600}
-.u-retirement-sections-PersonCard-14{display:flex;align-items:center;gap:6px;color:${C.sub};font-weight:400;font-size:12px}
+.setup-sum-text{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3}
+.setup-sum small{font-size:11.5px;color:${C.sub};font-weight:400}
+.setup-toggle.nested{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:${C.ink};padding:4px 0 8px}
+.setup-toggle.nested .setup-sum strong{font-weight:500;color:${C.sub};font-size:12px}
+.setup-toggle.nested .setup-label{white-space:nowrap;flex-shrink:0}
+.setup-toggle.nested .setup-sum{flex:1 1 0;min-width:0;justify-content:flex-end}
+.setup-toggle.nested .setup-sum-text{flex:0 1 auto;min-width:0;max-width:100%}
+.setup-toggle.nested .setup-sum svg{flex-shrink:0}
+.setup-toggle.nested .setup-sum strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;max-width:100%}
 .u-retirement-sections-PersonCard-15{display:flex;align-items:flex-start;gap:8px;margin:0 0 14px;font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.45;cursor:pointer}
 .u-retirement-sections-PersonCard-16{margin:-6px 0 18px}
 .u-retirement-sections-PersonCard-17{font-size:12px;font-family:${F.sans};margin-top:6px;line-height:1.45}
 .u-retirement-sections-PersonCard-18{font-size:12px;color:${C.sub};font-family:${F.sans};margin:-12px 0 14px;line-height:1.45}
 .u-retirement-sections-PersonCard-19{color:${C.ink};font-family:${F.mono}}
-.u-retirement-sections-PersonCard-20{height:1px;background:${C.panelEdge};margin:20px 0 14px}
+.u-retirement-sections-PersonCard-20{height:1px;background:${C.panelEdge};margin:4px 0 8px}
 .u-retirement-sections-PersonCard-25{margin-top:14px}
 .u-retirement-sections-PersonCard-26{height:14px}
 .u-retirement-sections-PersonCard-27{font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.5;margin-bottom:14px}

@@ -1,5 +1,5 @@
 import { BASE_YEAR, LIMITS, NAME_MAX, claimFactor, isRetiredNow } from "../../retireEngine.js";
-import { C, Chevron, CurrencyInput, Field, LockRow, fmt, fmtK } from "../../ui.jsx";
+import { C, CurrencyInput, Field, LockRow, fmt, fmtK } from "../../ui.jsx";
 import { BAR_PCT } from "../constants.js";
 import { Seg, SetupGroup, SetupToggle } from "../parts.jsx";
 
@@ -133,12 +133,11 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
               )}
             </>
           )}
-        <button onClick={() => setSsOpen((o) => ({ ...o, [ssKey + "more"]: !o[ssKey + "more"] }))} aria-expanded={!!ssOpen[ssKey + "more"]} className="tap u-retirement-sections-PersonCard-13"
-          >
-          <span>More saving options</span>
-          <span className="u-retirement-sections-PersonCard-14">{!ssOpen[ssKey + "more"] && [p.matchPct > 0 && `${p.matchPct}% ${p.matchMode === "auto" ? "auto" : matchRate !== 100 ? `match (${matchRate}%)` : "match"}`, p.rothShare > 0 && `${p.rothShare}% Roth`, shownOther > 0 && `${fmt(shownOther)}/mo other`].filter(Boolean).join(" · ") || (!ssOpen[ssKey + "more"] ? "none set" : "")}<Chevron open={!!ssOpen[ssKey + "more"]} /></span>
-        </button>
-        {ssOpen[ssKey + "more"] && <div>
+        {(() => {
+          const moreSummary = [p.matchPct > 0 && `${p.matchPct}% ${p.matchMode === "auto" ? "auto" : matchRate !== 100 ? `match (${matchRate}%)` : "match"}`, p.rothShare > 0 && `${p.rothShare}% Roth`, shownOther > 0 && `${fmt(shownOther)}/mo other`].filter(Boolean).join(" · ") || "none set";
+          return <SetupToggle nested id={`more-saving-${i}`} label="More saving options" summary={moreSummary} open={!!ssOpen[ssKey + "more"]} onToggle={() => setSsOpen((o) => ({ ...o, [ssKey + "more"]: !o[ssKey + "more"] }))} ariaSuffix={who} />;
+        })()}
+        {ssOpen[ssKey + "more"] && <div id={`more-saving-${i}`}>
         <label className="u-retirement-sections-PersonCard-15">
           <input type="checkbox" checked={!!p.saverMatchEligible} onChange={(e) => setP(i, { saverMatchEligible: e.target.checked })} aria-label={`${who} — Assume Saver’s Match eligibility`} />
           <span>Include 2027 Saver’s Match if eligible (18+, not a student or dependent; up to $1,000 for {who})</span>
@@ -186,7 +185,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         </>}
 
         <div className="u-retirement-sections-PersonCard-20" />
-        <SetupToggle id={`ss-detail-${i}`} label="Social Security" summary={`${fmt(ssMonthly)}/mo · ${collecting ? "now" : res.ssStart[i]}`} open={!!ssOpen[ssKey]} onToggle={() => setSsOpen((o) => ({ ...o, [ssKey]: !o[ssKey] }))} ariaSuffix={who} />
+        <SetupToggle id={`ss-detail-${i}`} label="Social Security" summary={`${fmt(ssMonthly)}/mo · ${collecting ? "now" : res.ssStart[i]}`} note={p.pension > 0 ? `+ ${fmt(p.pension)}/mo pension` : undefined} open={!!ssOpen[ssKey]} onToggle={() => setSsOpen((o) => ({ ...o, [ssKey]: !o[ssKey] }))} ariaSuffix={who} />
         {ssOpen[ssKey] && (
           <div id={`ss-detail-${i}`} className="u-retirement-sections-PersonCard-25">
             <Seg label={`${who} — how to set Social Security`} value={p.ssMode} onChange={(v) => setP(i, { ssMode: v })} accent={col} ink={C.ink} tint={C.neutralTint}

@@ -298,7 +298,10 @@ describe("Retirement planner smoke", () => {
 
     // Switch to Me + partner -> moves default $15k+$5k cleanly into Joint brokerage & savings ($20,000)
     fireEvent.click(screen.getByRole("radio", { name: "Me + partner" }));
-    expect(screen.getByText(/Joint & taxable savings/)).toBeInTheDocument();
+    // The Joint group folds into a summary row after the switch; the summary shows the moved total
+    const jointRow = screen.getByRole("button", { name: /^Joint & taxable savings/ });
+    expect(jointRow.textContent).toMatch(/\$20k/);
+    fireEvent.click(jointRow);
     const jointBox = screen.getByLabelText(/Joint brokerage/);
     expect(jointBox.value).toBe("20,000");
 

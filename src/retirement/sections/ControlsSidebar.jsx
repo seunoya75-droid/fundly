@@ -1,13 +1,24 @@
-import { C, Chevron, CurrencyInput, F, Field, SectionLabel, fmt, fmtK } from "../../ui.jsx";
-import { Seg, SetupGroup } from "../parts.jsx";
+import { useLayoutEffect, useRef } from "react";
+import { C, CurrencyInput, F, Field, SectionLabel, fmt, fmtK } from "../../ui.jsx";
+import { Seg, SetupGroup, SetupToggle } from "../parts.jsx";
 import { SPEND_PRESETS } from "../constants.js";
 import { RETIREMENT_STATES } from "../../stateTax.js";
 import { stateSummaryNote } from "../stateNote.js";
 
 export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, hh, indivTaxOpen, n, personCard, plan, pn, resetAll, retStateInfo, setCount, setIndivTaxOpen, setP, setPl, showBar, totalIncome }) {
+  // Switching to a couple un-pins Setup (it flows with the page), so keep its top in view instead of letting it jump away.
+  const asideRef = useRef(null), prevN = useRef(n);
+  useLayoutEffect(() => {
+    const was = prevN.current; prevN.current = n;
+    const el = asideRef.current;
+    if (was === n || !el || window.innerWidth < 881) return;
+    const top = el.getBoundingClientRect().top, bar = showBar ? 72 : 20;
+    if (top < bar - 1) window.scrollBy({ top: top - bar, behavior: "instant" });
+  }, [n, showBar]);
   const lifeOpen = ssOpen.life ?? !!isExample;
+  const jointOpen = ssOpen.joint ?? (!!isExample || indivTaxOpen);
   return (
-    <aside id="controls" className="no-print ret-aside" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 26, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
+    <aside id="controls" ref={asideRef} className={`no-print ret-aside${n === 2 ? " ret-flow" : ""}`} style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 26, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
             <div className="u-retirement-sections-ControlsSidebar-1">
               <SectionLabel color={C.goldInk}>Setup</SectionLabel>
               <button className="tap-inline u-retirement-sections-ControlsSidebar-2" onClick={resetAll} >↺ Reset</button>
@@ -25,18 +36,12 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
               const indSummary = indSum > 0 ? `${fmtK(indSum)} total` : "none set";
               return (
                 <div className="u-retirement-sections-ControlsSidebar-5">
-                  <div className="u-retirement-sections-ControlsSidebar-6">
-                    <span className="u-retirement-sections-ControlsSidebar-7" />
-                    <span className="u-retirement-sections-ControlsSidebar-8">Joint &amp; taxable savings</span>
-                  </div>
+                  <SetupGroup id="joint-taxable" label="Joint & taxable savings" summary={allTax > 0 ? fmtK(allTax) : "none set"} dot={C.steel} open={jointOpen}
+                    onToggle={() => setSsOpen((o) => ({ ...o, joint: !jointOpen }))} onTouch={() => setSsOpen((o) => (o.joint === undefined ? { ...o, joint: true } : o))}>
                   <CurrencyInput label="Joint brokerage" hint="shared taxable" value={jTax} onChange={(v) => setPl({ jointTaxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
-                  <button type="button" onClick={() => setIndivTaxOpen((o) => !o)} aria-expanded={indivTaxOpen} className="tap u-retirement-sections-ControlsSidebar-9"
-                    >
-                    <span>Separate individual brokerages</span>
-                    <span className="u-retirement-sections-ControlsSidebar-10">{!indivTaxOpen && indSummary}<Chevron open={indivTaxOpen} /></span>
-                  </button>
+                  <SetupToggle nested id="individual-brokerages" label="Separate individual brokerages" summary={indSummary} open={indivTaxOpen} onToggle={() => setIndivTaxOpen((o) => !o)} />
                   {indivTaxOpen && (
-                    <div className="u-retirement-sections-ControlsSidebar-11">
+                    <div id="individual-brokerages" className="u-retirement-sections-ControlsSidebar-11">
                       <CurrencyInput who={pn(0)} label={`${pn(0) === "You" ? "Your" : `${pn(0)}’s`} individual`} hint="non-joint" value={ind0} onChange={(v) => setP(0, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
                       <CurrencyInput who={pn(1)} label={`${pn(1)}’s individual`} hint="non-joint" value={ind1} onChange={(v) => setP(1, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
                     </div>
@@ -46,6 +51,7 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
                       Total taxable savings: <strong className="u-retirement-sections-ControlsSidebar-13">{fmt(allTax)}</strong> combined.
                     </div>
                   )}
+                  </SetupGroup>
                 </div>
               );
             })()}
@@ -53,9 +59,12 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
             <div style={n === 2
               ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "15px 16px 17px" }
               : { marginTop: 18, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
-              <SetupGroup id="life-in-retirement" label="Life in retirement" summary={`${fmtK(plan.spend)}/yr · to ${plan.planTo}`} open={lifeOpen}
+              <CurrencyInput label="Lifestyle spending per year" hint={n === 2 ? "after tax, today’s $, household" : "after tax, today’s $"} value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} max={50000000} />
+              <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: "-8px 0 14px" }}>
+                About <strong className="u-retirement-sections-ControlsSidebar-13">{fmt(plan.spend / 12)}/mo</strong>{totalIncome > 0 ? <> ({Math.round((plan.spend / totalIncome) * 100)}% of today’s pay)</> : null}
+              </div>
+              <SetupGroup id="plan-details" label="Plan details" summary={`to ${plan.planTo}${plan.retState ? ` · ${plan.retState}` : ""}`} open={lifeOpen}
                 onToggle={() => setSsOpen((o) => ({ ...o, life: !lifeOpen }))} onTouch={() => setSsOpen((o) => (o.life === undefined ? { ...o, life: true } : o))}>
-              <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $, household" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} max={50000000} />
               {totalIncome > 0 && (
                 <div role="group" aria-label="Lifestyle spending presets" className="u-retirement-sections-ControlsSidebar-15">
                   {SPEND_PRESETS.map((pr) => {
@@ -79,8 +88,8 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
                   })}
                 </div>
               )}
-              <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: totalIncome > 0 ? "-4px 0 16px" : "-8px 0 16px" }}>
-                About <strong className="u-retirement-sections-ControlsSidebar-13">{fmt(plan.spend / 12)}/mo</strong>{totalIncome > 0 ? <> ({Math.round((plan.spend / totalIncome) * 100)}% of today’s pay)</> : null}. Housing, food, and travel, <strong className="u-retirement-sections-ControlsSidebar-19">not</strong> healthcare or taxes (the plan adds those on top).
+              <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: "-4px 0 16px" }}>
+                Spending covers housing, food, and travel, <strong className="u-retirement-sections-ControlsSidebar-19">not</strong> healthcare or taxes (the plan adds those on top).
               </div>
               <Field label="Plan to age" value={plan.planTo} onChange={(v) => setPl({ planTo: v })} min={80} max={105} step={1} suffix=" yrs" accent={C.jade} limits={[70, 110]}
                 warn={(v) => (v < 85 ? "Many people live past 85, and a short horizon makes any plan look safer than it is." : null)} />

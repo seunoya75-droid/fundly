@@ -55,22 +55,42 @@ describe("Retirement hero and setup stay uncluttered", () => {
     expect(screen.getByLabelText(/Taxable \(brokerage/)).toBeTruthy();
   });
 
-  it("saving and life-in-retirement groups are open on the example, then fold into summary rows", () => {
+  it("saving and plan-details groups are open on the example, then fold; spending stays visible", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
     const saving = screen.getByRole("button", { name: /Saving from now/i });
-    const life = screen.getByRole("button", { name: /Life in retirement/i });
+    const plan = screen.getByRole("button", { name: /Plan details/i });
     expect(saving).toHaveAttribute("aria-expanded", "true");
-    expect(life).toHaveAttribute("aria-expanded", "true");
+    expect(plan).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByLabelText(/Plan to age/).length).toBeGreaterThan(0);
     const ageIn = screen.getByLabelText(/Current age \(type a value\)/);
     fireEvent.change(ageIn, { target: { value: "41" } });
     fireEvent.blur(ageIn);
     expect(saving).toHaveAttribute("aria-expanded", "false");
-    expect(life).toHaveAttribute("aria-expanded", "false");
+    expect(plan).toHaveAttribute("aria-expanded", "false");
     expect(saving.textContent).toMatch(/\$[\d,]+\/mo/);
-    expect(life.textContent).toMatch(/\$60k\/yr · to 95/);
-    expect(screen.queryAllByLabelText(/Lifestyle spending per year/)).toHaveLength(0);
-    fireEvent.click(life);
+    expect(plan.textContent).toMatch(/to 95/);
+    // Lifestyle spending is the input people reach for next, so an edit elsewhere never folds it away
     expect(screen.getAllByLabelText(/Lifestyle spending per year/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByLabelText(/Plan to age/)).toHaveLength(0);
+    fireEvent.click(plan);
+    expect(screen.getAllByLabelText(/Plan to age/).length).toBeGreaterThan(0);
+  });
+
+  it("the Social Security row says when a pension is set", () => {
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify({ p: { hh: 1, people: [{ age: 40, retAge: 67, income: 90000, pension: 1200 }] } })));
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    const ss = screen.getByRole("button", { name: /^Social Security \$/ });
+    expect(ss.textContent).toMatch(/\+ \$1,200\/mo pension/);
+  });
+
+  it("a couple's Setup flows with the page; one person stays pinned", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    const aside = document.getElementById("controls");
+    expect(aside.className).not.toMatch(/ret-flow/);
+    fireEvent.click(screen.getByRole("radio", { name: "Me + partner" }));
+    expect(aside.className).toMatch(/ret-flow/);
+    fireEvent.click(screen.getByRole("radio", { name: "Just me" }));
+    expect(aside.className).not.toMatch(/ret-flow/);
   });
 
   it("typing a balance keeps the balances open", () => {
