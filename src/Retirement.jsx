@@ -713,7 +713,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     };
   }, [res, rows, eff, real, qr, heroValue, sustain, fundedPct, succLabel, chartData, insight]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const personCard = (p, i) => <PersonCard key={i} p={p} i={i} n={n} needs={needs} nm={nm} pcol={pcol} pink={pink} res={res} setP={setP} setSsOpen={setSsOpen} ssOpen={ssOpen} />;
+  const personCard = (p, i) => <PersonCard key={i} p={p} i={i} n={n} needs={needs} nm={nm} pcol={pcol} pink={pink} res={res} setP={setP} setSsOpen={setSsOpen} ssOpen={ssOpen} isExample={isExampleNumbers} />;
 
   // Age ticks at round decades (or 5s on short spans), plus both ends — never an odd 8-year step.
   const ageTicks = (a0, a1) => {

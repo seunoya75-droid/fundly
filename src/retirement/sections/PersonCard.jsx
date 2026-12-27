@@ -3,7 +3,7 @@ import { C, Chevron, CurrencyInput, Field, LockRow, fmt, fmtK } from "../../ui.j
 import { BAR_PCT } from "../constants.js";
 import { Seg } from "../parts.jsx";
 
-export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpen, ssOpen }) {
+export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpen, ssOpen, isExample }) {
     const who = nm(i), col = pcol(i);
     // Rounded to cents so pct x income never lands a float step above the limit (e.g. 17% of 150000).
     const defAnnual = Math.round(((p.lock && needs[i] != null ? needs[i].defPct : p.defPct) / 100) * p.income * 100) / 100;
@@ -17,9 +17,12 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const collecting = p.claimAge <= p.age;
     const ssKey = `ss${i}`;
     const defMo = Math.round(defAnnual / 12);
-    // Saved balances sit behind one summary row. The Rule-of-55 case opens it by default because its note needs to be seen.
+    // Saved balances sit behind one summary row. Open on the untouched example plan (so the fields are easy to find) and when the
+    // Rule-of-55 note needs to be seen; once the plan is edited it folds into the summary unless the visitor chose otherwise.
+    // Typing a balance pins it open so the field never disappears under the cursor.
     const balKey = `${ssKey}bal`, balId = `saved-balances-${i}`;
-    const balOpen = ssOpen[balKey] ?? (p.retAge >= 55 && p.retAge < 60);
+    const balOpen = ssOpen[balKey] ?? (!!isExample || (p.retAge >= 55 && p.retAge < 60));
+    const setBal = (patch) => { setSsOpen((o) => (o[balKey] === undefined ? { ...o, [balKey]: true } : o)); setP(i, patch); };
     const balTotal = (p.preTax || 0) + (p.roth || 0) + (n === 1 ? (p.taxable || 0) : 0);
     const maxDefPct = p.income > 0 ? Math.min(100, Math.floor((cap * 10000) / p.income + 1e-9) / 100) : 0;
     const matchRate = p.matchRate ?? 100;
@@ -90,11 +93,11 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
           <span className="bal-sum"><strong>{balTotal > 0 ? fmtK(balTotal) : "none set"}</strong><Chevron open={balOpen} /></span>
         </button>
         {balOpen && <div id={balId}>
-          <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setP(i, { preTax: v })} base={1000000} step={5000} accent={C.palette[3]} noSlider />
-          {p.retAge >= 55 && p.retAge < 60 && <CurrencyInput who={who} label="Of that, eligible current-employer 401(k) / 403(b)" hint="Rule of 55 eligible balance, counted first; included above" value={p.rule55 || 0} onChange={(v) => setP(i, { rule55: v })} base={p.preTax || 100000} step={2500} accent={C.palette[3]} noSlider />}
+          <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setBal({ preTax: v })} base={1000000} step={5000} accent={C.palette[3]} noSlider />
+          {p.retAge >= 55 && p.retAge < 60 && <CurrencyInput who={who} label="Of that, eligible current-employer 401(k) / 403(b)" hint="Rule of 55 eligible balance, counted first; included above" value={p.rule55 || 0} onChange={(v) => setBal({ rule55: v })} base={p.preTax || 100000} step={2500} accent={C.palette[3]} noSlider />}
           {p.retAge >= 55 && p.retAge < 60 && p.preTax > 0 && !(p.rule55 > 0) && <div role="note" className="u-retirement-sections-PersonCard-rule55">Left at $0, pre-tax money you take before 59½ pays a 10% penalty{penaltyTotal > 0 ? `, about ${fmt(penaltyTotal)} in future dollars in this plan` : ""}. If some of it is in the 401(k) or 403(b) of the job you’re leaving, enter that amount above.</div>}
-          <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setP(i, { roth: v })} base={500000} step={2500} accent={C.palette[1]} noSlider />
-          {n === 1 && <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setP(i, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />}
+          <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setBal({ roth: v })} base={500000} step={2500} accent={C.palette[1]} noSlider />
+          {n === 1 && <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setBal({ taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />}
         </div>}
 
         {!retiredNow && <>
