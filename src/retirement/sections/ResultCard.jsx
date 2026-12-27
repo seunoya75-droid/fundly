@@ -186,7 +186,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                     ? <>Growth <strong className="ret-breakdown-num" style={{ color: C.goldInk }}>{fmt(accBreakdown.growth)}</strong>{accBreakdown.share >= 1 ? ` (${Math.round(accBreakdown.share)}%)` : ""}</>
                     : <>{(eff.rAcc - (eff.fee || 0)) < 0 ? (eff.rAcc < 0 ? "Market loss" : "Loss after fees") : "Loss after inflation"} <strong className="ret-breakdown-num" style={{ color: C.roseInk }}>{fmt(-accBreakdown.growth)}</strong></>}
                   {(accBreakdown.youSaved > 0.5 || accBreakdown.empMatch > 0.5) && (
-                    <>{" "}<button type="button" className="tap-inline ret-breakdown-toggle" aria-expanded={showBreakdown} aria-controls="ret-breakdown-more" onClick={() => setShowBreakdown((v) => !v)}>{showBreakdown ? "Hide what you added" : "What you added"}</button></>
+                    <>{" "}<button type="button" className="tap-inline ret-breakdown-toggle" aria-expanded={showBreakdown} aria-controls={showBreakdown ? "ret-breakdown-more" : undefined} onClick={() => setShowBreakdown((v) => !v)}>{showBreakdown ? "Hide what you added" : "What you added"}</button></>
                   )}
                   <Collapse open={showBreakdown} id="ret-breakdown-more">
                     <ul className="ret-breakdown-list" aria-label="What you added">

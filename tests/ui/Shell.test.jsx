@@ -57,6 +57,22 @@ describe("Retirement hero and setup stay uncluttered", () => {
     expect(screen.getByLabelText(/Taxable \(brokerage/)).toBeTruthy();
   });
 
+  it("a Setup row names the panel it controls only while that panel exists", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    const rows = screen.getAllByRole("button").filter((b) => b.classList.contains("setup-toggle"));
+    expect(rows.length).toBeGreaterThan(2);
+    for (const row of rows) {
+      const open = row.getAttribute("aria-expanded") === "true";
+      const id = row.getAttribute("aria-controls");
+      if (open) expect(document.getElementById(id), row.textContent).toBeTruthy();
+      else expect(id, row.textContent).toBeNull();
+    }
+    const plan = screen.getByRole("button", { name: /Plan age & state/i });
+    fireEvent.click(plan);
+    expect(document.getElementById(plan.getAttribute("aria-controls"))).toBeTruthy();
+    fireEvent.click(plan);
+  });
+
   it("only the saved balances are open on the example; they fold on the first edit and the fold is announced", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
     const balances = screen.getByRole("button", { name: /Saved so far/i });
