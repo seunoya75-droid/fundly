@@ -80,8 +80,8 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
                     return (
                       <button key={pr.id} type="button" aria-pressed={active} aria-label={`${pr.label}, ${fmtK(amt)} a year, ${pr.pct}% of pay`} onClick={() => setPl({ spend: amt })} className="tap-ctrl spend-chip"
                         style={{
-                          display: "flex", alignItems: "baseline", justifyContent: "center", gap: 4, flex: "1 1 auto",
-                          padding: "5px 4px", borderRadius: 8, cursor: "pointer",
+                          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0, minWidth: 0,
+                          padding: "6px 4px", borderRadius: 8, cursor: "pointer",
                           border: `1px solid ${active ? C.jade : C.controlEdge}`,
                           background: active ? C.jadeTint : C.bg,
                           color: active ? C.jadeInk : C.ink,
@@ -94,6 +94,9 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
                   })}
                 </div>
               )}
+              <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: "0 0 10px" }}>
+                {totalIncome > 0 ? "Healthcare and taxes are added on top." : "Spending is before healthcare and taxes, which the plan adds on top."}
+              </div>
               <SetupGroup id="plan-details" label="Plan age & state" summary={`to ${plan.planTo}${plan.retState ? ` · ${plan.retState}` : ""}`} open={lifeOpen}
                 onToggle={() => setSsOpen((o) => ({ ...o, life: !lifeOpen }))} onTouch={() => setSsOpen((o) => (o.life === undefined ? { ...o, life: true } : o))}>
               <Field label="Plan to age" value={plan.planTo} onChange={(v) => setPl({ planTo: v })} min={80} max={105} step={1} suffix=" yrs" accent={C.jade} limits={[70, 110]}
