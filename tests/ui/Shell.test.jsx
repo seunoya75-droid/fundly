@@ -38,8 +38,22 @@ describe("Retirement hero and setup stay uncluttered", () => {
     expect(screen.getAllByLabelText(/Employer contribution/).length).toBeGreaterThan(0);
   });
 
+  it("saved balances sit behind one summary row that shows the total", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    const row = screen.getByRole("button", { name: /saved so far/i });
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    expect(row.textContent).toMatch(/\$155k/);
+    expect(screen.queryByLabelText(/Pre-tax \(401\(k\)/)).toBeNull();
+    fireEvent.click(row);
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText(/Pre-tax \(401\(k\)/)).toBeTruthy();
+    expect(screen.getByLabelText(/Roth \(Roth/)).toBeTruthy();
+    expect(screen.getByLabelText(/Taxable \(brokerage/)).toBeTruthy();
+  });
+
   it("saved balances are typed, with no slider under them", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    fireEvent.click(screen.getByRole("button", { name: /saved so far/i }));
     expect(screen.getAllByLabelText(/Pre-tax \(401\(k\)/).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText(/Pre-tax.*\(slider\)/)).toBeNull();
     expect(screen.queryByLabelText(/Roth \(Roth.*\(slider\)/)).toBeNull();

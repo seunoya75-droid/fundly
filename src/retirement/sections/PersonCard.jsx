@@ -1,5 +1,5 @@
 import { BASE_YEAR, LIMITS, NAME_MAX, claimFactor, isRetiredNow } from "../../retireEngine.js";
-import { C, Chevron, CurrencyInput, Field, LockRow, fmt } from "../../ui.jsx";
+import { C, Chevron, CurrencyInput, Field, LockRow, fmt, fmtK } from "../../ui.jsx";
 import { BAR_PCT } from "../constants.js";
 import { Seg } from "../parts.jsx";
 
@@ -17,6 +17,10 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const collecting = p.claimAge <= p.age;
     const ssKey = `ss${i}`;
     const defMo = Math.round(defAnnual / 12);
+    // Saved balances sit behind one summary row. The Rule-of-55 case opens it by default because its note needs to be seen.
+    const balKey = `${ssKey}bal`, balId = `saved-balances-${i}`;
+    const balOpen = ssOpen[balKey] ?? (p.retAge >= 55 && p.retAge < 60);
+    const balTotal = (p.preTax || 0) + (p.roth || 0) + (n === 1 ? (p.taxable || 0) : 0);
     const maxDefPct = p.income > 0 ? Math.min(100, Math.floor((cap * 10000) / p.income + 1e-9) / 100) : 0;
     const matchRate = p.matchRate ?? 100;
     const reqDefPct = p.matchPct > 0 ? Math.round((p.matchPct / (matchRate / 100)) * 10) / 10 : 0;
@@ -80,12 +84,18 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         )}
 
         <div className="u-retirement-sections-PersonCard-8" />
-        <div className="u-retirement-sections-PersonCard-9">Saved so far</div>
-        <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setP(i, { preTax: v })} base={1000000} step={5000} accent={C.palette[3]} noSlider />
-        {p.retAge >= 55 && p.retAge < 60 && <CurrencyInput who={who} label="Of that, eligible current-employer 401(k) / 403(b)" hint="Rule of 55 eligible balance, counted first; included above" value={p.rule55 || 0} onChange={(v) => setP(i, { rule55: v })} base={p.preTax || 100000} step={2500} accent={C.palette[3]} noSlider />}
-        {p.retAge >= 55 && p.retAge < 60 && p.preTax > 0 && !(p.rule55 > 0) && <div role="note" className="u-retirement-sections-PersonCard-rule55">Left at $0, pre-tax money you take before 59½ pays a 10% penalty{penaltyTotal > 0 ? `, about ${fmt(penaltyTotal)} in future dollars in this plan` : ""}. If some of it is in the 401(k) or 403(b) of the job you’re leaving, enter that amount above.</div>}
-        <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setP(i, { roth: v })} base={500000} step={2500} accent={C.palette[1]} noSlider />
-        {n === 1 && <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setP(i, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />}
+        <button type="button" className="tap bal-toggle" aria-expanded={balOpen} aria-controls={balId} aria-label={`Saved so far ${balTotal > 0 ? fmtK(balTotal) : "none set"}, ${who}`}
+          onClick={() => setSsOpen((o) => ({ ...o, [balKey]: !balOpen }))}>
+          <span>Saved so far</span>
+          <span className="bal-sum"><strong>{balTotal > 0 ? fmtK(balTotal) : "none set"}</strong><Chevron open={balOpen} /></span>
+        </button>
+        {balOpen && <div id={balId}>
+          <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setP(i, { preTax: v })} base={1000000} step={5000} accent={C.palette[3]} noSlider />
+          {p.retAge >= 55 && p.retAge < 60 && <CurrencyInput who={who} label="Of that, eligible current-employer 401(k) / 403(b)" hint="Rule of 55 eligible balance, counted first; included above" value={p.rule55 || 0} onChange={(v) => setP(i, { rule55: v })} base={p.preTax || 100000} step={2500} accent={C.palette[3]} noSlider />}
+          {p.retAge >= 55 && p.retAge < 60 && p.preTax > 0 && !(p.rule55 > 0) && <div role="note" className="u-retirement-sections-PersonCard-rule55">Left at $0, pre-tax money you take before 59½ pays a 10% penalty{penaltyTotal > 0 ? `, about ${fmt(penaltyTotal)} in future dollars in this plan` : ""}. If some of it is in the 401(k) or 403(b) of the job you’re leaving, enter that amount above.</div>}
+          <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setP(i, { roth: v })} base={500000} step={2500} accent={C.palette[1]} noSlider />
+          {n === 1 && <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setP(i, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />}
+        </div>}
 
         {!retiredNow && <>
         <div className="u-retirement-sections-PersonCard-8" />

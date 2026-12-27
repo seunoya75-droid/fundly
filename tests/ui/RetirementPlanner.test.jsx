@@ -286,6 +286,8 @@ describe("Retirement planner smoke", () => {
 
   it("shows shared Joint & taxable savings card for couples with expandable individual brokerages and basis step-up in surviving-spouse test", () => {
     renderPlanner();
+    // Saved balances sit behind one summary row; open it to reach the Taxable field
+    fireEvent.click(screen.getByRole("button", { name: /saved so far/i }));
     // Single mode shows Taxable inside You, no Joint card
     expect(screen.getByLabelText(/Taxable \(brokerage, savings\)/)).toBeInTheDocument();
     expect(screen.queryByText(/Joint & taxable savings/)).toBeNull();
