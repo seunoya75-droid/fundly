@@ -40,19 +40,14 @@ describe("Retirement hero and setup stay uncluttered", () => {
     expect(screen.getAllByLabelText(/Employer contribution/).length).toBeGreaterThan(0);
   });
 
-  it("saved balances show open on the example plan, then fold into one summary row after an edit", () => {
+  it("saved balances are one summary row with the total; opening it shows the three fields", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
     const row = screen.getByRole("button", { name: /saved so far/i });
-    expect(row).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByLabelText(/Pre-tax \(401\(k\)/)).toBeTruthy();
-    // Editing something else folds it, and the row still shows the total
-    const ageIn = screen.getByLabelText(/Current age \(type a value\)/);
-    fireEvent.change(ageIn, { target: { value: "41" } });
-    fireEvent.blur(ageIn);
     expect(row).toHaveAttribute("aria-expanded", "false");
     expect(row.textContent).toMatch(/\$155k/);
     expect(screen.queryByLabelText(/Pre-tax \(401\(k\)/)).toBeNull();
     fireEvent.click(row);
+    expect(screen.getByLabelText(/Pre-tax \(401\(k\)/)).toBeTruthy();
     expect(screen.getByLabelText(/Roth \(Roth/)).toBeTruthy();
     expect(screen.getByLabelText(/Taxable \(brokerage/)).toBeTruthy();
   });
@@ -73,35 +68,35 @@ describe("Retirement hero and setup stay uncluttered", () => {
     fireEvent.click(plan);
   });
 
-  it("only the saved balances are open on the example; they fold on the first edit and the fold is announced", () => {
+  it("every Setup group starts folded into a summary row on the example, and spending is never folded", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
     const balances = screen.getByRole("button", { name: /Saved so far/i });
     const saving = screen.getByRole("button", { name: /Saving from now/i });
     const plan = screen.getByRole("button", { name: /Plan age & state/i });
-    expect(balances).toHaveAttribute("aria-expanded", "true");
-    expect(saving).toHaveAttribute("aria-expanded", "false");
-    expect(plan).toHaveAttribute("aria-expanded", "false");
-    // Lifestyle spending is never folded
+    for (const row of [balances, saving, plan]) expect(row).toHaveAttribute("aria-expanded", "false");
+    // The summary shows the value, so a folded row still says what is in it
+    expect(balances.textContent).toMatch(/\$155k/);
+    // Lifestyle spending and its presets are never folded
     expect(screen.getAllByLabelText(/Lifestyle spending per year/).length).toBeGreaterThan(0);
-    const status = screen.getAllByRole("status").find((el) => el.classList.contains("sr-only"));
-    expect(status.textContent).toBe("");
+    expect(screen.getByRole("group", { name: "Lifestyle spending presets" })).toBeTruthy();
+    // Editing something does not move any group
     const ageIn = screen.getByLabelText(/Current age \(type a value\)/);
     fireEvent.change(ageIn, { target: { value: "41" } });
     fireEvent.blur(ageIn);
     expect(balances).toHaveAttribute("aria-expanded", "false");
-    expect(status.textContent).toMatch(/Saved balances folded into a summary row/);
+    expect(screen.queryByText(/folded into a summary row/)).toBeNull();
     fireEvent.click(plan);
     expect(screen.getAllByLabelText(/Plan to age/).length).toBeGreaterThan(0);
   });
 
   it("editing inside the balances keeps them open and announces nothing", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    fireEvent.click(screen.getByRole("button", { name: /Saved so far/i }));
     const pre = screen.getByLabelText(/Pre-tax \(401\(k\)/);
     fireEvent.change(pre, { target: { value: "130000" } });
     fireEvent.blur(pre);
     expect(screen.getByRole("button", { name: /Saved so far/i })).toHaveAttribute("aria-expanded", "true");
-    const status = screen.getAllByRole("status").find((el) => el.classList.contains("sr-only"));
-    expect(status.textContent).toBe("");
+    expect(screen.queryByText(/folded into a summary row/)).toBeNull();
   });
 
   it("the Social Security row says when a pension is set", () => {
@@ -135,6 +130,7 @@ describe("Retirement hero and setup stay uncluttered", () => {
 
   it("typing a balance keeps the balances open", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    fireEvent.click(screen.getByRole("button", { name: /saved so far/i }));
     const pre = screen.getByLabelText(/Pre-tax \(401\(k\)/);
     fireEvent.change(pre, { target: { value: "130000" } });
     fireEvent.blur(pre);
@@ -144,6 +140,7 @@ describe("Retirement hero and setup stay uncluttered", () => {
 
   it("saved balances are typed, with no slider under them", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    openSetup();
     expect(screen.getAllByLabelText(/Pre-tax \(401\(k\)/).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText(/Pre-tax.*\(slider\)/)).toBeNull();
     expect(screen.queryByLabelText(/Roth \(Roth.*\(slider\)/)).toBeNull();

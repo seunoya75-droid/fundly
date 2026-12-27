@@ -713,7 +713,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     };
   }, [res, rows, eff, real, qr, heroValue, sustain, fundedPct, succLabel, chartData, insight]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const personCard = (p, i) => <PersonCard key={i} p={p} i={i} n={n} needs={needs} nm={nm} pcol={pcol} pink={pink} res={res} setP={setP} setSsOpen={setSsOpen} ssOpen={ssOpen} isExample={isExampleNumbers} />;
+  const personCard = (p, i) => <PersonCard key={i} p={p} i={i} n={n} needs={needs} nm={nm} pcol={pcol} pink={pink} res={res} setP={setP} setSsOpen={setSsOpen} ssOpen={ssOpen} />;
 
   // Age ticks at round decades (or 5s on short spans), plus both ends — never an odd 8-year step.
   const ageTicks = (a0, a1) => {
@@ -767,7 +767,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         <PageHeader beforeActions={narrow ? quickStart : null} anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
         <div  className="grid u-Retirement-7">
-          <ControlsSidebar applyRetState={applyRetState} isExample={isExampleNumbers} ssOpen={ssOpen} setSsOpen={setSsOpen} hh={hh} indivTaxOpen={indivTaxOpen} n={n} personCard={personCard} plan={plan} pn={pn} resetAll={resetAll} retStateInfo={retStateInfo} setCount={setCount} setIndivTaxOpen={setIndivTaxOpen} setP={setP} setPl={setPl} showBar={showBar} totalIncome={totalIncome} />
+          <ControlsSidebar applyRetState={applyRetState} ssOpen={ssOpen} setSsOpen={setSsOpen} hh={hh} indivTaxOpen={indivTaxOpen} n={n} personCard={personCard} plan={plan} pn={pn} resetAll={resetAll} retStateInfo={retStateInfo} setCount={setCount} setIndivTaxOpen={setIndivTaxOpen} setP={setP} setPl={setPl} showBar={showBar} totalIncome={totalIncome} />
 
           <main className="u-Retirement-8">
             {!narrow && quickStart}

@@ -8,9 +8,23 @@ import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceL
 
 export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
-  // When every band wears its name on the chart the legend is redundant; if any band is too thin to label, the whole legend stays so the set is complete.
+  // Every band names itself on the chart, so Savings has no legend: a band wide enough takes a label inside it (bandLabels);
+  // one too thin to hold text is named at the right end of its line, as the college chart names its children.
   const labelled = new Set(bandLabels.map((b) => b.l));
-  const legendEmpty = view === "balance" && [["Pre-tax", hasB.P], ["Roth", hasB.R], ["Taxable", hasB.X]].every(([l, has]) => !has || labelled.has(l));
+  const lastRow = chartData[chartData.length - 1];
+  const endLabels = (() => {
+    if (view !== "balance" || !lastRow) return [];
+    const out = []; let base = 0;
+    [["X", "Taxable", bucket.X, hasB.X], ["R", "Roth", bucket.R, hasB.R], ["P", "Pre-tax", bucket.P, hasB.P]].forEach(([k, l, c, has]) => {
+      const v = lastRow[k] || 0;
+      if (has && !labelled.has(l)) out.push({ l, c, x: lastRow.age, y: base + v / 2 });
+      base += v;
+    });
+    // Two thin bands at the same end would print on top of each other, so nudge them apart.
+    out.forEach((e, i) => { e.dy = out.length > 1 ? (i === 0 ? 8 : -2) : 4; });
+    return out;
+  })();
+  const legendEmpty = view === "balance";
   const chartSub = view === "balance"
     ? "At a steady average return. Hover or drag to inspect any age."
     : view === "income"
@@ -88,7 +102,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                 style={view === "odds" && mcStale ? { opacity: 0.5, transition: "opacity .2s" } : undefined}>
                 <ResponsiveContainer width="100%" height="100%">
                   {view === "balance" ? (
-                    <ComposedChart data={chartData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }}
+                    <ComposedChart data={chartData} margin={{ top: 14, right: endLabels.length ? 62 : 16, bottom: 6, left: 0 }}
                       onMouseMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onMouseLeave={() => setScrub(null)}
                       onTouchStart={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)}
                       onTouchMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onTouchEnd={() => setScrub(null)}>
@@ -113,6 +127,10 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                       {hasB.R && <Area type="monotone" dataKey="R" name="Roth" stackId="a" stroke={bucket.R} strokeWidth={1.5} fill="url(#retR)" isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.R, stroke: C.panel, strokeWidth: 2 }} />}
                       {hasB.P && <Area type="monotone" dataKey="P" name="Pre-tax" stackId="a" stroke={bucket.P} strokeWidth={1.5} fill="url(#retP)" isAnimationActive={false} dot={false} activeDot={{ r: 5, fill: bucket.P, stroke: C.panel, strokeWidth: 2 }} />}
                       {retLine}
+                      {endLabels.map((e) => (
+                        <ReferenceDot key={`end${e.l}`} x={e.x} y={e.y} r={0} ifOverflow="visible" isFront
+                          label={(props) => { const vb = props.viewBox || {}; return <text x={(vb.x ?? 0) + 8} y={vb.y ?? 0} dy={e.dy} fill={C.ink} fontSize={12} fontWeight={600} fontFamily={F.sans}>{e.l}</text>; }} />
+                      ))}
                       {bandLabels.map((b) => (
                         <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
                           label={{ value: b.l, position: "center", fill: C.ink, fontSize: 12, fontFamily: F.sans, fontWeight: 600 }} />

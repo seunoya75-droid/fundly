@@ -3,7 +3,7 @@ import { C, CurrencyInput, Field, LockRow, fmt, fmtK } from "../../ui.jsx";
 import { BAR_PCT } from "../constants.js";
 import { Collapse, Seg, SetupGroup, SetupToggle } from "../parts.jsx";
 
-export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpen, ssOpen, isExample }) {
+export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpen, ssOpen }) {
     const who = nm(i), col = pcol(i);
     // Rounded to cents so pct x income never lands a float step above the limit (e.g. 17% of 150000).
     const defAnnual = Math.round(((p.lock && needs[i] != null ? needs[i].defPct : p.defPct) / 100) * p.income * 100) / 100;
@@ -21,7 +21,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     // visit changes first, and the other rows already show their values); they fold into their summary after the first edit, and any
     // group stays open once the visitor opens or edits it. The Rule-of-55 case keeps the balances open because its note needs to be seen.
     const balKey = `${ssKey}bal`, savKey = `${ssKey}sav`;
-    const balOpen = ssOpen[balKey] ?? (!!isExample || (p.retAge >= 55 && p.retAge < 60));
+    const balOpen = ssOpen[balKey] ?? (p.retAge >= 55 && p.retAge < 60);
     const savOpen = ssOpen[savKey] ?? false;
     // In a couple each person is one summary row ("You  41 → 67 · $90k/yr"): the first person is open, the partner folded until opened.
     const cardKey = `${ssKey}card`;

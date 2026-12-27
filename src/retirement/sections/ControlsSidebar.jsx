@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { C, CurrencyInput, F, Field, SectionLabel, fmt, fmtK } from "../../ui.jsx";
 import { Collapse, Seg, SetupGroup, SetupToggle } from "../parts.jsx";
 import { SPEND_PRESETS } from "../constants.js";
 import { RETIREMENT_STATES } from "../../stateTax.js";
 import { stateSummaryNote } from "../stateNote.js";
 
-export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, hh, indivTaxOpen, n, personCard, plan, pn, resetAll, retStateInfo, setCount, setIndivTaxOpen, setP, setPl, showBar, totalIncome }) {
+export function ControlsSidebar({ applyRetState, ssOpen, setSsOpen, hh, indivTaxOpen, n, personCard, plan, pn, resetAll, retStateInfo, setCount, setIndivTaxOpen, setP, setPl, showBar, totalIncome }) {
   // Switching to a couple un-pins Setup (it flows with the page), so keep its top in view instead of letting it jump away.
   const asideRef = useRef(null), prevN = useRef(n);
   useLayoutEffect(() => {
@@ -17,18 +17,8 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
   }, [n, showBar]);
   const lifeOpen = ssOpen.life ?? false;
   const jointOpen = ssOpen.joint ?? indivTaxOpen;
-  // The first edit folds the open balances into their summary row; say so for screen readers.
-  const [foldNote, setFoldNote] = useState("");
-  const wasExample = useRef(!!isExample), balancesWereAuto = useRef(ssOpen.ss0bal === undefined);
-  useEffect(() => {
-    if (wasExample.current && !isExample && balancesWereAuto.current && ssOpen.ss0bal === undefined) setFoldNote("Saved balances folded into a summary row. Press the row to reopen it.");
-    if (isExample) setFoldNote("");
-    wasExample.current = !!isExample;
-    if (isExample) balancesWereAuto.current = ssOpen.ss0bal === undefined;
-  }, [isExample, ssOpen.ss0bal]);
   return (
     <aside id="controls" ref={asideRef} className={`no-print ret-aside${n === 2 ? " ret-flow" : ""}`} style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 22, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
-            <div role="status" aria-live="polite" className="sr-only">{foldNote}</div>
             <div className="u-retirement-sections-ControlsSidebar-1">
               <SectionLabel color={C.goldInk}>Setup</SectionLabel>
               <button className="tap-inline u-retirement-sections-ControlsSidebar-2" onClick={resetAll} >↺ Reset</button>
@@ -82,13 +72,13 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
                         style={{
                           display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0, minWidth: 0,
                           padding: "6px 4px", borderRadius: 8, cursor: "pointer",
-                          border: `1px solid ${active ? C.jade : C.controlEdge}`,
-                          background: active ? C.jadeTint : C.bg,
-                          color: active ? C.jadeInk : C.ink,
+                          border: `1px solid ${active ? C.ink : C.controlEdge}`,
+                          background: active ? C.neutralTint : "transparent",
+                          color: C.ink,
                           fontFamily: F.sans, lineHeight: 1.25, transition: "background .15s, border-color .15s",
                         }}>
                         <span className="u-retirement-sections-ControlsSidebar-16" style={{ fontWeight: active ? 600 : 500, whiteSpace: "nowrap" }}>{pr.label}</span>
-                        <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: active ? C.jadeInk : C.sub, whiteSpace: "nowrap" }}>{fmtK(amt)}</span>
+                        <span className="u-retirement-sections-ControlsSidebar-17" style={{ color: C.sub, whiteSpace: "nowrap" }}>{fmtK(amt)}</span>
                       </button>
                     );
                   })}
