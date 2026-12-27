@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { C, CurrencyInput, F, Field, SectionLabel, fmt, fmtK } from "../../ui.jsx";
 import { Collapse, Seg, SetupGroup, SetupToggle } from "../parts.jsx";
 import { SPEND_PRESETS } from "../constants.js";
@@ -15,10 +15,20 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
     const top = el.getBoundingClientRect().top, bar = showBar ? 72 : 20;
     if (top < bar - 1) window.scrollBy({ top: top - bar, behavior: "instant" });
   }, [n, showBar]);
-  const lifeOpen = ssOpen.life ?? !!isExample;
-  const jointOpen = ssOpen.joint ?? (!!isExample || indivTaxOpen);
+  const lifeOpen = ssOpen.life ?? false;
+  const jointOpen = ssOpen.joint ?? indivTaxOpen;
+  // The first edit folds the open balances into their summary row; say so for screen readers.
+  const [foldNote, setFoldNote] = useState("");
+  const wasExample = useRef(!!isExample), balancesWereAuto = useRef(ssOpen.ss0bal === undefined);
+  useEffect(() => {
+    if (wasExample.current && !isExample && balancesWereAuto.current && ssOpen.ss0bal === undefined) setFoldNote("Saved balances folded into a summary row. Press the row to reopen it.");
+    if (isExample) setFoldNote("");
+    wasExample.current = !!isExample;
+    if (isExample) balancesWereAuto.current = ssOpen.ss0bal === undefined;
+  }, [isExample, ssOpen.ss0bal]);
   return (
     <aside id="controls" ref={asideRef} className={`no-print ret-aside${n === 2 ? " ret-flow" : ""}`} style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 22, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
+            <div role="status" aria-live="polite" className="sr-only">{foldNote}</div>
             <div className="u-retirement-sections-ControlsSidebar-1">
               <SectionLabel color={C.goldInk}>Setup</SectionLabel>
               <button className="tap-inline u-retirement-sections-ControlsSidebar-2" onClick={resetAll} >↺ Reset</button>

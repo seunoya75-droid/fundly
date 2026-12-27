@@ -2,13 +2,9 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 import RetirementPlanner from "../../src/Retirement.jsx";
 import { setActiveTheme } from "../../src/ui.jsx";
+import { openSetup } from "./openSetup.js";
 
 const renderPlanner = () => render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
-// Setup groups fold after the first edit (and on shared links); tests that reach into them set every group open explicitly first.
-const openSetup = () => screen.getAllByRole("button").filter((b) => b.classList.contains("setup-toggle")).forEach((b) => {
-  if (b.getAttribute("aria-expanded") === "true") fireEvent.click(b);
-  fireEvent.click(b);
-});
 beforeEach(() => { setActiveTheme("light"); history.replaceState(null, "", "/"); sessionStorage.clear(); });
 
 describe("Retirement planner smoke", () => {
@@ -36,6 +32,7 @@ describe("Retirement planner smoke", () => {
 
   it("answers 'what do I need to save' in dollars per month, locks to it, and unlocks", async () => {
     renderPlanner();
+    openSetup();
     const lock = await screen.findByRole("switch", { name: /lock to the saving for an 85% chance · \$[\d,]+\/mo \(\d+% of pay\)/ }, { timeout: 25000 });
     fireEvent.click(lock);
     await waitFor(() => expect(screen.getByRole("switch", { name: /locked at \$[\d,]+\/mo/ })).toBeInTheDocument(), { timeout: 25000 });
@@ -361,6 +358,7 @@ describe("Retirement planner smoke", () => {
 
   it("supports Match vs Automatic employer contribution mode and warns when deferral leaves match on the table", () => {
     renderPlanner();
+    openSetup();
     const moreBtn = screen.getByRole("button", { name: /More saving options/ });
     expect(moreBtn.textContent).toMatch(/4% match/);
 
@@ -394,6 +392,7 @@ describe("Retirement planner smoke", () => {
 
   it("keeps the Saver’s Match eligibility assumption inside More saving options and off by default", () => {
     renderPlanner();
+    openSetup();
     expect(screen.queryByLabelText(/Assume Saver’s Match eligibility/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /More saving options/ }));
     const optIn = screen.getByLabelText(/Assume Saver’s Match eligibility/);
@@ -473,6 +472,7 @@ describe("Retirement planner smoke", () => {
 
   it("Lifestyle spending quick-fill pills update spend cleanly and Withdrawal strategy cards show bucket order and selection", () => {
     renderPlanner();
+    openSetup();
     const spendInput = screen.getByLabelText("Lifestyle spending per year");
     // Default $90k salary -> Lean 50% ($45k), Typical 65% ($59k), Comfortable 80% ($72k)
     const leanBtn = screen.getByRole("button", { name: /Lean/ });
@@ -506,6 +506,7 @@ describe("Retirement planner smoke", () => {
 
   it("supports keyboard chart scrubbing, live growth breakdown, 401(k) Max button, two-part match, investment fees, and Reset undo", () => {
     renderPlanner();
+    openSetup();
     // Keyboard chart scrubbing on Retirement matches College's role="slider"
     const chart = screen.getByRole("slider", { name: /Retirement projection by age/i });
     fireEvent.keyDown(chart, { key: "ArrowLeft" });

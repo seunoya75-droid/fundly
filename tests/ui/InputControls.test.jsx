@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import CollegePlanner from "../../src/College.jsx";
 import RetirementPlanner from "../../src/Retirement.jsx";
 import { setActiveTheme } from "../../src/ui.jsx";
+import { openSetup } from "./openSetup.js";
 
 beforeEach(() => {
   setActiveTheme("light");
@@ -81,6 +82,7 @@ describe("Field numeric input reliability across all Retirement & College fields
 
   it("allows Still working at age 80+ without silently flipping to Already retired, and lifts planTo above age", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    openSetup();
     const planToIn = screen.getByLabelText(/Plan to age \(type a value\)/);
     fireEvent.change(planToIn, { target: { value: "75" } });
     fireEvent.blur(planToIn);
@@ -103,6 +105,7 @@ describe("Field numeric input reliability across all Retirement & College fields
 
   it("supports decimals and negatives on rate fields (401k decimal, return negative/decimal, inflation positive decimal)", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    openSetup();
     const k401 = screen.getByLabelText(/401\(k\) \/ 403\(b\) contribution \(type a value\)/);
     fireEvent.change(k401, { target: { value: "12.5" } });
     fireEvent.blur(k401);

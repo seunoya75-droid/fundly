@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import App from "../../src/App.jsx";
 import RetirementPlanner from "../../src/Retirement.jsx";
 import { setActiveTheme } from "../../src/ui.jsx";
+import { openSetup } from "./openSetup.js";
 
 beforeEach(() => { setActiveTheme("light"); history.replaceState(null, "", "/"); sessionStorage.clear(); localStorage.clear(); });
 
@@ -33,6 +34,7 @@ describe("Retirement hero and setup stay uncluttered", () => {
 
   it("hides the secondary saving fields until asked", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    openSetup();
     expect(screen.queryByLabelText(/Employer contribution/)).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: /More saving options/ })[0]);
     expect(screen.getAllByLabelText(/Employer contribution/).length).toBeGreaterThan(0);
@@ -55,25 +57,35 @@ describe("Retirement hero and setup stay uncluttered", () => {
     expect(screen.getByLabelText(/Taxable \(brokerage/)).toBeTruthy();
   });
 
-  it("saving and plan-details groups are open on the example, then fold; spending stays visible", () => {
+  it("only the saved balances are open on the example; they fold on the first edit and the fold is announced", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    const balances = screen.getByRole("button", { name: /Saved so far/i });
     const saving = screen.getByRole("button", { name: /Saving from now/i });
     const plan = screen.getByRole("button", { name: /Plan details/i });
-    expect(saving).toHaveAttribute("aria-expanded", "true");
-    expect(plan).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByLabelText(/Plan to age/).length).toBeGreaterThan(0);
+    expect(balances).toHaveAttribute("aria-expanded", "true");
+    expect(saving).toHaveAttribute("aria-expanded", "false");
+    expect(plan).toHaveAttribute("aria-expanded", "false");
+    // Lifestyle spending is never folded
+    expect(screen.getAllByLabelText(/Lifestyle spending per year/).length).toBeGreaterThan(0);
+    const status = screen.getAllByRole("status").find((el) => el.classList.contains("sr-only"));
+    expect(status.textContent).toBe("");
     const ageIn = screen.getByLabelText(/Current age \(type a value\)/);
     fireEvent.change(ageIn, { target: { value: "41" } });
     fireEvent.blur(ageIn);
-    expect(saving).toHaveAttribute("aria-expanded", "false");
-    expect(plan).toHaveAttribute("aria-expanded", "false");
-    expect(saving.textContent).toMatch(/\$[\d,]+\/mo/);
-    expect(plan.textContent).toMatch(/to 95/);
-    // Lifestyle spending is the input people reach for next, so an edit elsewhere never folds it away
-    expect(screen.getAllByLabelText(/Lifestyle spending per year/).length).toBeGreaterThan(0);
-    expect(screen.queryAllByLabelText(/Plan to age/)).toHaveLength(0);
+    expect(balances).toHaveAttribute("aria-expanded", "false");
+    expect(status.textContent).toMatch(/Saved balances folded into a summary row/);
     fireEvent.click(plan);
     expect(screen.getAllByLabelText(/Plan to age/).length).toBeGreaterThan(0);
+  });
+
+  it("editing inside the balances keeps them open and announces nothing", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    const pre = screen.getByLabelText(/Pre-tax \(401\(k\)/);
+    fireEvent.change(pre, { target: { value: "130000" } });
+    fireEvent.blur(pre);
+    expect(screen.getByRole("button", { name: /Saved so far/i })).toHaveAttribute("aria-expanded", "true");
+    const status = screen.getAllByRole("status").find((el) => el.classList.contains("sr-only"));
+    expect(status.textContent).toBe("");
   });
 
   it("the Social Security row says when a pension is set", () => {
@@ -138,6 +150,7 @@ describe("Retirement hero and setup stay uncluttered", () => {
 describe("Other-saving destination", () => {
   it("only appears once there is other saving to place", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    openSetup();
     fireEvent.click(screen.getAllByRole("button", { name: /More saving options/ })[0]);
     expect(screen.getAllByRole("radiogroup", { name: /where other saving goes/ }).length).toBeGreaterThan(0); // default plan saves $300/mo
     fireEvent.change(screen.getAllByLabelText(/Other saving, per month/)[0], { target: { value: "0" } });

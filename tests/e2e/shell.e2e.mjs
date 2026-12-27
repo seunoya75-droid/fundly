@@ -142,6 +142,7 @@ const open = async (w = 1280, opts = {}) => {
   const page = await open();
   await page.goto(BASE + "#retirement", { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: /^Saving from now/ }).click();
   await page.getByRole("button", { name: /More saving options/ }).click();
   const optIn = page.getByLabel("You — Assume Saver’s Match eligibility");
   check("Saver’s Match estimate is hidden until More saving options opens and starts off", await optIn.isVisible() && !(await optIn.isChecked()));

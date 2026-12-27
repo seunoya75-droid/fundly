@@ -17,12 +17,12 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const collecting = p.claimAge <= p.age;
     const ssKey = `ss${i}`;
     const defMo = Math.round(defAnnual / 12);
-    // Setup groups sit behind one summary row each. They are open on the untouched example plan (so every field is easy to find),
-    // fold into their summary after the first edit, and stay open once the visitor opens or edits them. The Rule-of-55 case keeps the
-    // balances open because its note needs to be seen.
+    // Setup groups sit behind one summary row each. Only the balances are open on the untouched example plan (they are what a first
+    // visit changes first, and the other rows already show their values); they fold into their summary after the first edit, and any
+    // group stays open once the visitor opens or edits it. The Rule-of-55 case keeps the balances open because its note needs to be seen.
     const balKey = `${ssKey}bal`, savKey = `${ssKey}sav`;
     const balOpen = ssOpen[balKey] ?? (!!isExample || (p.retAge >= 55 && p.retAge < 60));
-    const savOpen = ssOpen[savKey] ?? !!isExample;
+    const savOpen = ssOpen[savKey] ?? false;
     // In a couple each person is one summary row ("You  41 → 67 · $90k/yr"): the first person is open, the partner folded until opened.
     const cardKey = `${ssKey}card`;
     const cardOpen = n === 2 ? (ssOpen[cardKey] ?? i === 0) : true;
