@@ -1,5 +1,5 @@
 import { C, Chevron, F, SectionGroup, arrowNav, fmt } from "../ui.jsx";
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 
 export function Stat({ label, value, sub, color, title }) {
   return (
@@ -47,6 +47,37 @@ export function Panel({ id, title, summary, summaryColor, open, onToggle, groupe
 
 // A Setup group folded to one summary row ("Saving from now  $1,250/mo  v"). Open state lives in the caller; `onTouch` pins it open
 // when the visitor edits something inside, so a field never disappears under their cursor.
+const canAnimate = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Open and close a block of fields with a short height and fade animation, so folding a group on the first edit is a glide, not a snap.
+// The content stays mounted only while it closes. With reduced motion, or where the Web Animations API is missing (jsdom), it is instant.
+export function Collapse({ open, children, ...rest }) {
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  const ref = useRef(null), anim = useRef(null), prevOpen = useRef(open), wasMounted = useRef(open);
+  useLayoutEffect(() => {
+    const changed = prevOpen.current !== open;
+    const justMounted = !wasMounted.current;
+    prevOpen.current = open; wasMounted.current = mounted;
+    if (!changed) return;
+    const el = ref.current;
+    if (!el || typeof el.animate !== "function" || !canAnimate()) { if (!open) setMounted(false); return; }
+    const from = justMounted ? 0 : el.getBoundingClientRect().height;
+    anim.current?.cancel();
+    el.style.overflow = "hidden";
+    if (open) {
+      const to = el.scrollHeight;
+      anim.current = el.animate([{ height: `${from}px`, opacity: from ? 1 : 0 }, { height: `${to}px`, opacity: 1 }], { duration: 180, easing: "cubic-bezier(.4,0,.2,1)" });
+      anim.current.onfinish = anim.current.oncancel = () => { el.style.overflow = ""; };
+    } else {
+      anim.current = el.animate([{ height: `${from}px`, opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 160, easing: "ease-out", fill: "forwards" });
+      anim.current.onfinish = () => setMounted(false);
+    }
+  }, [open, mounted]);
+  if (!mounted) return null;
+  return <div ref={ref} style={{ display: "flow-root" }} {...rest}>{children}</div>;
+}
+
 export function SetupToggle({ id, label, summary, note, open, onToggle, ariaSuffix, dot, nested }) {
   return (
     <button type="button" className={`tap setup-toggle${nested ? " nested" : ""}`} aria-expanded={open} aria-controls={id}
@@ -64,7 +95,7 @@ export function SetupGroup({ id, label, summary, note, open, onToggle, onTouch, 
   return (
     <>
       <SetupToggle id={id} label={label} summary={summary} note={note} open={open} onToggle={onToggle} ariaSuffix={ariaSuffix} dot={dot} nested={nested} />
-      {open && <div id={id} onChangeCapture={onTouch} onClickCapture={onTouch}>{children}</div>}
+      <Collapse open={open} id={id} onChangeCapture={onTouch} onClickCapture={onTouch}>{children}</Collapse>
     </>
   );
 }

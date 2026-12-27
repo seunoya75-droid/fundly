@@ -14,7 +14,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
         ? "Estimated federal and state taxes each year once you retire."
         : `${mcSims} markets with good and bad years. Typical can differ from Savings because their order matters.`;
   return (
-    <div className="panel-card u-retirement-sections-ResultCard-1" >
+    <div id="results" className="panel-card u-retirement-sections-ResultCard-1" style={{ scrollMarginTop: 70 }}>
               <div className="u-retirement-sections-ResultCard-2">
                 {isExampleNumbers && <ExamplePlanNote wrapClass="u-retirement-sections-ResultCard-3" pillClass="u-retirement-sections-ResultCard-4" shortClass="u-retirement-sections-ResultCard-5" />}
                 <span className="u-retirement-sections-ResultCard-6">{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>

@@ -80,7 +80,7 @@ describe("Retirement hero and setup stay uncluttered", () => {
     history.replaceState(null, "", "/#r=" + btoa(JSON.stringify({ p: { hh: 1, people: [{ age: 40, retAge: 67, income: 90000, pension: 1200 }] } })));
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
     const ss = screen.getByRole("button", { name: /^Social Security \$/ });
-    expect(ss.textContent).toMatch(/\+ \$1,200\/mo pension/);
+    expect(ss.textContent).toMatch(/\+ \$1,200 pension/);
   });
 
   it("a couple's Setup flows with the page; one person stays pinned", () => {
@@ -91,6 +91,15 @@ describe("Retirement hero and setup stay uncluttered", () => {
     expect(aside.className).toMatch(/ret-flow/);
     fireEvent.click(screen.getByRole("radio", { name: "Just me" }));
     expect(aside.className).not.toMatch(/ret-flow/);
+  });
+
+  it("a couple gets a titled spending card and a See chart link; one person gets neither", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    expect(screen.queryByRole("link", { name: /See chart/ })).toBeNull();
+    expect(screen.queryByText("Life in retirement")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Me + partner" }));
+    expect(screen.getByRole("link", { name: /See chart/ })).toHaveAttribute("href", "#results");
+    expect(screen.getByText("Life in retirement")).toBeTruthy();
   });
 
   it("typing a balance keeps the balances open", () => {

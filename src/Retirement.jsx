@@ -754,6 +754,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           <BarStat color={C.palette[3]} label={<span className="hide-narrow">{atToday && retired ? "Saved today" : "At retirement"}</span>} value={fmt(heroValue)} strong />
           <BarStat color={verdictFill} ink={verdict.color} label="Lasts" value={res.ok ? `to ${eff.planTo}` : `to ${depletedAge}`} />
           <span className="hide-narrow"><BarStat color={verdictFill} ink={verdict.color} label="Chance it lasts" value={succLabel} /></span>
+          {n === 2 && <a className="tap u-Retirement-5 hide-narrow chart-jump" href="#results" onClick={(e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }}>See chart ↑</a>}
           <a className="tap u-Retirement-5" href="#controls" >Adjust</a>
         </div>
       </div>

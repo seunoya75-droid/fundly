@@ -1,7 +1,7 @@
 import { BASE_YEAR, LIMITS, NAME_MAX, claimFactor, isRetiredNow } from "../../retireEngine.js";
 import { C, CurrencyInput, Field, LockRow, fmt, fmtK } from "../../ui.jsx";
 import { BAR_PCT } from "../constants.js";
-import { Seg, SetupGroup, SetupToggle } from "../parts.jsx";
+import { Collapse, Seg, SetupGroup, SetupToggle } from "../parts.jsx";
 
 export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpen, ssOpen, isExample }) {
     const who = nm(i), col = pcol(i);
@@ -55,7 +55,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "15px 16px 17px" }
         : { marginTop: 16, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
         {n === 2 && <SetupToggle id={`person-${i}`} label={who} summary={cardSummary} open={cardOpen} onToggle={toggleGroup(cardKey, cardOpen)} dot={col} ariaSuffix="person details" />}
-        {cardOpen && <div id={`person-${i}`} onChangeCapture={n === 2 ? pinGroup(cardKey) : undefined} onClickCapture={n === 2 ? pinGroup(cardKey) : undefined}>
+        <Collapse open={cardOpen} id={`person-${i}`} onChangeCapture={n === 2 ? pinGroup(cardKey) : undefined} onClickCapture={n === 2 ? pinGroup(cardKey) : undefined}>
         {n === 2 && (
           <input type="text" value={p.name} maxLength={NAME_MAX} aria-label={`Person ${i + 1} name`} placeholder={i === 0 ? "Your name (optional)" : "Partner’s name (optional)"}
             onChange={(e) => setP(i, { name: e.target.value })}
@@ -137,7 +137,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
           const moreSummary = [p.matchPct > 0 && `${p.matchPct}% ${p.matchMode === "auto" ? "auto" : matchRate !== 100 ? `match (${matchRate}%)` : "match"}`, p.rothShare > 0 && `${p.rothShare}% Roth`, shownOther > 0 && `${fmt(shownOther)}/mo other`].filter(Boolean).join(" · ") || "none set";
           return <SetupToggle nested id={`more-saving-${i}`} label="More saving options" summary={moreSummary} open={!!ssOpen[ssKey + "more"]} onToggle={() => setSsOpen((o) => ({ ...o, [ssKey + "more"]: !o[ssKey + "more"] }))} ariaSuffix={who} />;
         })()}
-        {ssOpen[ssKey + "more"] && <div id={`more-saving-${i}`}>
+        <Collapse open={!!ssOpen[ssKey + "more"]} id={`more-saving-${i}`}>
         <label className="u-retirement-sections-PersonCard-15">
           <input type="checkbox" checked={!!p.saverMatchEligible} onChange={(e) => setP(i, { saverMatchEligible: e.target.checked })} aria-label={`${who} — Assume Saver’s Match eligibility`} />
           <span>Include 2027 Saver’s Match if eligible (18+, not a student or dependent; up to $1,000 for {who})</span>
@@ -180,14 +180,13 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
           <Seg label={`${who} — where other saving goes`} value={p.otherDest} onChange={(v) => setP(i, { otherDest: v })} accent={col} ink={C.ink} tint={C.neutralTint}
           options={[{ v: "roth", l: "Roth IRA" }, { v: "trad", l: "Trad. IRA" }, { v: "taxable", l: "Taxable" }]} />
         )}
-        </div>}
+        </Collapse>
         </SetupGroup>
         </>}
 
         <div className="u-retirement-sections-PersonCard-20" />
-        <SetupToggle id={`ss-detail-${i}`} label="Social Security" summary={`${fmt(ssMonthly)}/mo · ${collecting ? "now" : res.ssStart[i]}`} note={p.pension > 0 ? `+ ${fmt(p.pension)}/mo pension` : undefined} open={!!ssOpen[ssKey]} onToggle={() => setSsOpen((o) => ({ ...o, [ssKey]: !o[ssKey] }))} ariaSuffix={who} />
-        {ssOpen[ssKey] && (
-          <div id={`ss-detail-${i}`} className="u-retirement-sections-PersonCard-25">
+        <SetupToggle id={`ss-detail-${i}`} label="Social Security" summary={`${fmt(ssMonthly)}/mo · ${collecting ? "now" : res.ssStart[i]}`} note={p.pension > 0 ? `+ ${fmt(p.pension)} pension` : undefined} open={!!ssOpen[ssKey]} onToggle={() => setSsOpen((o) => ({ ...o, [ssKey]: !o[ssKey] }))} ariaSuffix={who} />
+        <Collapse open={!!ssOpen[ssKey]} id={`ss-detail-${i}`} className="u-retirement-sections-PersonCard-25">
             <Seg label={`${who} — how to set Social Security`} value={p.ssMode} onChange={(v) => setP(i, { ssMode: v })} accent={col} ink={C.ink} tint={C.neutralTint}
               options={[{ v: "est", l: "Estimate from salary" }, { v: "manual", l: "I have my SSA figure" }]} />
             <div className="u-retirement-sections-PersonCard-26" />
@@ -215,9 +214,8 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
                 </label>
               </>
             )}
-          </div>
-        )}
-        </div>}
+        </Collapse>
+        </Collapse>
       </div>
     );
   }

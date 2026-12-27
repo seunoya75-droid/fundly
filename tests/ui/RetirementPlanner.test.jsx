@@ -294,12 +294,12 @@ describe("Retirement planner smoke", () => {
     renderPlanner();
     // Single mode shows Taxable inside You, no Joint card
     expect(screen.getByLabelText(/Taxable \(brokerage, savings\)/)).toBeInTheDocument();
-    expect(screen.queryByText(/Joint & taxable savings/)).toBeNull();
+    expect(screen.queryByText(/Joint & taxable/)).toBeNull();
 
     // Switch to Me + partner -> moves default $15k+$5k cleanly into Joint brokerage & savings ($20,000)
     fireEvent.click(screen.getByRole("radio", { name: "Me + partner" }));
     // The Joint group folds into a summary row after the switch; the summary shows the moved total
-    const jointRow = screen.getByRole("button", { name: /^Joint & taxable savings/ });
+    const jointRow = screen.getByRole("button", { name: /^Joint & taxable/ });
     expect(jointRow.textContent).toMatch(/\$20k/);
     fireEvent.click(jointRow);
     const jointBox = screen.getByLabelText(/Joint brokerage/);

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { C, CurrencyInput, F, Field, SectionLabel, fmt, fmtK } from "../../ui.jsx";
-import { Seg, SetupGroup, SetupToggle } from "../parts.jsx";
+import { Collapse, Seg, SetupGroup, SetupToggle } from "../parts.jsx";
 import { SPEND_PRESETS } from "../constants.js";
 import { RETIREMENT_STATES } from "../../stateTax.js";
 import { stateSummaryNote } from "../stateNote.js";
@@ -18,7 +18,7 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
   const lifeOpen = ssOpen.life ?? !!isExample;
   const jointOpen = ssOpen.joint ?? (!!isExample || indivTaxOpen);
   return (
-    <aside id="controls" ref={asideRef} className={`no-print ret-aside${n === 2 ? " ret-flow" : ""}`} style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 26, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
+    <aside id="controls" ref={asideRef} className={`no-print ret-aside${n === 2 ? " ret-flow" : ""}`} style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 22, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
             <div className="u-retirement-sections-ControlsSidebar-1">
               <SectionLabel color={C.goldInk}>Setup</SectionLabel>
               <button className="tap-inline u-retirement-sections-ControlsSidebar-2" onClick={resetAll} >↺ Reset</button>
@@ -36,16 +36,14 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
               const indSummary = indSum > 0 ? `${fmtK(indSum)} total` : "none set";
               return (
                 <div className="u-retirement-sections-ControlsSidebar-5">
-                  <SetupGroup id="joint-taxable" label="Joint & taxable savings" summary={allTax > 0 ? fmtK(allTax) : "none set"} dot={C.steel} open={jointOpen}
+                  <SetupGroup id="joint-taxable" label="Joint & taxable" summary={allTax > 0 ? fmtK(allTax) : "none set"} dot={C.steel} open={jointOpen}
                     onToggle={() => setSsOpen((o) => ({ ...o, joint: !jointOpen }))} onTouch={() => setSsOpen((o) => (o.joint === undefined ? { ...o, joint: true } : o))}>
                   <CurrencyInput label="Joint brokerage" hint="shared taxable" value={jTax} onChange={(v) => setPl({ jointTaxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
                   <SetupToggle nested id="individual-brokerages" label="Separate individual brokerages" summary={indSummary} open={indivTaxOpen} onToggle={() => setIndivTaxOpen((o) => !o)} />
-                  {indivTaxOpen && (
-                    <div id="individual-brokerages" className="u-retirement-sections-ControlsSidebar-11">
+                  <Collapse open={indivTaxOpen} id="individual-brokerages" className="u-retirement-sections-ControlsSidebar-11">
                       <CurrencyInput who={pn(0)} label={`${pn(0) === "You" ? "Your" : `${pn(0)}’s`} individual`} hint="non-joint" value={ind0} onChange={(v) => setP(0, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
                       <CurrencyInput who={pn(1)} label={`${pn(1)}’s individual`} hint="non-joint" value={ind1} onChange={(v) => setP(1, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />
-                    </div>
-                  )}
+                  </Collapse>
                   {jTax > 0 && indSum > 0 && (
                     <div className="u-retirement-sections-ControlsSidebar-12">
                       Total taxable savings: <strong className="u-retirement-sections-ControlsSidebar-13">{fmt(allTax)}</strong> combined.
@@ -58,9 +56,10 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
 
             <div style={n === 2
               ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "15px 16px 17px" }
-              : { marginTop: 18, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
+              : { marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.panelEdge}` }}>
+              {n === 2 && <div className="setup-toggle static"><span className="setup-label"><span className="setup-dot" style={{ background: C.jade }} />Life in retirement</span></div>}
               <CurrencyInput label="Lifestyle spending per year" hint={n === 2 ? "after tax, today’s $, household" : "after tax, today’s $"} value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} max={50000000} />
-              <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: "-8px 0 14px" }}>
+              <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: "-8px 0 12px" }}>
                 About <strong className="u-retirement-sections-ControlsSidebar-13">{fmt(plan.spend / 12)}/mo</strong>{totalIncome > 0 ? <> ({Math.round((plan.spend / totalIncome) * 100)}% of today’s pay)</> : null}
               </div>
               <SetupGroup id="plan-details" label="Plan details" summary={`to ${plan.planTo}${plan.retState ? ` · ${plan.retState}` : ""}`} open={lifeOpen}
