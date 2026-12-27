@@ -1,9 +1,8 @@
-import { C, SectionLabel, Step } from "../../ui.jsx";
+import { C, Step } from "../../ui.jsx";
 
 export function HowItWorks() {
   return (
     <section id="how" aria-label="How it works" className="u-retirement-sections-HowItWorks-1">
-          <SectionLabel color={C.goldInk}>How it works</SectionLabel>
           <h2 className="u-retirement-sections-HowItWorks-2">See if your savings last through retirement.</h2>
           <div className="u-retirement-sections-HowItWorks-3">
             <Step n="1" color={C.goldInk} title="Enter what you have and save">

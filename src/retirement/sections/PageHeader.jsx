@@ -4,7 +4,6 @@ export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, i
   return (
     <section id="calculator" aria-label="Calculator" className="m-head u-retirement-sections-PageHeader-1" >
           <div className="u-retirement-sections-PageHeader-2">
-            <div className="hide-narrow u-retirement-sections-PageHeader-3" >Long-term retirement projection</div>
             <h1 className="m-title u-retirement-sections-PageHeader-4" >
               Retirement, <span className="u-retirement-sections-PageHeader-5">funded</span> to last.
             </h1>

@@ -249,6 +249,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-ResultCard-23{color:${C.goldInk};font-size:10px;line-height:2;align-self:flex-start;flex-shrink:0}
 .u-retirement-sections-ResultCard-24{margin:0;font-size:13.5px;color:${C.ink};line-height:1.5;flex:1 1 220px;min-width:0}
 .already-retired-link{align-self:flex-start;background:transparent;border:none;padding:0;margin:2px 0 4px;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:600;text-decoration:underline}
+.quiet-link{background:transparent;border:none;padding:0;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:600;text-decoration:underline;white-space:nowrap}
 .insight-quiet{border-top-color:transparent;padding-top:0}
 .insight-quiet .u-retirement-sections-ResultCard-23{display:none}
 .insight-quiet .u-retirement-sections-ResultCard-24{font-size:12.5px;color:${C.sub}}
