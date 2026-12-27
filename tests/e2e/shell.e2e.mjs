@@ -124,6 +124,9 @@ const open = async (w = 1280, opts = {}) => {
   await page.waitForTimeout(200);
   await page.getByRole("radio", { name: "Partner", exact: true }).click();
   await page.waitForTimeout(200);
+  // A pasted link is not the untouched example, so Life in retirement starts folded: open it first
+  const lifeRow = page.getByRole("button", { name: /^Life in retirement/ });
+  if ((await lifeRow.getAttribute("aria-expanded")) === "false") await lifeRow.click();
   await page.locator("#ret-state").selectOption("CA");
   await page.waitForTimeout(200);
   const caChecked = (await page.getByRole("radio", { name: "Community prop." }).getAttribute("aria-checked")) === "true";

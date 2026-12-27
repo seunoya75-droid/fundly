@@ -1,7 +1,7 @@
 import { BASE_YEAR, LIMITS, NAME_MAX, claimFactor, isRetiredNow } from "../../retireEngine.js";
 import { C, Chevron, CurrencyInput, Field, LockRow, fmt, fmtK } from "../../ui.jsx";
 import { BAR_PCT } from "../constants.js";
-import { Seg } from "../parts.jsx";
+import { Seg, SetupGroup } from "../parts.jsx";
 
 export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpen, ssOpen, isExample }) {
     const who = nm(i), col = pcol(i);
@@ -17,12 +17,14 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const collecting = p.claimAge <= p.age;
     const ssKey = `ss${i}`;
     const defMo = Math.round(defAnnual / 12);
-    // Saved balances sit behind one summary row. Open on the untouched example plan (so the fields are easy to find) and when the
-    // Rule-of-55 note needs to be seen; once the plan is edited it folds into the summary unless the visitor chose otherwise.
-    // Typing a balance pins it open so the field never disappears under the cursor.
-    const balKey = `${ssKey}bal`, balId = `saved-balances-${i}`;
+    // Setup groups sit behind one summary row each. They are open on the untouched example plan (so every field is easy to find),
+    // fold into their summary after the first edit, and stay open once the visitor opens or edits them. The Rule-of-55 case keeps the
+    // balances open because its note needs to be seen.
+    const balKey = `${ssKey}bal`, savKey = `${ssKey}sav`;
     const balOpen = ssOpen[balKey] ?? (!!isExample || (p.retAge >= 55 && p.retAge < 60));
-    const setBal = (patch) => { setSsOpen((o) => (o[balKey] === undefined ? { ...o, [balKey]: true } : o)); setP(i, patch); };
+    const savOpen = ssOpen[savKey] ?? !!isExample;
+    const toggleGroup = (key, open) => () => setSsOpen((o) => ({ ...o, [key]: !open }));
+    const pinGroup = (key) => () => setSsOpen((o) => (o[key] === undefined ? { ...o, [key]: true } : o));
     const balTotal = (p.preTax || 0) + (p.roth || 0) + (n === 1 ? (p.taxable || 0) : 0);
     const maxDefPct = p.income > 0 ? Math.min(100, Math.floor((cap * 10000) / p.income + 1e-9) / 100) : 0;
     const matchRate = p.matchRate ?? 100;
@@ -87,22 +89,17 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         )}
 
         <div className="u-retirement-sections-PersonCard-8" />
-        <button type="button" className="tap bal-toggle" aria-expanded={balOpen} aria-controls={balId} aria-label={`Saved so far ${balTotal > 0 ? fmtK(balTotal) : "none set"}, ${who}`}
-          onClick={() => setSsOpen((o) => ({ ...o, [balKey]: !balOpen }))}>
-          <span>Saved so far</span>
-          <span className="bal-sum"><strong>{balTotal > 0 ? fmtK(balTotal) : "none set"}</strong><Chevron open={balOpen} /></span>
-        </button>
-        {balOpen && <div id={balId}>
-          <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setBal({ preTax: v })} base={1000000} step={5000} accent={C.palette[3]} noSlider />
-          {p.retAge >= 55 && p.retAge < 60 && <CurrencyInput who={who} label="Of that, eligible current-employer 401(k) / 403(b)" hint="Rule of 55 eligible balance, counted first; included above" value={p.rule55 || 0} onChange={(v) => setBal({ rule55: v })} base={p.preTax || 100000} step={2500} accent={C.palette[3]} noSlider />}
+        <SetupGroup id={`saved-balances-${i}`} label="Saved so far" summary={balTotal > 0 ? fmtK(balTotal) : "none set"} open={balOpen} onToggle={toggleGroup(balKey, balOpen)} onTouch={pinGroup(balKey)} ariaSuffix={who}>
+          <CurrencyInput who={who} label="Pre-tax (401(k), traditional IRA)" value={p.preTax} onChange={(v) => setP(i, { preTax: v })} base={1000000} step={5000} accent={C.palette[3]} noSlider />
+          {p.retAge >= 55 && p.retAge < 60 && <CurrencyInput who={who} label="Of that, eligible current-employer 401(k) / 403(b)" hint="Rule of 55 eligible balance, counted first; included above" value={p.rule55 || 0} onChange={(v) => setP(i, { rule55: v })} base={p.preTax || 100000} step={2500} accent={C.palette[3]} noSlider />}
           {p.retAge >= 55 && p.retAge < 60 && p.preTax > 0 && !(p.rule55 > 0) && <div role="note" className="u-retirement-sections-PersonCard-rule55">Left at $0, pre-tax money you take before 59½ pays a 10% penalty{penaltyTotal > 0 ? `, about ${fmt(penaltyTotal)} in future dollars in this plan` : ""}. If some of it is in the 401(k) or 403(b) of the job you’re leaving, enter that amount above.</div>}
-          <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setBal({ roth: v })} base={500000} step={2500} accent={C.palette[1]} noSlider />
-          {n === 1 && <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setBal({ taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />}
-        </div>}
+          <CurrencyInput who={who} label="Roth (Roth 401(k), Roth IRA)" value={p.roth} onChange={(v) => setP(i, { roth: v })} base={500000} step={2500} accent={C.palette[1]} noSlider />
+          {n === 1 && <CurrencyInput who={who} label="Taxable (brokerage, savings)" value={p.taxable} onChange={(v) => setP(i, { taxable: v })} base={500000} step={2500} accent={C.steel} noSlider />}
+        </SetupGroup>
 
         {!retiredNow && <>
         <div className="u-retirement-sections-PersonCard-8" />
-        <div className="u-retirement-sections-PersonCard-9">Saving from now</div>
+        <SetupGroup id={`saving-${i}`} label="Saving from now" summary={`${fmt(defMo + shownOther)}/mo`} open={savOpen} onToggle={toggleGroup(savKey, savOpen)} onTouch={pinGroup(savKey)} ariaSuffix={who}>
         <Field who={who} label="401(k) / 403(b) contribution" value={shownDef} onChange={(v) => setP(i, { defPct: v })} min={0} max={40} step={1} suffix="% of pay" accent={col} limits={[0, 100]} disabled={lockedOn} decimal
           warn={() => (defAnnual > cap
             ? `That’s ${fmt(defAnnual)}/yr, which is over the ${fmt(cap)} 2027 limit for your age. The excess is still saved in a taxable account.`
@@ -185,6 +182,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
           options={[{ v: "roth", l: "Roth IRA" }, { v: "trad", l: "Trad. IRA" }, { v: "taxable", l: "Taxable" }]} />
         )}
         </div>}
+        </SetupGroup>
         </>}
 
         <div className="u-retirement-sections-PersonCard-20" />

@@ -45,6 +45,21 @@ export function Panel({ id, title, summary, summaryColor, open, onToggle, groupe
   );
 }
 
+// A Setup group folded to one summary row ("Saving from now  $1,250/mo  v"). Open state lives in the caller; `onTouch` pins it open
+// when the visitor edits something inside, so a field never disappears under their cursor.
+export function SetupGroup({ id, label, summary, open, onToggle, onTouch, ariaSuffix, children }) {
+  return (
+    <>
+      <button type="button" className="tap setup-toggle" aria-expanded={open} aria-controls={id}
+        aria-label={`${label} ${summary}${ariaSuffix ? `, ${ariaSuffix}` : ""}`} onClick={onToggle}>
+        <span>{label}</span>
+        <span className="setup-sum"><strong>{summary}</strong><Chevron open={open} /></span>
+      </button>
+      {open && <div id={id} onChangeCapture={onTouch} onClickCapture={onTouch}>{children}</div>}
+    </>
+  );
+}
+
 export function Seg({ options, value, onChange, label, accent = C.ink, ink = C.ink, tint = C.neutralTint }) {
   return (
     <div role="radiogroup" aria-label={label} onKeyDown={arrowNav} className="u-retirement-parts-11">

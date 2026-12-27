@@ -766,7 +766,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         <PageHeader beforeActions={narrow ? quickStart : null} anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
         <div  className="grid u-Retirement-7">
-          <ControlsSidebar applyRetState={applyRetState} hh={hh} indivTaxOpen={indivTaxOpen} n={n} personCard={personCard} plan={plan} pn={pn} resetAll={resetAll} retStateInfo={retStateInfo} setCount={setCount} setIndivTaxOpen={setIndivTaxOpen} setP={setP} setPl={setPl} showBar={showBar} totalIncome={totalIncome} />
+          <ControlsSidebar applyRetState={applyRetState} isExample={isExampleNumbers} ssOpen={ssOpen} setSsOpen={setSsOpen} hh={hh} indivTaxOpen={indivTaxOpen} n={n} personCard={personCard} plan={plan} pn={pn} resetAll={resetAll} retStateInfo={retStateInfo} setCount={setCount} setIndivTaxOpen={setIndivTaxOpen} setP={setP} setPl={setPl} showBar={showBar} totalIncome={totalIncome} />
 
           <main className="u-Retirement-8">
             {!narrow && quickStart}

@@ -1,10 +1,11 @@
 import { C, Chevron, CurrencyInput, F, Field, SectionLabel, fmt, fmtK } from "../../ui.jsx";
-import { Seg } from "../parts.jsx";
+import { Seg, SetupGroup } from "../parts.jsx";
 import { SPEND_PRESETS } from "../constants.js";
 import { RETIREMENT_STATES } from "../../stateTax.js";
 import { stateSummaryNote } from "../stateNote.js";
 
-export function ControlsSidebar({ applyRetState, hh, indivTaxOpen, n, personCard, plan, pn, resetAll, retStateInfo, setCount, setIndivTaxOpen, setP, setPl, showBar, totalIncome }) {
+export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, hh, indivTaxOpen, n, personCard, plan, pn, resetAll, retStateInfo, setCount, setIndivTaxOpen, setP, setPl, showBar, totalIncome }) {
+  const lifeOpen = ssOpen.life ?? !!isExample;
   return (
     <aside id="controls" className="no-print ret-aside" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 26, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
             <div className="u-retirement-sections-ControlsSidebar-1">
@@ -52,7 +53,8 @@ export function ControlsSidebar({ applyRetState, hh, indivTaxOpen, n, personCard
             <div style={n === 2
               ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "15px 16px 17px" }
               : { marginTop: 18, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
-              <div className="u-retirement-sections-ControlsSidebar-14">Life in retirement</div>
+              <SetupGroup id="life-in-retirement" label="Life in retirement" summary={`${fmtK(plan.spend)}/yr · to ${plan.planTo}`} open={lifeOpen}
+                onToggle={() => setSsOpen((o) => ({ ...o, life: !lifeOpen }))} onTouch={() => setSsOpen((o) => (o.life === undefined ? { ...o, life: true } : o))}>
               <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $, household" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} max={50000000} />
               {totalIncome > 0 && (
                 <div role="group" aria-label="Lifestyle spending presets" className="u-retirement-sections-ControlsSidebar-15">
@@ -102,6 +104,7 @@ export function ControlsSidebar({ applyRetState, hh, indivTaxOpen, n, personCard
                   </div>
                 )}
               </div>
+              </SetupGroup>
             </div>
           </aside>
   );

@@ -4,6 +4,11 @@ import RetirementPlanner from "../../src/Retirement.jsx";
 import { setActiveTheme } from "../../src/ui.jsx";
 
 const renderPlanner = () => render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+// Setup groups fold after the first edit (and on shared links); tests that reach into them set every group open explicitly first.
+const openSetup = () => screen.getAllByRole("button").filter((b) => b.classList.contains("setup-toggle")).forEach((b) => {
+  if (b.getAttribute("aria-expanded") === "true") fireEvent.click(b);
+  fireEvent.click(b);
+});
 beforeEach(() => { setActiveTheme("light"); history.replaceState(null, "", "/"); sessionStorage.clear(); });
 
 describe("Retirement planner smoke", () => {
@@ -226,6 +231,7 @@ describe("Retirement planner smoke", () => {
 
   it("typing multi-digit ages in Field textboxes never clamps on the first digit or switches to Already retired, and shows Example plan pill until edited", () => {
     renderPlanner();
+    openSetup();
     expect(screen.getByText("Example plan")).toBeInTheDocument();
     // Toggling the Future $ / Today's $ display lens keeps the Example plan pill visible
     fireEvent.click(screen.getByRole("button", { name: /Future \$/ }));
@@ -412,6 +418,7 @@ describe("Retirement planner smoke", () => {
 
   it("State in retirement dropdown prefills 2026 state tax rates, handles retirement-exempt & SS-taxing states, and syncs community-property basis step-up", () => {
     renderPlanner();
+    openSetup();
     const stateSel = screen.getByLabelText("State in retirement");
     expect(stateSel.value).toBe("");
     expect(screen.getByText("3% tax")).toBeInTheDocument();
@@ -575,6 +582,7 @@ describe("Retirement planner smoke", () => {
     };
     history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(legacy)));
     renderPlanner();
+    openSetup();
 
     // Legacy non-zero drift surfaces in Assumptions with 1-click Reset to 0%
     fireEvent.click(screen.getByRole("button", { name: /Assumptions/ }));
@@ -621,6 +629,7 @@ describe("Retirement planner smoke", () => {
     for (const income of [75000, 150000, 300000, 600000]) {
       history.replaceState(null, "", "/#r=" + btoa(JSON.stringify({ p: { hh: 1, people: [{ age: 40, retAge: 67, income, defPct: 1, matchPct: 0 }] }, d: 1 })));
       const { unmount } = renderPlanner();
+    openSetup();
       fireEvent.click(screen.getByRole("button", { name: /Max .* 401\(k\) contribution/i }));
       expect(document.body.textContent).not.toMatch(/over the \$25,500 2027 limit/);
       expect(screen.queryByRole("button", { name: /Max .* 401\(k\) contribution/i })).toBeNull();
@@ -655,6 +664,7 @@ describe("Retirement planner smoke", () => {
     const link = { p: { hh: 1, people: [{ age: 40, retAge: 67, income: 250000, defPct: 10, matchPct: 6, matchRate: 50 }] }, d: 1 };
     history.replaceState(null, "", "/#r=" + btoa(JSON.stringify(link)));
     renderPlanner();
+    openSetup();
     fireEvent.click(screen.getByRole("button", { name: /More saving options/ }));
     const text = document.body.textContent;
     expect(text).toContain("Up to 10.2% (the $25,500 limit)");

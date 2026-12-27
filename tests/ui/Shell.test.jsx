@@ -55,6 +55,24 @@ describe("Retirement hero and setup stay uncluttered", () => {
     expect(screen.getByLabelText(/Taxable \(brokerage/)).toBeTruthy();
   });
 
+  it("saving and life-in-retirement groups are open on the example, then fold into summary rows", () => {
+    render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
+    const saving = screen.getByRole("button", { name: /Saving from now/i });
+    const life = screen.getByRole("button", { name: /Life in retirement/i });
+    expect(saving).toHaveAttribute("aria-expanded", "true");
+    expect(life).toHaveAttribute("aria-expanded", "true");
+    const ageIn = screen.getByLabelText(/Current age \(type a value\)/);
+    fireEvent.change(ageIn, { target: { value: "41" } });
+    fireEvent.blur(ageIn);
+    expect(saving).toHaveAttribute("aria-expanded", "false");
+    expect(life).toHaveAttribute("aria-expanded", "false");
+    expect(saving.textContent).toMatch(/\$[\d,]+\/mo/);
+    expect(life.textContent).toMatch(/\$60k\/yr · to 95/);
+    expect(screen.queryAllByLabelText(/Lifestyle spending per year/)).toHaveLength(0);
+    fireEvent.click(life);
+    expect(screen.getAllByLabelText(/Lifestyle spending per year/).length).toBeGreaterThan(0);
+  });
+
   it("typing a balance keeps the balances open", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
     const pre = screen.getByLabelText(/Pre-tax \(401\(k\)/);
