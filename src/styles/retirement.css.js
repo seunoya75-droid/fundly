@@ -267,6 +267,9 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-ResultCard-25{flex-shrink:0;background:${C.goldTint};border:1px solid ${C.gold};border-radius:8px;padding:5px 12px;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12px;font-weight:600;white-space:nowrap}
 .u-retirement-sections-ResultCard-26{display:flex;gap:18px;padding:12px 10px 0;font-size:13px;font-family:${F.sans};flex-wrap:wrap}
 .ret-breakdown{padding:8px 10px 0;font-size:12.5px;color:${C.sub};font-family:${F.sans};line-height:1.5}
+.ret-breakdown-toggle{background:transparent;border:none;padding:0;margin-left:4px;color:${C.goldInk};font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.ret-breakdown-list{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:1px solid ${C.panelEdge};max-width:300px}
+.ret-breakdown-list li{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
 .ret-breakdown-num{color:${C.ink};font-family:${F.mono};font-weight:600;font-variant-numeric:tabular-nums}
 .u-retirement-sections-ResultCard-27{color:${C.sub}}
 .u-retirement-sections-ResultCard-28{font-size:12px;color:${C.sub};font-family:${F.sans};padding:8px 10px 0;line-height:1.5}

@@ -1,11 +1,13 @@
+import { useState } from "react";
 import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
 import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK } from "../../ui.jsx";
 import { BAR_PCT, TIERS_TXT } from "../constants.js";
-import { MTip, RTip, Stat } from "../parts.jsx";
+import { Collapse, MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR } from "../../retireEngine.js";
 import { Area, Bar, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
 
 export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
+  const [showBreakdown, setShowBreakdown] = useState(false);
   const chartSub = view === "balance"
     ? "Projected savings by account type at a steady average return. Hover or drag to inspect any age."
     : view === "income"
@@ -180,11 +182,18 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                 <div className="ret-breakdown">
                   <span>At retirement:</span>{" "}
                   {accBreakdown.start > 0.5 && <>Started with <strong className="ret-breakdown-num">{fmt(accBreakdown.start)}</strong> · </>}
-                  {accBreakdown.youSaved > 0.5 && <>You saved <strong className="ret-breakdown-num">{fmt(accBreakdown.youSaved)}</strong> · </>}
-                  {accBreakdown.empMatch > 0.5 && <>Employer match <strong className="ret-breakdown-num" style={{ color: C.jadeInk }}>{fmt(accBreakdown.empMatch)}</strong> · </>}
                   {accBreakdown.growth >= 0
                     ? <>Growth <strong className="ret-breakdown-num" style={{ color: C.goldInk }}>{fmt(accBreakdown.growth)}</strong>{accBreakdown.share >= 1 ? ` (${Math.round(accBreakdown.share)}%)` : ""}</>
                     : <>{(eff.rAcc - (eff.fee || 0)) < 0 ? (eff.rAcc < 0 ? "Market loss" : "Loss after fees") : "Loss after inflation"} <strong className="ret-breakdown-num" style={{ color: C.roseInk }}>{fmt(-accBreakdown.growth)}</strong></>}
+                  {(accBreakdown.youSaved > 0.5 || accBreakdown.empMatch > 0.5) && (
+                    <>{" "}<button type="button" className="tap-inline ret-breakdown-toggle" aria-expanded={showBreakdown} aria-controls="ret-breakdown-more" onClick={() => setShowBreakdown((v) => !v)}>{showBreakdown ? "Hide what you added" : "What you added"}</button></>
+                  )}
+                  <Collapse open={showBreakdown} id="ret-breakdown-more">
+                    <ul className="ret-breakdown-list" aria-label="What you added">
+                      {accBreakdown.youSaved > 0.5 && <li><span>You saved</span><strong className="ret-breakdown-num">{fmt(accBreakdown.youSaved)}</strong></li>}
+                      {accBreakdown.empMatch > 0.5 && <li><span>Employer match</span><strong className="ret-breakdown-num" style={{ color: C.jadeInk }}>{fmt(accBreakdown.empMatch)}</strong></li>}
+                    </ul>
+                  </Collapse>
                 </div>
               )}
               {view === "income" && incomeData.some((d) => d.surplus > 1) && <div className="u-retirement-sections-ResultCard-28">Required withdrawals from pre-tax accounts can be larger than what you spend. The extra is taxed and reinvested in a taxable account.</div>}

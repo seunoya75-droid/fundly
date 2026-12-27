@@ -72,7 +72,7 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
               <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: "-8px 0 12px" }}>
                 About <strong className="u-retirement-sections-ControlsSidebar-13">{fmt(plan.spend / 12)}/mo</strong>{totalIncome > 0 ? <> ({Math.round((plan.spend / totalIncome) * 100)}% of today’s pay)</> : null}
               </div>
-              <SetupGroup id="plan-details" label="Plan details" summary={`to ${plan.planTo}${plan.retState ? ` · ${plan.retState}` : ""}`} open={lifeOpen}
+              <SetupGroup id="plan-details" label="Plan age & state" summary={`to ${plan.planTo}${plan.retState ? ` · ${plan.retState}` : ""}`} open={lifeOpen}
                 onToggle={() => setSsOpen((o) => ({ ...o, life: !lifeOpen }))} onTouch={() => setSsOpen((o) => (o.life === undefined ? { ...o, life: true } : o))}>
               {totalIncome > 0 && (
                 <div role="group" aria-label="Lifestyle spending presets" className="u-retirement-sections-ControlsSidebar-15">

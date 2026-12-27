@@ -61,7 +61,7 @@ describe("Retirement hero and setup stay uncluttered", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
     const balances = screen.getByRole("button", { name: /Saved so far/i });
     const saving = screen.getByRole("button", { name: /Saving from now/i });
-    const plan = screen.getByRole("button", { name: /Plan details/i });
+    const plan = screen.getByRole("button", { name: /Plan age & state/i });
     expect(balances).toHaveAttribute("aria-expanded", "true");
     expect(saving).toHaveAttribute("aria-expanded", "false");
     expect(plan).toHaveAttribute("aria-expanded", "false");

@@ -521,6 +521,9 @@ describe("Retirement planner smoke", () => {
 
     // Growth breakdown appears below Savings legend
     expect(screen.getByText(/At retirement:/)).toBeInTheDocument();
+    // The visible line keeps Started with and Growth; what you added (saved + match) opens from one link
+    expect(screen.queryByText(/Employer match/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "What you added" }));
     expect(screen.getByText(/Employer match/)).toBeInTheDocument();
 
     // Live 401(k) dollar echo + Max button
