@@ -37,7 +37,7 @@ describe("Field numeric input reliability across all Retirement & College fields
     fireEvent.blur(ageIn);
     expect(ageIn.value).toBe("67");
 
-    fireEvent.click(screen.getByRole("radio", { name: "Already retired" }));
+    fireEvent.click(screen.getByRole("button", { name: /already retired/i }));
     const ssIn = screen.getByLabelText(/Started Social Security at \(type a value\)/);
     expect(ssIn.getAttribute("inputmode")).toBe("numeric");
 
@@ -90,15 +90,15 @@ describe("Field numeric input reliability across all Retirement & College fields
     fireEvent.change(ageIn, { target: { value: "82" } });
     fireEvent.blur(ageIn);
     expect(ageIn.value).toBe("82");
-    expect(screen.getByRole("radio", { name: "Still working" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: /already retired/i })).toBeInTheDocument();
     expect(Number(screen.getByLabelText(/Retire at \(type a value\)/).value)).toBeGreaterThanOrEqual(83);
     expect(Number(screen.getByLabelText(/Plan to age \(type a value\)/).value)).toBeGreaterThanOrEqual(83);
 
     // Toggle Already retired -> Still working at 82 works
-    fireEvent.click(screen.getByRole("radio", { name: "Already retired" }));
+    fireEvent.click(screen.getByRole("button", { name: /already retired/i }));
     expect(screen.getByRole("radio", { name: "Already retired" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("radio", { name: "Still working" }));
-    expect(screen.getByRole("radio", { name: "Still working" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: /already retired/i })).toBeInTheDocument();
   }, 20000);
 
   it("supports decimals and negatives on rate fields (401k decimal, return negative/decimal, inflation positive decimal)", () => {

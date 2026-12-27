@@ -96,7 +96,7 @@ const open = async (w = 1280, opts = {}) => {
   await page.keyboard.type("55");
   await retBox.press("Enter");
   await page.waitForTimeout(300);
-  check("typing 55 in Retire at keeps Still working and sets 55", (await retBox.inputValue()) === "55" && (await page.getByRole("radio", { name: "Still working" }).getAttribute("aria-checked")) === "true");
+  check("typing 55 in Retire at keeps Still working and sets 55", (await retBox.inputValue()) === "55" && (await page.getByRole("button", { name: /already retired/i }).count()) > 0);
   check("Example plan pill hides after editing", (await page.locator('text="Example plan"').count()) === 0);
   check("  no console errors", page.errors.length === 0, page.errors.join("; "));
 }

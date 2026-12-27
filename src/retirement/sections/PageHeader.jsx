@@ -27,11 +27,6 @@ export function PageHeader({ anonUrl, exportCSV, handleInstall, installPrompt, i
                 )}
               </div>
             </div>
-            <div className="head-privacy u-retirement-sections-PageHeader-11" >
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.sub} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="u-retirement-sections-PageHeader-12"><rect x="4.5" y="11" width="15" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-              <span className="hide-narrow">Runs locally in your browser · shared links carry your plan.</span>
-              <span className="show-narrow">Nothing is stored on a server.</span>
-            </div>
           </div>
         </section>
   );

@@ -44,6 +44,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   retirement, `#college` / `#retirement` pick a goal only), else `routePreset()` (SEO landing routes), else `localStorage["fundly-goal"]`, else college.
   Switching goals saves the current planner's hash and restores the other's (`sessionStorage["fundly-hashes"]`),
   so typed inputs survive a round trip.
+- `src/ExamplePlanNote.jsx` — the shared Example plan pill (tooltip on desktop, short line on phones) used by both planners.
 - `src/ui.jsx` — shared design system: `LIGHT`/`DARK` themes (incl. `jadeTint`, `goldTint`, `roseTint`, `neutralTint`), live-binding `C` (set via `setActiveTheme`),
   `F` fonts (Fraunces `standard.css` subset), formatters (`fmt` writes negatives as "−$"), `Field` (blur/Enter clamping, `justFocused` selection guard, Escape cancel), `CurrencyInput` (comma Backspace/Delete handling), `LockRow`, `ShareMenu` (3-mode copy: Exact / Anonymized / Blank template), `BasisToggle`, `Chevron`, `menuKeys`, `TopNav`,
   `useQr`/`preloadQr`, `encodeB64/decodeB64`, and `baseCss()` (the one shared stylesheet).
@@ -99,7 +100,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 - **Touch targets:** `.tap`, `.tap-ctrl`, and `.tap-inline` give 44px on `pointer: coarse` (nav uses `.tapnav` to stay on one line); add them to new small links/buttons.
 - **Assumption inputs** accept typed values beyond the slider range (slider pins at its
   end) with soft what-if warnings.
-- **Mobile first screen (≤600px):** the eyebrow, subtitle, basis note, "Plan your real cost" row, and the Assuming row's inflation/plan tail are `hide-narrow`; the privacy line has a one-line `show-narrow` version; `.m-head/.m-title/.m-banner/.m-basis/.goal-wrap` tighten spacing (all in `baseCss`). The hero number must stay above the fold at 390x844 (`shell.e2e.mjs` checks both planners). Desktop is unchanged.
+- **Mobile first screen (≤600px):** the eyebrow, subtitle, basis note, "Plan your real cost" row, and the Assuming row's inflation/plan tail are `hide-narrow`; the desktop "Runs locally" line under the header buttons was removed (About and the footer carry it); `.m-head/.m-title/.m-banner/.m-basis/.goal-wrap` tighten spacing (all in `baseCss`). The hero number must stay above the fold at 390x844 (`shell.e2e.mjs` checks both planners). Desktop is unchanged.
 - **Print/PDF:** a dedicated one-page `PrintReport` (hidden on screen, the screen UI is
   hidden in print). `@page` margin is 0 so browsers don't add their own header/footer;
   spacing comes from `.print-report` padding. The saved filename is set via
@@ -173,8 +174,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
   values use `useDeferredValue(plan)`; iterate the deferred person count (`eff.hh`), never `plan.hh`.
 - **Insight priority:** runs out → levers for 85%; fragile (<85%) → what reaches 85%; only a robust plan gets
   "retire earlier" or the claim-timing tip, and the claim tip skips anyone already collecting.
-- **Already retired / already collecting:** `retAge <= age` means retired now (`isRetiredNow`); the person card
-  has a Still working / Already retired switch, auto-opens `Social Security & pension`, shows a direct `"Know your monthly Social Security check? Enter it instead →"` shortcut under `Final salary`, and hides saving and the lock;
+- **Already retired / already collecting:** `retAge <= age` means retired now (`isRetiredNow`); a working person card shows a quiet "Already retired?" link (one click switches); once retired it becomes the Still working / Already retired switch, auto-opens `Social Security & pension`, shows a direct `"Know your monthly Social Security check? Enter it instead →"` shortcut under `Final salary`, and hides saving and the lock;
   the hero stat strip switches to a balanced 3-tile retiree summary (`SS & pension` · `From savings` · `Total outflow`), and "at retirement" wording switches to "saved today". A claim age at or below today's age
   means already collecting at that age's factor (`ssStartAge`); manual mode then asks for the check received now.
 - **Tax in retirement** (withdrawal-order cards, Taxes panel) counts retired years only, in the shown dollars;

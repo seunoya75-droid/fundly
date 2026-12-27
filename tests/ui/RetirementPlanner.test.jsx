@@ -101,7 +101,7 @@ describe("Retirement planner smoke", () => {
 
   it("already-retired flow opens Social Security options and shows 3-tile retiree summary", async () => {
     renderPlanner();
-    fireEvent.click(screen.getByRole("radio", { name: "Already retired" }));
+    fireEvent.click(screen.getByRole("button", { name: /already retired/i }));
     // Social Security & pension opens automatically and offers a direct link to enter the exact check
     expect(screen.getByRole("button", { name: /Social Security & pension/ })).toHaveAttribute("aria-expanded", "true");
     const strip = within(document.querySelector(".stat-strip"));
@@ -246,11 +246,11 @@ describe("Retirement planner smoke", () => {
     // First keystroke "5" in Retire at (on the way to "55") must NOT snap to age/40 or flip to Already retired
     fireEvent.change(retIn, { target: { value: "5" } });
     expect(retIn.value).toBe("5");
-    expect(screen.getByRole("radio", { name: "Still working" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: /already retired/i })).toBeInTheDocument();
     fireEvent.change(retIn, { target: { value: "55" } });
     fireEvent.blur(retIn);
     expect(retIn.value).toBe("55");
-    expect(screen.getByRole("radio", { name: "Still working" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: /already retired/i })).toBeInTheDocument();
 
     // Typing "9" -> "90" in Plan to age must NOT snap to "70"
     fireEvent.change(planToIn, { target: { value: "9" } });

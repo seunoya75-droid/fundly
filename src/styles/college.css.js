@@ -142,8 +142,6 @@ export function collegeCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) {
 .u-college-sections-PageHeader-8{position:relative}
 .u-college-sections-PageHeader-9{background:transparent;border:1px solid ${C.controlEdge};color:${C.ink};border-radius:8px;padding:9px 14px;cursor:pointer;font-family:${F.sans};font-size:13px;white-space:nowrap}
 .u-college-sections-PageHeader-10{position:absolute;right:0;top:calc(100% + 6px);background:${C.panel};border:1px solid ${C.controlEdge};border-radius:14px;padding:6px;min-width:215px;z-index:40;box-shadow:${C.menuShadow}}
-.u-college-sections-PageHeader-11{display:flex;align-items:center;gap:5px;font-size:12px;color:${C.sub};font-family:${F.sans}}
-.u-college-sections-PageHeader-12{flex-shrink:0}
 
 /* college/sections/ResultCard.jsx */
 .u-college-sections-ResultCard-1{background:${C.panel};border:1px solid ${C.panelEdge};border-radius:14px;padding:22px 10px 14px}

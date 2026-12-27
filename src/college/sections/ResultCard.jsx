@@ -1,3 +1,4 @@
+import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
 import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK } from "../../ui.jsx";
 import { Area, ComposedChart, LabelList, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import React from "react";
@@ -47,13 +48,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
     <div className="panel-card u-college-sections-ResultCard-1" >
               {/* HERO — the projected number is the headline and tracks the scrub (Robinhood-style). */}
               <div className="u-college-sections-ResultCard-2">
-                {isExampleNumbers && (
-                  <div className="no-print u-college-sections-ResultCard-3" >
-                    <span className="u-college-sections-ResultCard-4">Example plan</span>
-                    <span className="hide-narrow u-college-sections-ResultCard-5">Sample numbers loaded. Edit any input to model your own plan.</span>
-                    <span className="show-narrow u-college-sections-ResultCard-5">Edit any input to use your own.</span>
-                  </div>
-                )}
+                {isExampleNumbers && <ExamplePlanNote wrapClass="u-college-sections-ResultCard-3" pillClass="u-college-sections-ResultCard-4" shortClass="u-college-sections-ResultCard-5" />}
                 <span className="u-college-sections-ResultCard-6">{fmt(heroTotal)}</span>
                 <HeroContext>
                   {heroContext}

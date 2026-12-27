@@ -1,3 +1,4 @@
+import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
 import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK } from "../../ui.jsx";
 import { BAR_PCT, TIERS_TXT } from "../constants.js";
 import { MTip, RTip, Stat } from "../parts.jsx";
@@ -15,13 +16,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
   return (
     <div className="panel-card u-retirement-sections-ResultCard-1" >
               <div className="u-retirement-sections-ResultCard-2">
-                {isExampleNumbers && (
-                  <div className="no-print u-retirement-sections-ResultCard-3" >
-                    <span className="u-retirement-sections-ResultCard-4">Example plan</span>
-                    <span className="hide-narrow u-retirement-sections-ResultCard-5">Sample numbers loaded. Edit any input to model your own plan.</span>
-                    <span className="show-narrow u-retirement-sections-ResultCard-5">Edit any input to use your own.</span>
-                  </div>
-                )}
+                {isExampleNumbers && <ExamplePlanNote wrapClass="u-retirement-sections-ResultCard-3" pillClass="u-retirement-sections-ResultCard-4" shortClass="u-retirement-sections-ResultCard-5" />}
                 <span className="u-retirement-sections-ResultCard-6">{fmt(scrubRow ? scrubRow.P + scrubRow.R + scrubRow.X : heroValue)}</span>
                 <HeroContext>
                   {heroContext}
@@ -55,7 +50,6 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                     </div>
                     <span aria-hidden="true" className="u-retirement-sections-ResultCard-19" style={{ left: `${BAR_PCT}%` }} />
                   </div>
-                  <div className="u-retirement-sections-ResultCard-31">Why {BAR_PCT}%? A common planning target: small spending cuts can usually cover a bad stretch.</div>
                 </div>
               </div>
 
@@ -236,8 +230,8 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                 </div>
               )}
               {insight && (
-                <div className="no-print insight-strip u-retirement-sections-ResultCard-22" >
-                  <span className="u-retirement-sections-ResultCard-23">◆</span>
+                <div className={"no-print insight-strip u-retirement-sections-ResultCard-22" + ((!res.ok || (succ != null && succ < ODDS_BAR)) ? "" : " insight-quiet")} >
+                  <span className="u-retirement-sections-ResultCard-23" aria-hidden="true">◆</span>
                   <p className="u-retirement-sections-ResultCard-24">{insight}</p>
                   {(!res.ok || (succ != null && succ < ODDS_BAR)) && !solversPending && (
                     <button className="tap u-retirement-sections-ResultCard-25" onClick={() => { setOpen((o) => ({ ...o, whatif: true })); requestAnimationFrame(() => document.getElementById("whatif")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}

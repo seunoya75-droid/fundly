@@ -121,7 +121,6 @@ export function buildBaseCss(C, F, print) {
           .m-basis{ margin-bottom: 6px !important; }
           .m-head > div:last-child{ margin-top: 0 !important; }
           .head-actions{ flex-direction: row !important; align-items: center !important; justify-content: space-between; gap: 8px !important; }
-          .head-privacy{ display: none !important; }
           .stat-strip{ grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; margin: 12px 10px 0 !important; }
           .stat-strip > div{ padding: 2px 8px !important; }
           .stat-strip > div:first-child{ padding-left: 0 !important; }
