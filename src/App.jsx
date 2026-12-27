@@ -205,6 +205,10 @@ export default function App() {
       setGoal(to);
     };
     const onPop = () => {
+      // A plain in-page link ("How it works", "Adjust", "All inputs") also fires popstate. It carries no plan, so rebuilding the
+      // planner from it would reload the example over whatever the visitor typed.
+      const hash = location.hash;
+      if (hash && hash !== "#" && !hash.startsWith("#p=") && !hash.startsWith("#r=") && hash !== "#college" && hash !== "#retirement") return;
       const mode = shareLandingMode();
       initialShareHash.current = undefined;
       setShareBanner(mode);

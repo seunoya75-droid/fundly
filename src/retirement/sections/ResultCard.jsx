@@ -8,23 +8,24 @@ import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceL
 
 export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
-  // Every band names itself on the chart, so Savings has no legend: a band wide enough takes a label inside it (bandLabels);
+  // Every band names itself on the chart, so Savings has no legend (unless no band is wide enough to take a label inside): a band wide enough takes a label inside it (bandLabels);
   // one too thin to hold text is named at the right end of its line, as the college chart names its children.
   const labelled = new Set(bandLabels.map((b) => b.l));
   const lastRow = chartData[chartData.length - 1];
   const endLabels = (() => {
-    if (view !== "balance" || !lastRow) return [];
+    if (view !== "balance" || !lastRow || !bandLabels.length) return [];
     const out = []; let base = 0;
     [["X", "Taxable", bucket.X, hasB.X], ["R", "Roth", bucket.R, hasB.R], ["P", "Pre-tax", bucket.P, hasB.P]].forEach(([k, l, c, has]) => {
       const v = lastRow[k] || 0;
       if (has && !labelled.has(l)) out.push({ l, c, x: lastRow.age, y: base + v / 2 });
       base += v;
     });
-    // Two thin bands at the same end would print on top of each other, so nudge them apart.
-    out.forEach((e, i) => { e.dy = out.length > 1 ? (i === 0 ? 8 : -2) : 4; });
+    // Thin bands sharing the right end would print on top of each other, so stack them 13px apart.
+    out.forEach((e, i) => { e.dy = 4 - i * 13; });
     return out;
   })();
-  const legendEmpty = view === "balance";
+  // If nothing at all could be labelled inside the chart (savings run out early), the legend comes back to name the lines.
+  const legendEmpty = view === "balance" && bandLabels.length > 0;
   const chartSub = view === "balance"
     ? "At a steady average return. Hover or drag to inspect any age."
     : view === "income"
@@ -213,7 +214,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                   {(accBreakdown.youSaved > 0.5 || accBreakdown.empMatch > 0.5) && (
                     <>{" "}<button type="button" className="tap-inline ret-breakdown-toggle" aria-expanded={showBreakdown} aria-controls={showBreakdown ? "ret-breakdown-more" : undefined} onClick={() => setShowBreakdown((v) => !v)}>{showBreakdown ? "Hide what you added" : "What you added"}</button></>
                   )}
-                  <Collapse open={showBreakdown} id="ret-breakdown-more">
+                  <Collapse open={showBreakdown && (accBreakdown.youSaved > 0.5 || accBreakdown.empMatch > 0.5)} id="ret-breakdown-more">
                     <ul className="ret-breakdown-list" aria-label="What you added">
                       {accBreakdown.youSaved > 0.5 && <li><span>You saved</span><strong className="ret-breakdown-num">{fmt(accBreakdown.youSaved)}</strong></li>}
                       {accBreakdown.empMatch > 0.5 && <li><span>Employer match</span><strong className="ret-breakdown-num" style={{ color: C.jadeInk }}>{fmt(accBreakdown.empMatch)}</strong></li>}

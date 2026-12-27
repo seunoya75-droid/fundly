@@ -88,7 +88,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const people = pl.people.map((p, j) => {
       if (j === i) {
         const np = { ...p, ...patch };
-        if ("preTax" in patch && !("rule55" in patch)) np.rule55 = Math.min(np.rule55 || 0, np.preTax);
         if ("rule55" in patch) np.rule55 = Math.min(np.preTax, Math.max(0, np.rule55 || 0));
         const wasRetired = isRetiredNow(p);
         // Already collecting with a typed check: the check is the fact, so keep it fixed when the start age moves.
@@ -357,6 +356,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const age0 = people[0].age;
   const heroValue = fr.total * dfl(fr.t);
   const totalIncome = people.reduce((a, p) => a + p.income, 0);
+  // Pay the plan still counts: a person who is already retired has no salary to base spending suggestions on.
+  const workingIncome = people.reduce((a, p) => a + (isRetiredNow(p) ? 0 : p.income), 0);
   const allRetiredNow = people.every((p) => isRetiredNow(p));
   const saveRow = rows[0];
   const savedYr = saveRow ? saveRow.contribPre + saveRow.contribRoth + saveRow.contribTaxable + saveRow.employer + saveRow.saverMatch : 0;
@@ -767,7 +768,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         <PageHeader beforeActions={narrow ? quickStart : null} anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
         <div  className="grid u-Retirement-7">
-          <ControlsSidebar applyRetState={applyRetState} ssOpen={ssOpen} setSsOpen={setSsOpen} hh={hh} indivTaxOpen={indivTaxOpen} n={n} personCard={personCard} plan={plan} pn={pn} resetAll={resetAll} retStateInfo={retStateInfo} setCount={setCount} setIndivTaxOpen={setIndivTaxOpen} setP={setP} setPl={setPl} showBar={showBar} totalIncome={totalIncome} />
+          <ControlsSidebar applyRetState={applyRetState} ssOpen={ssOpen} setSsOpen={setSsOpen} hh={hh} indivTaxOpen={indivTaxOpen} n={n} personCard={personCard} plan={plan} pn={pn} resetAll={resetAll} retStateInfo={retStateInfo} setCount={setCount} setIndivTaxOpen={setIndivTaxOpen} setP={setP} setPl={setPl} showBar={showBar} totalIncome={workingIncome} />
 
           <main className="u-Retirement-8">
             {!narrow && quickStart}

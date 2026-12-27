@@ -272,6 +272,29 @@ describe("Retirement planner smoke", () => {
     expect(screen.queryByText("Example plan")).toBeNull();
   }, 20000);
 
+  it("retyping the pre-tax balance keeps the Rule of 55 amount typed earlier", () => {
+    renderPlanner();
+    const retIn = screen.getByLabelText(/Retire at \(type a value\)/);
+    fireEvent.change(retIn, { target: { value: "55" } });
+    fireEvent.blur(retIn);
+    openSetup();
+    const eligible = screen.getByLabelText(/eligible current-employer 401\(k\)/i);
+    fireEvent.change(eligible, { target: { value: "100000" } });
+    fireEvent.blur(eligible);
+    const pre = screen.getByLabelText(/Pre-tax \(401\(k\)/);
+    // Typing a new balance digit by digit passes through tiny values on the way
+    for (const v of ["4", "45", "450", "4500", "45000", "450000"]) fireEvent.change(pre, { target: { value: v } });
+    fireEvent.blur(pre);
+    expect(screen.getByLabelText(/eligible current-employer 401\(k\)/i).value).toBe("100,000");
+  });
+
+  it("suggests spending only from pay the plan still counts", () => {
+    history.replaceState(null, "", "/#r=" + btoa(JSON.stringify({ p: { hh: 1, people: [{ age: 67, retAge: 67, income: 90000 }] } })));
+    renderPlanner();
+    expect(screen.queryByRole("group", { name: "Lifestyle spending presets" })).toBeNull();
+    expect(screen.queryByText(/of today.s pay/)).toBeNull();
+  });
+
   it("shows the Rule of 55 eligible-plan input for retirement at 55–59 and caps it at pre-tax savings", () => {
     renderPlanner();
     expect(screen.queryByLabelText(/eligible current-employer 401\(k\)/i)).toBeNull();

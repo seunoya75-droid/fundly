@@ -7,6 +7,22 @@ import { openSetup } from "./openSetup.js";
 
 beforeEach(() => { setActiveTheme("light"); history.replaceState(null, "", "/"); sessionStorage.clear(); localStorage.clear(); });
 
+describe("In-page links", () => {
+  it("an in-page anchor such as #how does not rebuild the planner or lose typed numbers", async () => {
+    localStorage.setItem("fundly-goal", "retirement");
+    render(<App />);
+    const age = await screen.findByLabelText(/Current age \(type a value\)/);
+    fireEvent.change(age, { target: { value: "47" } });
+    fireEvent.blur(age);
+    expect(screen.getByLabelText(/Current age \(type a value\)/).value).toBe("47");
+    // What a click on "How it works" does: the hash becomes #how and the browser fires popstate
+    history.replaceState(null, "", "/#how");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByLabelText(/Current age \(type a value\)/).value).toBe("47");
+  });
+});
+
 describe("Goal picker", () => {
   it("is one compact segmented control (two radios, one checked) and clicking switches the planner", async () => {
     render(<App />);
