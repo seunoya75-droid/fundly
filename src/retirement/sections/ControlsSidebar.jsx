@@ -67,8 +67,8 @@ export function ControlsSidebar({ applyRetState, isExample, ssOpen, setSsOpen, h
             <div style={n === 2
               ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "15px 16px 17px" }
               : { marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.panelEdge}` }}>
-              {n === 2 && <div className="setup-toggle static"><span className="setup-label"><span className="setup-dot" style={{ background: C.jade }} />Life in retirement</span></div>}
-              <CurrencyInput label="Lifestyle spending per year" hint={n === 2 ? "after tax, today’s $, household" : "after tax, today’s $"} value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} max={50000000} />
+              {n === 2 && <div className="setup-toggle static"><span className="setup-label"><span className="setup-dot" style={{ background: C.jade }} />Life in retirement</span> <span className="setup-sum"><small>whole household</small></span></div>}
+              <CurrencyInput label="Lifestyle spending per year" hint="after tax, today’s $" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} accent={C.jade} max={50000000} />
               <div className="u-retirement-sections-ControlsSidebar-18" style={{ margin: "-8px 0 12px" }}>
                 About <strong className="u-retirement-sections-ControlsSidebar-13">{fmt(plan.spend / 12)}/mo</strong>{totalIncome > 0 ? <> ({Math.round((plan.spend / totalIncome) * 100)}% of today’s pay)</> : null}
               </div>

@@ -112,6 +112,9 @@ describe("Retirement hero and setup stay uncluttered", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Me + partner" }));
     expect(screen.getByRole("link", { name: /See chart/ })).toHaveAttribute("href", "#results");
     expect(screen.getByText("Life in retirement")).toBeTruthy();
+    // The household note lives in the card title, so the spending hint stays short enough for one line
+    expect(screen.getByText("whole household")).toBeTruthy();
+    expect(screen.getAllByText("after tax, today’s $").length).toBeGreaterThan(0);
   });
 
   it("typing a balance keeps the balances open", () => {

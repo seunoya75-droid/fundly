@@ -207,6 +207,9 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .setup-toggle.static{cursor:default;pointer-events:none}
 #controls.ret-aside .u-ui-1{margin-bottom:16px}
 #controls.ret-aside .u-ui-2,#controls.ret-aside .u-ui-9{margin-bottom:6px}
+/* In a narrow card a long hint drops to its own line under the label instead of squeezing the label onto two */
+#controls.ret-aside .u-ui-9{flex-wrap:wrap;row-gap:0}
+#controls.ret-aside .u-ui-9 > .u-ui-10{margin-left:auto}
 .chart-jump + .u-Retirement-5{margin-left:0}
 .setup-label{display:flex;align-items:center;gap:9px}
 .setup-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
