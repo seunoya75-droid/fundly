@@ -95,6 +95,13 @@ describe("Retirement hero and setup stay uncluttered", () => {
     expect(screen.queryByLabelText("Person 1 name")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /Me \+ partner/ }));
     expect(screen.getByLabelText("Person 1 name")).toBeTruthy();
+    // In a couple the partner starts folded into one summary row; open it to reach their fields
+    expect(screen.queryByLabelText("Person 2 name")).toBeNull();
+    const partner = screen.getByRole("button", { name: /^Partner .*person details/ });
+    expect(partner).toHaveAttribute("aria-expanded", "false");
+    expect(partner.textContent).toMatch(/→ 67/);
+    fireEvent.click(partner);
+    expect(partner).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByLabelText("Person 2 name")).toBeTruthy();
   });
 });

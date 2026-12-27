@@ -1,7 +1,7 @@
 import { BASE_YEAR, LIMITS, NAME_MAX, claimFactor, isRetiredNow } from "../../retireEngine.js";
 import { C, Chevron, CurrencyInput, Field, LockRow, fmt, fmtK } from "../../ui.jsx";
 import { BAR_PCT } from "../constants.js";
-import { Seg, SetupGroup } from "../parts.jsx";
+import { Seg, SetupGroup, SetupToggle } from "../parts.jsx";
 
 export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpen, ssOpen, isExample }) {
     const who = nm(i), col = pcol(i);
@@ -23,6 +23,10 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const balKey = `${ssKey}bal`, savKey = `${ssKey}sav`;
     const balOpen = ssOpen[balKey] ?? (!!isExample || (p.retAge >= 55 && p.retAge < 60));
     const savOpen = ssOpen[savKey] ?? !!isExample;
+    // In a couple each person is one summary row ("You  41 → 67 · $90k/yr"): the first person is open, the partner folded until opened.
+    const cardKey = `${ssKey}card`;
+    const cardOpen = n === 2 ? (ssOpen[cardKey] ?? i === 0) : true;
+    const cardSummary = `${p.age}${retiredNow ? ", retired" : ` → ${p.retAge}`}${p.income > 0 && !retiredNow ? ` · ${fmtK(p.income)}/yr` : ""}`;
     const toggleGroup = (key, open) => () => setSsOpen((o) => ({ ...o, [key]: !open }));
     const pinGroup = (key) => () => setSsOpen((o) => (o[key] === undefined ? { ...o, [key]: true } : o));
     const balTotal = (p.preTax || 0) + (p.roth || 0) + (n === 1 ? (p.taxable || 0) : 0);
@@ -50,16 +54,12 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
       <div key={i} style={n === 2
         ? { marginTop: 18, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: "15px 16px 17px" }
         : { marginTop: 16, paddingTop: 18, borderTop: `1px solid ${C.panelEdge}` }}>
+        {n === 2 && <SetupToggle id={`person-${i}`} label={who} summary={cardSummary} open={cardOpen} onToggle={toggleGroup(cardKey, cardOpen)} dot={col} ariaSuffix="person details" />}
+        {cardOpen && <div id={`person-${i}`} onChangeCapture={n === 2 ? pinGroup(cardKey) : undefined} onClickCapture={n === 2 ? pinGroup(cardKey) : undefined}>
         {n === 2 && (
-          <>
-            <div className="u-retirement-sections-PersonCard-1">
-              <span className="u-retirement-sections-PersonCard-2" style={{ background: col }} />
-              <span className="u-retirement-sections-PersonCard-3">{who}</span>
-            </div>
-            <input type="text" value={p.name} maxLength={NAME_MAX} aria-label={`Person ${i + 1} name`} placeholder={i === 0 ? "Your name (optional)" : "Partner’s name (optional)"}
-              onChange={(e) => setP(i, { name: e.target.value })}
-              className="u-retirement-sections-PersonCard-4" />
-          </>
+          <input type="text" value={p.name} maxLength={NAME_MAX} aria-label={`Person ${i + 1} name`} placeholder={i === 0 ? "Your name (optional)" : "Partner’s name (optional)"}
+            onChange={(e) => setP(i, { name: e.target.value })}
+            className="u-retirement-sections-PersonCard-4" />
         )}
         <Field who={who} label="Current age" value={p.age} onChange={(v) => setP(i, { age: v })} min={20} max={retiredNow ? 85 : 70} step={1} suffix=" yrs" accent={col} limits={[18, 85]} />
         {retiredNow ? (
@@ -225,6 +225,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
             )}
           </div>
         )}
+        </div>}
       </div>
     );
   }

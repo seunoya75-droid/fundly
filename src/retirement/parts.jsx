@@ -47,14 +47,20 @@ export function Panel({ id, title, summary, summaryColor, open, onToggle, groupe
 
 // A Setup group folded to one summary row ("Saving from now  $1,250/mo  v"). Open state lives in the caller; `onTouch` pins it open
 // when the visitor edits something inside, so a field never disappears under their cursor.
-export function SetupGroup({ id, label, summary, open, onToggle, onTouch, ariaSuffix, children }) {
+export function SetupToggle({ id, label, summary, open, onToggle, ariaSuffix, dot }) {
+  return (
+    <button type="button" className="tap setup-toggle" aria-expanded={open} aria-controls={id}
+      aria-label={`${label} ${summary}${ariaSuffix ? `, ${ariaSuffix}` : ""}`} onClick={onToggle}>
+      <span className="setup-label">{dot && <span className="setup-dot" style={{ background: dot }} />}{label}</span>
+      <span className="setup-sum"><strong>{summary}</strong><Chevron open={open} /></span>
+    </button>
+  );
+}
+
+export function SetupGroup({ id, label, summary, open, onToggle, onTouch, ariaSuffix, dot, children }) {
   return (
     <>
-      <button type="button" className="tap setup-toggle" aria-expanded={open} aria-controls={id}
-        aria-label={`${label} ${summary}${ariaSuffix ? `, ${ariaSuffix}` : ""}`} onClick={onToggle}>
-        <span>{label}</span>
-        <span className="setup-sum"><strong>{summary}</strong><Chevron open={open} /></span>
-      </button>
+      <SetupToggle id={id} label={label} summary={summary} open={open} onToggle={onToggle} ariaSuffix={ariaSuffix} dot={dot} />
       {open && <div id={id} onChangeCapture={onTouch} onClickCapture={onTouch}>{children}</div>}
     </>
   );
