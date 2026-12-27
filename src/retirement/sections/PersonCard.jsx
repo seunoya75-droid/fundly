@@ -186,16 +186,9 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
         </>}
 
         <div className="u-retirement-sections-PersonCard-20" />
-        <button className="tap-ctrl u-retirement-sections-PersonCard-21" onClick={() => setSsOpen((o) => ({ ...o, [ssKey]: !o[ssKey] }))} aria-expanded={!!ssOpen[ssKey]}
-          >
-          <span className="u-retirement-sections-PersonCard-22">Social Security &amp; pension</span>
-          <span className="u-retirement-sections-PersonCard-23">
-            {!ssOpen[ssKey] && <span className="u-retirement-sections-PersonCard-24">{fmt(ssMonthly)}/mo {collecting ? "now" : `at ${res.ssStart[i]}`}</span>}
-            <Chevron open={!!ssOpen[ssKey]} />
-          </span>
-        </button>
+        <SetupToggle id={`ss-detail-${i}`} label="Social Security" summary={`${fmt(ssMonthly)}/mo · ${collecting ? "now" : res.ssStart[i]}`} open={!!ssOpen[ssKey]} onToggle={() => setSsOpen((o) => ({ ...o, [ssKey]: !o[ssKey] }))} ariaSuffix={who} />
         {ssOpen[ssKey] && (
-          <div className="u-retirement-sections-PersonCard-25">
+          <div id={`ss-detail-${i}`} className="u-retirement-sections-PersonCard-25">
             <Seg label={`${who} — how to set Social Security`} value={p.ssMode} onChange={(v) => setP(i, { ssMode: v })} accent={col} ink={C.ink} tint={C.neutralTint}
               options={[{ v: "est", l: "Estimate from salary" }, { v: "manual", l: "I have my SSA figure" }]} />
             <div className="u-retirement-sections-PersonCard-26" />

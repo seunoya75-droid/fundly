@@ -211,7 +211,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .setup-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:none;cursor:pointer;padding:2px 0 8px;margin-bottom:2px;text-align:left;font-family:${F.sans};font-size:12px;color:${C.sub};letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 .setup-label{display:flex;align-items:center;gap:9px}
 .setup-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
-.setup-sum{display:flex;align-items:center;gap:6px;letter-spacing:0;text-transform:none;font-weight:400}
+.setup-sum{white-space:nowrap;display:flex;align-items:center;gap:6px;letter-spacing:0;text-transform:none;font-weight:400}
 .setup-sum strong{color:${C.ink};font-weight:600;font-size:13px}
 .u-retirement-sections-PersonCard-13{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:none;cursor:pointer;padding:4px 0 8px;text-align:left;font-family:${F.sans};font-size:13px;color:${C.goldInk};font-weight:600}
 .u-retirement-sections-PersonCard-14{display:flex;align-items:center;gap:6px;color:${C.sub};font-weight:400;font-size:12px}
@@ -221,10 +221,6 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-PersonCard-18{font-size:12px;color:${C.sub};font-family:${F.sans};margin:-12px 0 14px;line-height:1.45}
 .u-retirement-sections-PersonCard-19{color:${C.ink};font-family:${F.mono}}
 .u-retirement-sections-PersonCard-20{height:1px;background:${C.panelEdge};margin:20px 0 14px}
-.u-retirement-sections-PersonCard-21{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:transparent;border:none;cursor:pointer;padding:0;text-align:left}
-.u-retirement-sections-PersonCard-22{font-family:${F.sans};font-size:12px;color:${C.sub};letter-spacing:.08em;text-transform:uppercase;font-weight:600}
-.u-retirement-sections-PersonCard-23{display:flex;align-items:center;gap:8px}
-.u-retirement-sections-PersonCard-24{font-family:${F.mono};font-size:12px;color:${C.ink}}
 .u-retirement-sections-PersonCard-25{margin-top:14px}
 .u-retirement-sections-PersonCard-26{height:14px}
 .u-retirement-sections-PersonCard-27{font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.5;margin-bottom:14px}

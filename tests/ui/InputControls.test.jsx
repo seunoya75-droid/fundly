@@ -14,7 +14,7 @@ beforeEach(() => {
 describe("Field numeric input reliability across all Retirement & College fields", () => {
   it("preserves full-text selection on initial mouse click so typing immediately replaces an age, while allowing caret click afterwards", () => {
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
-    fireEvent.click(screen.getByRole("button", { name: /Social Security & pension/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Social Security \$/ }));
     const ssInput = screen.getByLabelText(/Claim Social Security at \(type a value\)/);
     fireEvent.focus(ssInput);
     const firstUp = new MouseEvent("mouseup", { bubbles: true, cancelable: true });

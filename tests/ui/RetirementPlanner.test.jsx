@@ -108,7 +108,7 @@ describe("Retirement planner smoke", () => {
     renderPlanner();
     fireEvent.click(screen.getByRole("button", { name: /already retired/i }));
     // Social Security & pension opens automatically and offers a direct link to enter the exact check
-    expect(screen.getByRole("button", { name: /Social Security & pension/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^Social Security \$/ })).toHaveAttribute("aria-expanded", "true");
     const strip = within(document.querySelector(".stat-strip"));
     expect(strip.getByText(/SS & pension/i)).toBeInTheDocument();
     expect(strip.getByText(/From savings/i)).toBeInTheDocument();
@@ -402,7 +402,7 @@ describe("Retirement planner smoke", () => {
 
   it("lets the salary based Social Security estimate use covered-work years", () => {
     renderPlanner();
-    fireEvent.click(screen.getByRole("button", { name: /Social Security & pension/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Social Security \$/ }));
     const years = screen.getByLabelText(/Total years worked \(type a value\)/);
     fireEvent.change(years, { target: { value: "0" } });
     fireEvent.blur(years);
@@ -412,7 +412,7 @@ describe("Retirement planner smoke", () => {
   it("sets the Rule of 55 SEO preset's default covered years to match its retirement age", () => {
     history.replaceState(null, "", "/early-retirement-rule-of-55/");
     renderPlanner();
-    fireEvent.click(screen.getByRole("button", { name: /Social Security & pension/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Social Security \$/ }));
     expect(screen.getByLabelText(/Total years worked \(type a value\)/).value).toBe("33");
   });
 
