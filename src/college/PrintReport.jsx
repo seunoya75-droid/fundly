@@ -1,6 +1,7 @@
 import React from "react";
 import { F, P_COLORS, P_DASH, P_GOLD, P_INK, P_RULE, P_SUB, P_TINT, fmt, niceTicks } from "../ui.jsx";
 import { chartPeak } from "../collegeMath.js";
+import { countShort, goalBasis, shortText } from "./goalText.js";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 export const PrintReport = React.memo(function PrintReport({ goalPct, computed, merged, qr, totalWealth, totalPrincipal, totalInterest, rate, fee = 0, inflation, rr,
@@ -8,6 +9,8 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
   const sans = F.sans, mono = F.mono, serif = F.serif;
   const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const totalGoal = computed.reduce((a, c) => a + (c.goal || 0), 0);
+  const kidsShort = countShort(computed.map((c) => ({ balance: c.end.balance * (realDollars ? Math.pow(1 + inflation / 100, c.yrs) : 1), goal: c.goalNom })));
+  const basis = goalBasis(computed, aidPct, "full sticker price");
   const totalMonthly = computed.reduce((a, c) => a + c.effMonthly, 0);
   const totalStart = computed.reduce((a, c) => a + c.start, 0);
   const th = { textAlign: "right", fontWeight: 600, fontSize: "7.5pt", color: P_SUB, padding: "5px 6px", borderBottom: `1.5px solid ${P_INK}`, textTransform: "uppercase", letterSpacing: ".04em", whiteSpace: "nowrap" };
@@ -46,10 +49,10 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
           {goalPct != null && (
             <div className="u-college-PrintReport-11">
               <div className="u-college-PrintReport-12" style={{ color: P_SUB }}>
-                <span>{Math.round(goalPct)}% of the {money(totalGoal)} combined college goal{aidPct > 0 ? ` (after ~${aidPct}% aid)` : " (full sticker price)"}</span>
+                <span>{Math.round(goalPct)}% of the {money(totalGoal)} combined college goal{` (${basis})`}{goalPct >= 100 && kidsShort ? ` · ${shortText(kidsShort)}` : ""}</span>
               </div>
               <div className="u-college-PrintReport-13">
-                <div className="u-college-PrintReport-14" style={{ width: `${Math.min(100, goalPct)}%`, background: goalPct >= 100 ? "#1F9C7D" : P_GOLD }} />
+                <div className="u-college-PrintReport-14" style={{ width: `${Math.min(100, goalPct)}%`, background: goalPct >= 100 && !kidsShort ? "#1F9C7D" : P_GOLD }} />
               </div>
             </div>
           )}

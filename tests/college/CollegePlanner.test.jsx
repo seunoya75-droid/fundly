@@ -407,3 +407,31 @@ describe("State tax link", () => {
     expect(screen.getByRole("button", { name: "State tax benefit →" })).toBeTruthy();
   });
 });
+
+describe("Combined goal wording", () => {
+  const open = (kids, aid = 0) => {
+    history.replaceState(null, "", "#p=" + btoa(JSON.stringify({ c: kids, s: "In-state public", r: 7, i: 2.5, d: false, a: aid })));
+    renderPlanner();
+    return document.body.textContent;
+  };
+  const kid = (o) => ({ name: "", age: 4, start: 2000, monthly: 300, lock: false, goalOverride: null, ...o });
+
+  it("says a child is short when only the total is covered, on screen and in the PDF", () => {
+    const text = open([kid({ monthly: 3000 }), kid({ age: 9, monthly: 100 })]);
+    expect(text).toContain("Total covered · 1 child short");
+    expect(text).not.toContain("all goals reached");
+    expect(text).toMatch(/combined college goal \(full sticker price\) · 1 child short/);
+  });
+  it("says all goals reached only when each child reaches their own", () => {
+    expect(open([kid({ monthly: 3000 }), kid({ monthly: 3000 })])).toContain("all goals reached");
+  });
+  it("calls a typed goal custom, not sticker price or after aid", () => {
+    const text = open([kid({ goalOverride: 100000 })], 30);
+    expect(text).toContain("$100,000 (custom goal)");
+    expect(text).not.toMatch(/\$100,000( sticker| \(after)/);
+    expect(text).toMatch(/combined college goal \(custom goal\)/);
+  });
+  it("says when only some goals are typed", () => {
+    expect(open([kid({ goalOverride: 100000 }), kid({ age: 9 })])).toContain("(includes a custom goal)");
+  });
+});
