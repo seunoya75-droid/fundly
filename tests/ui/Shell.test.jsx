@@ -202,3 +202,17 @@ describe("Other-saving destination", () => {
     expect(screen.queryByRole("radiogroup", { name: /where other saving goes/ })).toBeNull();
   });
 });
+
+describe("Logo", () => {
+  it("scrolls to the top without leaving the page or touching the plan", async () => {
+    localStorage.setItem("fundly-goal", "retirement");
+    render(<App />);
+    await screen.findByLabelText(/Current age \(type a value\)/);
+    const before = { len: history.length, hash: location.hash };
+    window.scrollTo = vi.fn();
+    const notCancelled = fireEvent.click(screen.getByRole("link", { name: "Fundly home" }));
+    expect(notCancelled).toBe(false);
+    expect(window.scrollTo).toHaveBeenCalled();
+    expect({ len: history.length, hash: location.hash }).toEqual(before);
+  });
+});

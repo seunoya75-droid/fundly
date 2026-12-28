@@ -62,6 +62,12 @@ export function jumpTo(e) {
   if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
   el.focus({ preventScroll: true });
 }
+// The logo is "home", and home is this page: a real reload of "/" would swap the typed plan for the example.
+export function toTop(e) {
+  if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  window.scrollTo({ top: 0, behavior: scrollBehavior() });
+}
 // Room kept to the right of a plot for a line's name printed at its end ("Child 1", "Taxable"), shared so both planners' plots match.
 export const END_LABEL_MARGIN = 74;
 export const gridProps = () => ({ stroke: C.ink, strokeOpacity: 0.09, vertical: false });
@@ -558,7 +564,7 @@ export function Row({ label, value, color, bold }) {
 export function TopNav({ theme, setTheme, goalPicker, aboutHref = "/about/" }) {
   return (
     <header className="no-print topbar u-ui-45" >
-      <a className="tap brand-link u-ui-46" href="/" aria-label="Fundly home" >◆ FUNDLY</a>
+      <a className="tap brand-link u-ui-46" href="/" aria-label="Fundly home" onClick={toTop}>◆ FUNDLY</a>
       {goalPicker && <span className="nav-sep u-ui-47" aria-hidden="true"  />}
       {goalPicker}
       <nav className="tapnav u-ui-48" >

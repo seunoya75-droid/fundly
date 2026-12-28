@@ -74,9 +74,10 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const curEnc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
     if (curEnc && curEnc !== DEFAULT_ENCODED) {
       clearTimeout(undoTimer.current);
-      setUndoSnap({ children, schoolType, rate, fee, inflation, realDollars, aidPct, editGoal, openKids, focus, showAdvanced, taxOpen, taxState, taxJoint, taxRate });
+      setUndoSnap({ removed: removedKids.current, children, schoolType, rate, fee, inflation, realDollars, aidPct, editGoal, openKids, focus, showAdvanced, taxOpen, taxState, taxJoint, taxRate });
       undoTimer.current = setTimeout(() => setUndoSnap(null), 6000);
     }
+    removedKids.current = [];
     setChildren([childDefaults(0), childDefaults(1)]);
     setSchoolType("In-state public");
     setRate(7); setFee(0); setInflation(2.5); setRealDollars(false); setAidPct(0);
@@ -89,6 +90,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     if (!undoSnap) return;
     clearTimeout(undoTimer.current);
     const s = undoSnap;
+    removedKids.current = s.removed;
     setChildren(s.children); setSchoolType(s.schoolType); setRate(s.rate); setFee(s.fee || 0); setInflation(s.inflation);
     setRealDollars(s.realDollars); setAidPct(s.aidPct); setEditGoal(s.editGoal); setOpenKids(s.openKids);
     setFocus(s.focus); setShowAdvanced(s.showAdvanced); setTaxOpen(s.taxOpen); setTaxState(s.taxState);
@@ -175,11 +177,16 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       document.getElementById("assumptions")?.scrollIntoView({ behavior: scrollBehavior(), block: "center" }));
   };
 
+  // Children taken off by the count buttons are remembered (this visit only), so 3 → 2 → 3 keeps what was typed.
+  const removedKids = useRef([]);
   const setCount = (n) => setChildren((prev) => {
     if (n === prev.length) return prev;
-    if (n < prev.length) return prev.slice(0, n);
+    if (n < prev.length) {
+      prev.forEach((c, i) => { if (i >= n) removedKids.current[i] = c; });
+      return prev.slice(0, n);
+    }
     const next = [...prev];
-    for (let i = prev.length; i < n; i++) next.push(childDefaults(i));
+    for (let i = prev.length; i < n; i++) next.push(removedKids.current[i] ?? childDefaults(i));
     return next;
   });
   const updateChild = (i, patch) =>

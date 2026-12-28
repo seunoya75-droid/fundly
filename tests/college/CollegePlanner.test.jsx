@@ -467,3 +467,28 @@ describe("Combined goal wording", () => {
     expect(open([kid({ goalOverride: 100000 }), kid({ age: 9 })])).toContain("(includes a custom goal)");
   });
 });
+
+describe("Changing the number of children", () => {
+  const count = (n) => fireEvent.click(screen.getByRole("button", { name: n === 1 ? "1 child" : `${n} children` }));
+  const name3 = () => screen.queryByDisplayValue("Robin");
+  const typeThird = () => {
+    renderPlanner();
+    count(3);
+    const box = screen.getByPlaceholderText(/Child 3.s name/);
+    fireEvent.change(box, { target: { value: "Robin" } });
+  };
+  it("keeps what was typed for a child removed and added back", () => {
+    typeThird();
+    count(2);
+    expect(name3()).toBeNull();
+    count(3);
+    expect(name3()).toBeTruthy();
+  });
+  it("forgets removed children on Reset", () => {
+    typeThird();
+    count(2);
+    fireEvent.click(screen.getByRole("button", { name: /Reset/ }));
+    count(3);
+    expect(name3()).toBeNull();
+  });
+});
