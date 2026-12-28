@@ -18,6 +18,7 @@ whether it strips the `#fragment` from the page URL it reports. Test it:
 4. If it does not appear, the wording stands. Record the date and result here:
    **2026-12-10 (reported by the external reviewer, not reproduced in the build sandbox):** `beacon.min.js` v2026.10.1 and a live Chrome capture of the `/cdn-cgi/rum` request showed the `#hash` stripped; the privacy wording stands.
    **2026-12-11 (Cloudflare Web Analytics fix):** Removed stale hardcoded beacon token (`020511ae...`) from `index.html` so Cloudflare's active `auto_install` RUM site (`8ea2c5c3...`) tracks all 57 pages uniformly. Re-run the `#p=PRIVACYTEST12345` marker test once after deploying this fix to confirm on the live site.
+   **2026-12-28 (live site, build `26468c4`):** passed. Chrome driven by script with marked college, retirement and share-page plans in the address; 12 analytics request bodies read, none held plan data, and their page locations were `/`, `/s/` and `/legal/`.
 
 ## 3. By-hand comparison (30 minutes)
 `docs/validation/2026-12-09-crosscheck.md` → "Still to do by hand". The Fundly column is filled in; run each scenario

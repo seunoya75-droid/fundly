@@ -35,6 +35,6 @@ Most navigation items below share one cause: the tab remembers one plan per plan
 | Retirement PDF and CSV print one state tax rate where brackets were used (round 15 #5) | Low | Next export change |
 | A typed 2.7% California rate is read as an old preset after a reload (round 15 #2) | Low | Next data refresh |
 
-## Open check
+## Analytics check
 
-`/legal/` says analytics strips the plan from the address. The last recorded check is from 2026-12-10, before the analytics setup changed. Re-run it on the live site (`docs/release/ship-checklist.md`).
+2026-12-28: passed on the live site. The claim on `/legal/` that the plan is not sent to analytics holds (result in `docs/release/ship-checklist.md`).
