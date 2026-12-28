@@ -260,7 +260,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-retirement-sections-ResultCard-22{margin:14px 10px 2px;padding:12px 0 2px;border-top:1px solid ${C.panelEdge};display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
 .u-retirement-sections-ResultCard-23{color:${C.goldInk};font-size:10px;line-height:2;align-self:flex-start;flex-shrink:0}
 .u-retirement-sections-ResultCard-24{margin:0;font-size:13.5px;color:${C.ink};line-height:1.5;flex:1 1 220px;min-width:0}
-.already-retired-link{align-self:flex-start;background:transparent;border:1px solid ${C.controlEdge};border-radius:8px;padding:5px 10px;margin:0 0 4px;color:${C.ink};cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:500}
+.already-retired-link{align-self:flex-start;background:transparent;border:1px solid ${C.controlEdge};border-radius:8px;padding:5px 10px;margin:0 0 12px;color:${C.ink};cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:500}
 .already-retired-link:hover{background:${C.neutralTint}}
 .quiet-link{background:transparent;border:none;padding:0;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12.5px;font-weight:600;text-decoration:underline;white-space:nowrap}
 .insight-quiet{border-top-color:transparent;padding-top:0}

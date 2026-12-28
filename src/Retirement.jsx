@@ -545,17 +545,27 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const avgAge = Math.round(people.reduce((a, p) => a + p.age, 0) / n);
   const effStateInfo = retirementStateInfo(eff.retState);
   const totalBal = people.reduce((a, p) => a + p.preTax + p.roth + p.taxable, 0) + (n === 2 ? (eff.jointTaxable || 0) : 0);
-  const accBreakdown = useMemo(() => {
-    if (!retired || fr.t <= 0 || !(heroValue > 0)) return null;
+  // Where a balance came from: the start, what was added, and growth, up to year `upTo` and a balance `value` in the shown dollars.
+  const breakdownTo = (upTo, value) => {
     let youSaved = 0, empMatch = 0;
-    for (let t = 0; t < fr.t && t < rows.length; t++) {
+    for (let t = 0; t < upTo && t < rows.length; t++) {
       const r = rows[t], d = dfl(r.t);
       youSaved += ((r.contribPre || 0) + (r.contribRoth || 0) + (r.contribTaxable || 0)) * d;
       empMatch += ((r.employer || 0) + (r.saverMatch || 0)) * d;
     }
-    const growth = heroValue - totalBal - youSaved - empMatch;
-    return { start: totalBal, youSaved, empMatch, growth, share: (growth / heroValue) * 100 };
+    const growth = value - totalBal - youSaved - empMatch;
+    return { start: totalBal, youSaved, empMatch, growth, share: (growth / value) * 100 };
+  };
+  const accBreakdown = useMemo(() => {
+    if (!retired || fr.t <= 0 || !(heroValue > 0)) return null;
+    return breakdownTo(fr.t, heroValue);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [retired, fr.t, heroValue, rows, totalBal, dfl]);
+  // Scrubbing the chart before retirement: the same breakdown at that age, so the footer follows the hero like college's does.
+  // After retirement withdrawals mix in, so the line keeps showing the figures at retirement.
+  const scrubT = scrubRow ? chartData.indexOf(scrubRow) : -1;
+  const scrubBreakdown = accBreakdown && scrubRow && scrubT >= 0 && scrubT < fr.t && scrubRow.P + scrubRow.R + scrubRow.X > 0
+    ? breakdownTo(scrubT, scrubRow.P + scrubRow.R + scrubRow.X) : null;
   // Lazy fee-drag estimate: only computed when Assumptions is open and fee > 0.
   const feeDrag = useMemo(() => {
     if (!open.assume || !(eff.fee > 0) || !retired) return 0;
@@ -783,7 +793,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </div>
             </div>
 
-            <ResultCard accBreakdown={accBreakdown} age0={age0} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} insight={insightShort} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
+            <ResultCard accBreakdown={scrubBreakdown || accBreakdown} breakdownAge={scrubBreakdown ? scrubRow.age : null} age0={age0} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} insight={insightShort} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
 
             <div className="no-print tap-tail chart-meta">
               <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="/about/#retirement" target="_blank" rel="noopener noreferrer" className="tap-inline chart-meta-link">About &amp; FAQ →</a></span>

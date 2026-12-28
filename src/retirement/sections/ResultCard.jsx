@@ -6,7 +6,7 @@ import { Collapse, MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR } from "../../retireEngine.js";
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
 
-export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
+export function ResultCard({ accBreakdown, breakdownAge, age0, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
   // Every band names itself on the chart, so Savings has no legend (unless no band is wide enough to take a label inside): a band wide enough takes a label inside it (bandLabels);
   // one too thin to hold text is named at the right end of its line, as the college chart names its children.
@@ -206,7 +206,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
               </div>
               {view === "balance" && accBreakdown && (
                 <div className="ret-breakdown">
-                  <span>At retirement:</span>{" "}
+                  <span>{breakdownAge != null ? `At age ${breakdownAge}:` : "At retirement:"}</span>{" "}
                   {accBreakdown.start > 0.5 && <>Started with <strong className="ret-breakdown-num">{fmt(accBreakdown.start)}</strong> · </>}
                   {accBreakdown.growth >= 0
                     ? <>Growth <strong className="ret-breakdown-num" style={{ color: C.goldInk }}>{fmt(accBreakdown.growth)}</strong>{accBreakdown.share >= 1 ? ` (${Math.round(accBreakdown.share)}%)` : ""}</>

@@ -535,6 +535,12 @@ describe("Retirement planner smoke", () => {
     const chart = screen.getByRole("slider", { name: /Retirement projection by age/i });
     fireEvent.keyDown(chart, { key: "ArrowLeft" });
     expect(screen.getByText(/Inspecting age 66/)).toBeInTheDocument();
+    // The footer follows the scrub before retirement, like college's does, and goes back to "At retirement" on reset
+    expect(screen.getByText("At age 66:")).toBeInTheDocument();
+    expect(screen.queryByText("At retirement:")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.getByText("At retirement:")).toBeInTheDocument();
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
     // Switching tabs clears scrub
     const tabs = screen.getByRole("tablist", { name: "Chart view" });
     fireEvent.click(within(tabs).getByRole("tab", { name: "Income" }));

@@ -35,7 +35,7 @@ function CTip({ active, payload, label, shown }) {
 
 const shortEndName = (name) => (name.length > 11 ? `${name.slice(0, 10)}…` : name);
 
-export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
+export function ResultCard({ aidPct, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
   const xMin = minShownAge > 6 ? Math.floor(minShownAge / 3) * 3 : 0;
   const xTicks = (() => {
     const step = 18 - xMin <= 6 ? 2 : 3;
@@ -180,12 +180,20 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                   ))]}
                   {/* Goal targets — a subtle dashed line at each shown child's goal (the one
                       dotted reference). Only drawn when in view, so the curve is never squashed. */}
-                  {shown.map((c) => (
-                    c.goal > 0 ? (
+                  {/* The goal line names itself at its left end, in the child's colour, like retirement's "retire" line.
+                      When two goal lines sit close together, the lower one's name goes under its line so the two never print on top of each other. */}
+                  {shown.map((c) => {
+                    if (!(c.goal > 0)) return null;
+                    const below = shown.some((o) => o !== c && o.goal > 0 && Math.abs(o.goal - c.goal) < yTop * 0.09 && (o.goal > c.goal || (o.goal === c.goal && o.i < c.i)));
+                    return (
                       <ReferenceLine key={`goal${c.i}`} y={c.goal} ifOverflow="discard"
-                        stroke={c.color} strokeDasharray="5 5" strokeWidth={1.25} strokeOpacity={0.6} />
-                    ) : null
-                  ))}
+                        stroke={c.color} strokeDasharray="5 5" strokeWidth={1.25} strokeOpacity={0.6}
+                        label={(props) => {
+                          const vb = props.viewBox || {};
+                          return <text x={(vb.x ?? 0) + 6} y={(vb.y ?? 0) + (below ? 15 : -6)} fill={c.textColor} fontSize={12} fontWeight={600} fontFamily={F.sans}>{singleView ? "Goal" : `${shortEndName(c.displayName)} goal`}</text>;
+                        }} />
+                    );
+                  })}
                   {/* The moment each curve reaches its goal line — a dot at the crossing, aged.
                       Skipped when the goal is met in the final stretch (≈ age 18): there the
                       marker just crowds the curve's end label, and the endpoint already sits
@@ -212,13 +220,10 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                   ))}
                 </ComposedChart>
               </ResponsiveContainer></div>
-              {(legendBands || anyGoalVisible) && (
+              {legendBands && (
                 <div className="u-college-sections-ResultCard-24">
-                  {legendBands && <>
-                    <Legend color={C.steel} label="Contributed" dashed={lossView} />
-                    <Legend color={shown[0]?.color || C.gold} label={lossView ? "Balance" : "Compound growth"} />
-                  </>}
-                  {anyGoalVisible && <Legend color={C.sub} label="Goal" dashed />}
+                  <Legend color={C.steel} label="Contributed" dashed={lossView} />
+                  <Legend color={shown[0]?.color || C.gold} label={lossView ? "Balance" : "Compound growth"} />
                 </div>
               )}
               <div className="college-breakdown">
