@@ -63,12 +63,21 @@ export function jumpTo(e) {
   el.focus({ preventScroll: true });
 }
 // The logo is "home", and home is this page: a real reload of "/" would swap the typed plan for the example.
-// Safari refuses very rapid replaceState calls (a long slider drag). Try again shortly, so the address never keeps an older plan.
-let urlRetry = 0;
+// Browsers limit how fast the address can change: Safari and Firefox throw, Chromium drops the call without a word.
+// writeUrl checks that the write landed and tries again, and until it does currentHash() answers with the intended plan.
+let urlRetry = 0, pendingUrl = null;
 export function writeUrl(url) {
   clearTimeout(urlRetry);
-  try { history.replaceState(null, "", url); } catch { urlRetry = setTimeout(() => writeUrl(url), 1000); }
+  // A path is pinned to this origin first: "//x" (a doubled slash) would otherwise be read as another website.
+  const want = new URL(url.startsWith("/") ? location.origin + url : url, location.href).href;
+  try { history.replaceState(null, "", want); } catch { /* checked below */ }
+  pendingUrl = location.href === want ? null : want;
+  if (pendingUrl) urlRetry = setTimeout(() => writeUrl(want), 1000);
 }
+export const currentHash = () => (pendingUrl ? new URL(pendingUrl).hash : location.hash);
+// A real navigation (Back, a pasted link) replaces whatever was still waiting to be written.
+export function dropPendingUrl() { clearTimeout(urlRetry); pendingUrl = null; }
+if (typeof window !== "undefined") { window.addEventListener("popstate", dropPendingUrl); window.addEventListener("hashchange", dropPendingUrl); }
 export const HomeContext = React.createContext(null);
 export function toTop(e, goHome) {
   if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

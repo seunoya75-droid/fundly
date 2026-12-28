@@ -42,7 +42,7 @@ export default React.memo(function RetirementPrint({ rep }) {
           <div className="u-RetirementPrint-12">{verdict.detail}</div>
           <div className="u-RetirementPrint-13">
             <div className="u-RetirementPrint-14" style={{ color: P_SUB }}>
-              <span>{funded.odds != null ? `Chance money lasts: ${funded.oddsLabel} of ${funded.sims} markets (85%+ = on track) · steady return ${Math.round(funded.pct)}% of target` : `Steady return: ${money(funded.supports)}/yr lifestyle vs. ${money(funded.target)} target (${Math.round(funded.pct)}%)`}</span>
+              <span>{funded.odds != null ? `Chance money lasts: ${funded.oddsLabel} of ${funded.sims} markets (85%+ = on track) ${funded.pct != null ? ` · steady return ${funded.pct}% of target` : ""}` : `Steady return: ${money(funded.supports)}/yr lifestyle vs. ${money(funded.target)} target${funded.pct != null ? ` (${funded.pct}%)` : ""}`}</span>
             </div>
             <div className="u-RetirementPrint-15">
               <div className="u-RetirementPrint-16" style={{ width: `${Math.min(100, funded.odds != null ? funded.odds * 100 : funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "warn" ? "#C45A0A" : "#B53F51" }} />

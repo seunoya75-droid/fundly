@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
-import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav, HomeContext } from "./ui.jsx";
+import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav, HomeContext, writeUrl } from "./ui.jsx";
 import { routePreset } from "./seoRoutes.js";
 import CollegePlanner from "./College.jsx";
 // If the retirement chunk can't load (an old tab after a deploy replaced the hashed files, or offline), show a
@@ -138,7 +138,7 @@ export default function App() {
     if (o && typeof o === "object" && !Array.isArray(o)) for (const g of ["college", "retirement"]) if (typeof o[g] === "string" && /^(#[pr]=[A-Za-z0-9+/=%_-]*)?$/.test(o[g])) out[g] = o[g];
     // A full load of a bare #college / #retirement (Back without page cache) restores that goal's remembered plan,
     // except on /s/ or /s/template/ share landings (never leak the recipient's own session plan under a shared-link banner).
-    const h = location.hash; if (!shareLandingMode() && (h === "#college" || h === "#retirement") && out[h.slice(1)]) { try { history.replaceState(null, "", location.pathname + location.search + out[h.slice(1)]); } catch { /* ignore */ } }
+    const h = location.hash; if (!shareLandingMode() && (h === "#college" || h === "#retirement") && out[h.slice(1)]) { writeUrl(location.pathname + location.search + out[h.slice(1)]); }
     return out; } catch { return {}; } });
   const savedHash = React.useRef(initialHashes);
   const initialShareHash = React.useRef(undefined);
@@ -150,7 +150,7 @@ export default function App() {
         // Recipient edited a shared plan/template (or started their own plan from /start/from-share/):
         // drop the temporary landing path back to "/" and dismiss the banner so copying/reloading later
         // never keeps a personal plan on a noindex share/activation path.
-        try { history.replaceState(null, "", "/" + location.search + h); } catch { /* ignore */ }
+        writeUrl("/" + location.search + h);
         document.title = DEFAULT_TITLE;
         initialShareHash.current = undefined;
         setShareBanner(null);
@@ -171,7 +171,7 @@ export default function App() {
     const leavingSeo = !!routePreset();
     const leavingShare = !!shareLandingMode() || isStartFromSharePath();
     const basePath = leavingSeo || leavingShare ? "/" : location.pathname;
-    try { history.replaceState(null, "", basePath + location.search + (savedHash.current[g] || "")); } catch { /* ignore */ } // the planner reads it on mount
+    writeUrl(basePath + location.search + (savedHash.current[g] || "")); // the planner reads it on mount
     if (leavingSeo || leavingShare) document.title = DEFAULT_TITLE;
     if (leavingShare) setShareBanner(null);
     setGoal(g);
@@ -201,7 +201,7 @@ export default function App() {
       if (to && to === goal && (h.startsWith("#p=") || h.startsWith("#r="))) { setRev((r) => r + 1); return; }
       if (!to || to === goal) return;
       // A bare #retirement / #college restores that goal's remembered plan, like the picker does.
-      if (!shareLandingMode() && !isStartFromSharePath() && h === "#" + to && savedHash.current[to]) { try { history.replaceState(null, "", location.pathname + location.search + savedHash.current[to]); } catch { /* ignore */ } }
+      if (!shareLandingMode() && !isStartFromSharePath() && h === "#" + to && savedHash.current[to]) { writeUrl(location.pathname + location.search + savedHash.current[to]); }
       setGoal(to);
     };
     const onPop = () => {
@@ -236,7 +236,7 @@ export default function App() {
   const picker = <GoalPicker goal={goal} onChange={pick} theme={theme} />;
   // The logo, from a guide page or share link: same planner, same typed plan, at the home address.
   const goHome = () => {
-    try { history.replaceState(null, "", "/" + location.search + (savedHash.current[goal] || "")); } catch { /* ignore */ }
+    writeUrl("/" + location.search + (savedHash.current[goal] || ""));
     document.title = DEFAULT_TITLE;
     setShareBanner(null);
   };

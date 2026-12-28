@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import CollegePlanner from "../../src/College.jsx";
 import RetirementPlanner from "../../src/Retirement.jsx";
-import { setActiveTheme, writeUrl } from "../../src/ui.jsx";
+import { setActiveTheme, writeUrl, currentHash, dropPendingUrl } from "../../src/ui.jsx";
+import App from "../../src/App.jsx";
 import { openSetup } from "./openSetup.js";
 
-beforeEach(() => { setActiveTheme("light"); history.replaceState(null, "", "/"); sessionStorage.clear(); localStorage.clear(); });
+beforeEach(() => { dropPendingUrl(); setActiveTheme("light"); history.replaceState(null, "", "/"); sessionStorage.clear(); localStorage.clear(); });
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 const college = () => render(<CollegePlanner theme="light" setTheme={() => {}} goalPicker={null} />);
@@ -63,5 +64,104 @@ describe("Rule of 55 note", () => {
     fireEvent.change(age, { target: { value: "56" } });
     fireEvent.blur(age);
     expect(balances().getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("Address writes that don't land", () => {
+  it.each([["throws", () => { throw new Error("SecurityError"); }], ["is silently dropped", () => {}]])("keeps the newest plan readable when replaceState %s", (_, refuse) => {
+    vi.useFakeTimers();
+    const real = history.replaceState.bind(history);
+    const spy = vi.spyOn(history, "replaceState").mockImplementation(refuse);
+    writeUrl("#p=newest");
+    expect(location.hash).toBe("");
+    expect(currentHash()).toBe("#p=newest");
+    spy.mockImplementation(real);
+    vi.advanceTimersByTime(1500);
+    expect(location.hash).toBe("#p=newest");
+  });
+  it("switching planners while writes are refused keeps both typed plans", async () => {
+    localStorage.setItem("fundly-goal", "retirement");
+    render(<App />);
+    const age = () => screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
+    fireEvent.change(await age(), { target: { value: "47" } });
+    fireEvent.blur(await age());
+    fireEvent.click(screen.getByRole("radio", { name: /college/i }));
+    vi.spyOn(history, "replaceState").mockImplementation(() => { throw new Error("SecurityError"); });
+    fireEvent.click(screen.getByRole("radio", { name: /retirement/i }));
+    expect((await age()).value).toBe("47");
+  });
+});
+
+describe("A doubled slash in the address", () => {
+  it.each(["//", "//529-tax-deduction/ohio/"])("still writes and renders at %s", (path) => {
+    history.replaceState(null, "", location.origin + path);
+    college();
+    expect(screen.getAllByText("Example plan").length).toBeGreaterThan(0);
+    writeUrl(location.pathname + "#p=x");
+    expect(location.pathname).toBe(path);
+    expect(location.hash).toBe("#p=x");
+  });
+});
+
+describe("Guide pages", () => {
+  it.each([["/early-retirement-rule-of-55/", retirement], ["/surviving-spouse-retirement-calculator/", retirement], ["/529-tax-deduction/ohio/", college]])("keep the sample label after a reload of %s", (path, open) => {
+    history.replaceState(null, "", path);
+    const first = open();
+    const address = location.pathname + location.hash;
+    first.unmount();
+    history.replaceState(null, "", address);
+    open();
+    expect(screen.getAllByText("Example plan").length).toBeGreaterThan(0);
+  });
+  it("keep an edit that lands on the site default through a reload", () => {
+    history.replaceState(null, "", "/early-retirement-rule-of-55/");
+    const first = retirement();
+    const age = () => screen.getByRole("textbox", { name: /Retire at \(type a value\)/ });
+    fireEvent.change(age(), { target: { value: "67" } });
+    fireEvent.blur(age());
+    first.unmount();
+    retirement();
+    expect(age().value).toBe("67");
+  });
+});
+
+describe("A lock hidden by a cleared goal", () => {
+  it("lets go when a monthly amount is typed", () => {
+    college();
+    fireEvent.click(screen.getAllByRole("switch")[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "edit" })[0]);
+    const goal = screen.getByRole("textbox", { name: /Set a custom goal/ });
+    fireEvent.change(goal, { target: { value: "" } });
+    fireEvent.blur(goal);
+    const monthly = () => screen.getAllByRole("textbox", { name: /Child 1.*Monthly contribution/ })[0];
+    fireEvent.change(monthly(), { target: { value: "600" } });
+    fireEvent.click(screen.getByRole("button", { name: /use the estimate/ }));
+    expect(monthly().value).toBe("600");
+    expect(monthly().disabled).toBe(false);
+  });
+});
+
+describe("Saved so far", () => {
+  it("stays open while the retire age moves through the Rule-of-55 range and out again", () => {
+    retirement();
+    openSetup();
+    const balances = () => screen.getByRole("button", { name: /^Saved so far/ });
+    if (balances().getAttribute("aria-expanded") !== "true") fireEvent.click(balances());
+    for (const v of ["57", "62"]) {
+      const age = screen.getByRole("textbox", { name: /Retire at \(type a value\)/ });
+      fireEvent.change(age, { target: { value: v } });
+      fireEvent.blur(age);
+      expect(balances().getAttribute("aria-expanded")).toBe("true");
+    }
+  });
+});
+
+describe("A $0 spending target", () => {
+  it("claims no percentage of it", () => {
+    retirement();
+    const spend = screen.getByRole("textbox", { name: /Lifestyle spending per year/ });
+    fireEvent.change(spend, { target: { value: "0" } });
+    fireEvent.blur(spend);
+    expect(document.body.textContent).not.toMatch(/% of (your )?target/);
   });
 });

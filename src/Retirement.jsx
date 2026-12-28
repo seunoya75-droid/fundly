@@ -7,7 +7,7 @@ import { useNarrow } from "./useNarrow.js";
 import { RETIREMENT_DATA_YEAR, STATE_TAX_DATA_YEAR, retirementStale, stateTaxStale } from "./dataFreshness.js";
 import { routePreset } from "./seoRoutes.js";
 import { retirementStateInfo } from "./stateTax.js";
-import { ODDS_BAR, SS, claimFactor, isRetiredNow, ownMonthly, personDefaults, planDefaults, simulate, stripRetirementAnon, stripRetirementTemplate, sustainableSpend, withSaving } from "./retireEngine.js";
+import { ODDS_BAR, SS, claimFactor, isRetiredNow, ownMonthly, personDefaults, planDefaults, simulate, stripRetirementAnon, stripRetirementTemplate, sustainableSpend, withSaving, sanitizePlan } from "./retireEngine.js";
 import { computeOdds } from "./oddsWorker.js";
 import RetirementPrint from "./RetirementPrint.jsx";
 import { BAR_PCT, ORDERS, RISK_BAR, guideMultiple } from "./retirement/constants.js";
@@ -35,6 +35,9 @@ function makeWorker() {
   try { return new Worker(new URL("./oddsWorker.js", import.meta.url), { type: "module" }); } catch { return null; }
 }
 
+// Plans loaded from an address list their keys in another order, so compare them in one normal form.
+const comparable = (plan, real) => encodePlan(sanitizePlan(plan), real);
+
 // The starting plan of an address: a guide page sets up a couple or an early retirement.
 function presetPlan(preset) {
   const base = planDefaults();
@@ -58,7 +61,14 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     return presetPlan(preset);
   });
   const [real, setReal] = useState(() => (boot ? boot.real : false));
-  const exampleEncoded = useMemo(() => encodePlan(presetPlan(routePreset()), false), []);
+  // The guide page this visit started on, if any: its sample still counts as sample numbers after a reload or a goal switch.
+  const guideSample = useMemo(() => {
+    const here = routePreset();
+    try {
+      if (here?.goal === "retirement") sessionStorage.setItem("fundly-ret-sample", here.slug);
+      return comparable(presetPlan(here?.goal === "retirement" ? here : routePreset("/" + (sessionStorage.getItem("fundly-ret-sample") || ""))), false);
+    } catch { return comparable(presetPlan(here), false); }
+  }, []);
   const [view, setView] = useState("balance");
   const [crashTest, setCrashTest] = useState(false); // optional −25% crash in year 1 of retirement (Good vs. bad markets)
   const [scrub, setScrub] = useState(null); // age under the pointer or keyboard slider
@@ -204,7 +214,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   // ── URL sync, print title, install prompt, sticky bar ──────────────────────────
   useEffect(() => {
     const enc = encodePlan(plan, real);
-    writeUrl(!enc || enc === DEFAULT_ENCODED ? location.pathname + location.search : `#r=${enc}`);
+    // The address is clean only when a reload of it would give this same plan: a guide page loads its own sample.
+    const clean = comparable(plan, real) === comparable(presetPlan(routePreset()), false);
+    writeUrl(!enc || clean ? location.pathname + location.search : `#r=${enc}`);
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#r=${enc}`); // the shell restores it after a goal switch
   }, [plan, real]); // eslint-disable-line react-hooks/exhaustive-deps
   const { planUrl, anonUrl, templateUrl, qrUrl, isExampleNumbers } = useMemo(() => {
@@ -216,13 +228,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const isDef = !enc || enc === DEFAULT_ENCODED;
     return {
       isDefaultPlan: isDef,
-      isExampleNumbers: !encDefaultBasis || encDefaultBasis === DEFAULT_ENCODED || encDefaultBasis === exampleEncoded,
+      isExampleNumbers: !encDefaultBasis || [comparable(planDefaults(), false), guideSample].includes(comparable(plan, false)),
       planUrl: isDef ? `${base}s/plan/#retirement` : `${base}s/plan/#r=${enc}`,
       anonUrl: !aEnc || aEnc === DEFAULT_ENCODED ? `${base}s/anon/#retirement` : `${base}s/anon/#r=${aEnc}`,
       templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#retirement` : `${base}s/template/#r=${tEnc}`,
       qrUrl: isDef ? `${base}s/qr/#retirement` : `${base}s/qr/#r=${enc}`,
     };
-  }, [plan, real, exampleEncoded]);
+  }, [plan, real, guideSample]);
   const qr = useQr(qrUrl, menuOpen || qrRequested);
   useEffect(() => {
     let prev = document.title;
@@ -369,8 +381,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const matchRate = workingNow && saveRow.wages > 0 ? (saveRow.employer / saveRow.wages) * 100 : 0;
   const target = eff.spend;
   // Never "100% of target" beside "Short of the goal", nor 99% beside a plan that lasts.
-  const fundedRaw = target > 0 ? Math.min(999, Math.round((sustain / target) * 100)) : 100;
-  const fundedPct = res.ok ? Math.max(100, fundedRaw) : Math.min(99, fundedRaw);
+  const fundedRaw = target > 0 ? Math.min(999, Math.round((sustain / target) * 100)) : null;
+  const fundedPct = fundedRaw == null ? null : res.ok ? Math.max(100, fundedRaw) : Math.min(99, fundedRaw);
   const depletedAge = res.depletedT != null ? age0 + res.depletedT : null;
   const succ = mc ? mc.success : null;
   const succPct = succ == null ? null

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { BASE_YEAR, LIMITS, NAME_MAX, claimFactor, isRetiredNow } from "../../retireEngine.js";
 import { C, CurrencyInput, Field, LockRow, fmt, fmtK } from "../../ui.jsx";
 import { BAR_PCT } from "../constants.js";
@@ -23,6 +24,12 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
     const balKey = `${ssKey}bal`, savKey = `${ssKey}sav`;
     const balOpen = ssOpen[balKey] ?? (p.retAge >= 55 && p.retAge < 60);
     const savOpen = ssOpen[savKey] ?? false;
+    // Entering the Rule-of-55 ages (typed, or applied from "What would it take") reopens balances folded earlier.
+    const in55 = p.retAge >= 55 && p.retAge < 60, was55 = useRef(in55);
+    useEffect(() => {
+      if (in55 && !was55.current) setSsOpen((o) => { if (o[balKey] !== false) return o; const next = { ...o }; delete next[balKey]; return next; });
+      was55.current = in55;
+    }, [in55]); // eslint-disable-line react-hooks/exhaustive-deps
     // In a couple each person is one summary row ("You  41 → 67 · $90k/yr"): the first person is open, the partner folded until opened.
     const cardKey = `${ssKey}card`;
     const cardOpen = n === 2 ? (ssOpen[cardKey] ?? i === 0) : true;
@@ -72,7 +79,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
           <button type="button" className="tap-ctrl already-retired-link" aria-label={`${who}: already retired`}
             onClick={() => { setP(i, { retAge: p.age }); setSsOpen((o) => ({ ...o, [ssKey]: true })); }}>Already retired? →</button>
         )}
-        {!retiredNow && <Field who={who} label="Retire at" value={p.retAge} onChange={(v) => { if (v >= 55 && v < 60 && !(p.retAge >= 55 && p.retAge < 60)) setSsOpen((o) => { const next = { ...o }; delete next[balKey]; return next; }); setP(i, { retAge: v }); }} min={Math.max(p.age + 1, 40)} max={Math.max(75, p.age + 1)} step={1} suffix=" yrs" accent={col} limits={[Math.max(p.age + 1, 40), Math.max(80, p.age + 1)]}
+        {!retiredNow && <Field who={who} label="Retire at" value={p.retAge} onChange={(v) => setP(i, { retAge: v })} min={Math.max(p.age + 1, 40)} max={Math.max(75, p.age + 1)} step={1} suffix=" yrs" accent={col} limits={[Math.max(p.age + 1, 40), Math.max(80, p.age + 1)]}
           warn={(v) => (v < 60 && v >= 55 ? "Before age 59½, only the eligible balance in your current employer’s 401(k) or 403(b) is modeled as exempt under the Rule of 55." : v < 55 ? "Under 55, pre-tax withdrawals carry a 10% penalty in this model, so it draws taxable and Roth money first." : null)} />}
         {(!retiredNow || p.ssMode === "est") && (
           <>

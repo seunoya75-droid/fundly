@@ -88,7 +88,7 @@ export function ControlsSidebar({ aidPct, annualToday, basisWord, kids, computed
                     className="u-college-sections-ControlsSidebar-22" />
                   <Field who={c.displayName || `Child ${c.i + 1}`} label="Current age" value={c.age} onChange={(v) => updateChild(c.i, { age: v })} min={0} max={17} step={1} suffix=" yrs" accent={c.color} limits={[0, 17]} />
                   <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Starting balance" hint="already saved" value={c.start} onChange={(v) => updateChild(c.i, { start: v })} base={50000} step={500} accent={c.color} />
-                  <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Monthly contribution" hint="every month" value={c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly} onChange={(v) => updateChild(c.i, { monthly: v })} base={2000} step={25} accent={c.color} disabled={c.lock && c.need != null} />
+                  <CurrencyInput who={c.displayName || `Child ${c.i + 1}`} label="Monthly contribution" hint="every month" value={c.lock && c.need != null ? Math.round(c.effMonthly) : c.monthly} onChange={(v) => updateChild(c.i, { monthly: v, lock: false })} base={2000} step={25} accent={c.color} disabled={c.lock && c.need != null} />
                   {c.need != null && <LockRow on={c.lock} color={c.textColor} need={c.need} onClick={() => updateChild(c.i, { lock: !c.lock })} disabled={false} />}
 
                   {/* Per-child goal: auto from the plan, overridable */}

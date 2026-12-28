@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, writeUrl, TopNav, UndoToast, fmt, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
+import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, writeUrl, currentHash, TopNav, UndoToast, fmt, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
@@ -20,7 +20,7 @@ import { PageHeader } from "./college/sections/PageHeader.jsx";
 export { STATE_TAX, BIG };
 export { COLLEGE, COLLEGE_INFL } from "./college/data.js";
 const isState = (code) => Object.prototype.hasOwnProperty.call(STATE_TAX, code);
-const parseHash = () => (typeof location !== "undefined" ? parseHashStr(location.hash, isState) : null); // a data note as a sentence
+const parseHash = () => (typeof location !== "undefined" ? parseHashStr(currentHash(), isState) : null); // a data note as a sentence
 
 // Encoding of the default scenario — when state matches this, keep the URL clean.
 const DEFAULT_STATE = { c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 7, i: 2.5, d: false, a: 0 };
@@ -28,11 +28,6 @@ const DEFAULT_ENCODED = encodeState(DEFAULT_STATE);
 
 export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
-  // The sample plan of this address: a state guide page starts with its state chosen, and that is still sample numbers.
-  const exampleEncoded = useMemo(() => {
-    const ts = routePreset()?.taxState;
-    return ts ? encodeState({ ...DEFAULT_STATE, ts, tj: true, tr: null }) : DEFAULT_ENCODED;
-  }, []);
   const preset = useMemo(() => (boot ? null : routePreset()), [boot]);
   const narrow = useNarrow();
   const [children, setChildren] = useState(() =>
@@ -107,7 +102,10 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   useEffect(() => {
     const enc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
     // Keep the URL clean for the default scenario; only add a hash once customized.
-    writeUrl(!enc || enc === DEFAULT_ENCODED ? location.pathname + location.search : `#p=${enc}`);
+    // The address is clean only when a reload of it would give this same plan: a guide page loads its own sample.
+    const ts = routePreset()?.taxState;
+    const sample = ts ? encodeState({ ...DEFAULT_STATE, ts, tj: true, tr: null }) : DEFAULT_ENCODED;
+    writeUrl(!enc || enc === sample ? location.pathname + location.search : `#p=${enc}`);
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`); // the shell restores it after a goal switch
   }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -136,13 +134,14 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const base = typeof window !== "undefined" ? window.location.origin + "/" : "https://fundlysavings.com/";
     const isDef = !enc || enc === DEFAULT_ENCODED;
     return {
-      isExampleNumbers: !encNom || encNom === DEFAULT_ENCODED || encNom === exampleEncoded,
+      // Choosing a state (a guide page does) leaves the numbers as sample numbers.
+      isExampleNumbers: !encNom || (taxJoint && taxRate == null && encodeState({ ...stateObj, d: false, ts: "" }) === DEFAULT_ENCODED),
       planUrl: isDef ? `${base}s/plan/#college` : `${base}s/plan/#p=${enc}`,
       anonUrl: !aEnc || aEnc === DEFAULT_ENCODED ? `${base}s/anon/#college` : `${base}s/anon/#p=${aEnc}`,
       templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#college` : `${base}s/template/#p=${tEnc}`,
       qrUrl: isDef ? `${base}s/qr/#college` : `${base}s/qr/#p=${enc}`,
     };
-  }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate, exampleEncoded]);
+  }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]);
   const qr = useQr(qrUrl, menuOpen || qrRequested);
 
   useEffect(() => {
@@ -449,7 +448,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     <QuickStart isExample={isExampleNumbers}>
               <Field who="Quick start" label="Child 1’s age" value={children[0].age} onChange={(v) => updateChild(0, { age: v })} min={0} max={17} step={1} suffix="yrs" limits={[0, 17]} />
               <CurrencyInput who="Quick start" label="Saved so far" value={children[0].start} onChange={(v) => updateChild(0, { start: v })} base={25000} step={500} noSlider />
-              <CurrencyInput who="Quick start" label="Monthly contribution" hint={children[0].lock && computed[0].need != null ? "locked to your goal" : undefined} value={children[0].lock && computed[0].need != null ? Math.round(computed[0].effMonthly) : children[0].monthly} onChange={(v) => updateChild(0, { monthly: v })} base={2000} step={25} noSlider disabled={children[0].lock && computed[0].need != null} />
+              <CurrencyInput who="Quick start" label="Monthly contribution" hint={children[0].lock && computed[0].need != null ? "locked to your goal" : undefined} value={children[0].lock && computed[0].need != null ? Math.round(computed[0].effMonthly) : children[0].monthly} onChange={(v) => updateChild(0, { monthly: v, lock: false })} base={2000} step={25} noSlider disabled={children[0].lock && computed[0].need != null} />
             </QuickStart>
   );
   return (
