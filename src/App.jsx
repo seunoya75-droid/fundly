@@ -177,11 +177,7 @@ export default function App() {
     setGoal(g);
     window.scrollTo({ top: 0 });
   };
-  useEffect(() => {
-    try { localStorage.setItem("fundly-goal", goal); } catch { /* ignore */ }
-    // Mark the history entry with its planner: a clean "/" says nothing by itself, and Back must not open it in the other one.
-    try { history.replaceState({ ...history.state, goal }, ""); } catch { /* ignore */ }
-  }, [goal]);
+  useEffect(() => { try { localStorage.setItem("fundly-goal", goal); } catch { /* ignore */ } }, [goal]);
   useEffect(() => {
     if (!kbdFocus.current) return undefined;
     let tries = 0;
@@ -212,16 +208,12 @@ export default function App() {
       // A bookmarked or modified-click in-page anchor (#how, #controls) still fires popstate (plain clicks use jumpTo). It
       // carries no plan, so rebuilding the planner from it would reload the example over whatever the visitor typed.
       const hash = location.hash;
-      if (hash && hash !== "#" && !hash.startsWith("#p=") && !hash.startsWith("#r=") && hash !== "#college" && hash !== "#retirement") {
-        // Put the plan back in the address, or a reload here would show the sample.
-        if (!shareLandingMode() && !isStartFromSharePath() && savedHash.current[goal]) writeUrl(location.pathname + location.search + savedHash.current[goal]);
-        return;
-      }
+      if (hash && hash !== "#" && !hash.startsWith("#p=") && !hash.startsWith("#r=") && hash !== "#college" && hash !== "#retirement") return;
       const mode = shareLandingMode();
       initialShareHash.current = undefined;
       setShareBanner(mode);
       const h = location.hash;
-      const to = h.startsWith("#r=") || h === "#retirement" ? "retirement" : h.startsWith("#p=") || h === "#college" ? "college" : routePreset(currentUrl().pathname)?.goal || history.state?.goal || null;
+      const to = h.startsWith("#r=") || h === "#retirement" ? "retirement" : h.startsWith("#p=") || h === "#college" ? "college" : routePreset(currentUrl().pathname)?.goal || null;
       // A bare #retirement / #college typed into this tab restores that goal's plan before the planner reads the address.
       if (!mode && !isStartFromSharePath() && to && h === "#" + to && savedHash.current[to]) writeUrl(location.pathname + location.search + savedHash.current[to]);
       if (to && to !== goal) setGoal(to);

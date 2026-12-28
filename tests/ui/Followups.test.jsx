@@ -243,26 +243,16 @@ describe("Reloading while writes are still refused", () => {
 
 describe("Moving through history", () => {
   const age = () => screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
-  it("Back to a plain / reopens the planner that entry showed", async () => {
-    localStorage.setItem("fundly-goal", "college");
-    render(<App />);
-    const entry = history.state;
-    history.pushState(null, "", "/#retirement");
-    fireEvent(window, new PopStateEvent("popstate"));
-    await age();
-    history.replaceState(entry, "", "/");
-    fireEvent(window, new PopStateEvent("popstate"));
-    expect(screen.getByRole("radio", { name: /college/i }).getAttribute("aria-checked")).toBe("true");
-  });
-  it("puts the plan back in the address after an in-page anchor is opened", async () => {
+  it("opening an in-page anchor keeps numbers that are only held in memory", async () => {
     localStorage.setItem("fundly-goal", "retirement");
     render(<App />);
     fireEvent.change(await age(), { target: { value: "47" } });
     fireEvent.blur(await age());
+    const before = await age();
     history.pushState(null, "", "/#how");
     fireEvent(window, new PopStateEvent("popstate"));
-    expect(location.hash).toMatch(/^#r=/);
-    expect((await age()).value).toBe("47");
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(await age()).toBe(before); // the same field: the planner was not rebuilt
   });
 });
 

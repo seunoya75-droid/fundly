@@ -75,7 +75,7 @@ export function writeUrl(url) {
   clearTimeout(urlRetry);
   // A path is pinned to this origin first: "//x" (a doubled slash) would otherwise be read as another website.
   const want = new URL(url.startsWith("/") ? location.origin + url : url, currentUrl()).href;
-  try { history.replaceState(history.state, "", want); } catch { /* checked below */ }
+  try { history.replaceState(null, "", want); } catch { /* checked below */ }
   pendingUrl = location.href === want ? null : want;
   keepUnwritten(pendingUrl && { from: location.href, to: want });
   if (pendingUrl) urlRetry = setTimeout(() => writeUrl(want), 1000);
