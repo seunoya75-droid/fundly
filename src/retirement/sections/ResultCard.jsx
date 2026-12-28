@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
-import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps, END_LABEL_MARGIN } from "../../ui.jsx";
+import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps, END_LABEL_MARGIN, scrollBehavior } from "../../ui.jsx";
 import { BAR_PCT, TIERS_TXT } from "../constants.js";
 import { Collapse, MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR } from "../../retireEngine.js";
@@ -269,7 +269,7 @@ export function ResultCard({ accBreakdown, breakdownAge, age0, atToday, avgTax, 
                   <span className="u-retirement-sections-ResultCard-23" aria-hidden="true">◆</span>
                   <p className="u-retirement-sections-ResultCard-24">{insight}</p>
                   {(!res.ok || (succ != null && succ < ODDS_BAR)) && !solversPending && (
-                    <button className="tap u-retirement-sections-ResultCard-25" onClick={() => { setOpen((o) => ({ ...o, whatif: true })); requestAnimationFrame(() => document.getElementById("whatif")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
+                    <button className="tap u-retirement-sections-ResultCard-25" onClick={() => { setOpen((o) => ({ ...o, whatif: true })); requestAnimationFrame(() => document.getElementById("whatif")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); }}
                       >See options</button>
                   )}
                 </div>

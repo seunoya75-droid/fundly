@@ -1,6 +1,6 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { ReferenceLine, XAxis, YAxis } from "recharts";
-import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, TopNav, UndoToast, fmt, fmtK, jumpTo, niceTicks, useQr } from "./ui.jsx";
+import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, TopNav, UndoToast, fmt, fmtK, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
 import { exportRetirementCSV } from "./retirement/exportCsv.js";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
@@ -680,7 +680,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const p = people.findIndex((q, k) => q.claimAge > q.age && res.ssStart[k] < 70);
     if (p >= 0) {
       const gain = (claimFactor(70) / claimFactor(res.ssStart[p]) - 1) * 100; // from when benefits actually start
-      return same(<>Waiting from <strong>{res.ssStart[p]}</strong> to <strong>70</strong> to claim Social Security raises {n === 2 ? poss(p) : "the"} monthly check by about <strong>{Math.round(gain)}%</strong>, for life. <button type="button" className="no-print tap-inline quiet-link" onClick={() => { setSsOpen((o) => ({ ...o, on: true })); requestAnimationFrame(() => document.getElementById("sstiming")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>See it in your plan →</button></>);
+      return same(<>Waiting from <strong>{res.ssStart[p]}</strong> to <strong>70</strong> to claim Social Security raises {n === 2 ? poss(p) : "the"} monthly check by about <strong>{Math.round(gain)}%</strong>, for life. <button type="button" className="no-print tap-inline quiet-link" onClick={() => { setSsOpen((o) => ({ ...o, on: true })); requestAnimationFrame(() => document.getElementById("sstiming")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); }}>See it in your plan →</button></>);
     }
     return same(null); // nothing to add beyond the hero's verdict
   }, [res, sustain, earliest, spend85, needsKey, depletedAge, real, eff, fr.t, succ, solversPending]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -765,7 +765,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           <BarStat color={C.palette[3]} label={<span className="hide-narrow">{atToday && retired ? "Saved today" : "At retirement"}</span>} value={fmt(heroValue)} strong />
           <BarStat color={verdictFill} ink={verdict.color} label="Lasts" value={res.ok ? `to ${eff.planTo}` : `to ${depletedAge}`} />
           <span className="hide-narrow"><BarStat color={verdictFill} ink={verdict.color} label="Chance it lasts" value={succLabel} /></span>
-          {n === 2 && <a className="tap u-Retirement-5 hide-narrow chart-jump" href="#results" onClick={(e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }}>See chart ↑</a>}
+          {n === 2 && <a className="tap u-Retirement-5 hide-narrow chart-jump" href="#results" onClick={(e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); }}>See chart ↑</a>}
           <a className="tap u-Retirement-5" href="#controls" onClick={jumpTo}>Adjust</a>
         </div>
       </div>
@@ -789,7 +789,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </div>
             <div className="u-Retirement-14">
               <span>Assuming</span>
-              <strong className="u-Retirement-15">{allRetiredNow ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}{eff.fee > 0 ? ` (−${eff.fee}% fees)` : ""}</strong><button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" })); }} className="no-print tap-inline u-Retirement-16" >Edit</button>
+              <strong className="u-Retirement-15">{allRetiredNow ? `${eff.rRet}% return` : `${eff.rAcc}% before / ${eff.rRet}% after retirement`}{eff.fee > 0 ? ` (−${eff.fee}% fees)` : ""}</strong><button onClick={() => { setOpen((o) => ({ ...o, assume: true })); requestAnimationFrame(() => document.getElementById("assumptions")?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })); }} className="no-print tap-inline u-Retirement-16" >Edit</button>
             </div>
             </div>
 

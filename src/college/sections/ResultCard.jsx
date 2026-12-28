@@ -1,6 +1,7 @@
+import { layoutGoalNames, layoutMarkers } from "../chartLabels.js";
 import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
-import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps, END_LABEL_MARGIN } from "../../ui.jsx";
-import { Area, CartesianGrid, ComposedChart, LabelList, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps, END_LABEL_MARGIN, scrollBehavior } from "../../ui.jsx";
+import { Area, CartesianGrid, ComposedChart, Customized, LabelList, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import React from "react";
 
 function CTip({ active, payload, label, shown }) {
@@ -57,6 +58,7 @@ export function ResultCard({ aidPct, chartKeys, chartSummary, computed, endLabel
     return out;
   })();
   const legendBands = singleView && bandLabels.length < 2;
+  const hits = goalCrossings.filter((x) => x.goal <= yTop && x.age <= 17.3);
   return (
     <div className="panel-card u-college-sections-ResultCard-1" >
               {/* HERO — the projected number is the headline and tracks the scrub (Robinhood-style). */}
@@ -78,7 +80,7 @@ export function ResultCard({ aidPct, chartKeys, chartSummary, computed, endLabel
                       <span>{heroGoalMet
                         ? <span className="u-college-sections-ResultCard-9">✓ {singleView ? "goal reached" : "all goals reached"}</span>
                         : <>{Math.min(99, Math.floor(heroGoalPct))}% of your {singleView ? "" : "combined "}goal</>} · <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>{aidPct > 0 ? ` (after ~${aidPct}% aid)` : " sticker"}</span>
-                      <button className="no-print tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
+                      <button className="no-print tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
                         >{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
                     </div>
                     <div className="u-college-sections-ResultCard-11">
@@ -180,40 +182,38 @@ export function ResultCard({ aidPct, chartKeys, chartSummary, computed, endLabel
                   ))]}
                   {/* Goal targets — a subtle dashed line at each shown child's goal (the one
                       dotted reference). Only drawn when in view, so the curve is never squashed. */}
-                  {/* The goal line names itself at its left end, in the child's colour, like retirement's "retire" line.
-                      Close goal lines never share a spot: the highest keeps its name above its line and each lower one steps down under it. */}
-                  {shown.map((c) => {
-                    if (!(c.goal > 0)) return null;
-                    const rank = shown.filter((o) => o !== c && o.goal > 0 && Math.abs(o.goal - c.goal) < yTop * 0.09 && (o.goal > c.goal || (o.goal === c.goal && o.i < c.i))).length;
-                    return (
-                      <ReferenceLine key={`goal${c.i}`} y={c.goal} ifOverflow="discard"
-                        stroke={c.color} strokeDasharray="5 5" strokeWidth={1.25} strokeOpacity={0.6}
-                        label={(props) => {
-                          const vb = props.viewBox || {};
-                          return <text x={(vb.x ?? 0) + 6} y={(vb.y ?? 0) + (rank ? 2 + 13 * rank : -6)} fill={c.textColor} fontSize={12} fontWeight={600} fontFamily={F.sans}>{singleView ? "Goal" : `${shortEndName(c.displayName)} goal`}</text>;
-                        }} />
-                    );
-                  })}
-                  {/* The moment each curve reaches its goal line — a dot at the crossing, aged.
+                  {shown.map((c) => (c.goal > 0 ? (
+                    <ReferenceLine key={`goal${c.i}`} y={c.goal} ifOverflow="discard"
+                      stroke={c.color} strokeDasharray="5 5" strokeWidth={1.25} strokeOpacity={0.6} />
+                  ) : null))}
+                  {/* The moment each curve reaches its goal line — a dot at the crossing.
                       Skipped when the goal is met in the final stretch (≈ age 18): there the
                       marker just crowds the curve's end label, and the endpoint already sits
                       on the goal line, so "hit at 18" is self-evident. */}
-                  {goalCrossings.map((x) => (
-                    x.goal <= yTop && x.age <= 17.3 ? (
-                      <ReferenceDot key={`cross${x.i}`} x={x.age} y={x.goal} r={4} ifOverflow="discard"
-                        fill={x.color} stroke={C.panel} strokeWidth={2} isFront
-                        label={(props) => {
-                          const vb = props.viewBox || {};
-                          const cx = vb.x ?? 0, cy = vb.y ?? 0;
-                          return (
-                            <text x={cx} y={cy - 11} textAnchor="middle"
-                              fill={x.textColor} fontSize={12} fontWeight={600} fontFamily={F.sans}>
-                              ✓ age {x.age < 1 ? "<1" : Math.round(x.age)}
-                            </text>
-                          );
-                        }} />
-                    ) : null
+                  {hits.map((x) => (
+                    <ReferenceDot key={`cross${x.i}`} x={x.age} y={x.goal} r={4} ifOverflow="discard"
+                      fill={x.color} stroke={C.panel} strokeWidth={2} isFront />
                   ))}
+                  {/* Goal names (at each line's left end, in the child's colour) and crossing ages are laid out
+                      together in pixels, so close goals never print over each other. */}
+                  <Customized component={({ xAxisMap, yAxisMap, offset }) => {
+                    const xs = Object.values(xAxisMap || {})[0]?.scale, ys = Object.values(yAxisMap || {})[0]?.scale;
+                    if (!xs || !ys || !offset) return null;
+                    const names = layoutGoalNames(shown.filter((c) => c.goal > 0 && c.goal <= yTop).map((c) => {
+                      const text = singleView ? "Goal" : `${shortEndName(c.displayName)} goal`;
+                      return { i: c.i, text, fill: c.textColor, x: offset.left + 6, w: text.length * 6.8, y: ys(c.goal) };
+                    }));
+                    const ages = layoutMarkers(hits.map((h) => {
+                      const text = `✓ age ${h.age < 1 ? "<1" : Math.round(h.age)}`;
+                      return { i: h.i, text, fill: h.textColor, x: xs(h.age), y: ys(h.goal), w: text.length * 6.8 };
+                    }), names);
+                    return (
+                      <g>
+                        {names.map((n) => <text key={`n${n.i}`} x={n.x} y={n.base} fill={n.fill} fontSize={12} fontWeight={600} fontFamily={F.sans}>{n.text}</text>)}
+                        {ages.map((m) => <text key={`a${m.i}`} x={m.x} y={m.base} textAnchor="middle" fill={m.fill} fontSize={12} fontWeight={600} fontFamily={F.sans}>{m.text}</text>)}
+                      </g>
+                    );
+                  }} />
                   {bandLabels.map((b) => (
                     <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
                       label={{ value: b.l, position: "center", fill: C.ink, fontSize: 12, fontFamily: F.sans, fontWeight: 600 }} />

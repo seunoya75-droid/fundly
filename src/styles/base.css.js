@@ -88,7 +88,7 @@ export function buildBaseCss(C, F, print) {
         }
         @keyframes bob { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(4px); } }
         .bob-arrow { animation: bob 1.3s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce){ .bob-arrow { animation: none; } .app-root *{ scroll-behavior: auto; } }
+        @media (prefers-reduced-motion: reduce){ .bob-arrow { animation: none; } html, .app-root *{ scroll-behavior: auto; } }
         :focus-visible { outline: 2px solid ${C.gold}; outline-offset: 2px; border-radius: 6px; }
         input::placeholder { color: ${C.sub}; opacity: 1; }
         input[type=range]:focus-visible { outline-offset: 6px; }

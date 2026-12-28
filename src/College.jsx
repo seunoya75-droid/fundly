@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, TopNav, UndoToast, fmt, jumpTo, niceTicks, useQr } from "./ui.jsx";
+import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, TopNav, UndoToast, fmt, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
@@ -171,7 +171,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const openAssumptions = () => {
     setShowAdvanced(true);
     requestAnimationFrame(() =>
-      document.getElementById("assumptions")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+      document.getElementById("assumptions")?.scrollIntoView({ behavior: scrollBehavior(), block: "center" }));
   };
 
   const setCount = (n) => setChildren((prev) => {
@@ -464,7 +464,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               <strong className="hide-narrow u-College-15" >{schoolType} plan</strong>
               <button onClick={openAssumptions} className="no-print tap-inline u-College-16" >Edit</button>
               <span className="no-print hide-narrow u-College-17" >·</span>
-              <button onClick={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
+              <button onClick={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); }}
                 className="no-print hide-narrow tap-inline u-College-18" >State tax benefit →</button>
             </div>
 

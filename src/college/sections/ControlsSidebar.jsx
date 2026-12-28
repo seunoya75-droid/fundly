@@ -4,7 +4,7 @@ import { NAME_MAX } from "../../collegeMath.js";
 
 export function ControlsSidebar({ aidPct, annualToday, basisWord, kids, computed, editGoal, infl, kidOpen, realDollars, resetAll, schoolType, setAidPct, setCount, setEditGoal, setSchoolType, showBar, toggleKid, updateChild }) {
   return (
-    <aside id="controls" className="no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 26, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
+    <aside id="controls" aria-label="Setup" className="no-print" style={{ background: C.panel, border: `1px solid ${C.panelEdge}`, borderRadius: 14, padding: 26, position: "sticky", top: showBar ? 72 : 20, "--aside-top": showBar ? "72px" : "20px", transition: "top .28s cubic-bezier(.4,0,.2,1)", scrollMarginTop: 16 }}>
             {/* Setup */}
             <div className="u-college-sections-ControlsSidebar-1">
               <SectionLabel color={C.goldInk}>Setup</SectionLabel>
