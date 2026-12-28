@@ -1,7 +1,7 @@
 import React from "react";
 import { F, P_COLORS, P_DASH, P_GOLD, P_INK, P_RULE, P_SUB, P_TINT, fmt, niceTicks } from "../ui.jsx";
 import { chartPeak } from "../collegeMath.js";
-import { countShort, goalBasis, shortText } from "./goalText.js";
+import { countShort, goalBasis, noGoalText, shortText, wholePct } from "./goalText.js";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 export const PrintReport = React.memo(function PrintReport({ goalPct, computed, merged, qr, totalWealth, totalPrincipal, totalInterest, rate, fee = 0, inflation, rr,
@@ -10,6 +10,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
   const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const totalGoal = computed.reduce((a, c) => a + (c.goal || 0), 0);
   const kidsShort = countShort(computed.map((c) => ({ balance: c.end.balance * (realDollars ? Math.pow(1 + inflation / 100, c.yrs) : 1), goal: c.goalNom })));
+  const noGoal = computed.length > 1 ? computed.filter((c) => !(c.goalNom > 0)).length : 0;
   const basis = goalBasis(computed, aidPct, "full sticker price");
   const totalMonthly = computed.reduce((a, c) => a + c.effMonthly, 0);
   const totalStart = computed.reduce((a, c) => a + c.start, 0);
@@ -49,7 +50,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
           {goalPct != null && (
             <div className="u-college-PrintReport-11">
               <div className="u-college-PrintReport-12" style={{ color: P_SUB }}>
-                <span>{goalPct >= 99.9 ? Math.max(100, Math.floor(goalPct)) : Math.floor(goalPct)}% of the {money(totalGoal)} combined college goal{` (${basis})`}{goalPct >= 100 && kidsShort ? ` · ${shortText(kidsShort)}` : ""}</span>
+                <span>{wholePct(goalPct)}% of the {money(totalGoal)} combined college goal{` (${basis})`}{goalPct >= 99.9 && kidsShort ? ` · ${shortText(kidsShort)}` : ""}{noGoal ? ` · ${noGoalText(noGoal)}` : ""}</span>
               </div>
               <div className="u-college-PrintReport-13">
                 <div className="u-college-PrintReport-14" style={{ width: `${Math.min(100, goalPct)}%`, background: goalPct >= 100 && !kidsShort ? "#1F9C7D" : P_GOLD }} />
@@ -99,7 +100,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
                 <td style={td}>{c.age}</td><td style={td}>{c.classYear}</td><td style={td}>{money(c.effMonthly)}</td><td style={td}>{c.need != null ? money(c.need) : "—"}</td>
                 <td style={td}>{money(c.start)}</td><td style={td}>{money(c.end.principal)}</td><td style={td}>{money(c.end.interest)}</td>
                 <td style={{ ...td, fontWeight: 700 }}>{money(c.end.balance)}</td><td style={td}>{money(c.goal)}</td>
-                <td style={td}>{c.goal > 0 ? Math.round((c.end.balance / c.goal) * 100) + "%" : "—"}</td>
+                <td style={td}>{c.goal > 0 ? wholePct((c.end.balance / c.goal) * 100) + "%" : "—"}</td>
               </tr>
             ))}
             {computed.length > 1 && (
@@ -109,7 +110,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
                 <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalMonthly)}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(computed.reduce((a, c) => a + (c.need || 0), 0))}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalStart)}</td>
                 <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalPrincipal)}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalInterest)}</td>
                 <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalWealth)}</td><td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{money(totalGoal)}</td>
-                <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{goalPct != null ? Math.round(goalPct) + "%" : "—"}</td>
+                <td style={{ ...td, borderBottom: `1.5px solid ${P_INK}` }}>{goalPct != null ? wholePct(goalPct) + "%" : "—"}</td>
               </tr>
             )}
           </tbody>

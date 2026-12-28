@@ -9,7 +9,7 @@ import { routePreset } from "./seoRoutes.js";
 import { PrintReport } from "./college/PrintReport.jsx";
 import { ChildCard } from "./college/ChildCard.jsx";
 import { COLLEGE, COLLEGE_INFL } from "./college/data.js";
-import { countShort, goalBasis, shortText } from "./college/goalText.js";
+import { countShort, goalBasis, noGoalText, shortText, wholePct } from "./college/goalText.js";
 import { AssumptionsCard } from "./college/sections/AssumptionsCard.jsx";
 import { ResultCard } from "./college/sections/ResultCard.jsx";
 import { ControlsSidebar } from "./college/sections/ControlsSidebar.jsx";
@@ -72,7 +72,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
   const resetAll = () => {
     const curEnc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
-    if (curEnc && curEnc !== DEFAULT_ENCODED) {
+    // A remembered child is typed work too, even when what is on screen is the untouched example.
+    if ((curEnc && curEnc !== DEFAULT_ENCODED) || removedKids.current.length) {
       clearTimeout(undoTimer.current);
       setUndoSnap({ removed: removedKids.current, children, schoolType, rate, fee, inflation, realDollars, aidPct, editGoal, openKids, focus, showAdvanced, taxOpen, taxState, taxJoint, taxRate });
       undoTimer.current = setTimeout(() => setUndoSnap(null), 6000);
@@ -323,7 +324,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const heroGoalMet = heroCovered && heroShort === 0;
   const heroBasis = goalBasis(heroRows.map((r) => r.c), aidPct);
   // While scrubbing, a child who has no point at that age can't be counted, so "all" would be a false claim.
-  const heroMissing = shown.length - heroRows.length;
+  const goalCount = shown.filter((c) => c.goalNom > 0).length;
+  const heroMissing = goalCount - heroRows.filter((r) => r.c.goalNom > 0).length;
+  const heroNoGoal = heroRows.filter((r) => !(r.c.goalNom > 0)).length;
   const heroContext = singleView
     ? `College savings · ${scrub == null ? `when ${shown[0]?.displayName || "your child"} turns 18` : `at age ${Math.round(scrub)}`}`
     : scrub == null ? "Combined college savings · when each child turns 18" : `Combined college savings · at age ${Math.round(scrub)}`;
@@ -345,7 +348,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   const endGoalNom = shown.reduce((s, c) => s + (c.goalNom || 0), 0);
   const endPct = endGoalNom > 0 ? shown.reduce((s, c) => s + (c.goalNom > 0 ? c.end.balance * (realDollars ? Math.pow(1 + infl, c.yrs) : 1) : 0), 0) / endGoalNom * 100 : null;
   const endShort = countShort(shown.map((c) => ({ balance: c.end.balance * (realDollars ? Math.pow(1 + infl, c.yrs) : 1), goal: c.goalNom })));
-  const liveSummary = `${singleView ? "Projected" : "Combined projected"} at 18: ${fmt(endTotal)}${endPct != null ? `, ${Math.round(endPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}${!singleView && endPct != null && endShort ? `, ${shortText(endShort)}` : ""}.`;
+  const liveSummary = `${singleView ? "Projected" : "Combined projected"} at 18: ${fmt(endTotal)}${endPct != null ? `, ${wholePct(endPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}${!singleView && endPct != null && endShort ? `, ${shortText(endShort)}` : ""}.`;
   const [liveText, setLiveText] = useState("");
   const liveLast = useRef(liveSummary); // announce changes only (also safe under StrictMode's double effects)
   useEffect(() => {
@@ -420,9 +423,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const perChild = computed.map((c) =>
       csvCommentRow([c.displayName, `age ${c.age}`, `start ${money(c.start)}`, `monthly ${money(c.effMonthly)}`,
         `college starts ${c.classYear}`, `4-yr goal ${money(c.goal)}`,
-        `funded ${c.goal > 0 ? Math.round((c.end.balance / c.goal) * 100) : 0}%`, ...(c.need != null ? [`needs ${money(c.need)}/mo to hit goal`] : [])]));
+        ...(c.goal > 0 ? [`funded ${wholePct((c.end.balance / c.goal) * 100)}%`] : []), ...(c.need != null ? [`needs ${money(c.need)}/mo to hit goal`] : [])]));
     const tGoal = computed.reduce((a, c) => a + (c.goal || 0), 0), tBal = computed.reduce((a, c) => a + c.end.balance, 0);
-    const combined = computed.length > 1 && tGoal > 0 && printGoalPct != null ? [csvCommentRow(["Combined", `balance at 18 ${money(tBal)}`, `goal ${money(tGoal)}`, `funded ${Math.round(printGoalPct)}%`, "each child at their own age 18", ...(printShort ? [shortText(printShort)] : [])])] : [];
+    const combined = computed.length > 1 && tGoal > 0 && printGoalPct != null ? [csvCommentRow(["Combined", `balance at 18 ${money(tBal)}`, `goal ${money(tGoal)}`, `funded ${wholePct(printGoalPct)}%`, "each child at their own age 18", ...(printShort ? [shortText(printShort)] : []), ...(computed.some((c) => !(c.goal > 0)) ? [noGoalText(computed.filter((c) => !(c.goal > 0)).length)] : [])])] : [];
     const year0 = new Date().getFullYear();
     const header = ["child", "age", "calendar_year", "balance", "total_contributed", "compound_growth", "monthly_contribution", "college_goal"];
     const rows = [header];
@@ -483,7 +486,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               </div>
             </div>
 
-            <ResultCard heroBasis={heroBasis} heroShort={heroCovered ? heroShort : 0} heroMissing={heroMissing} shownCount={shown.length} onStateTax={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); }} aidPct={aidPct} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} fee={fee} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={netRate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
+            <ResultCard heroBasis={heroBasis} heroShort={heroCovered ? heroShort : 0} heroMissing={heroMissing} goalCount={goalCount} heroNoGoal={heroNoGoal} onStateTax={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); }} aidPct={aidPct} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} fee={fee} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={netRate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
             {multi && !realDollars && focus == null && (
               <div className="u-College-19">
                 The combined figure adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong className="u-College-20">Today’s $</strong> to compare them in the same purchasing power.

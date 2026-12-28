@@ -65,6 +65,8 @@ export function jumpTo(e) {
 // The logo is "home", and home is this page: a real reload of "/" would swap the typed plan for the example.
 export function toTop(e) {
   if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  // From a guide page or a share link, home is a different address: go there and take the plan along.
+  if (location.pathname !== "/") { e.currentTarget.setAttribute("href", "/" + location.hash); return; }
   e.preventDefault();
   window.scrollTo({ top: 0, behavior: scrollBehavior() });
 }

@@ -1,4 +1,4 @@
-import { shortText } from "../goalText.js";
+import { noGoalText, shortText, wholePct } from "../goalText.js";
 import { layoutGoalNames, layoutMarkers } from "../chartLabels.js";
 import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
 import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps, END_LABEL_MARGIN, scrollBehavior } from "../../ui.jsx";
@@ -37,7 +37,7 @@ function CTip({ active, payload, label, shown }) {
 
 const shortEndName = (name) => (name.length > 11 ? `${name.slice(0, 10)}…` : name);
 
-export function ResultCard({ heroBasis, heroShort, heroMissing, shownCount, onStateTax, aidPct, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
+export function ResultCard({ heroBasis, heroShort, heroMissing, goalCount, heroNoGoal, onStateTax, aidPct, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
   const xMin = minShownAge > 6 ? Math.floor(minShownAge / 3) * 3 : 0;
   const xTicks = (() => {
     const step = 18 - xMin <= 6 ? 2 : 3;
@@ -82,8 +82,8 @@ export function ResultCard({ heroBasis, heroShort, heroMissing, shownCount, onSt
                   <div className="u-college-sections-ResultCard-7">
                     <div className="u-college-sections-ResultCard-8">
                       <span>{heroGoalMet
-                        ? <span className="u-college-sections-ResultCard-9">✓ {singleView ? "goal reached" : heroMissing ? `goal reached for ${shownCount - heroMissing} of ${shownCount} children` : "all goals reached"}</span>
-                        : <>{heroShort ? Math.max(100, Math.floor(heroGoalPct)) : Math.min(99, Math.floor(heroGoalPct))}% of your {singleView ? "" : "combined "}goal</>} · <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>{heroBasis === "sticker" ? " sticker" : ` (${heroBasis})`}{!heroGoalMet && heroShort && !singleView ? ` · ${shortText(heroShort)}` : ""}</span>
+                        ? <span className="u-college-sections-ResultCard-9">✓ {singleView ? "goal reached" : heroMissing ? `goal reached for ${goalCount - heroMissing} of ${goalCount} children` : "all goals reached"}</span>
+                        : <>{wholePct(heroGoalPct)}% of your {singleView ? "" : "combined "}goal</>} · <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>{heroBasis === "sticker" ? " sticker" : ` (${heroBasis})`}{!heroGoalMet && heroShort && !singleView ? ` · ${shortText(heroShort)}` : ""}{!singleView && heroNoGoal ? ` · ${noGoalText(heroNoGoal)}` : ""}</span>
                       <span className="hero-links">
                         {stateTaxLink}
                         <button className="no-print tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
@@ -116,7 +116,7 @@ export function ResultCard({ heroBasis, heroShort, heroMissing, shownCount, onSt
               {/* Keyboard: the chart is a slider over age — arrows step the scrub, the hero follows. */}
               <div className="chart-wrap" tabIndex={0} role="slider" aria-label="Fund growth by age. Use the arrow keys to step through ages."
                 aria-describedby="college-chart-summary" aria-valuemin={minShownAge} aria-valuemax={18} aria-valuenow={scrub ?? 18}
-                aria-valuetext={`Age ${scrub ?? 18}: ${fmt(heroTotal)}${heroGoalPct != null ? `, ${Math.round(heroGoalPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}`}
+                aria-valuetext={`Age ${scrub ?? 18}: ${fmt(heroTotal)}${heroGoalPct != null ? `, ${wholePct(heroGoalPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}`}
                 onKeyDown={chartKeys} onBlur={() => setScrub(null)}><ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={merged} margin={{ top: 14, right: END_LABEL_MARGIN, left: 0, bottom: 6 }}
                   onMouseMove={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}

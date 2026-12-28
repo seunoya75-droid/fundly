@@ -216,3 +216,13 @@ describe("Logo", () => {
     expect({ len: history.length, hash: location.hash }).toEqual(before);
   });
 });
+
+describe("Logo away from the home page", () => {
+  it("goes home and takes the plan along", async () => {
+    history.replaceState(null, "", "/529-tax-deduction/texas/");
+    render(<App />);
+    const logo = await screen.findByRole("link", { name: "Fundly home" });
+    expect(fireEvent.click(logo)).toBe(true);
+    expect(logo.getAttribute("href")).toBe("/" + location.hash);
+  });
+});

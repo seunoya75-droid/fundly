@@ -492,3 +492,34 @@ describe("Changing the number of children", () => {
     expect(name3()).toBeNull();
   });
 });
+
+describe("Funded percentages and goalless children", () => {
+  const clearGoal = (i) => {
+    fireEvent.click(screen.getAllByRole("button", { name: "edit" })[i]);
+    const box = screen.getByRole("textbox", { name: /Set a custom goal/ });
+    fireEvent.change(box, { target: { value: "" } });
+    fireEvent.blur(box);
+  };
+  const heroLine = () => document.querySelector(".u-college-sections-ResultCard-8 span").textContent;
+
+  it("prints one percentage for the example plan: hero, PDF headline and PDF total agree", () => {
+    renderPlanner();
+    const pct = heroLine().match(/^(\d+)%/)[1];
+    expect(document.querySelector(".u-college-PrintReport-12").textContent).toMatch(new RegExp(`^${pct}% of the`));
+    const cells = [...document.querySelectorAll(".print-report tr")].at(-1).querySelectorAll("td");
+    expect(cells[cells.length - 1].textContent).toBe(`${pct}%`);
+  });
+  it("says a child without a goal is not counted", () => {
+    renderPlanner();
+    clearGoal(0);
+    expect(heroLine()).toContain("1 child without a goal not counted");
+    expect(document.querySelector(".u-college-PrintReport-12").textContent).toContain("1 child without a goal not counted");
+  });
+  it("offers Undo when Reset would forget a removed child", () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("button", { name: "3 children" }));
+    fireEvent.click(screen.getByRole("button", { name: "2 children" }));
+    fireEvent.click(screen.getByRole("button", { name: /Reset/ }));
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+});
