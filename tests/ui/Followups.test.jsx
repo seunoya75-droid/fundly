@@ -219,3 +219,61 @@ describe("Privacy page", () => {
     keys.forEach((k) => expect(legal).toContain(k.slice(1, -1)));
   });
 });
+
+describe("Reloading while writes are still refused", () => {
+  it("opens the planner the visitor switched to and keeps both plans", async () => {
+    localStorage.setItem("fundly-goal", "college");
+    const first = render(<App />);
+    fireEvent.click(screen.getByRole("radio", { name: /retirement/i }));
+    const age = () => screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
+    fireEvent.change(await age(), { target: { value: "47" } });
+    fireEvent.blur(await age());
+    fireEvent.click(screen.getByRole("radio", { name: /college/i }));
+    fireEvent.change(screen.getAllByRole("textbox", { name: /Child 1.*Monthly contribution/ })[0], { target: { value: "777" } });
+    const spy = vi.spyOn(history, "replaceState").mockImplementation(() => { throw new Error("SecurityError"); });
+    fireEvent.click(screen.getByRole("radio", { name: /retirement/i }));
+    first.unmount();
+    render(<App />); // reload, with the browser still refusing
+    expect((await age()).value).toBe("47");
+    fireEvent.click(screen.getByRole("radio", { name: /college/i }));
+    expect(screen.getAllByRole("textbox", { name: /Child 1.*Monthly contribution/ })[0].value).toBe("777");
+    spy.mockRestore();
+  });
+});
+
+describe("Moving through history", () => {
+  const age = () => screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
+  it("Back to a plain / reopens the planner that entry showed", async () => {
+    localStorage.setItem("fundly-goal", "college");
+    render(<App />);
+    const entry = history.state;
+    history.pushState(null, "", "/#retirement");
+    fireEvent(window, new PopStateEvent("popstate"));
+    await age();
+    history.replaceState(entry, "", "/");
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(screen.getByRole("radio", { name: /college/i }).getAttribute("aria-checked")).toBe("true");
+  });
+  it("puts the plan back in the address after an in-page anchor is opened", async () => {
+    localStorage.setItem("fundly-goal", "retirement");
+    render(<App />);
+    fireEvent.change(await age(), { target: { value: "47" } });
+    fireEvent.blur(await age());
+    history.pushState(null, "", "/#how");
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(location.hash).toMatch(/^#r=/);
+    expect((await age()).value).toBe("47");
+  });
+});
+
+describe("Out-of-date note on January 1", () => {
+  it("names only the state rules, not the college costs", () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 2), toFake: ["Date"] });
+    history.replaceState(null, "", "/529-tax-deduction/ohio/");
+    college();
+    const notes = screen.getAllByRole("note").map((n) => n.textContent).filter((t) => t.includes("out of date"));
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toContain("state 529 rules are for 2026");
+    expect(notes[0]).not.toContain("college costs");
+  });
+});

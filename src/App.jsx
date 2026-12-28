@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
-import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav, HomeContext, writeUrl, currentUrl, dropPendingUrl } from "./ui.jsx";
+import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav, HomeContext, writeUrl, currentUrl, currentHash, dropPendingUrl } from "./ui.jsx";
 import { routePreset } from "./seoRoutes.js";
 import CollegePlanner from "./College.jsx";
 // If the retirement chunk can't load (an old tab after a deploy replaced the hashed files, or offline), show a
@@ -20,7 +20,7 @@ class ChunkBoundary extends React.Component {
             ? "The retirement planner couldn’t load. The site may have just been updated, or you’re offline. "
             : "Something went wrong in the retirement planner. Reload to try again, or start a fresh plan. "}
           <button className="tap u-App-3" onClick={() => location.reload()} >Reload</button>
-          {!this.state.chunk && <>{" "}<button className="tap u-App-4" onClick={() => { try { const s = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; s.retirement = ""; sessionStorage.setItem("fundly-hashes", JSON.stringify(s)); } catch { /* ignore */ } dropPendingUrl(); history.replaceState(null, "", location.pathname + "#retirement"); location.reload(); }} >Start a fresh plan</button></>}
+          {!this.state.chunk && <>{" "}<button className="tap u-App-4" onClick={() => { try { const s = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; s.retirement = ""; sessionStorage.setItem("fundly-hashes", JSON.stringify(s)); } catch { /* ignore */ } dropPendingUrl(); writeUrl(location.pathname + "#retirement"); location.reload(); }} >Start a fresh plan</button></>}
         </div>
       </div>
     );
@@ -49,7 +49,7 @@ function isStartFromSharePath(pathname = typeof location !== "undefined" ? curre
 // URL: #p=… is a college plan, #r=… a retirement plan, #college / #retirement just pick a goal.
 function initialGoal() {
   try {
-    const h = location.hash;
+    const h = currentHash(); // a write that hasn't landed yet still says which planner the visitor is on
     if (h.startsWith("#r=") || h === "#retirement") return "retirement";
     if (h.startsWith("#p=") || h === "#college") return "college";
     const preset = routePreset(currentUrl().pathname);
@@ -138,7 +138,7 @@ export default function App() {
     if (o && typeof o === "object" && !Array.isArray(o)) for (const g of ["college", "retirement"]) if (typeof o[g] === "string" && /^(#[pr]=[A-Za-z0-9+/=%_-]*)?$/.test(o[g])) out[g] = o[g];
     // A full load of a bare #college / #retirement (Back without page cache) restores that goal's remembered plan,
     // except on /s/ or /s/template/ share landings (never leak the recipient's own session plan under a shared-link banner).
-    const h = location.hash; if (!shareLandingMode() && (h === "#college" || h === "#retirement") && out[h.slice(1)]) { writeUrl(location.pathname + location.search + out[h.slice(1)]); }
+    const h = currentHash(); if (!shareLandingMode() && (h === "#college" || h === "#retirement") && out[h.slice(1)]) { writeUrl(location.pathname + location.search + out[h.slice(1)]); }
     return out; } catch { return {}; } });
   const savedHash = React.useRef(initialHashes);
   const initialShareHash = React.useRef(undefined);
@@ -177,7 +177,11 @@ export default function App() {
     setGoal(g);
     window.scrollTo({ top: 0 });
   };
-  useEffect(() => { try { localStorage.setItem("fundly-goal", goal); } catch { /* ignore */ } }, [goal]);
+  useEffect(() => {
+    try { localStorage.setItem("fundly-goal", goal); } catch { /* ignore */ }
+    // Mark the history entry with its planner: a clean "/" says nothing by itself, and Back must not open it in the other one.
+    try { history.replaceState({ ...history.state, goal }, ""); } catch { /* ignore */ }
+  }, [goal]);
   useEffect(() => {
     if (!kbdFocus.current) return undefined;
     let tries = 0;
@@ -208,12 +212,16 @@ export default function App() {
       // A bookmarked or modified-click in-page anchor (#how, #controls) still fires popstate (plain clicks use jumpTo). It
       // carries no plan, so rebuilding the planner from it would reload the example over whatever the visitor typed.
       const hash = location.hash;
-      if (hash && hash !== "#" && !hash.startsWith("#p=") && !hash.startsWith("#r=") && hash !== "#college" && hash !== "#retirement") return;
+      if (hash && hash !== "#" && !hash.startsWith("#p=") && !hash.startsWith("#r=") && hash !== "#college" && hash !== "#retirement") {
+        // Put the plan back in the address, or a reload here would show the sample.
+        if (!shareLandingMode() && !isStartFromSharePath() && savedHash.current[goal]) writeUrl(location.pathname + location.search + savedHash.current[goal]);
+        return;
+      }
       const mode = shareLandingMode();
       initialShareHash.current = undefined;
       setShareBanner(mode);
       const h = location.hash;
-      const to = h.startsWith("#r=") || h === "#retirement" ? "retirement" : h.startsWith("#p=") || h === "#college" ? "college" : routePreset(currentUrl().pathname)?.goal || null;
+      const to = h.startsWith("#r=") || h === "#retirement" ? "retirement" : h.startsWith("#p=") || h === "#college" ? "college" : routePreset(currentUrl().pathname)?.goal || history.state?.goal || null;
       // A bare #retirement / #college typed into this tab restores that goal's plan before the planner reads the address.
       if (!mode && !isStartFromSharePath() && to && h === "#" + to && savedHash.current[to]) writeUrl(location.pathname + location.search + savedHash.current[to]);
       if (to && to !== goal) setGoal(to);

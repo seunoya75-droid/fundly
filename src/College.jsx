@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, writeUrl, currentHash, currentUrl, TopNav, UndoToast, fmt, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
-import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
+import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale, STATE_TAX_DATA_YEAR } from "./dataFreshness.js";
 import { chartPeak, childDefaults, csvCell, csvCommentRow, encodeState, fourYrFuture as fourYr, goalCrossAge, parseHash as parseHashStr, project, realRate, solveMonthly, stateTaxSaving, stripCollegeAnon, stripCollegeTemplate } from "./collegeMath.js";
 import { BIG, STATE_TAX } from "./stateTax.js";
 import { routePreset } from "./seoRoutes.js";
@@ -468,7 +468,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       <div className="screen-view u-College-6" >
 
         <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} aboutHref="/about/#college" />
-        <StaleNote stale={collegeStale() || (!!taxState && stateTaxStale())} what="college costs and state 529 rules" year={`${COLLEGE_DATA_YEAR}–${String(COLLEGE_DATA_YEAR + 1).slice(2)}`} />
+        <StaleNote stale={collegeStale()} what="college costs" year={`${COLLEGE_DATA_YEAR}–${String(COLLEGE_DATA_YEAR + 1).slice(2)}`} />
+        <StaleNote stale={!!taxState && stateTaxStale()} what="state 529 rules" year={STATE_TAX_DATA_YEAR} />
 
         <PageHeader beforeActions={narrow ? quickStart : null} anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
