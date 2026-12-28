@@ -444,7 +444,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     <QuickStart isExample={isExampleNumbers}>
               <Field who="Quick start" label="Child 1’s age" value={children[0].age} onChange={(v) => updateChild(0, { age: v })} min={0} max={17} step={1} suffix="yrs" limits={[0, 17]} />
               <CurrencyInput who="Quick start" label="Saved so far" value={children[0].start} onChange={(v) => updateChild(0, { start: v })} base={25000} step={500} noSlider />
-              <CurrencyInput who="Quick start" label="Monthly contribution" hint={children[0].lock ? "locked to your goal" : undefined} value={children[0].lock && computed[0].need != null ? Math.round(computed[0].effMonthly) : children[0].monthly} onChange={(v) => updateChild(0, { monthly: v })} base={2000} step={25} noSlider disabled={children[0].lock} />
+              <CurrencyInput who="Quick start" label="Monthly contribution" hint={children[0].lock && computed[0].need != null ? "locked to your goal" : undefined} value={children[0].lock && computed[0].need != null ? Math.round(computed[0].effMonthly) : children[0].monthly} onChange={(v) => updateChild(0, { monthly: v })} base={2000} step={25} noSlider disabled={children[0].lock && computed[0].need != null} />
             </QuickStart>
   );
   return (

@@ -176,14 +176,15 @@ export function sanitizeBoot(o, isState = () => false) {
   return {
     c: o.c.map((c, i) => {
       const d = childDefaults(i), k = c && typeof c === "object" ? c : {};
-      const go = k.goalOverride == null ? null : num(k.goalOverride, 0, 1e10, null);
+      // 0 is a real choice (the goal was cleared); negatives and non-numbers fall back to the estimate.
+      const go = typeof k.goalOverride === "number" && k.goalOverride >= 0 ? num(k.goalOverride, 0, 1e10, null) : null;
       return {
         name: typeof k.name === "string" ? k.name.replace(/[\r\n\t\x00-\x1f\x7f]+/g, " ").slice(0, NAME_MAX) : "",
         age: Math.round(num(k.age, 0, 17, d.age)),
         start: Math.round(num(k.start, 0, 1e9, d.start)),
         monthly: Math.round(num(k.monthly, 0, 1e9, d.monthly)),
         lock: !!k.lock,
-        goalOverride: go != null && go > 0 ? Math.round(go) : null,
+        goalOverride: go != null ? Math.round(go) : null,
       };
     }),
     s: typeof o.s === "string" ? o.s : undefined, // the planner checks it against its own COLLEGE table

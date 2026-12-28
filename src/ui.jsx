@@ -63,10 +63,11 @@ export function jumpTo(e) {
   el.focus({ preventScroll: true });
 }
 // The logo is "home", and home is this page: a real reload of "/" would swap the typed plan for the example.
-export function toTop(e) {
+export const HomeContext = React.createContext(null);
+export function toTop(e, goHome) {
   if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  // From a guide page or a share link, home is a different address: go there and take the plan along.
-  if (location.pathname !== "/") { e.currentTarget.setAttribute("href", "/" + location.hash); return; }
+  // From a guide page or a share link, home is a different address: the shell changes it in place, never by reloading.
+  if (location.pathname !== "/") { if (!goHome) return; goHome(); }
   e.preventDefault();
   window.scrollTo({ top: 0, behavior: scrollBehavior() });
 }
@@ -564,9 +565,10 @@ export function Row({ label, value, color, bold }) {
 
 // ── Shell pieces shared by every planner ─────────────────
 export function TopNav({ theme, setTheme, goalPicker, aboutHref = "/about/" }) {
+  const goHome = React.useContext(HomeContext);
   return (
     <header className="no-print topbar u-ui-45" >
-      <a className="tap brand-link u-ui-46" href="/" aria-label="Fundly home" onClick={toTop}>◆ FUNDLY</a>
+      <a className="tap brand-link u-ui-46" href="/" aria-label="Fundly home" onClick={(e) => toTop(e, goHome)}>◆ FUNDLY</a>
       {goalPicker && <span className="nav-sep u-ui-47" aria-hidden="true"  />}
       {goalPicker}
       <nav className="tapnav u-ui-48" >

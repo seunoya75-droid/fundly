@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
-import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav } from "./ui.jsx";
+import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav, HomeContext } from "./ui.jsx";
 import { routePreset } from "./seoRoutes.js";
 import CollegePlanner from "./College.jsx";
 // If the retirement chunk can't load (an old tab after a deploy replaced the hashed files, or offline), show a
@@ -234,38 +234,47 @@ export default function App() {
   };
 
   const picker = <GoalPicker goal={goal} onChange={pick} theme={theme} />;
+  // The logo, from a guide page or share link: same planner, same typed plan, at the home address.
+  const goHome = () => {
+    try { history.replaceState(null, "", "/" + location.search + (savedHash.current[goal] || "")); } catch { /* ignore */ }
+    document.title = DEFAULT_TITLE;
+    setShareBanner(null);
+  };
+
   return (
-    <div className="app-root u-App-6" >
-      <style>{baseCss()}</style>
-      {shareBanner && (
-        <div role="status" className="no-print u-App-7" >
-          <span className="u-App-8">
-            <strong className="u-App-9">
-              {shareBanner === "template" ? "Shared template." : shareBanner === "anon" ? "Anonymized shared plan." : "Shared plan."}
-            </strong>{" "}
-            {shareBanner === "template"
-              ? "Personal names, balances, and salaries were removed. Enter your own numbers to make it yours."
-              : shareBanner === "anon"
-                ? "Names were removed, while the numbers were kept. Edit any figure freely. Everything stays in your browser."
-                : "Edit any number freely. Everything stays in your browser."}
-          </span>
-          <span className="u-App-10">
-            <button type="button" className="tap-ctrl u-App-11" onClick={startOwnPlan}
-              >
-              Start your own plan
-            </button>
-            <button type="button" className="tap u-App-12" onClick={() => setShareBanner(null)}
-              >
-              Dismiss
-            </button>
-          </span>
-        </div>
-      )}
-      {goal === "retirement"
-        ? <ChunkBoundary key="rb" picker={picker}><Suspense fallback={<div className="screen-view u-App-1" data-fallback="" >{picker}<div role="status" className="u-App-13">Loading the retirement planner…</div></div>}>
-            <RetirementPlanner key={`r${rev}`} theme={theme} setTheme={setAndSaveTheme} goalPicker={picker} onPlanHash={rememberRetirement} />
-          </Suspense></ChunkBoundary>
-        : <CollegePlanner key={`c${rev}`} theme={theme} setTheme={setAndSaveTheme} goalPicker={picker} onPlanHash={rememberCollege} />}
-    </div>
+    <HomeContext.Provider value={goHome}>
+      <div className="app-root u-App-6" >
+        <style>{baseCss()}</style>
+        {shareBanner && (
+          <div role="status" className="no-print u-App-7" >
+            <span className="u-App-8">
+              <strong className="u-App-9">
+                {shareBanner === "template" ? "Shared template." : shareBanner === "anon" ? "Anonymized shared plan." : "Shared plan."}
+              </strong>{" "}
+              {shareBanner === "template"
+                ? "Personal names, balances, and salaries were removed. Enter your own numbers to make it yours."
+                : shareBanner === "anon"
+                  ? "Names were removed, while the numbers were kept. Edit any figure freely. Everything stays in your browser."
+                  : "Edit any number freely. Everything stays in your browser."}
+            </span>
+            <span className="u-App-10">
+              <button type="button" className="tap-ctrl u-App-11" onClick={startOwnPlan}
+                >
+                Start your own plan
+              </button>
+              <button type="button" className="tap u-App-12" onClick={() => setShareBanner(null)}
+                >
+                Dismiss
+              </button>
+            </span>
+          </div>
+        )}
+        {goal === "retirement"
+          ? <ChunkBoundary key="rb" picker={picker}><Suspense fallback={<div className="screen-view u-App-1" data-fallback="" >{picker}<div role="status" className="u-App-13">Loading the retirement planner…</div></div>}>
+              <RetirementPlanner key={`r${rev}`} theme={theme} setTheme={setAndSaveTheme} goalPicker={picker} onPlanHash={rememberRetirement} />
+            </Suspense></ChunkBoundary>
+          : <CollegePlanner key={`c${rev}`} theme={theme} setTheme={setAndSaveTheme} goalPicker={picker} onPlanHash={rememberCollege} />}
+      </div>
+    </HomeContext.Provider>
   );
 }

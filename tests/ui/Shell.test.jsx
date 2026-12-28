@@ -218,11 +218,18 @@ describe("Logo", () => {
 });
 
 describe("Logo away from the home page", () => {
-  it("goes home and takes the plan along", async () => {
+  it("moves to the home address in place, keeping the plan and what is only in memory", async () => {
     history.replaceState(null, "", "/529-tax-deduction/texas/");
     render(<App />);
-    const logo = await screen.findByRole("link", { name: "Fundly home" });
-    expect(fireEvent.click(logo)).toBe(true);
-    expect(logo.getAttribute("href")).toBe("/" + location.hash);
+    fireEvent.click(await screen.findByRole("button", { name: "3 children" }));
+    fireEvent.change(screen.getByPlaceholderText(/Child 3.s name/), { target: { value: "Robin" } });
+    fireEvent.click(screen.getByRole("button", { name: "2 children" }));
+    const hash = location.hash;
+    window.scrollTo = vi.fn();
+    expect(fireEvent.click(screen.getByRole("link", { name: "Fundly home" }))).toBe(false);
+    expect(location.pathname).toBe("/");
+    expect(location.hash).toBe(hash);
+    fireEvent.click(screen.getByRole("button", { name: "3 children" }));
+    expect(screen.queryByDisplayValue("Robin")).toBeTruthy();
   });
 });

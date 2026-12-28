@@ -523,3 +523,28 @@ describe("Funded percentages and goalless children", () => {
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
   });
 });
+
+describe("Cleared goals and locks", () => {
+  const clearFirstGoal = () => {
+    fireEvent.click(screen.getAllByRole("button", { name: "edit" })[0]);
+    const box = screen.getByRole("textbox", { name: /Set a custom goal/ });
+    fireEvent.change(box, { target: { value: "" } });
+    fireEvent.blur(box);
+  };
+  it("keeps a cleared goal through a reload", async () => {
+    const first = renderPlanner();
+    clearFirstGoal();
+    await waitFor(() => expect(location.hash).toMatch(/^#p=/));
+    first.unmount();
+    renderPlanner();
+    expect(document.querySelector(".u-college-sections-ResultCard-8 span").textContent).toContain("without a goal not counted");
+  });
+  it("frees the monthly field when a locked child's goal is cleared", () => {
+    renderPlanner();
+    fireEvent.click(screen.getAllByRole("switch")[0]);
+    const monthly = () => screen.getAllByRole("textbox", { name: /Child 1.*Monthly contribution/ })[0];
+    expect(monthly().disabled).toBe(true);
+    clearFirstGoal();
+    expect(monthly().disabled).toBe(false);
+  });
+});

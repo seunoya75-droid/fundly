@@ -5,7 +5,10 @@ export const countShort = (items) => items.filter((k) => k.goal > 0 && k.balance
 export const shortText = (n) => `${n} ${n === 1 ? "child" : "children"} short`;
 
 // One rounding for every funded percentage (screen, PDF, CSV, screen reader): round down, so nothing reads 100% early.
-export const wholePct = (pct) => (pct >= 99.9 ? Math.max(100, Math.floor(pct)) : Math.floor(pct));
+export const wholePct = (pct) => {
+  const p = pct + 1e-9; // 0.57 * 100 is 56.999999999999993
+  return p >= 99.9 ? Math.max(100, Math.floor(p)) : Math.floor(p);
+};
 export const noGoalText = (n) => `${n} ${n === 1 ? "child" : "children"} without a goal not counted`;
 
 // What the goal figure is: the estimate (sticker price, or net of aid) or something the visitor typed, which aid never changes.

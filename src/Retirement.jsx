@@ -365,7 +365,9 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const saveRate = workingNow && saveRow.wages > 0 ? (savedYr / saveRow.wages) * 100 : null;
   const matchRate = workingNow && saveRow.wages > 0 ? (saveRow.employer / saveRow.wages) * 100 : 0;
   const target = eff.spend;
-  const fundedPct = target > 0 ? Math.min(999, (sustain / target) * 100) : 100;
+  // Never "100% of target" beside "Short of the goal", nor 99% beside a plan that lasts.
+  const fundedRaw = target > 0 ? Math.min(999, Math.round((sustain / target) * 100)) : 100;
+  const fundedPct = res.ok ? Math.max(100, fundedRaw) : Math.min(99, fundedRaw);
   const depletedAge = res.depletedT != null ? age0 + res.depletedT : null;
   const succ = mc ? mc.success : null;
   const succPct = succ == null ? null
