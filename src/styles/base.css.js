@@ -88,7 +88,7 @@ export function buildBaseCss(C, F, print) {
         }
         /* The dollars toggle and the "Assuming" line share a row in both planners, stacked when there is no room. */
         .basis-assume{ display: flex; align-items: center; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; margin-bottom: 12px; }
-        .basis-assume > *{ margin-bottom: 0; }
+        .basis-assume > :first-child, .basis-assume > :last-child{ margin-bottom: 0; }
         @media (max-width: 880px){ .basis-assume{ display: block; margin-bottom: 0; } .basis-assume > :first-child{ margin-bottom: 12px; } .basis-assume > :last-child{ margin-bottom: 14px; } }
         .hero-links{ display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
         @keyframes bob { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(4px); } }

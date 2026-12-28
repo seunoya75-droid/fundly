@@ -394,3 +394,16 @@ describe("Chart parity, Reset undo, and investment fees", () => {
     expect(document.body.textContent).toMatch(/Reduces your balance at 18 by about \$[\d,]+/i);
   });
 });
+
+describe("State tax link", () => {
+  it("stays in the hero when the goal is cleared to $0", () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("button", { name: "1 child" }));
+    fireEvent.click(screen.getByRole("button", { name: "edit" }));
+    const goal = screen.getByRole("textbox", { name: /Set a custom goal/ });
+    fireEvent.change(goal, { target: { value: "" } });
+    fireEvent.blur(goal);
+    expect(screen.queryByRole("button", { name: "Set expected aid" })).toBeNull(); // the progress block is gone
+    expect(screen.getByRole("button", { name: "State tax benefit →" })).toBeTruthy();
+  });
+});

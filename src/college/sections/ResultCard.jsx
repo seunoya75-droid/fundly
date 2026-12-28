@@ -57,6 +57,8 @@ export function ResultCard({ onStateTax, aidPct, chartKeys, chartSummary, comput
     if (g > yTop * 0.075) out.push({ x: pt.age, y: p + g / 2, l: "Growth" });
     return out;
   })();
+  // Shown with or without a goal (a cleared goal hides the progress block).
+  const stateTaxLink = <button type="button" className="no-print hide-narrow tap-inline u-college-sections-ResultCard-14" onClick={onStateTax}>State tax benefit →</button>;
   const legendBands = singleView && bandLabels.length < 2;
   const hits = goalCrossings.filter((x) => x.goal <= yTop && x.age <= 17.3);
   return (
@@ -74,6 +76,7 @@ export function ResultCard({ onStateTax, aidPct, chartKeys, chartSummary, comput
                     </>
                   )}
                 </HeroContext>
+                {heroGoalPct == null && stateTaxLink}
                 {heroGoalPct != null && (
                   <div className="u-college-sections-ResultCard-7">
                     <div className="u-college-sections-ResultCard-8">
@@ -81,7 +84,7 @@ export function ResultCard({ onStateTax, aidPct, chartKeys, chartSummary, comput
                         ? <span className="u-college-sections-ResultCard-9">✓ {singleView ? "goal reached" : "all goals reached"}</span>
                         : <>{Math.min(99, Math.floor(heroGoalPct))}% of your {singleView ? "" : "combined "}goal</>} · <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>{aidPct > 0 ? ` (after ~${aidPct}% aid)` : " sticker"}</span>
                       <span className="hero-links">
-                        <button type="button" className="no-print hide-narrow tap-inline u-college-sections-ResultCard-14" onClick={onStateTax}>State tax benefit →</button>
+                        {stateTaxLink}
                         <button className="no-print tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
                           >{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
                       </span>
