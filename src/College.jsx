@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, TopNav, UndoToast, fmt, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
+import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, writeUrl, TopNav, UndoToast, fmt, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
@@ -23,12 +23,16 @@ const isState = (code) => Object.prototype.hasOwnProperty.call(STATE_TAX, code);
 const parseHash = () => (typeof location !== "undefined" ? parseHashStr(location.hash, isState) : null); // a data note as a sentence
 
 // Encoding of the default scenario — when state matches this, keep the URL clean.
-const DEFAULT_ENCODED = encodeState({
-  c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 7, i: 2.5, d: false, a: 0,
-});
+const DEFAULT_STATE = { c: [childDefaults(0), childDefaults(1)], s: "In-state public", r: 7, i: 2.5, d: false, a: 0 };
+const DEFAULT_ENCODED = encodeState(DEFAULT_STATE);
 
 export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
+  // The sample plan of this address: a state guide page starts with its state chosen, and that is still sample numbers.
+  const exampleEncoded = useMemo(() => {
+    const ts = routePreset()?.taxState;
+    return ts ? encodeState({ ...DEFAULT_STATE, ts, tj: true, tr: null }) : DEFAULT_ENCODED;
+  }, []);
   const preset = useMemo(() => (boot ? null : routePreset()), [boot]);
   const narrow = useNarrow();
   const [children, setChildren] = useState(() =>
@@ -103,10 +107,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
   useEffect(() => {
     const enc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
     // Keep the URL clean for the default scenario; only add a hash once customized.
-    try {
-      if (!enc || enc === DEFAULT_ENCODED) history.replaceState(null, "", location.pathname + location.search);
-      else history.replaceState(null, "", `#p=${enc}`);
-    } catch { /* ignore */ }
+    writeUrl(!enc || enc === DEFAULT_ENCODED ? location.pathname + location.search : `#p=${enc}`);
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`); // the shell restores it after a goal switch
   }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -135,13 +136,13 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const base = typeof window !== "undefined" ? window.location.origin + "/" : "https://fundlysavings.com/";
     const isDef = !enc || enc === DEFAULT_ENCODED;
     return {
-      isExampleNumbers: !encNom || encNom === DEFAULT_ENCODED,
+      isExampleNumbers: !encNom || encNom === DEFAULT_ENCODED || encNom === exampleEncoded,
       planUrl: isDef ? `${base}s/plan/#college` : `${base}s/plan/#p=${enc}`,
       anonUrl: !aEnc || aEnc === DEFAULT_ENCODED ? `${base}s/anon/#college` : `${base}s/anon/#p=${aEnc}`,
       templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#college` : `${base}s/template/#p=${tEnc}`,
       qrUrl: isDef ? `${base}s/qr/#college` : `${base}s/qr/#p=${enc}`,
     };
-  }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]);
+  }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate, exampleEncoded]);
   const qr = useQr(qrUrl, menuOpen || qrRequested);
 
   useEffect(() => {
@@ -180,7 +181,11 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
   // Children taken off by the count buttons are remembered (this visit only), so 3 → 2 → 3 keeps what was typed.
   const removedKids = useRef([]);
-  const setCount = (n) => setChildren((prev) => {
+  const setCount = (n) => {
+    if (focus != null && focus >= n) { setFocus(null); setScrub(null); }
+    setKids(n);
+  };
+  const setKids = (n) => setChildren((prev) => {
     if (n === prev.length) return prev;
     if (n < prev.length) {
       prev.forEach((c, i) => { if (i >= n) removedKids.current[i] = c; });

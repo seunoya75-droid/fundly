@@ -72,7 +72,7 @@ export function PersonCard({ p, i, n, needs, nm, pcol, pink, res, setP, setSsOpe
           <button type="button" className="tap-ctrl already-retired-link" aria-label={`${who}: already retired`}
             onClick={() => { setP(i, { retAge: p.age }); setSsOpen((o) => ({ ...o, [ssKey]: true })); }}>Already retired? →</button>
         )}
-        {!retiredNow && <Field who={who} label="Retire at" value={p.retAge} onChange={(v) => setP(i, { retAge: v })} min={Math.max(p.age + 1, 40)} max={Math.max(75, p.age + 1)} step={1} suffix=" yrs" accent={col} limits={[Math.max(p.age + 1, 40), Math.max(80, p.age + 1)]}
+        {!retiredNow && <Field who={who} label="Retire at" value={p.retAge} onChange={(v) => { if (v >= 55 && v < 60 && !(p.retAge >= 55 && p.retAge < 60)) setSsOpen((o) => { const next = { ...o }; delete next[balKey]; return next; }); setP(i, { retAge: v }); }} min={Math.max(p.age + 1, 40)} max={Math.max(75, p.age + 1)} step={1} suffix=" yrs" accent={col} limits={[Math.max(p.age + 1, 40), Math.max(80, p.age + 1)]}
           warn={(v) => (v < 60 && v >= 55 ? "Before age 59½, only the eligible balance in your current employer’s 401(k) or 403(b) is modeled as exempt under the Rule of 55." : v < 55 ? "Under 55, pre-tax withdrawals carry a 10% penalty in this model, so it draws taxable and Roth money first." : null)} />}
         {(!retiredNow || p.ssMode === "est") && (
           <>

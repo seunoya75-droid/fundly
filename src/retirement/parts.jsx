@@ -61,6 +61,7 @@ export function Collapse({ open, children, ...rest }) {
     prevOpen.current = open; wasMounted.current = mounted;
     if (!changed) return;
     const el = ref.current;
+    if (el) el.inert = !open;
     if (!el || typeof el.animate !== "function" || !canAnimate()) { if (!open) setMounted(false); return; }
     const from = justMounted ? 0 : el.getBoundingClientRect().height;
     anim.current?.cancel();

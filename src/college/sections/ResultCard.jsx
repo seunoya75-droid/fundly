@@ -83,7 +83,7 @@ export function ResultCard({ heroBasis, heroShort, heroMissing, goalCount, heroN
                     <div className="u-college-sections-ResultCard-8">
                       <span>{heroGoalMet
                         ? <span className="u-college-sections-ResultCard-9">✓ {singleView ? "goal reached" : heroMissing ? `goal reached for ${goalCount - heroMissing} of ${goalCount} children` : "all goals reached"}</span>
-                        : <>{wholePct(heroGoalPct)}% of your {singleView ? "" : "combined "}goal</>} · <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>{heroBasis === "sticker" ? " sticker" : ` (${heroBasis})`}{!heroGoalMet && heroShort && !singleView ? ` · ${shortText(heroShort)}` : ""}{!singleView && heroNoGoal ? ` · ${noGoalText(heroNoGoal)}` : ""}</span>
+                        : <>{wholePct(heroGoalPct)}% of {singleView ? "your goal" : heroMissing ? `the goal for ${goalCount - heroMissing} of ${goalCount} children` : "your combined goal"}</>} · <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>{heroBasis === "sticker" ? " sticker" : ` (${heroBasis})`}{!heroGoalMet && heroShort && !singleView ? ` · ${shortText(heroShort)}` : ""}{!singleView && heroNoGoal ? ` · ${noGoalText(heroNoGoal)}` : ""}</span>
                       <span className="hero-links">
                         {stateTaxLink}
                         <button className="no-print tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
@@ -116,7 +116,7 @@ export function ResultCard({ heroBasis, heroShort, heroMissing, goalCount, heroN
               {/* Keyboard: the chart is a slider over age — arrows step the scrub, the hero follows. */}
               <div className="chart-wrap" tabIndex={0} role="slider" aria-label="Fund growth by age. Use the arrow keys to step through ages."
                 aria-describedby="college-chart-summary" aria-valuemin={minShownAge} aria-valuemax={18} aria-valuenow={scrub ?? 18}
-                aria-valuetext={`Age ${scrub ?? 18}: ${fmt(heroTotal)}${heroGoalPct != null ? `, ${wholePct(heroGoalPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}`}
+                aria-valuetext={`Age ${scrub ?? 18}: ${fmt(heroTotal)}${heroGoalPct != null ? `, ${wholePct(heroGoalPct)}% of ${singleView ? "the goal" : heroMissing ? `the goal for ${goalCount - heroMissing} of ${goalCount} children` : "the combined goal"}` : ""}`}
                 onKeyDown={chartKeys} onBlur={() => setScrub(null)}><ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={merged} margin={{ top: 14, right: END_LABEL_MARGIN, left: 0, bottom: 6 }}
                   onMouseMove={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}

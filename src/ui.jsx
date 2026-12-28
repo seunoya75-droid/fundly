@@ -63,6 +63,12 @@ export function jumpTo(e) {
   el.focus({ preventScroll: true });
 }
 // The logo is "home", and home is this page: a real reload of "/" would swap the typed plan for the example.
+// Safari refuses very rapid replaceState calls (a long slider drag). Try again shortly, so the address never keeps an older plan.
+let urlRetry = 0;
+export function writeUrl(url) {
+  clearTimeout(urlRetry);
+  try { history.replaceState(null, "", url); } catch { urlRetry = setTimeout(() => writeUrl(url), 1000); }
+}
 export const HomeContext = React.createContext(null);
 export function toTop(e, goHome) {
   if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

@@ -1,6 +1,6 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { ReferenceLine, XAxis, YAxis } from "recharts";
-import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, TopNav, UndoToast, fmt, fmtK, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
+import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, writeUrl, TopNav, UndoToast, fmt, fmtK, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
 import { exportRetirementCSV } from "./retirement/exportCsv.js";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
@@ -35,24 +35,30 @@ function makeWorker() {
   try { return new Worker(new URL("./oddsWorker.js", import.meta.url), { type: "module" }); } catch { return null; }
 }
 
+// The starting plan of an address: a guide page sets up a couple or an early retirement.
+function presetPlan(preset) {
+  const base = planDefaults();
+  if (!preset || preset.goal !== "retirement") return base;
+  const next = { ...base };
+  if (preset.hh === 2) {
+    next.hh = 2;
+    next.jointTaxable = base.people[0].taxable + base.people[1].taxable;
+    next.people = next.people.map((p, idx) => (idx < 2 ? { ...p, taxable: 0 } : p));
+  }
+  if (preset.retAge != null) next.people = next.people.map((p, idx) => (idx === 0 ? { ...p, retAge: preset.retAge, ssYears: Math.min(35, Math.max(10, preset.retAge - 22)) } : p));
+  return next;
+}
+
 export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
   const preset = useMemo(() => (boot ? null : routePreset()), [boot]);
   const narrow = useNarrow();
   const [plan, setPlan] = useState(() => {
     if (boot?.plan) return boot.plan;
-    const base = planDefaults();
-    if (!preset || preset.goal !== "retirement") return base;
-    const next = { ...base };
-    if (preset.hh === 2) {
-      next.hh = 2;
-      next.jointTaxable = base.people[0].taxable + base.people[1].taxable;
-      next.people = next.people.map((p, idx) => (idx < 2 ? { ...p, taxable: 0 } : p));
-    }
-    if (preset.retAge != null) next.people = next.people.map((p, idx) => (idx === 0 ? { ...p, retAge: preset.retAge, ssYears: Math.min(35, Math.max(10, preset.retAge - 22)) } : p));
-    return next;
+    return presetPlan(preset);
   });
   const [real, setReal] = useState(() => (boot ? boot.real : false));
+  const exampleEncoded = useMemo(() => encodePlan(presetPlan(routePreset()), false), []);
   const [view, setView] = useState("balance");
   const [crashTest, setCrashTest] = useState(false); // optional −25% crash in year 1 of retirement (Good vs. bad markets)
   const [scrub, setScrub] = useState(null); // age under the pointer or keyboard slider
@@ -198,10 +204,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   // ── URL sync, print title, install prompt, sticky bar ──────────────────────────
   useEffect(() => {
     const enc = encodePlan(plan, real);
-    try {
-      if (!enc || enc === DEFAULT_ENCODED) history.replaceState(null, "", location.pathname + location.search);
-      else history.replaceState(null, "", `#r=${enc}`);
-    } catch { /* ignore */ }
+    writeUrl(!enc || enc === DEFAULT_ENCODED ? location.pathname + location.search : `#r=${enc}`);
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#r=${enc}`); // the shell restores it after a goal switch
   }, [plan, real]); // eslint-disable-line react-hooks/exhaustive-deps
   const { planUrl, anonUrl, templateUrl, qrUrl, isExampleNumbers } = useMemo(() => {
@@ -213,13 +216,13 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     const isDef = !enc || enc === DEFAULT_ENCODED;
     return {
       isDefaultPlan: isDef,
-      isExampleNumbers: !encDefaultBasis || encDefaultBasis === DEFAULT_ENCODED,
+      isExampleNumbers: !encDefaultBasis || encDefaultBasis === DEFAULT_ENCODED || encDefaultBasis === exampleEncoded,
       planUrl: isDef ? `${base}s/plan/#retirement` : `${base}s/plan/#r=${enc}`,
       anonUrl: !aEnc || aEnc === DEFAULT_ENCODED ? `${base}s/anon/#retirement` : `${base}s/anon/#r=${aEnc}`,
       templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#retirement` : `${base}s/template/#r=${tEnc}`,
       qrUrl: isDef ? `${base}s/qr/#retirement` : `${base}s/qr/#r=${enc}`,
     };
-  }, [plan, real]);
+  }, [plan, real, exampleEncoded]);
   const qr = useQr(qrUrl, menuOpen || qrRequested);
   useEffect(() => {
     let prev = document.title;
