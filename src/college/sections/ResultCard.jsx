@@ -37,7 +37,7 @@ function CTip({ active, payload, label, shown }) {
 
 const shortEndName = (name) => (name.length > 11 ? `${name.slice(0, 10)}…` : name);
 
-export function ResultCard({ heroBasis, heroShort, onStateTax, aidPct, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
+export function ResultCard({ heroBasis, heroShort, heroMissing, shownCount, onStateTax, aidPct, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
   const xMin = minShownAge > 6 ? Math.floor(minShownAge / 3) * 3 : 0;
   const xTicks = (() => {
     const step = 18 - xMin <= 6 ? 2 : 3;
@@ -82,9 +82,8 @@ export function ResultCard({ heroBasis, heroShort, onStateTax, aidPct, chartKeys
                   <div className="u-college-sections-ResultCard-7">
                     <div className="u-college-sections-ResultCard-8">
                       <span>{heroGoalMet
-                        ? <span className="u-college-sections-ResultCard-9">✓ {singleView ? "goal reached" : "all goals reached"}</span>
-                        : heroShort && !singleView ? <>Total covered · {shortText(heroShort)}</>
-                        : <>{Math.min(99, Math.floor(heroGoalPct))}% of your {singleView ? "" : "combined "}goal</>} · <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>{heroBasis === "sticker" ? " sticker" : ` (${heroBasis})`}</span>
+                        ? <span className="u-college-sections-ResultCard-9">✓ {singleView ? "goal reached" : heroMissing ? `goal reached for ${shownCount - heroMissing} of ${shownCount} children` : "all goals reached"}</span>
+                        : <>{heroShort ? Math.max(100, Math.floor(heroGoalPct)) : Math.min(99, Math.floor(heroGoalPct))}% of your {singleView ? "" : "combined "}goal</>} · <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>{heroBasis === "sticker" ? " sticker" : ` (${heroBasis})`}{!heroGoalMet && heroShort && !singleView ? ` · ${shortText(heroShort)}` : ""}</span>
                       <span className="hero-links">
                         {stateTaxLink}
                         <button className="no-print tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
@@ -106,7 +105,7 @@ export function ResultCard({ heroBasis, heroShort, onStateTax, aidPct, chartKeys
                     <summary><span aria-hidden="true">ⓘ</span> How to read this</summary>
                     <div className="chart-how-body">
                       {!singleView && realDollars && <p>The funding percentage matches Future $. Each child’s balance and goal are adjusted for their own years until college, so combined totals in today’s dollars may not divide to that percentage.</p>}
-                      <p>Each child’s goal is the projected 4-year cost (growing ~5%/yr{aidPct > 0 ? `, after ~${aidPct}% expected aid` : ""}) saved by age 18; growth during the college years isn’t counted, which errs on the safe side.</p>
+                      <p>Each child’s goal is the projected 4-year cost (growing ~5%/yr{aidPct > 0 ? `, after ~${aidPct}% expected aid` : ""}) saved by age 18, except goals you typed; growth during the college years isn’t counted, which errs on the safe side.</p>
                       <p>Assumes the same annual return every year and doesn’t model {fee > 0 ? "market ups and downs" : "investment fees (unless set in Assumptions), market ups and downs"}, or financial aid beyond the % you set.</p>
                     </div>
                   </details>

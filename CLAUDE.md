@@ -89,7 +89,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 - **Currency inputs** accept decimals (rounded to whole dollars) via a local `draft` string; don't revert to digit-only parsing.
 - **Funding %** (hero and print) is computed on the nominal basis so it is identical in Future $ and Today's $;
   with 2+ children in Today's $ a one-line note says why the totals don't divide to it.
-- **Goal wording** (`src/college/goalText.js`): "all goals reached" needs every child to reach their own goal; when only the total covers them the hero says "Total covered · N child(ren) short" (PDF, CSV and the live region say so too). A typed goal is labelled "custom goal" (or "includes a custom goal"), never sticker price or after aid.
+- **Goal wording** (`src/college/goalText.js`): "all goals reached" needs every child to reach their own goal; when only the total covers them the hero keeps the percentage (100%+) and adds "N child(ren) short" (PDF, CSV and the live region say so too). While scrubbing, children with no point at that age make it "goal reached for 1 of 2 children". A child with no goal is left out of both sides of every percentage. A typed goal is labelled "custom goal" (or "includes a custom goal"), never sticker price or after aid.
 - **Chart y-scale** covers every point's balance and contributions (`chartPeak`); with a loss in a single-child
   view, contributions are a dashed line over the balance (no stacked growth band) and the hero says "market loss".
 - **College a11y:** segmented buttons use `aria-pressed`; `LockRow` is a `switch`; drawers have `aria-expanded`;

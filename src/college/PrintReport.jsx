@@ -49,7 +49,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
           {goalPct != null && (
             <div className="u-college-PrintReport-11">
               <div className="u-college-PrintReport-12" style={{ color: P_SUB }}>
-                <span>{Math.round(goalPct)}% of the {money(totalGoal)} combined college goal{` (${basis})`}{goalPct >= 100 && kidsShort ? ` · ${shortText(kidsShort)}` : ""}</span>
+                <span>{goalPct >= 99.9 ? Math.max(100, Math.floor(goalPct)) : Math.floor(goalPct)}% of the {money(totalGoal)} combined college goal{` (${basis})`}{goalPct >= 100 && kidsShort ? ` · ${shortText(kidsShort)}` : ""}</span>
               </div>
               <div className="u-college-PrintReport-13">
                 <div className="u-college-PrintReport-14" style={{ width: `${Math.min(100, goalPct)}%`, background: goalPct >= 100 && !kidsShort ? "#1F9C7D" : P_GOLD }} />
@@ -136,7 +136,7 @@ export const PrintReport = React.memo(function PrintReport({ goalPct, computed, 
           )}
           {taxInfo && taxState && taxSavingLife > taxSavingYr && <Row k="Over contribution years" v={`≈ ${money(taxSavingLife)}`} />}
           <Row k="Cost data" v="College Board 2026" />
-          <div className="u-college-PrintReport-25" style={{ color: P_SUB }}>Contributions are monthly, and growth builds to the annual return you entered. Goals are 4-year costs starting at age 18.</div>
+          <div className="u-college-PrintReport-25" style={{ color: P_SUB }}>Contributions are monthly, and growth builds to the annual return you entered. Goals are 4-year costs starting at age 18, except goals you typed.</div>
         </div>
       </div>
 

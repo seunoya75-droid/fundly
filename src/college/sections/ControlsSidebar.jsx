@@ -59,7 +59,7 @@ export function ControlsSidebar({ aidPct, annualToday, basisWord, kids, computed
                 style={{ accentColor: aidPct > 0 ? C.jade : C.gold, "--thumb": aidPct > 0 ? C.jade : C.gold, "--pct": `${(aidPct / 80) * 100}%` }} />
               <div className="u-college-sections-ControlsSidebar-15">
                 {aidPct > 0
-                  ? <>Goals reflect <strong className="u-college-sections-ControlsSidebar-8">~{aidPct}% off sticker price</strong> for grants &amp; scholarships (not loans). Aid varies widely by school and income, so treat this as a rough guide.</>
+                  ? <>Goals reflect <strong className="u-college-sections-ControlsSidebar-8">~{aidPct}% off sticker price</strong> for grants &amp; scholarships (not loans). Aid varies widely by school and income, so treat this as a rough guide. Goals you typed stay as typed.</>
                   : "Slide to subtract expected grants & scholarships from the full sticker price."}
               </div>
             </div>

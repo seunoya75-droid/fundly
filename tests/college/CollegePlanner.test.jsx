@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, within, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, within, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import CollegePlanner from "../../src/College.jsx";
 import { setActiveTheme } from "../../src/ui.jsx";
 import { encodeState, childDefaults } from "../../src/collegeMath.js";
@@ -418,9 +418,41 @@ describe("Combined goal wording", () => {
 
   it("says a child is short when only the total is covered, on screen and in the PDF", () => {
     const text = open([kid({ monthly: 3000 }), kid({ age: 9, monthly: 100 })]);
-    expect(text).toContain("Total covered · 1 child short");
+    expect(text).toMatch(/1\d\d% of your combined goal · \$[\d,]+ sticker · 1 child short/);
     expect(text).not.toContain("all goals reached");
     expect(text).toMatch(/combined college goal \(full sticker price\) · 1 child short/);
+  });
+  const scrubHome = () => fireEvent.keyDown(screen.getByRole("slider", { name: /Fund growth by age/ }), { key: "Home" });
+
+  it("does not say all goals are reached at an age where a child isn't counted", () => {
+    open([kid({ start: 300000 }), kid({ age: 9, monthly: 50 })]);
+    scrubHome();
+    expect(document.body.textContent).toContain("goal reached for 1 of 2 children");
+    expect(document.body.textContent).not.toContain("all goals reached");
+  });
+  it("leaves a child with no goal out of the combined percentage", () => {
+    // The goal line itself: page text runs neighbouring numbers together.
+    const heroLine = () => document.querySelector(".u-college-sections-ResultCard-8 span").textContent;
+    open([kid({ age: 9 })]);
+    const alone = heroLine().match(/^(\d+)%/)[1];
+    cleanup();
+    open([kid({ monthly: 3000 }), kid({ age: 9 })]);
+    fireEvent.click(screen.getAllByRole("button", { name: "edit" })[0]);
+    const goal = screen.getByRole("textbox", { name: /Set a custom goal/ });
+    fireEvent.change(goal, { target: { value: "" } });
+    fireEvent.blur(goal);
+    expect(heroLine()).toMatch(new RegExp(`^${alone}% of your combined goal`));
+    expect(document.querySelector(".u-college-PrintReport-12").textContent).toMatch(new RegExp(`^${alone}% of the`)); // the PDF agrees
+  });
+  it("announces the same percentage while scrubbing", async () => {
+    open([kid({}), kid({ age: 9 })]);
+    fireEvent.click(screen.getByRole("button", { name: "3 children" }));
+    const live = () => document.querySelector("[aria-live=polite]").textContent;
+    await waitFor(() => expect(live()).toMatch(/combined goal/), { timeout: 2000 });
+    const before = live();
+    scrubHome();
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(live()).toBe(before);
   });
   it("says all goals reached only when each child reaches their own", () => {
     expect(open([kid({ monthly: 3000 }), kid({ monthly: 3000 })])).toContain("all goals reached");
