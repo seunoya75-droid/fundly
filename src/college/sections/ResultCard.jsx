@@ -1,5 +1,5 @@
 import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
-import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps } from "../../ui.jsx";
+import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps, END_LABEL_MARGIN } from "../../ui.jsx";
 import { Area, CartesianGrid, ComposedChart, LabelList, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import React from "react";
 
@@ -44,6 +44,19 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
     if (out[out.length - 1] !== 18) out.push(18);
     return out;
   })();
+  // A focused child's two bands name themselves on the chart, as the retirement Savings chart does; the legend only returns when no band is wide enough to hold a name.
+  const bandLabels = (() => {
+    if (!singleView || lossView || !merged.length || !shown[0]) return [];
+    const i = shown[0].i, target = minShownAge + (18 - minShownAge) * 0.62;
+    const rows = merged.filter((d) => d[`p${i}`] != null && d[`int${i}`] != null);
+    if (!rows.length) return [];
+    const pt = rows.reduce((a, d) => (Math.abs(d.age - target) < Math.abs(a.age - target) ? d : a), rows[0]);
+    const p = pt[`p${i}`], g = pt[`int${i}`], out = [];
+    if (p > yTop * 0.075) out.push({ x: pt.age, y: p / 2, l: "Contributed" });
+    if (g > yTop * 0.075) out.push({ x: pt.age, y: p + g / 2, l: "Growth" });
+    return out;
+  })();
+  const legendBands = singleView && bandLabels.length === 0;
   return (
     <div className="panel-card u-college-sections-ResultCard-1" >
               {/* HERO — the projected number is the headline and tracks the scrub (Robinhood-style). */}
@@ -89,14 +102,14 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                   </details>
                 )} />
               <div className="no-print chart-sub">
-                <span>{singleView ? "Projected 529 balance vs. contributions to age 18. Hover or drag to inspect any age." : "Projected 529 balance for each child to age 18. Hover or drag to inspect any age."}</span>
+                <span>{singleView ? "Balance vs. contributions to age 18. Hover or drag to inspect any age." : "Each child’s balance to age 18. Hover or drag to inspect any age."}</span>
               </div>
               {/* Keyboard: the chart is a slider over age — arrows step the scrub, the hero follows. */}
               <div className="chart-wrap" tabIndex={0} role="slider" aria-label="Fund growth by age. Use the arrow keys to step through ages."
                 aria-describedby="college-chart-summary" aria-valuemin={minShownAge} aria-valuemax={18} aria-valuenow={scrub ?? 18}
                 aria-valuetext={`Age ${scrub ?? 18}: ${fmt(heroTotal)}${heroGoalPct != null ? `, ${Math.round(heroGoalPct)}% of ${singleView ? "the" : "the combined"} goal` : ""}`}
                 onKeyDown={chartKeys} onBlur={() => setScrub(null)}><ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={merged} margin={{ top: 14, right: 74, left: 0, bottom: 6 }}
+                <ComposedChart data={merged} margin={{ top: 14, right: END_LABEL_MARGIN, left: 0, bottom: 6 }}
                   onMouseMove={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}
                   onMouseLeave={() => setScrub(null)}
                   onTouchStart={(s) => { if (s && s.activeLabel != null) setScrub(Math.max(minShownAge, Number(s.activeLabel))); }}
@@ -106,14 +119,14 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                     {computed.map((c) => (
                       <React.Fragment key={c.i}>
                         <linearGradient id={`g${c.i}`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={c.color} stopOpacity={multi ? 0.15 : 0.20} />
+                          <stop offset="0%" stopColor={c.color} stopOpacity={0.20} />
                           <stop offset="100%" stopColor={c.color} stopOpacity={0} />
                         </linearGradient>
                         {/* Saturated fill for the focused "growth" band, so it clearly outweighs
                             the muted contributions base below it. */}
                         <linearGradient id={`grow${c.i}`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={c.color} stopOpacity={0.34} />
-                          <stop offset="100%" stopColor={c.color} stopOpacity={0.10} />
+                          <stop offset="0%" stopColor={c.color} stopOpacity={0.28} />
+                          <stop offset="100%" stopColor={c.color} stopOpacity={0.08} />
                         </linearGradient>
                       </React.Fragment>
                     ))}
@@ -135,7 +148,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                         stroke={C.steel} strokeWidth={1.5} strokeOpacity={0.85} fill={C.steel} fillOpacity={0.09}
                         isAnimationActive={false} dot={false} activeDot={false} />,
                       <Area key={`int${shown[0].i}`} type="monotone" dataKey={`int${shown[0].i}`} stackId={`s${shown[0].i}`} name={shown[0].displayName} connectNulls
-                        stroke={shown[0].color} strokeWidth={2.5} fill={`url(#grow${shown[0].i})`} isAnimationActive={false}
+                        stroke={shown[0].color} strokeWidth={2} fill={`url(#grow${shown[0].i})`} isAnimationActive={false}
                         dot={(p) => (p.index === merged.length - 1 && p.value != null)
                           ? <circle key="end" cx={p.cx} cy={p.cy} r={4} fill={shown[0].color} stroke={C.panel} strokeWidth={2} />
                           : null}
@@ -152,7 +165,7 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                     <Area key="lossp" type="monotone" dataKey={`p${shown[0].i}`} connectNulls stroke={C.steel} strokeWidth={1.5}
                       strokeDasharray="5 4" fill="none" isAnimationActive={false} dot={false} activeDot={false} />
                   ) : null, ...shown.map((c) => (
-                    <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2.5} fill={`url(#g${c.i})`} connectNulls isAnimationActive={false}
+                    <Area key={c.i} type="monotone" dataKey={`c${c.i}`} name={c.displayName} stroke={c.color} strokeWidth={2} fill={`url(#g${c.i})`} connectNulls isAnimationActive={false}
                       dot={(p) => (p.index === merged.length - 1 && p.value != null)
                         ? <circle key={`end${c.i}`} cx={p.cx} cy={p.cy} r={4} fill={c.color} stroke={C.panel} strokeWidth={2} />
                         : null}
@@ -193,15 +206,21 @@ export function ResultCard({ aidPct, anyGoalVisible, chartKeys, chartSummary, co
                         }} />
                     ) : null
                   ))}
+                  {bandLabels.map((b) => (
+                    <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
+                      label={{ value: b.l, position: "center", fill: C.ink, fontSize: 12, fontFamily: F.sans, fontWeight: 600 }} />
+                  ))}
                 </ComposedChart>
               </ResponsiveContainer></div>
-              <div className="u-college-sections-ResultCard-24">
-                {singleView && <>
-                  <Legend color={C.steel} label="Contributed" dashed={lossView} />
-                  <Legend color={shown[0]?.color || C.gold} label={lossView ? "Balance" : "Compound growth"} />
-                </>}
-                {anyGoalVisible && <Legend color={C.sub} label="Goal" dashed />}
-              </div>
+              {(legendBands || anyGoalVisible) && (
+                <div className="u-college-sections-ResultCard-24">
+                  {legendBands && <>
+                    <Legend color={C.steel} label="Contributed" dashed={lossView} />
+                    <Legend color={shown[0]?.color || C.gold} label={lossView ? "Balance" : "Compound growth"} />
+                  </>}
+                  {anyGoalVisible && <Legend color={C.sub} label="Goal" dashed />}
+                </div>
+              )}
               <div className="college-breakdown">
                 {scrub == null ? "At 18:" : `At age ${Math.round(scrub)}:`}{" "}
                 Contributed <strong className="u-college-sections-ResultCard-16">{fmt(heroTotal - heroInterest)}</strong> · {heroInterest >= 0 ? "Growth" : rate < 0 ? "Market loss" : "Loss after inflation"} <strong className="u-college-sections-ResultCard-17" style={{ color: heroInterest >= 0 ? C.goldInk : C.roseInk }}>{fmt(Math.abs(heroInterest))}</strong>{heroInterest > 0 ? ` (${heroShare.toFixed(0)}%)` : ""}

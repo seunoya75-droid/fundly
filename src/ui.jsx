@@ -47,6 +47,8 @@ export const fmt = (n) => { const r = Math.round(n); return (r < 0 ? "−$" : "$
 // Axis/compact money: millions get an M with one decimal only when needed ($2.2M, $1M),
 // thousands get a k, below that the bare dollars — so axes never read "$2200k".
 // Faint horizontal gridlines shared by both planners' charts: a hairline at each y tick so the floating labels can be read across.
+// Room kept to the right of a plot for a line's name printed at its end ("Child 1", "Taxable"), shared so both planners' plots match.
+export const END_LABEL_MARGIN = 74;
 export const gridProps = () => ({ stroke: C.ink, strokeOpacity: 0.09, vertical: false });
 export const fmtK = (n) => {
   const a = Math.abs(n);

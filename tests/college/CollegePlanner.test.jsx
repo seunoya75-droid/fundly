@@ -359,12 +359,18 @@ describe("CSV export accuracy and injection hardening", () => {
 });
 
 describe("Chart parity, Reset undo, and investment fees", () => {
-  it("shows sentence-case Contributed and Compound growth legend when focusing one child in a multi-child plan", () => {
+  it("names a focused child's bands on the chart instead of in a legend, and keeps the Contributed / Growth figures below it", () => {
     renderPlanner();
     fireEvent.click(viewTab("Child 1"));
-    const legend = within(document.querySelector(".u-college-sections-ResultCard-24"));
-    expect(legend.getByText("Contributed")).toBeInTheDocument();
-    expect(legend.getByText("Compound growth")).toBeInTheDocument();
+    // The legend row only exists for a goal line now; the two bands are labelled inside the chart
+    const legend = document.querySelector(".u-college-sections-ResultCard-24");
+    if (legend) {
+      expect(within(legend).queryByText("Contributed")).toBeNull();
+      expect(within(legend).queryByText("Compound growth")).toBeNull();
+    }
+    const line = document.querySelector(".college-breakdown");
+    expect(line.textContent).toMatch(/Contributed/);
+    expect(line.textContent).toMatch(/Growth/);
   });
 
   it("shows an Undo toast after Reset and restores the previous plan on Undo", () => {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
-import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps } from "../../ui.jsx";
+import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps, END_LABEL_MARGIN } from "../../ui.jsx";
 import { BAR_PCT, TIERS_TXT } from "../constants.js";
 import { Collapse, MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR } from "../../retireEngine.js";
@@ -103,7 +103,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                 style={view === "odds" && mcStale ? { opacity: 0.5, transition: "opacity .2s" } : undefined}>
                 <ResponsiveContainer width="100%" height="100%">
                   {view === "balance" ? (
-                    <ComposedChart data={chartData} margin={{ top: 14, right: endLabels.length ? 62 : 16, bottom: 6, left: 0 }}
+                    <ComposedChart data={chartData} margin={{ top: 14, right: endLabels.length ? END_LABEL_MARGIN : 16, bottom: 6, left: 0 }}
                       onMouseMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onMouseLeave={() => setScrub(null)}
                       onTouchStart={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)}
                       onTouchMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onTouchEnd={() => setScrub(null)}>
@@ -124,9 +124,9 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                       <CartesianGrid {...gridProps()} />
                       {xAxis}{yAxis}
                       <Tooltip content={<RTip total="Total" couple={n === 2} />} cursor={{ stroke: C.ink, strokeWidth: 1, strokeDasharray: "3 4", strokeOpacity: 0.35 }} />
-                      {hasB.X && <Area type="monotone" dataKey="X" name="Taxable" stackId="a" stroke={bucket.X} strokeWidth={theme === "dark" ? 2 : 1.5} fill="url(#retX)" isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.X, stroke: C.panel, strokeWidth: 2 }} />}
-                      {hasB.R && <Area type="monotone" dataKey="R" name="Roth" stackId="a" stroke={bucket.R} strokeWidth={1.5} fill="url(#retR)" isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.R, stroke: C.panel, strokeWidth: 2 }} />}
-                      {hasB.P && <Area type="monotone" dataKey="P" name="Pre-tax" stackId="a" stroke={bucket.P} strokeWidth={1.5} fill="url(#retP)" isAnimationActive={false} dot={false} activeDot={{ r: 5, fill: bucket.P, stroke: C.panel, strokeWidth: 2 }} />}
+                      {hasB.X && <Area type="monotone" dataKey="X" name="Taxable" stackId="a" stroke={bucket.X} strokeWidth={2} fill="url(#retX)" isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.X, stroke: C.panel, strokeWidth: 2 }} />}
+                      {hasB.R && <Area type="monotone" dataKey="R" name="Roth" stackId="a" stroke={bucket.R} strokeWidth={2} fill="url(#retR)" isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.R, stroke: C.panel, strokeWidth: 2 }} />}
+                      {hasB.P && <Area type="monotone" dataKey="P" name="Pre-tax" stackId="a" stroke={bucket.P} strokeWidth={2} fill="url(#retP)" isAnimationActive={false} dot={false} activeDot={{ r: 5, fill: bucket.P, stroke: C.panel, strokeWidth: 2 }} />}
                       {retLine}
                       {endLabels.map((e) => (
                         <ReferenceDot key={`end${e.l}`} x={e.x} y={e.y} r={0} ifOverflow="visible" isFront
@@ -173,7 +173,7 @@ export function ResultCard({ accBreakdown, age0, atToday, avgTax, bandLabels, bu
                       <Area type="monotone" dataKey="lo" name="_lo" stackId="m" stroke="none" fill={C.palette[3]} fillOpacity={0.22} isAnimationActive={false} dot={false} activeDot={false} />
                       <Area type="monotone" dataKey="hi" name="_hi" stackId="m" stroke="none" fill={C.palette[3]} fillOpacity={0.11} isAnimationActive={false} dot={false} activeDot={false} />
                       <Line type="monotone" dataKey="base" name="_weak" stroke={C.palette[3]} strokeWidth={1.5} strokeDasharray="4 4" strokeOpacity={0.7} dot={false} activeDot={{ r: 4, fill: C.palette[3], stroke: C.panel, strokeWidth: 2 }} isAnimationActive={false} />
-                      <Line type="monotone" dataKey="p50" name="Typical (middle)" stroke={C.palette[3]} strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: C.palette[3], stroke: C.panel, strokeWidth: 2 }} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="p50" name="Typical (middle)" stroke={C.palette[3]} strokeWidth={2} dot={false} activeDot={{ r: 5, fill: C.palette[3], stroke: C.panel, strokeWidth: 2 }} isAnimationActive={false} />
                       {crashTest && crashRes && (
                         <Line type="monotone" dataKey="crash" name={crashLabel} stroke={C.rose} strokeWidth={2.25} strokeDasharray="6 3" dot={false} activeDot={{ r: 5, fill: C.rose, stroke: C.panel, strokeWidth: 2 }} isAnimationActive={false} />
                       )}
