@@ -36,7 +36,7 @@ function CTip({ active, payload, label, shown }) {
 
 const shortEndName = (name) => (name.length > 11 ? `${name.slice(0, 10)}…` : name);
 
-export function ResultCard({ aidPct, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
+export function ResultCard({ onStateTax, aidPct, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
   const xMin = minShownAge > 6 ? Math.floor(minShownAge / 3) * 3 : 0;
   const xTicks = (() => {
     const step = 18 - xMin <= 6 ? 2 : 3;
@@ -80,8 +80,11 @@ export function ResultCard({ aidPct, chartKeys, chartSummary, computed, endLabel
                       <span>{heroGoalMet
                         ? <span className="u-college-sections-ResultCard-9">✓ {singleView ? "goal reached" : "all goals reached"}</span>
                         : <>{Math.min(99, Math.floor(heroGoalPct))}% of your {singleView ? "" : "combined "}goal</>} · <span className="u-college-sections-ResultCard-10">{fmt(heroGoal)}</span>{aidPct > 0 ? ` (after ~${aidPct}% aid)` : " sticker"}</span>
-                      <button className="no-print tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
-                        >{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
+                      <span className="hero-links">
+                        <button type="button" className="no-print hide-narrow tap-inline u-college-sections-ResultCard-14" onClick={onStateTax}>State tax benefit →</button>
+                        <button className="no-print tap-inline u-college-sections-ResultCard-14" onClick={() => { const el = document.getElementById("aid"); if (el) { el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }); const r = el.querySelector("input[type=range]"); if (r) setTimeout(() => r.focus(), 450); } }}
+                          >{aidPct > 0 ? "Edit expected aid" : "Set expected aid"}</button>
+                      </span>
                     </div>
                     <div className="u-college-sections-ResultCard-11">
                       <div className="u-college-sections-ResultCard-12" style={{ width: `${Math.min(100, heroGoalPct)}%`, background: heroGoalMet ? C.jade : C.gold }} />

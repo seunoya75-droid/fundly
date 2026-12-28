@@ -291,9 +291,6 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .u-Retirement-9{text-decoration:none;margin-bottom:14px;padding:9px 14px;border-radius:8px;border:1.5px solid ${C.gold};background:${C.goldTint};align-items:center;justify-content:space-between;gap:12px}
 .u-Retirement-10{color:${C.ink};font-family:${F.sans};font-size:13.5px;font-weight:600}
 .u-Retirement-11{color:${C.goldInk};font-size:18px;font-weight:700;flex-shrink:0}
-.basis-assume{display:flex;align-items:center;justify-content:space-between;gap:6px 24px;flex-wrap:wrap;margin-bottom:12px}
-.basis-assume>.u-Retirement-12,.basis-assume>.u-Retirement-14{margin-bottom:0}
-@media (max-width:880px){.basis-assume{display:block;margin-bottom:0}.basis-assume>.u-Retirement-12{margin-bottom:12px}.basis-assume>.u-Retirement-14{margin-bottom:14px}}
 .u-Retirement-12{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .u-Retirement-13{font-size:12.5px;color:${C.sub};font-family:${F.sans};font-weight:500}
 .u-Retirement-14{display:flex;align-items:center;gap:6px;margin-bottom:14px;flex-wrap:wrap;font-size:12.5px;color:${C.sub};font-family:${F.sans}}

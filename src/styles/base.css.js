@@ -86,6 +86,11 @@ export function buildBaseCss(C, F, print) {
           .sw-track { border: 1px solid CanvasText !important; }
           .sw-knob { border: 2px solid CanvasText !important; }
         }
+        /* The dollars toggle and the "Assuming" line share a row in both planners, stacked when there is no room. */
+        .basis-assume{ display: flex; align-items: center; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; margin-bottom: 12px; }
+        .basis-assume > *{ margin-bottom: 0; }
+        @media (max-width: 880px){ .basis-assume{ display: block; margin-bottom: 0; } .basis-assume > :first-child{ margin-bottom: 12px; } .basis-assume > :last-child{ margin-bottom: 14px; } }
+        .hero-links{ display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
         @keyframes bob { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(4px); } }
         .bob-arrow { animation: bob 1.3s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce){ .bob-arrow { animation: none; } html, .app-root *{ scroll-behavior: auto; } }

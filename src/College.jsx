@@ -451,24 +451,20 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
 
           <main className="u-College-8">
             {!narrow && quickStart}
-            <div className="m-basis u-College-12" >
-              <span className="basis-lead u-College-13" >Show amounts in</span>
-              <BasisToggle real={realDollars} onChange={setRealDollars} />
-              
-            </div>
-            <div className="u-College-14">
-              <span>Assuming</span>
-              <strong className="u-College-15">{rate}% return{fee > 0 ? ` (−${fee}% fees)` : ""}</strong>
-              <span className="hide-narrow">·</span><span className="hide-narrow"><strong className="u-College-15">{inflation}% general inflation</strong></span>
-              <span>·</span><strong className="u-College-15">tuition +{Math.round(COLLEGE_INFL * 100)}%/yr</strong><span className="hide-narrow">·</span>
-              <strong className="hide-narrow u-College-15" >{schoolType} plan</strong>
-              <button onClick={openAssumptions} className="no-print tap-inline u-College-16" >Edit</button>
-              <span className="no-print hide-narrow u-College-17" >·</span>
-              <button onClick={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); }}
-                className="no-print hide-narrow tap-inline u-College-18" >State tax benefit →</button>
+            <div className="basis-assume">
+              <div className="m-basis u-College-12" >
+                <span className="basis-lead u-College-13" >Show amounts in</span>
+                <BasisToggle real={realDollars} onChange={setRealDollars} />
+              </div>
+              <div className="u-College-14">
+                <span>Assuming</span>
+                <strong className="u-College-15">{rate}% return{fee > 0 ? ` (−${fee}% fees)` : ""}</strong>
+                <span>·</span><strong className="u-College-15">{schoolType} plan</strong>
+                <button onClick={openAssumptions} className="no-print tap-inline u-College-16" >Edit</button>
+              </div>
             </div>
 
-            <ResultCard aidPct={aidPct} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} fee={fee} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={netRate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
+            <ResultCard onStateTax={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); }} aidPct={aidPct} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} fee={fee} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={netRate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
             {multi && !realDollars && focus == null && (
               <div className="u-College-19">
                 The combined figure adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong className="u-College-20">Today’s $</strong> to compare them in the same purchasing power.
