@@ -44,7 +44,7 @@ export function ResultCard({ aidPct, chartKeys, chartSummary, computed, endLabel
     if (out[out.length - 1] !== 18) out.push(18);
     return out;
   })();
-  // A focused child's two bands name themselves on the chart, as the retirement Savings chart does; the legend only returns when no band is wide enough to hold a name.
+  // A focused child's two bands name themselves on the chart, as the retirement Savings chart does; the legend returns when either band is too thin to hold its name.
   const bandLabels = (() => {
     if (!singleView || lossView || !merged.length || !shown[0]) return [];
     const i = shown[0].i, target = minShownAge + (18 - minShownAge) * 0.62;
@@ -56,7 +56,7 @@ export function ResultCard({ aidPct, chartKeys, chartSummary, computed, endLabel
     if (g > yTop * 0.075) out.push({ x: pt.age, y: p + g / 2, l: "Growth" });
     return out;
   })();
-  const legendBands = singleView && bandLabels.length === 0;
+  const legendBands = singleView && bandLabels.length < 2;
   return (
     <div className="panel-card u-college-sections-ResultCard-1" >
               {/* HERO — the projected number is the headline and tracks the scrub (Robinhood-style). */}
@@ -181,16 +181,16 @@ export function ResultCard({ aidPct, chartKeys, chartSummary, computed, endLabel
                   {/* Goal targets — a subtle dashed line at each shown child's goal (the one
                       dotted reference). Only drawn when in view, so the curve is never squashed. */}
                   {/* The goal line names itself at its left end, in the child's colour, like retirement's "retire" line.
-                      When two goal lines sit close together, the lower one's name goes under its line so the two never print on top of each other. */}
+                      Close goal lines never share a spot: the highest keeps its name above its line and each lower one steps down under it. */}
                   {shown.map((c) => {
                     if (!(c.goal > 0)) return null;
-                    const below = shown.some((o) => o !== c && o.goal > 0 && Math.abs(o.goal - c.goal) < yTop * 0.09 && (o.goal > c.goal || (o.goal === c.goal && o.i < c.i)));
+                    const rank = shown.filter((o) => o !== c && o.goal > 0 && Math.abs(o.goal - c.goal) < yTop * 0.09 && (o.goal > c.goal || (o.goal === c.goal && o.i < c.i))).length;
                     return (
                       <ReferenceLine key={`goal${c.i}`} y={c.goal} ifOverflow="discard"
                         stroke={c.color} strokeDasharray="5 5" strokeWidth={1.25} strokeOpacity={0.6}
                         label={(props) => {
                           const vb = props.viewBox || {};
-                          return <text x={(vb.x ?? 0) + 6} y={(vb.y ?? 0) + (below ? 15 : -6)} fill={c.textColor} fontSize={12} fontWeight={600} fontFamily={F.sans}>{singleView ? "Goal" : `${shortEndName(c.displayName)} goal`}</text>;
+                          return <text x={(vb.x ?? 0) + 6} y={(vb.y ?? 0) + (rank ? 2 + 13 * rank : -6)} fill={c.textColor} fontSize={12} fontWeight={600} fontFamily={F.sans}>{singleView ? "Goal" : `${shortEndName(c.displayName)} goal`}</text>;
                         }} />
                     );
                   })}

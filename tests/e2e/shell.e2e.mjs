@@ -198,5 +198,22 @@ const open = async (w = 1280, opts = {}) => {
   check("a couple's Setup flows with the page: no inner scroll, and its top stays in view after switching while scrolled", two.pos === "static" && two.content <= two.box + 1 && two.top >= 0, JSON.stringify(two));
   check("  no console errors", page.errors.length === 0, page.errors.join("; "));
 }
+{ // In-page links scroll without adding history, so neither a reload nor Back drops what was typed.
+  for (const [goal, val, link] of [["retirement", "47", /^How it works/], ["college", "11", /^How it works/]]) {
+    const page = await open();
+    await page.goto(BASE + "#" + goal, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(1500);
+    const box = page.getByRole("textbox", { name: /Current age|age \(type a value\)/i }).first();
+    await box.fill(val); await box.press("Enter"); await page.waitForTimeout(400);
+    const before = await page.evaluate(() => ({ len: history.length, hash: location.hash }));
+    await page.getByRole("link", { name: link }).first().click();
+    await page.waitForTimeout(500);
+    const after = await page.evaluate(() => ({ len: history.length, hash: location.hash, focusId: document.activeElement?.id }));
+    check(`${goal}: "How it works" adds no history entry and keeps the plan in the URL`, after.len === before.len && after.hash === before.hash && after.focusId === "how", JSON.stringify({ before, after }));
+    await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForTimeout(1800);
+    check(`${goal}: a reload after the link keeps the typed value`, (await page.getByRole("textbox", { name: /Current age|age \(type a value\)/i }).first().inputValue()) === val);
+    check(`  ${goal}: no console errors`, page.errors.length === 0, page.errors.join("; "));
+  }
+}
 await browser.close();
 if (failed) { console.error(`${failed} shell check(s) failed`); process.exit(1); }

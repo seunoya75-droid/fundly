@@ -47,6 +47,19 @@ export const fmt = (n) => { const r = Math.round(n); return (r < 0 ? "−$" : "$
 // Axis/compact money: millions get an M with one decimal only when needed ($2.2M, $1M),
 // thousands get a k, below that the bare dollars — so axes never read "$2200k".
 // Faint horizontal gridlines shared by both planners' charts: a hairline at each y tick so the floating labels can be read across.
+// In-page links ("Adjust", "All inputs", "How it works") scroll and move focus to their target without adding a history
+// entry. A real #anchor navigation would replace the plan in the URL, so a reload or Back would show the example.
+// Modified clicks (new tab) and a missing target fall through to the browser.
+export function jumpTo(e) {
+  if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const id = (e.currentTarget.getAttribute("href") || "").replace(/^#/, "");
+  const el = id ? document.getElementById(id) : null;
+  if (!el) return;
+  e.preventDefault();
+  el.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+  el.focus({ preventScroll: true });
+}
 // Room kept to the right of a plot for a line's name printed at its end ("Child 1", "Taxable"), shared so both planners' plots match.
 export const END_LABEL_MARGIN = 74;
 export const gridProps = () => ({ stroke: C.ink, strokeOpacity: 0.09, vertical: false });
@@ -547,7 +560,7 @@ export function TopNav({ theme, setTheme, goalPicker, aboutHref = "/about/" }) {
       {goalPicker && <span className="nav-sep u-ui-47" aria-hidden="true"  />}
       {goalPicker}
       <nav className="tapnav u-ui-48" >
-        <a className="tap u-ui-49" href="#how" >How it works</a>
+        <a className="tap u-ui-49" href="#how" onClick={jumpTo}>How it works</a>
         <a className="tap u-ui-49" href={aboutHref} target="_blank" rel="noopener noreferrer" >About</a>
         <button className="theme-btn u-ui-50" onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
           aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}

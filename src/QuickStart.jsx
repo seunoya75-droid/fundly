@@ -1,7 +1,7 @@
 // Phone-only shortcut: the few inputs that matter most, above the result. Closed by default so the
 // headline number stays on the first screen; the full set of inputs stays where it was.
 import { useState } from "react";
-import { C, F } from "./ui.jsx";
+import { C, F, jumpTo } from "./ui.jsx";
 
 export function QuickStart({ isExample, children }) {
   const [open, setOpen] = useState(false);
@@ -19,7 +19,7 @@ export function QuickStart({ isExample, children }) {
         {open && (
           <div style={{ marginTop: 8, padding: "12px 14px", border: `1px solid ${C.panelEdge}`, borderRadius: 8, display: "grid", gap: 10 }}>
             {children}
-            <a href="#controls" className="tap-inline" style={{ color: C.goldInk, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>All inputs ↓</a>
+            <a href="#controls" onClick={jumpTo} className="tap-inline" style={{ color: C.goldInk, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>All inputs ↓</a>
           </div>
         )}
       </div>

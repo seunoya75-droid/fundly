@@ -1,6 +1,6 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { ReferenceLine, XAxis, YAxis } from "recharts";
-import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, TopNav, UndoToast, fmt, fmtK, niceTicks, useQr } from "./ui.jsx";
+import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, TopNav, UndoToast, fmt, fmtK, jumpTo, niceTicks, useQr } from "./ui.jsx";
 import { exportRetirementCSV } from "./retirement/exportCsv.js";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
@@ -766,7 +766,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           <BarStat color={verdictFill} ink={verdict.color} label="Lasts" value={res.ok ? `to ${eff.planTo}` : `to ${depletedAge}`} />
           <span className="hide-narrow"><BarStat color={verdictFill} ink={verdict.color} label="Chance it lasts" value={succLabel} /></span>
           {n === 2 && <a className="tap u-Retirement-5 hide-narrow chart-jump" href="#results" onClick={(e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }}>See chart ↑</a>}
-          <a className="tap u-Retirement-5" href="#controls" >Adjust</a>
+          <a className="tap u-Retirement-5" href="#controls" onClick={jumpTo}>Adjust</a>
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import App from "../../src/App.jsx";
 import RetirementPlanner from "../../src/Retirement.jsx";
@@ -8,6 +8,19 @@ import { openSetup } from "./openSetup.js";
 beforeEach(() => { setActiveTheme("light"); history.replaceState(null, "", "/"); sessionStorage.clear(); localStorage.clear(); });
 
 describe("In-page links", () => {
+  it("clicking an in-page link scrolls to its target without changing the URL or history", async () => {
+    localStorage.setItem("fundly-goal", "retirement");
+    render(<App />);
+    await screen.findByLabelText(/Current age \(type a value\)/);
+    const before = { len: history.length, hash: location.hash };
+    const target = document.getElementById("how");
+    target.scrollIntoView = vi.fn();
+    fireEvent.click(screen.getAllByRole("link", { name: "How it works" })[0]);
+    expect(target.scrollIntoView).toHaveBeenCalled();
+    expect(document.activeElement).toBe(target);
+    expect({ len: history.length, hash: location.hash }).toEqual(before);
+  });
+
   it("an in-page anchor such as #how does not rebuild the planner or lose typed numbers", async () => {
     localStorage.setItem("fundly-goal", "retirement");
     render(<App />);

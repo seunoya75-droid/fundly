@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, TopNav, UndoToast, fmt, niceTicks, useQr } from "./ui.jsx";
+import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, TopNav, UndoToast, fmt, jumpTo, niceTicks, useQr } from "./ui.jsx";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
@@ -435,7 +435,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
           ))}
           <span className="u-College-4" />
           <BarStat color={C.ink} label="Combined at 18" value={fmt(totalWealth)} strong />
-          <a className="tap u-College-5" href="#controls" >Adjust</a>
+          <a className="tap u-College-5" href="#controls" onClick={jumpTo}>Adjust</a>
         </div>
       </div>
 
