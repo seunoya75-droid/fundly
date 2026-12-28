@@ -1,4 +1,4 @@
-# Independent review, rounds 8 to 14 (2026-12-27 and 28)
+# Independent review, rounds 8 to 15 (2026-12-27 and 28)
 
 Reviewer: fresh headless Claude Code session in a clean worktree, read-only, code only, on the Pro subscription. Same family as the builder, and it could read earlier audit notes, so not blind. Browser limits on address changes are from the reviewer's knowledge and were not reproduced.
 
@@ -11,21 +11,30 @@ Reviewer: fresh headless Claude Code session in a clean worktree, read-only, cod
 | 12 | `65ecaa4..073f120` | 4 findings and 3 cosmetic. Fixed in `d8c5b05` |
 | 13 | `073f120..d8c5b05` | 6 findings. Three fixed in `e40db4b` and kept; #3 and #4 reverted after round 14; #5 recorded below |
 | 14 | `d8c5b05..e40db4b` | 7 findings, 3 introduced by the fixes for round 13 #3 and #4. Those two fixes were removed |
-| 15 | the removal | PENDING |
+| 15 | the removal (`26468c4`) | Nothing introduced blocks. Shipped before it returned. New items recorded below |
 
 The "recorded, not fixed" items of rounds 4 to 7 (#2 to #7) are all fixed in this series.
 
 ## Recorded, not fixed
 
-The first six below share one cause: the tab remembers one plan per planner and overwrites it with whatever a planner loads, before any edit. Patching single paths drew new findings in rounds 12 to 14, so fix it as one change.
+Most navigation items below share one cause: the tab remembers one plan per planner and overwrites it with whatever a planner loads, before any edit. The two `#` address items also come from an address with no plan not saying which planner or plan to open. Patching single paths drew new findings in rounds 12 to 14, so fix it as one change.
 
 | Finding | Level | Revisit |
 |---|---|---|
 | Comparing two state guide pages in one tab replaces the typed college plan with the second state's sample (round 14 #7) | Medium | Next navigation change, first |
 | Reloading a plain `/` can open the planner last used in another tab and drop this tab's plan for the first (round 14 #6) | Medium | Same change |
-| Viewing a shared plan replaces the remembered plan (round 14 #4) | Low | Same change |
+| Viewing a shared plan replaces the remembered plan (round 14 #4). If both planners were used, Back and Forward no longer hold the visitor's own plan (round 15 #6) | Medium | Same change |
 | Back to a plain `/` can show sample numbers for a plan opened from a link (round 13 #3) | Low | Same change |
 | Opening `/#how` by address, then reloading, shows sample numbers (round 13 #4, round 14 #1) | Low | Same change |
-| Opening someone else's link in the same tab replaces that planner's remembered plan (round 13 #5). Changing it would make switching planners show something other than what was on screen. Back still has the old plan | Low | If a visitor reports it |
+| Opening someone else's link in the same tab replaces that planner's remembered plan (round 13 #5). Back does not always hold the old one (round 15 #6) | Medium | Same change |
 | Children removed with the count buttons are forgotten on reload or planner switch (round 9 #4) | Low | Next college change |
 | Back after an in-page link can leave the site | Low | Next navigation change |
+| The logo on `/529-tax-deduction/` pages replaces a typed plan with the sample (round 15 #7) | Medium | Same change |
+| A partner's details are forgotten after "Just me" then a reload or planner switch (round 15 #3) | Low | With the removed-children item |
+| A damaged share link shows sample numbers under "Shared plan." (round 15 #4) | Low | Next share-link change |
+| Retirement PDF and CSV print one state tax rate where brackets were used (round 15 #5) | Low | Next export change |
+| A typed 2.7% California rate is read as an old preset after a reload (round 15 #2) | Low | Next data refresh |
+
+## Open check
+
+`/legal/` says analytics strips the plan from the address. The last recorded check is from 2026-12-10, before the analytics setup changed. Re-run it on the live site (`docs/release/ship-checklist.md`).
