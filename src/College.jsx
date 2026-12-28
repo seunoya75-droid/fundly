@@ -459,8 +459,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               <div className="u-College-14">
                 <span>Assuming</span>
                 <strong className="u-College-15">{rate}% return{fee > 0 ? ` (−${fee}% fees)` : ""}</strong>
-                <span>·</span><strong className="u-College-15">{schoolType} plan</strong>
                 <button onClick={openAssumptions} className="no-print tap-inline u-College-16" >Edit</button>
+                <span>·</span><strong className="u-College-15">{schoolType} plan</strong>
               </div>
             </div>
 
