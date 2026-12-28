@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, writeUrl, currentHash, TopNav, UndoToast, fmt, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
+import { BarStat, BasisToggle, C, CurrencyInput, Field, SectionGroup, StaleNote, writeUrl, currentHash, currentUrl, TopNav, UndoToast, fmt, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
 import { COLLEGE_DATA_YEAR, collegeStale, stateTaxStale } from "./dataFreshness.js";
@@ -28,7 +28,7 @@ const DEFAULT_ENCODED = encodeState(DEFAULT_STATE);
 
 export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
-  const preset = useMemo(() => (boot ? null : routePreset()), [boot]);
+  const preset = useMemo(() => (boot ? null : routePreset(currentUrl().pathname)), [boot]);
   const narrow = useNarrow();
   const [children, setChildren] = useState(() =>
     boot?.c?.map((c, i) => ({ ...childDefaults(i), ...c })) ?? [childDefaults(0), childDefaults(1)]);
@@ -103,9 +103,9 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const enc = encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: realDollars, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate });
     // Keep the URL clean for the default scenario; only add a hash once customized.
     // The address is clean only when a reload of it would give this same plan: a guide page loads its own sample.
-    const ts = routePreset()?.taxState;
+    const at = currentUrl(), ts = routePreset(at.pathname)?.taxState;
     const sample = ts ? encodeState({ ...DEFAULT_STATE, ts, tj: true, tr: null }) : DEFAULT_ENCODED;
-    writeUrl(!enc || enc === sample ? location.pathname + location.search : `#p=${enc}`);
+    writeUrl(!enc || enc === sample ? at.pathname + at.search : `#p=${enc}`);
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`); // the shell restores it after a goal switch
   }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -135,7 +135,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const isDef = !enc || enc === DEFAULT_ENCODED;
     return {
       // Choosing a state (a guide page does) leaves the numbers as sample numbers.
-      isExampleNumbers: !encNom || (taxJoint && taxRate == null && encodeState({ ...stateObj, d: false, ts: "" }) === DEFAULT_ENCODED),
+      isExampleNumbers: !encNom || ((!taxState || (taxJoint && taxRate == null)) && encodeState({ ...stateObj, d: false, ts: "" }) === DEFAULT_ENCODED),
       planUrl: isDef ? `${base}s/plan/#college` : `${base}s/plan/#p=${enc}`,
       anonUrl: !aEnc || aEnc === DEFAULT_ENCODED ? `${base}s/anon/#college` : `${base}s/anon/#p=${aEnc}`,
       templateUrl: !tEnc || tEnc === DEFAULT_ENCODED ? `${base}s/template/#college` : `${base}s/template/#p=${tEnc}`,

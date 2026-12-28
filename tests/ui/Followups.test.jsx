@@ -2,9 +2,10 @@ import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import CollegePlanner from "../../src/College.jsx";
 import RetirementPlanner from "../../src/Retirement.jsx";
-import { setActiveTheme, writeUrl, currentHash, dropPendingUrl } from "../../src/ui.jsx";
+import { setActiveTheme, writeUrl, currentHash, currentUrl, dropPendingUrl, restoreUnwritten } from "../../src/ui.jsx";
 import App from "../../src/App.jsx";
 import { openSetup } from "./openSetup.js";
+import { readFileSync } from "node:fs";
 
 beforeEach(() => { dropPendingUrl(); setActiveTheme("light"); history.replaceState(null, "", "/"); sessionStorage.clear(); localStorage.clear(); });
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
@@ -163,5 +164,58 @@ describe("A $0 spending target", () => {
     fireEvent.change(spend, { target: { value: "0" } });
     fireEvent.blur(spend);
     expect(document.body.textContent).not.toMatch(/% of (your )?target/);
+  });
+});
+
+describe("Refused writes and reloads", () => {
+  const refuse = () => vi.spyOn(history, "replaceState").mockImplementation(() => { throw new Error("SecurityError"); });
+
+  it("finishes an interrupted write after a reload of the stale address", () => {
+    const spy = refuse();
+    writeUrl("#p=newest");
+    spy.mockRestore();
+    expect(location.hash).toBe("");
+    restoreUnwritten(); // what the next page load does
+    expect(location.hash).toBe("#p=newest");
+  });
+  it("leaves a different address alone", () => {
+    const spy = refuse();
+    writeUrl("#p=old");
+    spy.mockRestore();
+    history.pushState(null, "", "/#p=pasted");
+    restoreUnwritten();
+    expect(location.hash).toBe("#p=pasted");
+  });
+  it("leaving a guide page during refused writes does not go back to the guide", () => {
+    history.replaceState(null, "", "/529-tax-deduction/ohio/");
+    render(<App />);
+    const spy = refuse();
+    fireEvent.click(screen.getByRole("radio", { name: /retirement/i }));
+    expect(currentUrl().pathname).toBe("/");
+    spy.mockRestore();
+  });
+});
+
+describe("A bare goal address typed into the same tab", () => {
+  it("restores that goal's plan instead of the example", async () => {
+    localStorage.setItem("fundly-goal", "retirement");
+    render(<App />);
+    const age = () => screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
+    fireEvent.change(await age(), { target: { value: "47" } });
+    fireEvent.blur(await age());
+    fireEvent.click(screen.getByRole("radio", { name: /college/i }));
+    history.pushState(null, "", "/#retirement");
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect((await age()).value).toBe("47");
+  });
+});
+
+describe("Privacy page", () => {
+  it("lists every browser storage key the app writes", () => {
+    const src = ["ui.jsx", "App.jsx", "College.jsx", "Retirement.jsx"].map((f) => readFileSync(`src/${f}`, "utf8")).join("\n");
+    const legal = readFileSync("public/legal/index.html", "utf8");
+    const keys = [...new Set(src.match(/"fundly-[a-z-]+"/g))];
+    expect(keys.length).toBeGreaterThanOrEqual(5);
+    keys.forEach((k) => expect(legal).toContain(k.slice(1, -1)));
   });
 });

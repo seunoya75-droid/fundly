@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from "react";
-import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav, HomeContext, writeUrl } from "./ui.jsx";
+import { C, F, LIGHT, DARK, setActiveTheme, baseCss, arrowNav, HomeContext, writeUrl, currentUrl, dropPendingUrl } from "./ui.jsx";
 import { routePreset } from "./seoRoutes.js";
 import CollegePlanner from "./College.jsx";
 // If the retirement chunk can't load (an old tab after a deploy replaced the hashed files, or offline), show a
@@ -20,7 +20,7 @@ class ChunkBoundary extends React.Component {
             ? "The retirement planner couldn’t load. The site may have just been updated, or you’re offline. "
             : "Something went wrong in the retirement planner. Reload to try again, or start a fresh plan. "}
           <button className="tap u-App-3" onClick={() => location.reload()} >Reload</button>
-          {!this.state.chunk && <>{" "}<button className="tap u-App-4" onClick={() => { try { const s = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; s.retirement = ""; sessionStorage.setItem("fundly-hashes", JSON.stringify(s)); } catch { /* ignore */ } location.hash = "#retirement"; location.reload(); }} >Start a fresh plan</button></>}
+          {!this.state.chunk && <>{" "}<button className="tap u-App-4" onClick={() => { try { const s = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; s.retirement = ""; sessionStorage.setItem("fundly-hashes", JSON.stringify(s)); } catch { /* ignore */ } dropPendingUrl(); history.replaceState(null, "", location.pathname + "#retirement"); location.reload(); }} >Start a fresh plan</button></>}
         </div>
       </div>
     );
@@ -32,7 +32,7 @@ const RetirementPlanner = lazy(() => import("./Retirement.jsx"));
 
 const DEFAULT_TITLE = "Fundly: College & Retirement Savings Planner";
 
-function shareLandingMode(pathname = typeof location !== "undefined" ? location.pathname : "/") {
+function shareLandingMode(pathname = typeof location !== "undefined" ? currentUrl().pathname : "/") {
   const clean = String(pathname || "/").replace(/\/+$/, "");
   if (clean === "/s" || clean === "/s/plan") return "plan";
   if (clean === "/s/anon") return "anon";
@@ -41,7 +41,7 @@ function shareLandingMode(pathname = typeof location !== "undefined" ? location.
   return null;
 }
 
-function isStartFromSharePath(pathname = typeof location !== "undefined" ? location.pathname : "/") {
+function isStartFromSharePath(pathname = typeof location !== "undefined" ? currentUrl().pathname : "/") {
   return String(pathname || "/").replace(/\/+$/, "") === "/start/from-share";
 }
 
@@ -52,7 +52,7 @@ function initialGoal() {
     const h = location.hash;
     if (h.startsWith("#r=") || h === "#retirement") return "retirement";
     if (h.startsWith("#p=") || h === "#college") return "college";
-    const preset = routePreset();
+    const preset = routePreset(currentUrl().pathname);
     if (preset?.goal) return preset.goal;
     const g = localStorage.getItem("fundly-goal");
     if (g === "college" || g === "retirement") return g;
@@ -168,9 +168,9 @@ export default function App() {
     if (g === goal) return;
     kbdFocus.current = !!document.activeElement?.closest?.('[role="radiogroup"][aria-label="What are you saving for?"]');
     try { localStorage.setItem("fundly-goal", g); } catch { /* ignore */ }
-    const leavingSeo = !!routePreset();
+    const leavingSeo = !!routePreset(currentUrl().pathname);
     const leavingShare = !!shareLandingMode() || isStartFromSharePath();
-    const basePath = leavingSeo || leavingShare ? "/" : location.pathname;
+    const basePath = leavingSeo || leavingShare ? "/" : currentUrl().pathname;
     writeUrl(basePath + location.search + (savedHash.current[g] || "")); // the planner reads it on mount
     if (leavingSeo || leavingShare) document.title = DEFAULT_TITLE;
     if (leavingShare) setShareBanner(null);
@@ -213,7 +213,9 @@ export default function App() {
       initialShareHash.current = undefined;
       setShareBanner(mode);
       const h = location.hash;
-      const to = h.startsWith("#r=") || h === "#retirement" ? "retirement" : h.startsWith("#p=") || h === "#college" ? "college" : routePreset()?.goal || null;
+      const to = h.startsWith("#r=") || h === "#retirement" ? "retirement" : h.startsWith("#p=") || h === "#college" ? "college" : routePreset(currentUrl().pathname)?.goal || null;
+      // A bare #retirement / #college typed into this tab restores that goal's plan before the planner reads the address.
+      if (!mode && !isStartFromSharePath() && to && h === "#" + to && savedHash.current[to]) writeUrl(location.pathname + location.search + savedHash.current[to]);
       if (to && to !== goal) setGoal(to);
       else setRev((r) => r + 1);
     };
@@ -226,6 +228,7 @@ export default function App() {
     initialShareHash.current = undefined;
     savedHash.current[goal] = "";
     try { sessionStorage.setItem("fundly-hashes", JSON.stringify(savedHash.current)); } catch { /* ignore */ }
+    dropPendingUrl();
     try { history.pushState(null, "", `/start/from-share/${location.search}#${goal}`); } catch { /* ignore */ }
     document.title = DEFAULT_TITLE;
     setShareBanner(null);

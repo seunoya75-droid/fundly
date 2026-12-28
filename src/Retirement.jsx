@@ -1,6 +1,6 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { ReferenceLine, XAxis, YAxis } from "recharts";
-import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, writeUrl, TopNav, UndoToast, fmt, fmtK, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
+import { BarStat, BasisToggle, C, CurrencyInput, F, Field, StaleNote, writeUrl, currentUrl, TopNav, UndoToast, fmt, fmtK, jumpTo, niceTicks, useQr, scrollBehavior } from "./ui.jsx";
 import { exportRetirementCSV } from "./retirement/exportCsv.js";
 import { QuickStart } from "./QuickStart.jsx";
 import { useNarrow } from "./useNarrow.js";
@@ -54,7 +54,7 @@ function presetPlan(preset) {
 
 export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanHash }) {
   const boot = useMemo(parseHash, []);
-  const preset = useMemo(() => (boot ? null : routePreset()), [boot]);
+  const preset = useMemo(() => (boot ? null : routePreset(currentUrl().pathname)), [boot]);
   const narrow = useNarrow();
   const [plan, setPlan] = useState(() => {
     if (boot?.plan) return boot.plan;
@@ -63,7 +63,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const [real, setReal] = useState(() => (boot ? boot.real : false));
   // The guide page this visit started on, if any: its sample still counts as sample numbers after a reload or a goal switch.
   const guideSample = useMemo(() => {
-    const here = routePreset();
+    const here = routePreset(currentUrl().pathname);
     try {
       if (here?.goal === "retirement") sessionStorage.setItem("fundly-ret-sample", here.slug);
       return comparable(presetPlan(here?.goal === "retirement" ? here : routePreset("/" + (sessionStorage.getItem("fundly-ret-sample") || ""))), false);
@@ -215,8 +215,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   useEffect(() => {
     const enc = encodePlan(plan, real);
     // The address is clean only when a reload of it would give this same plan: a guide page loads its own sample.
-    const clean = comparable(plan, real) === comparable(presetPlan(routePreset()), false);
-    writeUrl(!enc || clean ? location.pathname + location.search : `#r=${enc}`);
+    const at = currentUrl(), clean = comparable(plan, real) === comparable(presetPlan(routePreset(at.pathname)), false);
+    writeUrl(!enc || clean ? at.pathname + at.search : `#r=${enc}`);
     onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#r=${enc}`); // the shell restores it after a goal switch
   }, [plan, real]); // eslint-disable-line react-hooks/exhaustive-deps
   const { planUrl, anonUrl, templateUrl, qrUrl, isExampleNumbers } = useMemo(() => {

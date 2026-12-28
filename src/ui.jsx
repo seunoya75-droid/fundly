@@ -64,20 +64,33 @@ export function jumpTo(e) {
 }
 // The logo is "home", and home is this page: a real reload of "/" would swap the typed plan for the example.
 // Browsers limit how fast the address can change: Safari and Firefox throw, Chromium drops the call without a word.
-// writeUrl checks that the write landed and tries again, and until it does currentHash() answers with the intended plan.
+// writeUrl checks that the write landed and tries again. Until it does, currentUrl() and currentHash() answer with the
+// intended address, and it is kept in sessionStorage so a reload of the stale one still gets the newest plan.
+const UNWRITTEN = "fundly-unwritten";
 let urlRetry = 0, pendingUrl = null;
+const keepUnwritten = (v) => { try { if (v) sessionStorage.setItem(UNWRITTEN, JSON.stringify(v)); else sessionStorage.removeItem(UNWRITTEN); } catch { /* ignore */ } };
+export const currentUrl = () => new URL(pendingUrl || location.href);
+export const currentHash = () => (pendingUrl ? new URL(pendingUrl).hash : location.hash);
 export function writeUrl(url) {
   clearTimeout(urlRetry);
   // A path is pinned to this origin first: "//x" (a doubled slash) would otherwise be read as another website.
-  const want = new URL(url.startsWith("/") ? location.origin + url : url, location.href).href;
+  const want = new URL(url.startsWith("/") ? location.origin + url : url, currentUrl()).href;
   try { history.replaceState(null, "", want); } catch { /* checked below */ }
   pendingUrl = location.href === want ? null : want;
+  keepUnwritten(pendingUrl && { from: location.href, to: want });
   if (pendingUrl) urlRetry = setTimeout(() => writeUrl(want), 1000);
 }
-export const currentHash = () => (pendingUrl ? new URL(pendingUrl).hash : location.hash);
 // A real navigation (Back, a pasted link) replaces whatever was still waiting to be written.
-export function dropPendingUrl() { clearTimeout(urlRetry); pendingUrl = null; }
-if (typeof window !== "undefined") { window.addEventListener("popstate", dropPendingUrl); window.addEventListener("hashchange", dropPendingUrl); }
+export function dropPendingUrl() { clearTimeout(urlRetry); pendingUrl = null; keepUnwritten(null); }
+// Runs before the app reads the address: finish a write that a reload interrupted, only for the very address it was stuck on.
+export function restoreUnwritten() {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(UNWRITTEN) || "null");
+    if (v && v.from === location.href && new URL(v.to).origin === location.origin) writeUrl(v.to);
+    else keepUnwritten(null);
+  } catch { /* ignore */ }
+}
+if (typeof window !== "undefined") { restoreUnwritten(); window.addEventListener("popstate", dropPendingUrl); }
 export const HomeContext = React.createContext(null);
 export function toTop(e, goHome) {
   if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

@@ -44,10 +44,12 @@ export default React.memo(function RetirementPrint({ rep }) {
             <div className="u-RetirementPrint-14" style={{ color: P_SUB }}>
               <span>{funded.odds != null ? `Chance money lasts: ${funded.oddsLabel} of ${funded.sims} markets (85%+ = on track) ${funded.pct != null ? ` · steady return ${funded.pct}% of target` : ""}` : `Steady return: ${money(funded.supports)}/yr lifestyle vs. ${money(funded.target)} target${funded.pct != null ? ` (${funded.pct}%)` : ""}`}</span>
             </div>
-            <div className="u-RetirementPrint-15">
-              <div className="u-RetirementPrint-16" style={{ width: `${Math.min(100, funded.odds != null ? funded.odds * 100 : funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "warn" ? "#C45A0A" : "#B53F51" }} />
-              {funded.odds != null && <div className="u-RetirementPrint-17" style={{ left: `${funded.bar * 100}%`, background: P_INK }} />}
-            </div>
+            {(funded.odds != null || funded.pct != null) && (
+              <div className="u-RetirementPrint-15">
+                <div className="u-RetirementPrint-16" style={{ width: `${Math.min(100, funded.odds != null ? funded.odds * 100 : funded.pct)}%`, background: verdict.kind === "ok" ? "#1F9C7D" : verdict.kind === "warn" ? "#C45A0A" : "#B53F51" }} />
+                {funded.odds != null && <div className="u-RetirementPrint-17" style={{ left: `${funded.bar * 100}%`, background: P_INK }} />}
+              </div>
+            )}
           </div>
         </div>
       </div>
