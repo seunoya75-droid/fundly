@@ -52,6 +52,30 @@ describe("A typed plan survives moving between pages", () => {
   });
 });
 
+describe("The plan on screen", () => {
+  it("survives a reload after switching planners, even if it was only opened", async () => {
+    localStorage.setItem("fundly-goal", "college");
+    const own = typedOnOhio();
+    const theirs = open(`/${friend}`, own);
+    fireEvent.click(screen.getByRole("radio", { name: /retirement/i }));
+    await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
+    theirs.unmount(); render(<App />); // reload
+    await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
+    fireEvent.click(screen.getByRole("radio", { name: /college/i }));
+    expect(monthly().value).toBe("111");
+  });
+  it("is not swapped by the logo when the guide address carried it", () => {
+    const a = typedOnOhio();
+    const address = location.pathname + location.hash;
+    const texas = open("/529-tax-deduction/texas/", a);
+    type(monthly(), "888");
+    open(address, texas); // back to the Ohio entry
+    expect(monthly().value).toBe("777");
+    fireEvent.click(screen.getByRole("link", { name: "Fundly home" }));
+    expect(monthly().value).toBe("777");
+  });
+});
+
 describe("What is not the visitor's own stays put", () => {
   it("a shared plan is what the goal switch brings back while it is open", async () => {
     open(`/s/plan/${friend}`, typedOnOhio());

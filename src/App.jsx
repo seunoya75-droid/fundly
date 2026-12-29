@@ -20,7 +20,7 @@ class ChunkBoundary extends React.Component {
             ? "The retirement planner couldn’t load. The site may have just been updated, or you’re offline. "
             : "Something went wrong in the retirement planner. Reload to try again, or start a fresh plan. "}
           <button className="tap u-App-3" onClick={() => location.reload()} >Reload</button>
-          {!this.state.chunk && <>{" "}<button className="tap u-App-4" onClick={() => { try { const s = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; s.retirement = ""; sessionStorage.setItem("fundly-hashes", JSON.stringify(s)); } catch { /* ignore */ } dropPendingUrl(); writeUrl(location.pathname + "#retirement"); location.reload(); }} >Start a fresh plan</button></>}
+          {!this.state.chunk && <>{" "}<button className="tap u-App-4" onClick={() => { try { const s = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}") || {}; s.retirement = ""; if (s.screen) s.screen.retirement = ""; sessionStorage.setItem("fundly-hashes", JSON.stringify(s)); } catch { /* ignore */ } dropPendingUrl(); writeUrl(location.pathname + "#retirement"); location.reload(); }} >Start a fresh plan</button></>}
         </div>
       </div>
     );
@@ -68,8 +68,8 @@ const GOALS = [
     icon: <><path d="M3.5 11.5 15.8 6.4a6.6 6.6 0 0 0-12.3 5.1z" /><path d="M9.6 9 13 18.5" /><path d="M2.5 20.5c3.2-1.4 6.3-1.4 9.5 0s6.3 1.4 9.5 0" /><circle cx="19.8" cy="9.6" r="1.7" /></> },
 ];
 
-// Two remembered plans per planner. The one on screen (memory only) is what a goal switch or the logo carries. The one the
-// visitor last edited ("fundly-hashes", this tab) is what an address with no plan opens. Loading a guide page, a shared
+// Two remembered plans per planner, both in "fundly-hashes" for this tab. The one on screen (under "screen") is what a goal
+// switch or the logo carries, reload or not. The one the visitor last edited is what an address with no plan opens. Loading a guide page, a shared
 // link or a sample never replaces an edited plan.
 const planNumbers = (h) => { if (!h) return ""; const o = decodeB64(h.slice(3)); if (!o || typeof o !== "object") return h; delete o.d; return JSON.stringify(o); }; // the dollar view is not an edit
 const noPlanIn = (hash) => !hash.startsWith("#p=") && !hash.startsWith("#r=");
@@ -140,20 +140,21 @@ export default function App() {
   // restores what was typed (for this tab's session).
   // Each planner reports its own plan hash whenever the plan changes, so the shell never has to read it back from
   // the URL (which nav anchors like #about or #controls overwrite). Kept for this tab's session.
-  const [initialHashes] = useState(() => { try { const o = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}"); const out = {};
-    if (o && typeof o === "object" && !Array.isArray(o)) for (const g of ["college", "retirement"]) if (typeof o[g] === "string" && /^(#[pr]=[A-Za-z0-9+/=%_-]*)?$/.test(o[g])) out[g] = o[g];
+  const [initialPlans] = useState(() => { try { const o = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}"); const out = {}, screen = {};
+    const take = (from, to) => { if (from && typeof from === "object" && !Array.isArray(from)) for (const g of ["college", "retirement"]) if (typeof from[g] === "string" && /^(#[pr]=[A-Za-z0-9+/=%_-]*)?$/.test(from[g])) to[g] = from[g]; };
+    take(o, out); take(o?.screen, screen);
     // A full load of an address with no plan (the home page, a bare #college, an in-page anchor) opens the plan the visitor
     // last edited. Not on a guide page, which shows its own sample, or a share landing, which must not show the recipient's plan.
     const h = currentHash(), at = currentUrl().pathname;
     if (noPlanIn(h) && !shareLandingMode() && !isStartFromSharePath() && !routePreset(at)) { const g = initialGoal(); if (out[g]) writeUrl(at + location.search + out[g]); }
-    return out; } catch { return {}; } });
-  const savedHash = React.useRef({ ...initialHashes }); // on screen
-  const editedHash = React.useRef({ ...initialHashes }); // last edited
+    return { edited: out, screen: { ...out, ...screen } }; } catch { return { edited: {}, screen: {} }; } });
+  const savedHash = React.useRef({ ...initialPlans.screen }); // on screen
+  const editedHash = React.useRef({ ...initialPlans.edited }); // last edited
   const [rev, setRev] = useState(0);
   // What the mounted planner first reported; anything different after that is the visitor's doing.
   const mounted = React.useRef({});
-  if (mounted.current.id !== `${goal}${rev}`) mounted.current = { id: `${goal}${rev}`, first: undefined, edited: false };
-  const keepEdited = () => { try { sessionStorage.setItem("fundly-hashes", JSON.stringify(editedHash.current)); } catch { /* ignore */ } };
+  if (mounted.current.id !== `${goal}${rev}`) mounted.current = { id: `${goal}${rev}`, first: undefined, edited: false, hadPlan: !noPlanIn(currentHash()) };
+  const keepPlans = () => { try { sessionStorage.setItem("fundly-hashes", JSON.stringify({ ...editedHash.current, screen: savedHash.current })); } catch { /* ignore */ } };
   // The plan to open for a planner: what it last showed, unless that was only the default sample.
   const planFor = (g) => savedHash.current[g] || editedHash.current[g] || "";
   const initialShareHash = React.useRef(undefined);
@@ -176,7 +177,8 @@ export default function App() {
     }
     savedHash.current[g] = h;
     // An unedited plan is kept only when there is none to lose (the visitor's own bookmark, not a guide or share sample).
-    if (m.edited || (!editedHash.current[g] && !borrowed)) { editedHash.current[g] = h; keepEdited(); }
+    if (m.edited || (!editedHash.current[g] && !borrowed)) editedHash.current[g] = h;
+    keepPlans();
   };
   const rememberCollege = React.useMemo(() => remember("college"), []); // eslint-disable-line react-hooks/exhaustive-deps
   const rememberRetirement = React.useMemo(() => remember("retirement"), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -260,7 +262,8 @@ export default function App() {
   const goHome = () => {
     // Someone else's sample on screen (guide or share page, not edited): home shows the visitor's own plan instead.
     const own = editedHash.current[goal];
-    if (!mounted.current.edited && own && own !== savedHash.current[goal]) { writeUrl("/" + location.search + own); setRev((r) => r + 1); }
+    const borrowed = shareLandingMode() || isStartFromSharePath() || !mounted.current.hadPlan;
+    if (borrowed && !mounted.current.edited && own && planNumbers(own) !== planNumbers(savedHash.current[goal])) { writeUrl("/" + location.search + own); setRev((r) => r + 1); }
     else writeUrl("/" + location.search + planFor(goal));
     document.title = DEFAULT_TITLE;
     setShareBanner(null);

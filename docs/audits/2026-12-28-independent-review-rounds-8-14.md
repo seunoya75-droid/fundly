@@ -38,3 +38,18 @@ Most navigation items below share one cause: the tab remembers one plan per plan
 ## Analytics check
 
 2026-12-28: passed on the live site. The claim on `/legal/` that the plan is not sent to analytics holds (result in `docs/release/ship-checklist.md`).
+
+## Round 16 (`26468c4..15e7192`, shipped before the review returned)
+
+Two introduced plan losses (#5 logo on a guide address, #9 on-screen plan lost on reload) and the privacy wording (#2) were fixed afterwards. That fix has not been reviewed. Navigation items above marked "Same change" are addressed by `15e7192` unless listed here.
+
+| Recorded, not fixed | Level | Revisit |
+|---|---|---|
+| #1 A lock the app releases by itself counts as an edit | Low | Next retirement change |
+| #3 Back can stay on a pasted link's plan when nothing was remembered before | Low | Next navigation change |
+| #4 A page restored from browser memory can write older stored plans (not reproduced) | Low | Next navigation change |
+| #6 Reset on a guide or shared plan can clear the visitor's stored plan | Low | Next navigation change |
+| #7 After a guide or shared page, no control leads back to the typed plan | Low | If a visitor reports it |
+| #8 Toggling Today's $ on a default sample counts as an edit | Low | Next navigation change |
+| #10 Typing on a second state guide replaces the first guide's plan | Medium | With carrying numbers between state guides |
+

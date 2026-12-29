@@ -215,7 +215,7 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 - **Address writes** go through `writeUrl` (`ui.jsx`): it checks the write landed (browsers throttle `replaceState`) and retries, and planners boot from `currentHash()` / `currentUrl()`, so a switch never reads a stale address, and an interrupted write is finished after a reload (`fundly-unwritten`; every storage key is listed on `/legal/`). The address is clean only when reloading it would give the same plan (a guide page loads its own sample).
 - **Goal switching and remembered plans:** each planner reports its plan hash through `onPlanHash`; never read it back from
   `location.hash` at switch time (nav anchors overwrite it). The shell keeps two per planner: the one **on screen** (memory;
-  goal switch and logo carry it) and the one **last edited** (`sessionStorage["fundly-hashes"]`; an address with no plan
+  goal switch and logo carry it, including after a reload) and the one **last edited** (both in `sessionStorage["fundly-hashes"]`; an address with no plan
   opens it: home page, bare `#college`, in-page anchor, Back to `/`). A load report from a guide page, shared link or
   sample never replaces an edited plan (the first report after a mount is the baseline; the dollar view is not an edit).
   Guide pages still show their own sample. `ChunkBoundary` shows a Reload message if the lazy retirement chunk fails to load.
