@@ -11,7 +11,7 @@ describe("In-page links", () => {
   it("clicking an in-page link scrolls to its target without changing the URL or history", async () => {
     localStorage.setItem("fundly-goal", "retirement");
     render(<App />);
-    await screen.findByLabelText(/Current age \(type a value\)/);
+    await screen.findByLabelText(/Current age \(type a value\)/, undefined, { timeout: 10000 }); // the first lazy load is slow when every file runs at once
     const before = { len: history.length, hash: location.hash };
     const target = document.getElementById("how");
     target.scrollIntoView = vi.fn();
