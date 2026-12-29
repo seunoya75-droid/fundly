@@ -106,7 +106,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const at = currentUrl(), ts = routePreset(at.pathname)?.taxState;
     const sample = ts ? encodeState({ ...DEFAULT_STATE, ts, tj: true, tr: null }) : DEFAULT_ENCODED;
     writeUrl(!enc || enc === sample ? at.pathname + at.search : `#p=${enc}`);
-    onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`); // the shell restores it after a goal switch
+    onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`, isExampleNumbers); // the shell saves it and restores it
   }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Name the saved PDF sensibly ("Save as PDF" uses the page title), then restore it.

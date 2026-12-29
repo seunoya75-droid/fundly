@@ -53,3 +53,13 @@ Two introduced plan losses (#5 logo on a guide address, #9 on-screen plan lost o
 | #8 Toggling Today's $ on a default sample counts as an edit | Low | Next navigation change |
 | #10 Typing on a second state guide replaces the first guide's plan | Medium | With carrying numbers between state guides |
 
+## Round 17 (15e7192..8fc3f4a)
+
+Verdict: the round 16 fix should not have shipped. Findings 1, 2, 3, 4 (round 16's #8, wrongly rated Low) and 5 were
+reproduced in a real browser: a typed plan replaced by a guide's sample or an older plan.
+
+Fixed together by dropping the second remembered copy: one saved plan per planner, written only when the visitor
+changes it. This also covers the recorded items #1 (lock release counted as an edit), #6 (Reset on a guide clearing the
+saved plan), #7 (no way back to the typed plan) and #8. #10 (typing on a second state guide replaces the first
+guide's numbers) stays: that is a real edit. Known trade-off: after Back to an older plan, the logo opens the newest
+saved one. This change had not been independently reviewed when it shipped.

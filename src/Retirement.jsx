@@ -217,7 +217,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     // The address is clean only when a reload of it would give this same plan: a guide page loads its own sample.
     const at = currentUrl(), clean = comparable(plan, real) === comparable(presetPlan(routePreset(at.pathname)), false);
     writeUrl(!enc || clean ? at.pathname + at.search : `#r=${enc}`);
-    onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#r=${enc}`); // the shell restores it after a goal switch
+    onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#r=${enc}`, isExampleNumbers); // the shell saves it and restores it
   }, [plan, real]); // eslint-disable-line react-hooks/exhaustive-deps
   const { planUrl, anonUrl, templateUrl, qrUrl, isExampleNumbers } = useMemo(() => {
     const enc = encodePlan(plan, real);

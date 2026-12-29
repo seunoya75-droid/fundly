@@ -52,37 +52,85 @@ describe("A typed plan survives moving between pages", () => {
   });
 });
 
-describe("The plan on screen", () => {
-  it("survives a reload after switching planners, even if it was only opened", async () => {
-    localStorage.setItem("fundly-goal", "college");
+describe("Only the visitor's own changes are saved", () => {
+  const switchTo = async (name) => {
+    fireEvent.click(screen.getByRole("radio", { name }));
+    if (name.test("retirement")) await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
+  };
+  const logo = () => fireEvent.click(screen.getByRole("link", { name: "Fundly home" }));
+  const dollars = () => fireEvent.click(screen.getAllByRole("button", { name: /Today.s \$/ })[0]);
+
+  it("a second guide, then a goal switch there and back", async () => {
+    const texas = open("/529-tax-deduction/texas/", typedOnOhio());
+    await switchTo(/retirement/i);
+    await switchTo(/college/i);
+    expect(monthly().value).toBe("777");
+    texas.unmount();
+  });
+  it("the dollar view on a guide, a reload, then the logo", () => {
+    const texas = open("/529-tax-deduction/texas/", typedOnOhio());
+    dollars();
+    texas.unmount(); render(<App />);
+    logo();
+    expect(monthly().value).toBe("777");
+  });
+  it("Reset on a guide does not clear the saved plan", () => {
+    const texas = open("/529-tax-deduction/texas/", typedOnOhio());
+    fireEvent.click(screen.getByRole("button", { name: /Reset$/ }));
+    logo();
+    expect(monthly().value).toBe("777");
+    open("/", texas);
+    expect(monthly().value).toBe("777");
+  });
+  it("Reset on the saved plan itself forgets it", () => {
     const own = typedOnOhio();
-    const theirs = open(`/${friend}`, own);
-    fireEvent.click(screen.getByRole("radio", { name: /retirement/i }));
+    const home = open("/", own);
+    fireEvent.click(screen.getByRole("button", { name: /Reset$/ }));
+    open("/", home);
+    expect(monthly().value).not.toBe("777");
+  });
+  it("a page that holds an older plan reads the newer saved one", async () => {
+    render(<App />);
+    type(monthly(), "500");
+    await switchTo(/retirement/i);
+    const newer = `#p=${encodeB64({ c: [{ name: "", age: 5, start: 1000, monthly: 999 }], r: 7, i: 2.5, d: false, a: 0 })}`;
+    sessionStorage.setItem("fundly-hashes", JSON.stringify({ college: newer }));
+    await switchTo(/college/i);
+    expect(monthly().value).toBe("999");
+  });
+  it("after a reload, a goal switch brings back the saved plan", async () => {
+    const theirs = open(`/${friend}`, typedOnOhio());
+    await switchTo(/retirement/i);
+    theirs.unmount(); render(<App />);
     await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
-    theirs.unmount(); render(<App />); // reload
-    await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
-    fireEvent.click(screen.getByRole("radio", { name: /college/i }));
+    await switchTo(/college/i);
+    expect(monthly().value).toBe("777");
+  });
+  it("with nothing saved, a switch there and back keeps what was shown", async () => {
+    open(`/s/plan/${friend}`);
+    await switchTo(/retirement/i);
+    await switchTo(/college/i);
     expect(monthly().value).toBe("111");
   });
-  it("is not swapped by the logo when the guide address carried it", () => {
+  it("the logo after Back opens the newest saved plan", () => {
     const a = typedOnOhio();
     const address = location.pathname + location.hash;
     const texas = open("/529-tax-deduction/texas/", a);
     type(monthly(), "888");
     open(address, texas); // back to the Ohio entry
     expect(monthly().value).toBe("777");
-    fireEvent.click(screen.getByRole("link", { name: "Fundly home" }));
-    expect(monthly().value).toBe("777");
+    logo();
+    expect(monthly().value).toBe("888");
   });
 });
 
 describe("What is not the visitor's own stays put", () => {
-  it("a shared plan is what the goal switch brings back while it is open", async () => {
+  it("only looking at a shared plan never replaces the saved one", async () => {
     open(`/s/plan/${friend}`, typedOnOhio());
     fireEvent.click(screen.getByRole("radio", { name: /retirement/i }));
     await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
     fireEvent.click(screen.getByRole("radio", { name: /college/i }));
-    expect(monthly().value).toBe("111");
+    expect(monthly().value).toBe("777");
   });
   it("editing a shared plan makes it the visitor's own", () => {
     const theirs = open(`/s/plan/${friend}`, typedOnOhio());
