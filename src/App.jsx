@@ -77,7 +77,8 @@ const GOALS = [
 //  1. The saved plan is on screen: follow it (edits, Reset, Undo, the dollar view).
 //  2. Another plan is on screen: it becomes the saved one when the visitor changes its numbers. Sample numbers (a guide
 //     page, Reset) never replace a saved plan, and going back to what the page opened with (Undo) is not a change.
-//  3. Nothing saved: a plan opened by navigating to the visitor's own address (a bookmark) is kept.
+//  3. Nothing saved: a plan the page opened with at the visitor's own address is kept (a bookmark, a restored tab), but
+//     not on a reload or Back in a tab that had already been here.
 // Each planner sends a `key`: its numbers in one fixed form, without the dollar view. Compare keys, never addresses.
 const noPlanIn = (hash) => !hash.startsWith("#p=") && !hash.startsWith("#r=");
 
@@ -154,7 +155,7 @@ export default function App() {
       const o = JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}"), out = {};
       for (const g of ["college", "retirement"]) {
         const h = o?.[g], k = o?.keys?.[g];
-        if (typeof h === "string" && /^(#[pr]=[A-Za-z0-9+/=%_-]*)?$/.test(h)) out[g] = { h, key: typeof k === "string" ? k : h };
+        if (typeof h === "string" && /^(#[pr]=[A-Za-z0-9+/=%_-]*)?$/.test(h)) out[g] = typeof k === "string" ? { h, key: k } : { h, key: h, old: true }; // old: saved before keys
       }
       return out;
     } catch { return { ...fallback.current }; }
@@ -163,7 +164,7 @@ export default function App() {
     const all = { ...readPlans(), [g]: plan };
     fallback.current = all;
     const o = { keys: {} };
-    for (const [id, p] of Object.entries(all)) { o[id] = p.h; o.keys[id] = p.key; }
+    for (const [id, p] of Object.entries(all)) { o[id] = p.h; if (!p.old) o.keys[id] = p.key; }
     try { sessionStorage.setItem("fundly-hashes", JSON.stringify(o)); } catch { /* ignore */ }
   };
   // A full load of an address with no plan (the home page, a bare #college, an in-page anchor) opens the saved plan.
@@ -174,19 +175,22 @@ export default function App() {
     writeUrl(at + location.search + own.h);
     return true;
   };
+  // Nothing stored yet means a new tab, or one the browser closed and brought back: the plan in its address is the
+  // only copy, so it is kept however the page was reached. Marked at once, so a later reload doesn't count.
+  const [newTab] = useState(() => { try { if (sessionStorage.getItem("fundly-hashes") !== null) return false; sessionStorage.setItem("fundly-hashes", "{}"); return true; } catch { return false; } });
   useState(() => openSaved(initialGoal()));
   const seen = React.useRef({}); // what each planner last showed, this page only
   const [rev, setRev] = useState(0);
   // The mounted planner: the key it opened with, its last key, and whether the visitor has touched anything since.
   const mounted = React.useRef({});
-  if (mounted.current.id !== `${goal}${rev}`) mounted.current = { id: `${goal}${rev}`, onLoad: mounted.current.id === undefined, base: undefined, last: undefined, sample: true, touched: false };
+  if (mounted.current.id !== `${goal}${rev}`) mounted.current = { id: `${goal}${rev}`, onLoad: mounted.current.id === undefined, at: currentHash(), base: undefined, last: undefined, sample: true, touched: false };
   const touch = () => { mounted.current.touched = true; };
   // The plan to open for a planner: the saved one. With none saved, whatever it last showed.
   const planFor = (g) => (readPlans()[g] || seen.current[g])?.h || "";
   // Before the saved plan takes the place of another typed or shared one, keep that one a Back away.
   const keepBackEntry = () => {
     const own = readPlans()[goal], shown = seen.current[goal];
-    if (own && shown && shown.key !== own.key && !mounted.current.sample) { try { history.pushState(null, "", currentUrl().href); } catch { /* ignore */ } }
+    if (shown && shown.key !== own?.key && !mounted.current.sample) { try { history.pushState(null, "", currentUrl().href); } catch { /* ignore */ } }
   };
   const initialShareKey = React.useRef(undefined);
   const remember = (g) => (h, { key, sample, auto }) => {
@@ -210,9 +214,13 @@ export default function App() {
     m.last = key;
     m.sample = sample;
     // `mine`: what this planner shows is the saved plan itself, not merely the same numbers reached on another plan.
-    if (last === undefined) { m.base = key; m.mine = own?.key === key; }
+    if (last === undefined) {
+      m.base = key;
+      m.mine = !!own && (own.old ? m.at === own.h : own.key === key);
+      if (m.mine && own.old) savePlan(g, { h, key });
+    }
     let keep = false;
-    if (last === undefined) keep = !own && !shared && !sample && m.onLoad && navigatedHere(); // rule 3
+    if (last === undefined) keep = !own && !shared && !sample && m.onLoad && (newTab || navigatedHere()); // rule 3
     else if (m.mine && last === own?.key) keep = true; // rule 1
     else if (auto) m.base = key; // the planner changed it by itself (an unreachable lock released)
     else keep = m.touched && key !== last && key !== m.base && (own ? !sample : !sample || !borrowed); // rule 2

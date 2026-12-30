@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { planDefaults } from "../../src/retireEngine.js";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import App from "../../src/App.jsx";
 import { setActiveTheme, dropPendingUrl, encodeB64 } from "../../src/ui.jsx";
 
@@ -223,4 +223,44 @@ describe("The saved plan changes only when the visitor changes it", () => {
     await waitFor(() => expect(atob(location.hash.slice(3))).toContain('"lock":false'), { timeout: 60000 }); // the odds settle and release it
     expect(saved("retirement")).toBe(before);
   }, 90000);
+});
+
+describe("Tabs that come back", () => {
+  const saved = () => JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}");
+  const press = (name) => fireEvent.click(screen.getAllByRole("button", { name })[0]);
+  const restored = () => vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type: "back_forward" }]);
+  afterEach(() => vi.restoreAllMocks());
+
+  it("a tab the browser closed and brought back keeps its plan", async () => {
+    restored();
+    const page = open(`/${friend}`);
+    fireEvent.click(screen.getByRole("radio", { name: /retirement/i }));
+    await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
+    page.unmount(); render(<App />);
+    await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
+    fireEvent.click(screen.getByRole("radio", { name: /college/i }));
+    expect(monthly().value).toBe("111");
+  });
+  it("Back in a tab that had already been here adopts nothing", () => {
+    open("/").unmount();
+    restored();
+    open(`/${friend}`);
+    expect(saved().college).toBeUndefined();
+  });
+  it("Reset holds on a plan saved by the previous version", () => {
+    sessionStorage.setItem("fundly-hashes", JSON.stringify({ college: friend }));
+    const own = open("/");
+    expect(monthly().value).toBe("111");
+    press(/Reset$/);
+    open("/", own);
+    expect(monthly().value).not.toBe("111");
+  });
+  it("a plan opened by address inside a tab stays one Back away", async () => {
+    render(<App />);
+    history.pushState(null, "", `/${friend}`);
+    fireEvent(window, new PopStateEvent("popstate"));
+    const before = history.length;
+    fireEvent.click(screen.getByRole("radio", { name: /retirement/i }));
+    expect(history.length).toBe(before + 1);
+  });
 });

@@ -71,3 +71,13 @@ bookmarked guide address (4), the dollar view on a shared plan (5), a Back entry
 another (6), Reset then Undo (7), plans nobody typed being saved (8), retirement Reset after a reload (9). Added a
 random-journey test of the rule; it found one more case the review missed (Reset then Undo on a shared plan after
 resetting your own), fixed too.
+
+## Round 19 (6ca64e0..5dc59ee)
+
+Fixed before release: a tab the browser closed and brought back did not keep its plan (5); Reset did not hold on a
+plan saved by the previous version in a tab left open (4).
+
+Recorded, not fixed (older than this change, each needs an uncommon sequence):
+- switching calculators before the retirement planner has loaded can drop a plan that was never saved (1);
+- a lock the planner releases by itself on a shared link removes the shared banner (2);
+- editing a second state guide replaces the first guide's plan with no way back (3).
