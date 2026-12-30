@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.{js,jsx}"],
     environment: "jsdom",
+    testTimeout: 30000, // the first lazy planner load is slow when every file runs at once
     setupFiles: ["tests/setup.js"],
   },
 });

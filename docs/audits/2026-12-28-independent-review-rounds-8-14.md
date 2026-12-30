@@ -63,3 +63,11 @@ changes it. This also covers the recorded items #1 (lock release counted as an e
 saved plan), #7 (no way back to the typed plan) and #8. #10 (typing on a second state guide replaces the first
 guide's numbers) stays: that is a real edit. Known trade-off: after Back to an older plan, the logo opens the newest
 saved one. This change had not been independently reviewed when it shipped.
+
+## Round 18 (8fc3f4a..6ca64e0)
+
+All nine findings addressed: the test timeout (1), a self-released lock (2), a home page restored by Back (3), a
+bookmarked guide address (4), the dollar view on a shared plan (5), a Back entry before the saved plan replaces
+another (6), Reset then Undo (7), plans nobody typed being saved (8), retirement Reset after a reload (9). Added a
+random-journey test of the rule; it found one more case the review missed (Reset then Undo on a shared plan after
+resetting your own), fixed too.

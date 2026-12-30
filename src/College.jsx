@@ -106,7 +106,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     const at = currentUrl(), ts = routePreset(at.pathname)?.taxState;
     const sample = ts ? encodeState({ ...DEFAULT_STATE, ts, tj: true, tr: null }) : DEFAULT_ENCODED;
     writeUrl(!enc || enc === sample ? at.pathname + at.search : `#p=${enc}`);
-    onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`, isExampleNumbers); // the shell saves it and restores it
+    // For the saved plan: the address form, plus a key without the dollar view (App.jsx says how it is used).
+    onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#p=${enc}`, { key: encodeState({ c: children, s: schoolType, r: rate, f: fee, i: inflation, d: false, a: aidPct, ts: taxState, tj: taxJoint, tr: taxRate }), sample: isExampleNumbers });
   }, [children, schoolType, rate, fee, inflation, realDollars, aidPct, taxState, taxJoint, taxRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Name the saved PDF sensibly ("Save as PDF" uses the page title), then restore it.

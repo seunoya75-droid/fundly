@@ -95,6 +95,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const [showBar, setShowBar] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [undoSnap, setUndoSnap] = useState(null);
+  const autoChange = React.useRef(false); // the next plan change is the planner's own, not the visitor's
   const undoTimer = React.useRef(null);
   useEffect(() => () => clearTimeout(undoTimer.current), []);
   const tog = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
@@ -217,7 +218,11 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
     // The address is clean only when a reload of it would give this same plan: a guide page loads its own sample.
     const at = currentUrl(), clean = comparable(plan, real) === comparable(presetPlan(routePreset(at.pathname)), false);
     writeUrl(!enc || clean ? at.pathname + at.search : `#r=${enc}`);
-    onPlanHash?.(!enc || enc === DEFAULT_ENCODED ? "" : `#r=${enc}`, isExampleNumbers); // the shell saves it and restores it
+    // For the saved plan: one fixed form of the plan (the same before and after a reload), plus a key without the
+    // dollar view (App.jsx says how it is used).
+    const kept = comparable(plan, real), key = comparable(plan, false);
+    onPlanHash?.(kept === comparable(planDefaults(), false) ? "" : `#r=${kept}`, { key, sample: isExampleNumbers, auto: autoChange.current });
+    autoChange.current = false;
   }, [plan, real]); // eslint-disable-line react-hooks/exhaustive-deps
   const { planUrl, anonUrl, templateUrl, qrUrl, isExampleNumbers } = useMemo(() => {
     const enc = encodePlan(plan, real);
@@ -302,7 +307,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const needs = dplan.people.slice(0, dplan.hh).map((_, k) => odds.needs?.[k]); // latest known, even while updating; { monthly, annual, defPct, otherMo, pctPay } | null | undefined
   const needsKey = JSON.stringify(needs.map((x) => (x === undefined ? "…" : x))); // undefined (still solving) must differ from null (unreachable)
   // A lock whose answer can't be reached (e.g. spending raised sky-high) is cleared, so it can't silently re-engage later.
-  useEffect(() => { needs.forEach((nd, k) => { if (nd === null && dplan.people[k]?.lock) setP(k, { lock: false }); }); }, [needsKey]); // eslint-disable-line
+  useEffect(() => { needs.forEach((nd, k) => { if (nd === null && dplan.people[k]?.lock) { autoChange.current = true; setP(k, { lock: false }); } }); }, [needsKey]); // eslint-disable-line
   const solversPending = !fresh || odds.partial;
   const earliestAll = fresh && !odds.partial ? (odds.earliest || []) : []; // per person; undefined while solving
   const earliest = earliestAll[0];

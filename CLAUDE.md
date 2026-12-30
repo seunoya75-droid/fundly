@@ -213,14 +213,19 @@ Apply hidden when on track, the Saved column, age textbox typing + Example plan 
 - **In-page links never rebuild a planner or touch history:** "How it works", "Adjust" and "All inputs" use `jumpTo` (`ui.jsx`): scroll, move focus to the target, no history entry, so a reload or Back never drops the plan in the URL (a real `#anchor` click used to replace it). Programmatic scrolls use `scrollBehavior()` (`ui.jsx`), which is instant under reduced motion. A bookmarked or modified-click `#how` still falls through to the browser, which fires `popstate` with a bare `#how` / `#controls` hash; `App.jsx` `onPop` returns early for any hash that is not `#p=`, `#r=`, `#college` or `#retirement`, otherwise the typed plan would be replaced by the example. Spending presets and "% of today's pay" use only the pay of people not already retired (`workingIncome`). Typing a pre-tax balance never trims the Rule-of-55 amount (the engine caps it, the field shows the capped value).
 - **Nothing typed is lost by navigating:** on `/` the FUNDLY logo scrolls to the top instead of reloading (`toTop`; elsewhere the shell moves the address to `/` in place (`HomeContext`, never a reload); modified clicks still open a new tab), and college children removed by the count buttons come back when the count goes up again (until a reload or a planner switch; Reset forgets them, Undo restores them).
 - **Address writes** go through `writeUrl` (`ui.jsx`): it checks the write landed (browsers throttle `replaceState`) and retries, and planners boot from `currentHash()` / `currentUrl()`, so a switch never reads a stale address, and an interrupted write is finished after a reload (`fundly-unwritten`; every storage key is listed on `/legal/`). The address is clean only when reloading it would give the same plan (a guide page loads its own sample).
-- **Goal switching and the saved plan:** each planner reports its plan hash, plus whether it is only sample numbers,
-  through `onPlanHash`; never read it back from `location.hash` at switch time (nav anchors overwrite it). The shell keeps
-  **one** saved plan per planner, the visitor's own, in `sessionStorage["fundly-hashes"]`, read fresh every time (a page
-  restored by Back must not work from an old copy). It is written only when the saved plan is what is on screen, when the
-  visitor touches another plan and changes its numbers into something that isn't a sample, or, with nothing saved, from a
-  plan opened at their own address. Guide pages, shared links, Reset on them and the dollar view never replace it. A goal
-  switch, the logo and an address with no plan open the saved plan; with none saved, a switch brings back what was last
-  shown (memory only). Don't add a second remembered copy: that was tried (review rounds 15–17) and kept losing plans.
+- **Goal switching and the saved plan:** each planner reports, through `onPlanHash`, its address hash plus
+  `{ key, sample, auto }`: `key` is its numbers in one fixed form without the dollar view (same before and after a
+  reload: retirement runs `sanitizePlan` first), `sample` means example or guide numbers, `auto` a change the planner
+  made itself (an unreachable lock released). Never compare address strings, and never read the plan back from
+  `location.hash` at switch time (nav anchors overwrite it). The shell keeps **one** saved plan per planner in
+  `sessionStorage["fundly-hashes"]` (`{college, retirement, keys}`), read fresh every time. The rule, at the top of
+  `src/App.jsx`: follow the saved plan while it is the one on screen; another plan replaces it only when the visitor
+  changes its numbers (not to sample numbers, not back to what the page opened with); with nothing saved, a plan opened
+  by navigating to the visitor's own address is kept. A goal switch, the logo, an address with no plan and a home page
+  restored by Back open the saved plan; with none saved, a switch brings back what was last shown (memory only). Before
+  the saved plan takes the place of another typed or shared one, a history entry is pushed so Back returns to it.
+  Don't add a second remembered copy (tried, review rounds 15–17). Any change here must pass
+  `tests/ui/SavedPlanJourneys.test.jsx` with `JOURNEYS=800`: random visits checked against that rule.
   `ChunkBoundary` shows a Reload message if the lazy retirement chunk fails to load.
 - **Already collecting + typed check:** the typed check is the whole benefit (no spousal top-up added) and stays
   fixed when the start age changes. Senior deduction: $6,000 per person, each phased out by 6% over the threshold.

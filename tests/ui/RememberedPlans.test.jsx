@@ -1,5 +1,6 @@
 import React from "react";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { planDefaults } from "../../src/retireEngine.js";
 import { describe, it, expect, beforeEach } from "vitest";
 import App from "../../src/App.jsx";
 import { setActiveTheme, dropPendingUrl, encodeB64 } from "../../src/ui.jsx";
@@ -142,4 +143,84 @@ describe("What is not the visitor's own stays put", () => {
     open("/s/template/", typedOnOhio());
     expect(monthly().value).not.toBe("777");
   });
+});
+
+// One test per finding of review round 18.
+describe("The saved plan changes only when the visitor changes it", () => {
+  const spend = () => screen.getAllByRole("textbox", { name: /Lifestyle spending per year/ })[0];
+  const age = () => screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
+  const to = async (name) => { fireEvent.click(screen.getByRole("radio", { name })); if (name.test("retirement")) await age(); };
+  const press = (name) => fireEvent.click(screen.getAllByRole("button", { name })[0]);
+  const saved = (g) => JSON.parse(sessionStorage.getItem("fundly-hashes") || "{}")[g];
+  const plan = (patch = {}, person = {}) => { const p = planDefaults(); return `#r=${encodeB64({ p: { ...p, ...patch, people: [{ ...p.people[0], ...person }] }, d: 0 })}`; };
+
+  it("Retirement Reset still holds after a reload", async () => {
+    const first = open("/#retirement");
+    await age();
+    type(spend(), "91000");
+    first.unmount(); const again = render(<App />); // reload: the plan comes back from the address
+    await age();
+    press(/Reset$/);
+    open("/#retirement", again);
+    await age();
+    expect(spend().value).toBe("60,000");
+  });
+  it("Reset then Undo on a shared plan leaves the saved one", () => {
+    const theirs = open(`/s/plan/${friend}`, typedOnOhio());
+    press(/Reset$/);
+    press(/^Undo$/);
+    open("/", theirs);
+    expect(monthly().value).toBe("777");
+  });
+  it("switching the example's dollar view saves nothing", () => {
+    render(<App />);
+    press(/Today.s \$/);
+    expect(saved("college")).toBeUndefined();
+  });
+  it("a shared plan seen through a goal switch is not adopted", async () => {
+    open(`/s/plan/${friend}`);
+    await to(/retirement/i);
+    await to(/college/i);
+    expect(saved("college")).toBeUndefined();
+  });
+  it("a bookmarked guide address with the visitor's plan is kept", () => {
+    const guide = open(`/529-tax-deduction/ohio/${friend}`);
+    open("/", guide);
+    expect(monthly().value).toBe("111");
+  });
+  it("the dollar view on a shared plan leaves its banner and address", () => {
+    open(`/s/plan/${friend}`);
+    press(/Today.s \$/);
+    expect(location.pathname).toBe("/s/plan/");
+    expect(screen.getByText("Shared plan.")).toBeInTheDocument();
+  });
+  it("an older typed plan replaced by the logo is one Back away", () => {
+    const a = typedOnOhio();
+    const address = location.pathname + location.hash;
+    const texas = open("/529-tax-deduction/texas/", a);
+    type(monthly(), "888");
+    open(address, texas);
+    const before = history.length;
+    fireEvent.click(screen.getByRole("link", { name: "Fundly home" }));
+    expect(history.length).toBe(before + 1);
+  });
+  it("a home page restored by the Back button opens the saved plan", () => {
+    render(<App />);
+    sessionStorage.setItem("fundly-hashes", JSON.stringify({ college: friend }));
+    const e = new Event("pageshow");
+    Object.defineProperty(e, "persisted", { value: true });
+    fireEvent(window, e);
+    expect(monthly().value).toBe("111");
+  });
+  it("a lock the planner releases by itself is not the visitor's edit", async () => {
+    const mine = open("/#retirement");
+    await age();
+    type(spend(), "91000");
+    const before = saved("retirement");
+    open(`/s/plan/${plan({ spend: 5000000 }, { lock: true })}`, mine);
+    await age();
+    fireEvent.pointerDown(document.querySelector(".app-root"));
+    await waitFor(() => expect(atob(location.hash.slice(3))).toContain('"lock":false'), { timeout: 60000 }); // the odds settle and release it
+    expect(saved("retirement")).toBe(before);
+  }, 90000);
 });
