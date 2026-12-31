@@ -81,3 +81,11 @@ Recorded, not fixed (older than this change, each needs an uncommon sequence):
 - switching calculators before the retirement planner has loaded can drop a plan that was never saved (1);
 - a lock the planner releases by itself on a shared link removes the shared banner (2);
 - editing a second state guide replaces the first guide's plan with no way back (3).
+
+## Round 20 (0da121a..66b7693, retirement Savings legend)
+
+Nothing blocking. Recorded, not fixed:
+- Windows high-contrast mode hides every legend swatch (`forced-color-adjust: none` on `.u-ui-41` and `.chart-tip-swatch`); Low.
+- Two stale comments about band labels (`college/sections/ResultCard.jsx`, `ui.jsx`); the CLAUDE.md contradiction is fixed.
+- Older: on Income, Taxes and Good vs. bad markets, a screen reader hears the last age with the amount at retirement (`Retirement.jsx` scrub default); Medium, fix next.
+- Older, not checked by hand: Undo after Apply also reverts later edits to the same fields; the Income summary names the wrong year for early retirees.
