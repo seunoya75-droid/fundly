@@ -89,3 +89,15 @@ Nothing blocking. Recorded, not fixed:
 - Two stale comments about band labels (`college/sections/ResultCard.jsx`, `ui.jsx`); the CLAUDE.md contradiction is fixed.
 - Older: on Income, Taxes and Good vs. bad markets, a screen reader hears the last age with the amount at retirement (`Retirement.jsx` scrub default); Medium, fix next.
 - Older, not checked by hand: Undo after Apply also reverts later edits to the same fields; the Income summary names the wrong year for early retirees.
+
+## Rounds 21 to 23 (input-discovery tips and the combined-total note)
+
+Round 21 (8 findings acted on) and round 22 (link targets, saving rows for retired and locked savers) were fixed before release. Round 23, on `869e94b`, found nothing serious. Accepted as Low, to fix in the next batch:
+
+- The tip's close button is about 25px wide on touch: `.ret-nudge-x{min-width:24px}` beats the 44px rule. Put it under `(pointer: fine)` and have the touch check edit a value first (introduced in round 23's commit).
+- On phones a second-line tip link overlaps the lower half of a first-line one.
+- "spending" puts the caret in a filled field without selecting it.
+- Couples: "monthly saving" and "Social Security" drop off once either partner's values change.
+- "Compare" scrolls to the strategy panel without moving focus.
+
+**Time-bound (older code):** from 00:00 UTC on 1 January 2027 the out-of-date note sits outside a landmark, so the axe check in CI fails on state pages. Refresh the state tables and move the note inside a landmark.
