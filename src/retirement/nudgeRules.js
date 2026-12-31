@@ -1,25 +1,35 @@
 // What the line under the retirement hero says, one prompt at a time: first the inputs still at their example values,
 // then a withdrawal order that would cut tax without leaving less behind.
-import { personDefaults, planDefaults, simulate } from "../retireEngine.js";
+import { isRetiredNow, personDefaults, planDefaults, simulate } from "../retireEngine.js";
 import { ORDERS } from "./constants.js";
 
-// What has not been changed yet, with the Setup rows to open and what to scroll to. Each label is true on its own:
-// a balance already typed is never listed.
+// What may still need checking, with the Setup rows to open and the row to go to. Labels name a whole group, and the
+// link lands on the group's row rather than in a field, so nothing typed next can overwrite a number already entered.
 export function exampleGroups(plan) {
   const d = planDefaults(), n = plan.hh;
   const people = plan.people.slice(0, n), ids = people.map((_, i) => i);
-  const same = (key) => ids.every((i) => people[i][key] === personDefaults(i)[key]);
+  const is = (i, key) => people[i][key] === personDefaults(i)[key];
+  const rows = (i, row) => (n === 2 ? { [`ss${i}card`]: true, [`ss${i}${row}`]: true } : { [`ss${i}${row}`]: true });
+  const rowOf = (id) => `#controls [data-row="${id}"]`;
+  const out = [];
+  const add = (label, open, target) => out.push({ label, open, target });
+
+  const saved = ids.find((i) => is(i, "preTax") || is(i, "roth"));
   const taxable = people.reduce((a, p) => a + p.taxable, n === 2 ? plan.jointTaxable || 0 : 0);
   const sameTaxable = taxable === ids.reduce((a, i) => a + personDefaults(i).taxable, 0);
-  const rows = (row) => (n === 2 ? { ss0card: true, [`ss0${row}`]: true } : { [`ss0${row}`]: true });
-  const out = [];
-  const add = (label, row, target) => out.push({ label, open: row === null ? {} : rows(row), target });
-  const balances = [["pre-tax balance", same("preTax")], ["Roth balance", same("roth")], ["other savings", sameTaxable]];
-  if (balances.every((b) => b[1])) add("savings", "bal", "#saved-balances-0");
-  else balances.filter((b) => b[1]).forEach(([label]) => add(label, "bal", "#saved-balances-0"));
-  if (same("defPct") && same("otherMo")) add("monthly saving", "sav", "#saving-0");
-  if (["ssMode", "claimAge", "ssYears", "ssPia", "pension"].every(same)) add("Social Security", "", "#ss-detail-0");
-  if (plan.spend === d.spend) add("spending", null, '#controls input[aria-label^="Lifestyle spending per year"]');
+  if (saved !== undefined) add("savings", rows(saved, "bal"), rowOf(`saved-balances-${saved}`));
+  else if (sameTaxable) add("savings", n === 2 ? { joint: true } : rows(0, "bal"), rowOf(n === 2 ? "joint-taxable" : "saved-balances-0"));
+
+  // Someone retired has no saving row, and a lock sets the amount for them.
+  const savers = ids.filter((i) => !isRetiredNow(people[i]) && !people[i].lock);
+  if (savers.length && savers.every((i) => is(i, "defPct") && is(i, "otherMo"))) {
+    add("monthly saving", rows(savers[0], "sav"), rowOf(`saving-${savers[0]}`));
+  }
+  // Years worked follows the retirement age by itself, so only a figure typed over that guess counts.
+  const sameSs = (i) => ["ssMode", "claimAge", "ssPia", "pension"].every((k) => is(i, k))
+    && people[i].ssYears === Math.min(35, Math.max(10, people[i].retAge - 22));
+  if (ids.every(sameSs)) add("Social Security", rows(0, ""), rowOf("ss-detail-0"));
+  if (plan.spend === d.spend) add("spending", {}, '#controls input[aria-label^="Lifestyle spending per year"]');
   return out;
 }
 

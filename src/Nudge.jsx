@@ -21,7 +21,7 @@ export function goToInput(target) {
     const el = document.querySelector(target);
     if (!el) return;
     el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
-    (el.matches("input") ? el : el.querySelector("input, select, button"))?.focus({ preventScroll: true });
+    (el.matches("input, button") ? el : el.querySelector("input, select, button"))?.focus({ preventScroll: true });
   }, 220); // after the row's opening animation
 }
 
@@ -37,7 +37,7 @@ export function Nudge({ nudge, onDismiss, className }) {
             ))}
           </>
         ) : (
-          <>The “{nudge.name}” withdrawal order could save <strong>{fmt(nudge.save)}</strong> in tax.{" "}
+          <>The “{nudge.name}” withdrawal order could save <strong>{fmt(nudge.save)}</strong> in tax over retirement.{" "}
             <button type="button" className="tap-inline ret-nudge-link" onClick={nudge.go}>Compare</button>
           </>
         )}

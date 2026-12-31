@@ -81,7 +81,7 @@ export function Collapse({ open, children, ...rest }) {
 
 export function SetupToggle({ id, label, summary, note, open, onToggle, ariaSuffix, dot, nested }) {
   return (
-    <button type="button" className={`tap setup-toggle${nested ? " nested" : ""}`} aria-expanded={open} aria-controls={open ? id : undefined}
+    <button type="button" data-row={id} className={`tap setup-toggle${nested ? " nested" : ""}`} aria-expanded={open} aria-controls={open ? id : undefined}
       aria-label={`${label} ${summary}${note ? `, ${note}` : ""}${ariaSuffix ? `, ${ariaSuffix}` : ""}`} onClick={onToggle}>
       <span className="setup-label">{dot && <span className="setup-dot" style={{ background: dot }} />}{label}</span>{" "}
       <span className="setup-sum">

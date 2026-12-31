@@ -22,16 +22,40 @@ describe("Which inputs are still examples", () => {
     const p = planDefaults();
     expect(labels(p)).toEqual(["savings", "monthly saving", "Social Security", "spending"]);
     expect(labels({ ...p, spend: 70000 })).toEqual(["savings", "monthly saving", "Social Security"]);
-    expect(labels({ ...p, people: [{ ...p.people[0], roth: 1 }, p.people[1]] })).toEqual(["pre-tax balance", "other savings", "monthly saving", "Social Security", "spending"]);
+    expect(labels({ ...p, people: [{ ...p.people[0], roth: 1 }, p.people[1]] })).toEqual(["savings", "monthly saving", "Social Security", "spending"]);
     expect(labels({ ...p, people: [{ ...p.people[0], claimAge: 70 }, p.people[1]] })).toEqual(["savings", "monthly saving", "spending"]);
   });
+  it("drops savings only once every balance is changed", () => {
+    const p = planDefaults(), me = p.people[0];
+    const with_ = (o) => labels({ ...p, people: [{ ...me, ...o }, p.people[1]] });
+    expect(with_({ preTax: 1 })).toContain("savings");
+    expect(with_({ preTax: 1, roth: 1 })).toContain("savings");
+    expect(with_({ preTax: 1, roth: 1, taxable: 1 })).not.toContain("savings");
+  });
+  it("lands on a row, never in a field that already has the visitor's number", () => {
+    for (const g of exampleGroups(planDefaults()).filter((g) => g.label !== "spending")) expect(g.target).toContain("data-row");
+  });
+  it("leaves out saving for someone retired or locked, and points at the partner who still saves", () => {
+    const p = planDefaults(), me = p.people[0];
+    expect(labels({ ...p, people: [{ ...me, age: 68, retAge: 68 }, p.people[1]] })).not.toContain("monthly saving");
+    expect(labels({ ...p, people: [{ ...me, lock: true }, p.people[1]] })).not.toContain("monthly saving");
+    const c = couple(), retiredMe = { ...c, people: [{ ...c.people[0], age: 68, retAge: 68 }, c.people[1]] };
+    expect(exampleGroups(retiredMe).find((g) => g.label === "monthly saving").open).toEqual({ ss1card: true, ss1sav: true });
+  });
+  it("still lists Social Security when only the retirement age moved years worked", () => {
+    const p = planDefaults();
+    expect(labels({ ...p, people: [{ ...p.people[0], retAge: 55, ssYears: 33 }, p.people[1]] })).toContain("Social Security");
+    expect(labels({ ...p, people: [{ ...p.people[0], ssYears: 28 }, p.people[1]] })).not.toContain("Social Security");
+  });
   it("looks at both people in a couple, and opens their card", () => {
-    const p = couple();
-    expect(labels(p)).toContain("savings");
-    expect(labels({ ...p, people: [p.people[0], { ...p.people[1], preTax: 5 }] })).not.toContain("savings");
-    expect(labels({ ...p, people: [p.people[0], { ...p.people[1], claimAge: 70 }] })).not.toContain("Social Security");
-    expect(labels({ ...p, jointTaxable: 99000 })).not.toContain("savings");
+    const p = couple(), me = p.people[0], them = p.people[1];
     expect(exampleGroups(p)[0].open).toEqual({ ss0card: true, ss0bal: true });
+    const mine = { ...p, people: [{ ...me, preTax: 1, roth: 1 }, them] };
+    expect(exampleGroups(mine)[0].open).toEqual({ ss1card: true, ss1bal: true });
+    const both = { ...p, people: [mine.people[0], { ...them, preTax: 1, roth: 1 }] };
+    expect(exampleGroups(both)[0].open).toEqual({ joint: true });
+    expect(labels({ ...both, jointTaxable: 99000 })).not.toContain("savings");
+    expect(labels({ ...p, people: [me, { ...them, claimAge: 70 }] })).not.toContain("Social Security");
   });
 });
 
@@ -65,6 +89,7 @@ describe("The line under the result", () => {
     await screen.findByText(/Still to check/);
     fireEvent.click(screen.getByRole("button", { name: "savings" }));
     await waitFor(() => expect(screen.getByRole("button", { name: /^Saved so far/ })).toHaveAttribute("aria-expanded", "true"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Saved so far/ })));
     fireEvent.click(screen.getByRole("button", { name: "Dismiss this tip" }));
     expect(screen.queryByText(/Still to check/)).toBeNull();
     page.unmount(); render(<App />);

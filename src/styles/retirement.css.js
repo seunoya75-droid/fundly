@@ -271,7 +271,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .ret-nudge p{margin:0}
 .ret-nudge strong{color:${C.ink};font-weight:600}
 .ret-nudge-link{background:none;border:none;padding:0;cursor:pointer;font:inherit;font-weight:600;color:${C.goldInk};text-decoration:underline}
-.ret-nudge-x{flex-shrink:0;background:none;border:none;cursor:pointer;color:${C.sub};font-size:16px;line-height:1;padding:4px 6px}
+.ret-nudge-x{flex-shrink:0;min-width:24px;background:none;border:none;cursor:pointer;color:${C.sub};font-size:16px;line-height:1;padding:4px 6px}
 .insight-quiet .u-retirement-sections-ResultCard-23{display:none}
 .insight-quiet .u-retirement-sections-ResultCard-24{font-size:12.5px;color:${C.sub}}
 .insight-quiet .u-retirement-sections-ResultCard-24 strong{color:${C.ink};font-weight:600}
