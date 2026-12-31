@@ -6,7 +6,7 @@ import { Collapse, MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR } from "../../retireEngine.js";
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
 
-export function ResultCard({ accBreakdown, breakdownAge, age0, atToday, avgTax, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
+export function ResultCard({ nudge, accBreakdown, breakdownAge, age0, atToday, avgTax, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
   const chartSub = view === "balance"
     ? "At a steady average return. Hover or drag to inspect any age."
@@ -53,6 +53,7 @@ export function ResultCard({ accBreakdown, breakdownAge, age0, atToday, avgTax, 
                     <span aria-hidden="true" className="u-retirement-sections-ResultCard-19" style={{ left: `${BAR_PCT}%` }} />
                   </div>
                 </div>
+                {nudge}
               </div>
 
               <p id="retire-chart-summary" className="sr-only">{chartSummary}</p>

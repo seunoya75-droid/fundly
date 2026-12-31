@@ -10,6 +10,7 @@ import { retirementStateInfo } from "./stateTax.js";
 import { ODDS_BAR, SS, claimFactor, isRetiredNow, ownMonthly, personDefaults, planDefaults, simulate, stripRetirementAnon, stripRetirementTemplate, sustainableSpend, withSaving, sanitizePlan } from "./retireEngine.js";
 import { computeOdds } from "./oddsWorker.js";
 import RetirementPrint from "./RetirementPrint.jsx";
+import { Nudge, cheaperOrder, exampleGroups, goToInput, useDismissed } from "./retirement/Nudge.jsx";
 import { BAR_PCT, ORDERS, RISK_BAR, guideMultiple } from "./retirement/constants.js";
 import { DEFAULT_ENCODED, encodePlan, parseHash } from "./retirement/planUrl.js";
 import { nodeText } from "./retirement/nodeText.js";
@@ -752,8 +753,19 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
         ? n === 2 ? "Combined household savings · today" : "Savings today"
         : `${n === 2 ? "Combined household savings" : "Retirement savings"} · ${youI(0) ? `when you turn ${fr.age}` : `when ${nm(0)} turns ${fr.age}`} (${retYear})`;
 
+  const [dismissed, dismiss] = useDismissed();
+  const cheaper = useMemo(() => cheaperOrder(eff, res, lifeTax), [eff, res, real]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nudge = (() => {
+    if (isExampleNumbers) return null;
+    const groups = dismissed.examples ? [] : exampleGroups(plan);
+    if (groups.length) {
+      return { kind: "examples", groups: groups.map((g) => ({ ...g, go: () => { setSsOpen((o) => ({ ...o, ...g.open })); goToInput(g.target); } })) };
+    }
+    if (dismissed.order || !cheaper) return null;
+    return { kind: "order", save: cheaper, go: () => { setOpen((o) => ({ ...o, strategy: true })); requestAnimationFrame(() => document.getElementById("strategy")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); } };
+  })();
   const quickStart = (
-    <QuickStart isExample={isExampleNumbers}>
+    <QuickStart isExample={isExampleNumbers} moreLabel="Add savings, Social Security &amp; spending">
               <Field who="Quick start" label="Your age" value={plan.people[0].age} onChange={(v) => setP(0, { age: v })} min={18} max={75} step={1} suffix="yrs" limits={[18, 85]} />
               {isRetiredNow(plan.people[0])
         ? <CurrencyInput who="Quick start" label="Lifestyle spending per year" value={plan.spend} onChange={(v) => setPl({ spend: v })} base={200000} step={1000} max={50000000} noSlider />
@@ -797,7 +809,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </div>
             </div>
 
-            <ResultCard accBreakdown={scrubBreakdown || accBreakdown} breakdownAge={scrubBreakdown ? scrubRow.age : null} age0={age0} atToday={atToday} avgTax={avgTax} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} insight={insightShort} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
+            <ResultCard nudge={<Nudge nudge={nudge} onDismiss={dismiss} />} accBreakdown={scrubBreakdown || accBreakdown} breakdownAge={scrubBreakdown ? scrubRow.age : null} age0={age0} atToday={atToday} avgTax={avgTax} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} insight={insightShort} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
 
             <div className="no-print tap-tail chart-meta">
               <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="/about/#retirement" target="_blank" rel="noopener noreferrer" className="tap-inline chart-meta-link">About &amp; FAQ →</a></span>

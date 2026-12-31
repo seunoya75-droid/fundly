@@ -86,6 +86,7 @@ export function SetupToggle({ id, label, summary, note, open, onToggle, ariaSuff
       <span className="setup-label">{dot && <span className="setup-dot" style={{ background: dot }} />}{label}</span>{" "}
       <span className="setup-sum">
         <span className="setup-sum-text"><strong>{summary}</strong>{note && <small>{note}</small>}</span>
+        {!open && !nested && <span className="setup-edit" aria-hidden="true" />}
         <Chevron open={open} />
       </span>
     </button>

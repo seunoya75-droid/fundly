@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { C, F, jumpTo } from "./ui.jsx";
 
-export function QuickStart({ isExample, children }) {
+export function QuickStart({ isExample, moreLabel, children }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mobile-only no-print m-quick">
@@ -19,7 +19,9 @@ export function QuickStart({ isExample, children }) {
         {open && (
           <div style={{ marginTop: 8, padding: "12px 14px", border: `1px solid ${C.panelEdge}`, borderRadius: 8, display: "grid", gap: 10 }}>
             {children}
-            <a href="#controls" onClick={jumpTo} className="tap-inline" style={{ color: C.goldInk, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>All inputs ↓</a>
+            {moreLabel
+              ? <a href="#controls" onClick={jumpTo} className="tap" style={{ display: "block", textAlign: "center", textDecoration: "none", padding: "11px 14px", borderRadius: 8, border: `1px solid ${C.controlEdge}`, color: C.ink, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>{moreLabel} ↓</a>
+              : <a href="#controls" onClick={jumpTo} className="tap-inline" style={{ color: C.goldInk, fontFamily: F.sans, fontSize: 13.5, fontWeight: 600 }}>All inputs ↓</a>}
           </div>
         )}
       </div>
