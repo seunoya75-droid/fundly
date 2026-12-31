@@ -266,6 +266,7 @@ export function retirementCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) 
 .insight-quiet{border-top-color:transparent;padding-top:0}
 /* "Edit" is drawn by CSS so it stays out of the row's name, which already says what the row is. */
 .setup-edit::after{content:"Edit";font-size:12px;font-weight:500;text-decoration:underline;color:${C.goldInk}}
+@media (min-width:881px){.ret-nudge.mobile-only{display:none}}
 .ret-nudge{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-family:${F.sans};font-size:12.5px;color:${C.sub};line-height:1.5}
 .ret-nudge p{margin:0}
 .ret-nudge strong{color:${C.ink};font-weight:600}

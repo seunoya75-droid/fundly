@@ -16,6 +16,8 @@ import { ControlsSidebar } from "./college/sections/ControlsSidebar.jsx";
 import { HowItWorks } from "./college/sections/HowItWorks.jsx";
 import { AboutSection } from "./college/sections/AboutSection.jsx";
 import { PageHeader } from "./college/sections/PageHeader.jsx";
+import { Nudge, goToInput, useDismissed } from "./Nudge.jsx";
+import { collegeExampleGroups } from "./college/nudgeRules.js";
 
 export { STATE_TAX, BIG };
 export { COLLEGE, COLLEGE_INFL } from "./college/data.js";
@@ -445,8 +447,20 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
     setTimeout(() => URL.revokeObjectURL?.(url), 1000);
   }
 
+  // Phones only: Setup sits below the result there, so name what is still an example. College type and aid are real
+  // choices at their defaults, so they are listed only while a child is still untouched.
+  const [dismissed, dismiss] = useDismissed();
+  const nudge = (() => {
+    if (isExampleNumbers || dismissed.college) return null;
+    const groups = collegeExampleGroups({ children, schoolType, aidPct });
+    if (!groups.some((g) => g.child != null)) return null;
+    return { kind: "examples", dismissAs: "college", groups: groups.map((g) => ({ ...g, go: () => {
+      if (g.child != null && !kidOpen(g.child)) toggleKid(g.child);
+      goToInput(g.target);
+    } })) };
+  })();
   const quickStart = (
-    <QuickStart isExample={isExampleNumbers}>
+    <QuickStart isExample={isExampleNumbers} moreLabel="Add children, college type &amp; aid">
               <Field who="Quick start" label="Child 1’s age" value={children[0].age} onChange={(v) => updateChild(0, { age: v })} min={0} max={17} step={1} suffix="yrs" limits={[0, 17]} />
               <CurrencyInput who="Quick start" label="Saved so far" value={children[0].start} onChange={(v) => updateChild(0, { start: v })} base={25000} step={500} noSlider />
               <CurrencyInput who="Quick start" label="Monthly contribution" hint={children[0].lock && computed[0].need != null ? "locked to your goal" : undefined} value={children[0].lock && computed[0].need != null ? Math.round(computed[0].effMonthly) : children[0].monthly} onChange={(v) => updateChild(0, { monthly: v, lock: false })} base={2000} step={25} noSlider disabled={children[0].lock && computed[0].need != null} />
@@ -492,13 +506,7 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
               </div>
             </div>
 
-            <ResultCard heroBasis={heroBasis} heroShort={heroCovered ? heroShort : 0} heroMissing={heroMissing} goalCount={goalCount} heroNoGoal={heroNoGoal} onStateTax={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); }} aidPct={aidPct} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} fee={fee} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={netRate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
-            {multi && !realDollars && focus == null && (
-              <div className="u-College-19">
-                The combined figure adds each child’s balance from the year <em>they</em> turn 18, so it mixes dollars from different years. Switch to <strong className="u-College-20">Today’s $</strong> to compare them in the same purchasing power.
-              </div>
-            )}
-
+            <ResultCard sumYears={multi && focus == null && scrub == null ? [...new Set(computed.map((c) => c.classYear))].sort((a, b) => a - b) : []} nudge={<Nudge nudge={nudge} onDismiss={dismiss} className="mobile-only" />} heroBasis={heroBasis} heroShort={heroCovered ? heroShort : 0} heroMissing={heroMissing} goalCount={goalCount} heroNoGoal={heroNoGoal} onStateTax={() => { setTaxOpen(true); requestAnimationFrame(() => document.getElementById("tax")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); }} aidPct={aidPct} chartKeys={chartKeys} chartSummary={chartSummary} computed={computed} endLabelDy={endLabelDy} fee={fee} focus={focus} goalCrossings={goalCrossings} heroContext={heroContext} heroGoal={heroGoal} heroGoalMet={heroGoalMet} heroGoalPct={heroGoalPct} heroInterest={heroInterest} heroShare={heroShare} heroTotal={heroTotal} insight={insight} isExampleNumbers={isExampleNumbers} liveText={liveText} lossView={lossView} merged={merged} minShownAge={minShownAge} multi={multi} rate={netRate} realDollars={realDollars} scrub={scrub} setFocus={switchFocus} setScrub={setScrub} shown={shown} singleView={singleView} yTickVals={yTickVals} yTop={yTop} />
             <div className="u-College-21">
               {computed.map((c) => (
                 <ChildCard key={c.i} name={c.displayName} color={c.color} textColor={c.textColor} age={c.age} end={c.end} goal={c.goal} monthly={c.effMonthly} need={c.need} lossLabel={netRate < 0 ? "Market loss" : "Loss after inflation"} />

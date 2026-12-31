@@ -92,6 +92,7 @@ export function collegeCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) {
 .u-college-sections-AssumptionsCard-27{color:${C.goldInk};text-decoration:none;font-weight:500}
 
 /* college/sections/ControlsSidebar.jsx */
+.college-sum-note{margin-top:2px;font-size:12.5px;line-height:1.45;color:${C.sub};font-family:${F.sans}}
 .u-college-sections-ControlsSidebar-1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .u-college-sections-ControlsSidebar-2{background:transparent;border:none;color:${C.sub};cursor:pointer;font-family:${F.sans};font-size:12px;text-decoration:underline;padding:0;white-space:nowrap}
 .u-college-sections-ControlsSidebar-3{font-size:12.5px;color:${C.sub};font-family:${F.sans};margin-bottom:10px}
@@ -189,8 +190,6 @@ export function collegeCss(C, F, P = { track: "#e6e0d3", paper: "#ffffff" }) {
 .u-College-16{background:transparent;border:none;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12.5px;text-decoration:underline;padding:0;margin-left:2px}
 .u-College-17{opacity:0.45}
 .u-College-18{background:transparent;border:none;color:${C.goldInk};cursor:pointer;font-family:${F.sans};font-size:12.5px;text-decoration:underline;padding:0}
-.u-College-19{font-size:12px;color:${C.sub};font-family:${F.sans};margin-top:10px;line-height:1.45;padding:0 4px}
-.u-College-20{color:${C.ink}}
 .u-College-21{display:flex;gap:16px;margin-top:20px;flex-wrap:wrap}
 .u-College-22{margin-top:14px;font-size:12px;color:${C.sub};font-family:${F.sans};line-height:1.5;padding:0 2px}
 .u-College-23{color:${C.goldInk};text-decoration:none}

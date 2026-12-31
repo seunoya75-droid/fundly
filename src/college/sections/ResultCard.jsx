@@ -37,7 +37,7 @@ function CTip({ active, payload, label, shown }) {
 
 const shortEndName = (name) => (name.length > 11 ? `${name.slice(0, 10)}…` : name);
 
-export function ResultCard({ heroBasis, heroShort, heroMissing, goalCount, heroNoGoal, onStateTax, aidPct, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
+export function ResultCard({ sumYears, nudge, heroBasis, heroShort, heroMissing, goalCount, heroNoGoal, onStateTax, aidPct, chartKeys, chartSummary, computed, endLabelDy = {}, fee = 0, focus, goalCrossings, heroContext, heroGoal, heroGoalMet, heroGoalPct, heroInterest, heroShare, heroTotal, insight, isExampleNumbers, liveText, lossView, merged, minShownAge, multi, rate, realDollars, scrub, setFocus, setScrub, shown, singleView, yTickVals, yTop }) {
   const xMin = minShownAge > 6 ? Math.floor(minShownAge / 3) * 3 : 0;
   const xTicks = (() => {
     const step = 18 - xMin <= 6 ? 2 : 3;
@@ -77,6 +77,10 @@ export function ResultCard({ heroBasis, heroShort, heroMissing, goalCount, heroN
                     </>
                   )}
                 </HeroContext>
+                {/* A total of balances reached in different years reads as one pot on one date unless it says otherwise. */}
+                {sumYears.length > 1 && (
+                  <div className="college-sum-note">Adds balances at 18, in {sumYears.length === 2 ? `${sumYears[0]} and ${sumYears[1]}` : `${sumYears[0]} to ${sumYears[sumYears.length - 1]}`}.</div>
+                )}
                 {heroGoalPct == null && stateTaxLink}
                 {heroGoalPct != null && (
                   <div className="u-college-sections-ResultCard-7">
@@ -95,6 +99,7 @@ export function ResultCard({ heroBasis, heroShort, heroMissing, goalCount, heroN
                     </div>
                   </div>
                 )}
+                {nudge}
               </div>
               <p id="college-chart-summary" className="sr-only">{chartSummary}</p>
               <div className="sr-only" aria-live="polite">{liveText}</div>

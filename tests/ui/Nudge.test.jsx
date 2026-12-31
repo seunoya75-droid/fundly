@@ -2,8 +2,10 @@ import React from "react";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { describe, it, expect, beforeEach } from "vitest";
 import App from "../../src/App.jsx";
-import { exampleGroups, cheaperOrder } from "../../src/retirement/Nudge.jsx";
+import { exampleGroups, cheaperOrder } from "../../src/retirement/nudgeRules.js";
 import { planDefaults, simulate } from "../../src/retireEngine.js";
+import { collegeExampleGroups } from "../../src/college/nudgeRules.js";
+import { childDefaults } from "../../src/collegeMath.js";
 import { setActiveTheme, dropPendingUrl } from "../../src/ui.jsx";
 
 beforeEach(() => { cleanup(); dropPendingUrl(); setActiveTheme("light"); sessionStorage.clear(); localStorage.clear(); history.replaceState(null, "", "/#retirement"); });
@@ -65,5 +67,42 @@ describe("The line under the result", () => {
     page.unmount(); render(<App />);
     await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
     expect(screen.queryByText(/Still example numbers/)).toBeNull();
+  });
+});
+
+describe("College: what is still an example", () => {
+  const base = () => ({ children: [childDefaults(0), childDefaults(1)], schoolType: "In-state public", aidPct: 0 });
+  const names = (s) => collegeExampleGroups(s).map((g) => g.label);
+  it("lists untouched children by name, then college type and aid", () => {
+    const s = base();
+    expect(names(s)).toEqual(["Child 1", "Child 2", "college type", "expected aid"]);
+    expect(names({ ...s, children: [{ ...s.children[0], monthly: 700 }, { ...s.children[1], name: "Ada" }], aidPct: 20 })).toEqual(["Ada", "college type"]);
+  });
+  it("appears after an edit, opens that input, and can be dismissed", async () => {
+    history.replaceState(null, "", "/#college");
+    render(<App />);
+    expect(screen.queryByText(/Still example numbers/)).toBeNull();
+    const el = screen.getAllByRole("textbox", { name: /Child 1.*Monthly contribution/ })[0];
+    fireEvent.change(el, { target: { value: "700" } }); fireEvent.blur(el);
+    fireEvent.click(await screen.findByRole("button", { name: "Child 2", hidden: true })); // phones only, and jsdom is desktop width
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Child 2 name" })));
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss this tip", hidden: true }));
+    expect(screen.queryByText(/Still example numbers/)).toBeNull();
+  });
+});
+
+describe("The combined total says it mixes years", () => {
+  const note = () => screen.queryByText(/^Adds balances at 18, in /);
+  it("shows under the total for children who turn 18 in different years, and not otherwise", () => {
+    history.replaceState(null, "", "/#college");
+    render(<App />);
+    expect(note()).toHaveTextContent(/in \d{4} and \d{4}\./);
+    fireEvent.click(screen.getByRole("button", { name: "1 child" }));
+    expect(note()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "2 children" }));
+    const second = screen.getAllByRole("textbox", { name: /Child 2.*Current age/ })[0];
+    const first = screen.getAllByRole("textbox", { name: /Child 1.*Current age/ }).at(-1);
+    fireEvent.change(second, { target: { value: first.value } }); fireEvent.blur(second);
+    expect(note()).toBeNull();
   });
 });

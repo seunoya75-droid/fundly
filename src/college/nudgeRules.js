@@ -1,0 +1,14 @@
+// The example inputs a college visitor has not touched yet, with what to scroll to.
+import { childDefaults } from "../collegeMath.js";
+
+const untouched = (c, i) => { const d = childDefaults(i); return c.age === d.age && c.start === d.start && c.monthly === d.monthly && c.goalOverride == null; };
+
+export function collegeExampleGroups({ children, schoolType, aidPct }) {
+  const out = [];
+  children.forEach((c, i) => {
+    if (untouched(c, i)) out.push({ label: c.name.trim() || `Child ${i + 1}`, child: i, target: `#controls input[aria-label="Child ${i + 1} name"]` });
+  });
+  if (schoolType === "In-state public") out.push({ label: "college type", target: '#controls [aria-label="College plan"]' });
+  if (aidPct === 0) out.push({ label: "expected aid", target: "#expected-aid" });
+  return out;
+}
