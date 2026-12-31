@@ -79,7 +79,9 @@ export function ResultCard({ sumYears, nudge, heroBasis, heroShort, heroMissing,
                 </HeroContext>
                 {/* A total of balances reached in different years reads as one pot on one date unless it says otherwise. */}
                 {sumYears.length > 1 && (
-                  <div className="college-sum-note">Adds balances at 18, in {sumYears.length === 2 ? `${sumYears[0]} and ${sumYears[1]}` : `${sumYears[0]} to ${sumYears[sumYears.length - 1]}`}.</div>
+                  <div className="college-sum-note">{realDollars
+                    ? `Adds balances at 18 (${sumYears.length === 2 ? `${sumYears[0]} and ${sumYears[1]}` : `${sumYears[0]} to ${sumYears[sumYears.length - 1]}`}), in today’s dollars.`
+                    : `Adds balances at 18, in ${sumYears.length === 2 ? `${sumYears[0]} and ${sumYears[1]}` : `${sumYears[0]} to ${sumYears[sumYears.length - 1]}`} dollars.`}</div>
                 )}
                 {heroGoalPct == null && stateTaxLink}
                 {heroGoalPct != null && (

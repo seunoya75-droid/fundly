@@ -96,7 +96,10 @@ describe("The combined total says it mixes years", () => {
   it("shows under the total for children who turn 18 in different years, and not otherwise", () => {
     history.replaceState(null, "", "/#college");
     render(<App />);
-    expect(note()).toHaveTextContent(/in \d{4} and \d{4}\./);
+    expect(note()).toHaveTextContent(/in \d{4} and \d{4} dollars\./);
+    fireEvent.click(screen.getByRole("button", { name: /^Today.s \$/ }));
+    expect(screen.getByText(/^Adds balances at 18 \(/)).toHaveTextContent(/\(\d{4} and \d{4}\), in today.s dollars\./);
+    fireEvent.click(screen.getByRole("button", { name: /^Future \$/ }));
     fireEvent.click(screen.getByRole("button", { name: "1 child" }));
     expect(note()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "2 children" }));
