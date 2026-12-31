@@ -763,7 +763,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
       return { kind: "examples", groups: groups.map((g) => ({ ...g, go: () => { setSsOpen((o) => ({ ...o, ...g.open })); goToInput(g.target); } })) };
     }
     if (dismissed.order || !cheaper) return null;
-    return { kind: "order", save: cheaper, go: () => { setOpen((o) => ({ ...o, strategy: true })); requestAnimationFrame(() => document.getElementById("strategy")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); } };
+    return { kind: "order", save: cheaper.save, name: cheaper.name, go: () => { setOpen((o) => ({ ...o, strategy: true })); requestAnimationFrame(() => document.getElementById("strategy")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })); } };
   })();
   const quickStart = (
     <QuickStart isExample={isExampleNumbers} moreLabel="Add savings, Social Security &amp; spending">

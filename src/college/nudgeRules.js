@@ -1,7 +1,8 @@
 // The example inputs a college visitor has not touched yet, with what to scroll to.
 import { childDefaults } from "../collegeMath.js";
 
-const untouched = (c, i) => { const d = childDefaults(i); return c.age === d.age && c.start === d.start && c.monthly === d.monthly && c.goalOverride == null; };
+// A child is listed while their saved amount or monthly contribution is still the example's.
+const untouched = (c, i) => { const d = childDefaults(i); return c.start === d.start || c.monthly === d.monthly; };
 
 export function collegeExampleGroups({ children, schoolType, aidPct }) {
   const out = [];

@@ -31,18 +31,23 @@ export function Nudge({ nudge, onDismiss, className }) {
     <div className={`no-print ret-nudge${className ? " " + className : ""}`}>
       <p>
         {nudge.kind === "examples" ? (
-          <>Still example numbers:{" "}
+          <>Still to check:{" "}
             {nudge.groups.map((g, k) => (
-              <span key={g.label}>{k > 0 && " · "}<button type="button" className="tap-inline ret-nudge-link" onClick={g.go}>{g.label}</button></span>
+              <span key={g.target + g.label}>{k > 0 && " · "}<button type="button" className="tap-inline ret-nudge-link" onClick={g.go}>{g.label}</button></span>
             ))}
           </>
         ) : (
-          <>Another withdrawal order could save <strong>{fmt(nudge.save)}</strong> in tax.{" "}
+          <>The “{nudge.name}” withdrawal order could save <strong>{fmt(nudge.save)}</strong> in tax.{" "}
             <button type="button" className="tap-inline ret-nudge-link" onClick={nudge.go}>Compare</button>
           </>
         )}
       </p>
-      <button type="button" className="tap ret-nudge-x" aria-label="Dismiss this tip" onClick={() => onDismiss(nudge.dismissAs || nudge.kind)}>×</button>
+      <button type="button" className="tap-inline ret-nudge-x" aria-label="Dismiss this tip" onClick={(e) => {
+        // The button goes away, so hand the focus to the card it sat in.
+        const card = e.currentTarget.closest(".panel-card");
+        if (card) { card.tabIndex = -1; card.focus({ preventScroll: true }); }
+        onDismiss(nudge.dismissAs || nudge.kind);
+      }}>×</button>
     </div>
   );
 }

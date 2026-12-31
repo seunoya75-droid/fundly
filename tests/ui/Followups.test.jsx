@@ -212,7 +212,7 @@ describe("A bare goal address typed into the same tab", () => {
 
 describe("Privacy page", () => {
   it("lists every browser storage key the app writes", () => {
-    const src = ["ui.jsx", "App.jsx", "College.jsx", "Retirement.jsx"].map((f) => readFileSync(`src/${f}`, "utf8")).join("\n");
+    const src = ["ui.jsx", "App.jsx", "College.jsx", "Retirement.jsx", "Nudge.jsx"].map((f) => readFileSync(`src/${f}`, "utf8")).join("\n");
     const legal = readFileSync("public/legal/index.html", "utf8");
     const keys = [...new Set(src.match(/"fundly-[a-z-]+"/g))];
     expect(keys.length).toBeGreaterThanOrEqual(5);

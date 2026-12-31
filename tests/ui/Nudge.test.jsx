@@ -20,10 +20,10 @@ const salary = async (value) => {
 describe("Which inputs are still examples", () => {
   it("lists all three on the example, and drops each one once changed", () => {
     const p = planDefaults();
-    expect(labels(p)).toEqual(["savings", "Social Security", "spending"]);
-    expect(labels({ ...p, spend: 70000 })).toEqual(["savings", "Social Security"]);
-    expect(labels({ ...p, people: [{ ...p.people[0], roth: 1 }, p.people[1]] })).toEqual(["Social Security", "spending"]);
-    expect(labels({ ...p, people: [{ ...p.people[0], claimAge: 70 }, p.people[1]] })).toEqual(["savings", "spending"]);
+    expect(labels(p)).toEqual(["savings", "monthly saving", "Social Security", "spending"]);
+    expect(labels({ ...p, spend: 70000 })).toEqual(["savings", "monthly saving", "Social Security"]);
+    expect(labels({ ...p, people: [{ ...p.people[0], roth: 1 }, p.people[1]] })).toEqual(["pre-tax balance", "other savings", "monthly saving", "Social Security", "spending"]);
+    expect(labels({ ...p, people: [{ ...p.people[0], claimAge: 70 }, p.people[1]] })).toEqual(["savings", "monthly saving", "spending"]);
   });
   it("looks at both people in a couple, and opens their card", () => {
     const p = couple();
@@ -42,11 +42,14 @@ describe("The cheaper withdrawal order", () => {
     let offered = 0;
     for (const preTax of [120000, 500000, 900000, 2000000]) for (const spend of [60000, 95000, 140000]) for (const order of ["conv", "smart", "prop"]) {
       const eff = { ...d, order, spend, people: [{ ...d.people[0], preTax, roth: 150000, taxable: 300000, income: 160000 }, d.people[1]] };
-      const res = simulate(eff), save = cheaperOrder(eff, res, tax);
-      if (save == null) continue;
+      const res = simulate(eff), tip = cheaperOrder(eff, res, tax);
+      if (tip == null) continue;
+      const { save, id } = tip;
       offered++;
       expect(save).toBeGreaterThanOrEqual(Math.max(5000, tax(res) * 0.05));
-      const match = ["conv", "smart", "prop"].map((id) => simulate({ ...eff, order: id })).find((r) => Math.abs(tax(res) - tax(r) - save) < 1);
+      const match = simulate({ ...eff, order: id });
+      expect(Math.abs(tax(res) - tax(match) - save)).toBeLessThan(1);
+      expect(match.rows.at(-1).P).toBeLessThanOrEqual(res.rows.at(-1).P + 1); // tax put off is not tax saved
       expect(match.endTotal).toBeGreaterThanOrEqual(res.endTotal - 1);
     }
     expect(offered).toBeGreaterThan(0);
@@ -57,16 +60,16 @@ describe("The line under the result", () => {
   it("stays away from the example, appears after an edit, opens a row, and stays dismissed", async () => {
     const page = render(<App />);
     await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
-    expect(screen.queryByText(/Still example numbers/)).toBeNull();
+    expect(screen.queryByText(/Still to check/)).toBeNull();
     await salary("120000");
-    await screen.findByText(/Still example numbers/);
+    await screen.findByText(/Still to check/);
     fireEvent.click(screen.getByRole("button", { name: "savings" }));
     await waitFor(() => expect(screen.getByRole("button", { name: /^Saved so far/ })).toHaveAttribute("aria-expanded", "true"));
     fireEvent.click(screen.getByRole("button", { name: "Dismiss this tip" }));
-    expect(screen.queryByText(/Still example numbers/)).toBeNull();
+    expect(screen.queryByText(/Still to check/)).toBeNull();
     page.unmount(); render(<App />);
     await screen.findByRole("textbox", { name: /Current age \(type a value\)/ });
-    expect(screen.queryByText(/Still example numbers/)).toBeNull();
+    expect(screen.queryByText(/Still to check/)).toBeNull();
   });
 });
 
@@ -76,18 +79,18 @@ describe("College: what is still an example", () => {
   it("lists untouched children by name, then college type and aid", () => {
     const s = base();
     expect(names(s)).toEqual(["Child 1", "Child 2", "college type", "expected aid"]);
-    expect(names({ ...s, children: [{ ...s.children[0], monthly: 700 }, { ...s.children[1], name: "Ada" }], aidPct: 20 })).toEqual(["Ada", "college type"]);
+    expect(names({ ...s, children: [{ ...s.children[0], start: 9000, monthly: 700 }, { ...s.children[1], name: "Ada" }], aidPct: 20 })).toEqual(["Ada", "college type"]);
   });
   it("appears after an edit, opens that input, and can be dismissed", async () => {
     history.replaceState(null, "", "/#college");
     render(<App />);
-    expect(screen.queryByText(/Still example numbers/)).toBeNull();
+    expect(screen.queryByText(/Still to check/)).toBeNull();
     const el = screen.getAllByRole("textbox", { name: /Child 1.*Monthly contribution/ })[0];
     fireEvent.change(el, { target: { value: "700" } }); fireEvent.blur(el);
     fireEvent.click(await screen.findByRole("button", { name: "Child 2", hidden: true })); // phones only, and jsdom is desktop width
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Child 2 name" })));
     fireEvent.click(screen.getByRole("button", { name: "Dismiss this tip", hidden: true }));
-    expect(screen.queryByText(/Still example numbers/)).toBeNull();
+    expect(screen.queryByText(/Still to check/)).toBeNull();
   });
 });
 
