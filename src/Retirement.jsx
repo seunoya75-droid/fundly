@@ -464,24 +464,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
   const mcTop = niceTicks(yMaxOf(mcData.map((d) => Math.max(d.base + d.lo + d.hi, d.crash || 0))));
   const ticksFor = view === "balance" ? balTop : view === "income" ? incTop : view === "taxes" ? taxTop : mcTop;
   const yTop = ticksFor.length ? ticksFor[ticksFor.length - 1] : 1;
-  // Direct labels for the Savings bands (college labels its lines too): placed mid-band at the balance peak,
-  // kept away from the edges, and only where the band is tall enough to hold the text.
-  const bandLabels = (() => {
-    if (!chartData.length) return [];
-    // Pick a point in the widest part of the chart that isn't on the dashed "retire" line or an edge:
-    // the thickest total among ages 12–85% across, skipping a few years around retirement.
-    const lo = age0 + res.T * 0.12, hi = age0 + res.T * 0.85, gapYrs = Math.max(3, Math.round(res.T * 0.08));
-    const cands = chartData.filter((d) => d.age >= lo && d.age <= hi && !(retired && Math.abs(d.age - fr.age) < gapYrs));
-    const pk = (cands.length ? cands : chartData).reduce((a, d) => (d.P + d.R + d.X > a.P + a.R + a.X ? d : a), (cands.length ? cands : chartData)[0]);
-    const out = []; let base = 0;
-    [["X", "Taxable", bucket.X], ["R", "Roth", bucket.R], ["P", "Pre-tax", bucket.P]].forEach(([k, l, c]) => {
-      const v = pk[k];
-      if (v > yTop * 0.075) out.push({ x: pk.age, y: base + v / 2, l, c });
-      base += v;
-    });
-    return out;
-  })();
-
   // Direct labels on the Good vs. bad markets chart (Lucky / Typical / Unlucky), placed where the bands are widest away from edges.
   const mcLabels = (() => {
     if (!mcData.length) return [];
@@ -815,7 +797,7 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
             </div>
             </div>
 
-            <ResultCard accBreakdown={scrubBreakdown || accBreakdown} breakdownAge={scrubBreakdown ? scrubRow.age : null} age0={age0} atToday={atToday} avgTax={avgTax} bandLabels={bandLabels} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} insight={insightShort} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
+            <ResultCard accBreakdown={scrubBreakdown || accBreakdown} breakdownAge={scrubBreakdown ? scrubRow.age : null} age0={age0} atToday={atToday} avgTax={avgTax} bucket={bucket} chartData={chartData} chartKeys={chartKeys} chartSummary={chartSummary} crashLabel={crashLabel} crashRes={crashRes} crashTest={crashTest} dfl={dfl} dies={dies} earnColor={earnColor} eff={eff} fr={fr} ft={ft} fundedPct={fundedPct} fyRow={fyRow} hasB={hasB} hasI={hasI} heroContext={heroContext} heroValue={heroValue} incomeData={incomeData} insight={insightShort} isExampleNumbers={isExampleNumbers} lensSpend={lensSpend} liveText={liveText} matchRate={matchRate} mcData={mcData} mcLabels={mcLabels} mcSims={mcSims} mcStale={mcStale} mcSummary={mcSummary} n={n} nm={nm} outflow={outflow} overflowYr={overflowYr} own={own} people={people} real={real} res={res} retLine={retLine} retYear={retYear} retired={retired} saveRate={saveRate} savedYr={savedYr} scrub={scrub} scrubCur={scrubCur} scrubMax={scrubMax} scrubMin={scrubMin} scrubReadout={scrubReadout} scrubRow={scrubRow} scrubValueText={scrubValueText} setCrashTest={setCrashTest} setOpen={setOpen} setPl={setPl} setScrub={setScrub} setView={switchView} solversPending={solversPending} succ={succ} succLabel={succLabel} sustain={sustain} taxJump={taxJump} taxLater={taxLater} theme={theme} untilDetail={untilDetail} verdict={verdict} verdictFill={verdictFill} view={view} viewTabs={viewTabs} workingNow={workingNow} xAxis={xAxis} yAxis={yAxis} />
 
             <div className="no-print tap-tail chart-meta">
               <span className="chart-meta-note">Educational estimate, not financial or tax advice. <a href="/about/#retirement" target="_blank" rel="noopener noreferrer" className="tap-inline chart-meta-link">About &amp; FAQ →</a></span>

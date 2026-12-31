@@ -1,31 +1,13 @@
 import { useState } from "react";
 import { ExamplePlanNote } from "../../ExamplePlanNote.jsx";
-import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps, END_LABEL_MARGIN, scrollBehavior } from "../../ui.jsx";
+import { C, ChartTabs, F, HeroContext, Legend, fmt, fmtK, gridProps, scrollBehavior } from "../../ui.jsx";
 import { BAR_PCT, TIERS_TXT } from "../constants.js";
 import { Collapse, MTip, RTip, Stat } from "../parts.jsx";
 import { ODDS_BAR } from "../../retireEngine.js";
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
 
-export function ResultCard({ accBreakdown, breakdownAge, age0, atToday, avgTax, bandLabels, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
+export function ResultCard({ accBreakdown, breakdownAge, age0, atToday, avgTax, bucket, chartData, chartKeys, chartSummary, crashLabel, crashRes, crashTest, dfl, dies, earnColor, eff, fr, ft, fundedPct, fyRow, hasB, hasI, heroContext, heroValue, incomeData, insight, isExampleNumbers, lensSpend, liveText, matchRate, mcData, mcLabels = [], mcSims, mcStale, mcSummary, n, nm, outflow, overflowYr, own, people, real, res, retLine, retYear, retired, saveRate, savedYr, scrubCur, scrubMax, scrubMin, scrubReadout, scrubRow, scrubValueText, setCrashTest, setOpen, setPl, setScrub, setView, solversPending, succ, succLabel, sustain, taxJump, taxLater, theme, untilDetail, verdict, verdictFill, view, viewTabs, workingNow, xAxis, yAxis }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
-  // Every band names itself on the chart, so Savings has no legend (unless no band is wide enough to take a label inside): a band wide enough takes a label inside it (bandLabels);
-  // one too thin to hold text is named at the right end of its line, as the college chart names its children.
-  const labelled = new Set(bandLabels.map((b) => b.l));
-  const lastRow = chartData[chartData.length - 1];
-  const endLabels = (() => {
-    if (view !== "balance" || !lastRow || !bandLabels.length) return [];
-    const out = []; let base = 0;
-    [["X", "Taxable", bucket.X, hasB.X], ["R", "Roth", bucket.R, hasB.R], ["P", "Pre-tax", bucket.P, hasB.P]].forEach(([k, l, c, has]) => {
-      const v = lastRow[k] || 0;
-      if (has && !labelled.has(l)) out.push({ l, c, x: lastRow.age, y: base + v / 2 });
-      base += v;
-    });
-    // Thin bands sharing the right end would print on top of each other, so stack them 13px apart.
-    out.forEach((e, i) => { e.dy = 4 - i * 13; });
-    return out;
-  })();
-  // If nothing at all could be labelled inside the chart (savings run out early), the legend comes back to name the lines.
-  const legendEmpty = view === "balance" && bandLabels.length > 0;
   const chartSub = view === "balance"
     ? "At a steady average return. Hover or drag to inspect any age."
     : view === "income"
@@ -103,7 +85,7 @@ export function ResultCard({ accBreakdown, breakdownAge, age0, atToday, avgTax, 
                 style={view === "odds" && mcStale ? { opacity: 0.5, transition: "opacity .2s" } : undefined}>
                 <ResponsiveContainer width="100%" height="100%">
                   {view === "balance" ? (
-                    <ComposedChart data={chartData} margin={{ top: 14, right: endLabels.length ? END_LABEL_MARGIN : 16, bottom: 6, left: 0 }}
+                    <ComposedChart data={chartData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }}
                       onMouseMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onMouseLeave={() => setScrub(null)}
                       onTouchStart={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)}
                       onTouchMove={(st) => setScrub(st && st.activeLabel != null ? Number(st.activeLabel) : null)} onTouchEnd={() => setScrub(null)}>
@@ -128,14 +110,6 @@ export function ResultCard({ accBreakdown, breakdownAge, age0, atToday, avgTax, 
                       {hasB.R && <Area type="monotone" dataKey="R" name="Roth" stackId="a" stroke={bucket.R} strokeWidth={2} fill="url(#retR)" isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: bucket.R, stroke: C.panel, strokeWidth: 2 }} />}
                       {hasB.P && <Area type="monotone" dataKey="P" name="Pre-tax" stackId="a" stroke={bucket.P} strokeWidth={2} fill="url(#retP)" isAnimationActive={false} dot={false} activeDot={{ r: 5, fill: bucket.P, stroke: C.panel, strokeWidth: 2 }} />}
                       {retLine}
-                      {endLabels.map((e) => (
-                        <ReferenceDot key={`end${e.l}`} x={e.x} y={e.y} r={0} ifOverflow="visible" isFront
-                          label={(props) => { const vb = props.viewBox || {}; return <text x={(vb.x ?? 0) + 8} y={vb.y ?? 0} dy={e.dy} fill={C.ink} fontSize={12} fontWeight={600} fontFamily={F.sans}>{e.l}</text>; }} />
-                      ))}
-                      {bandLabels.map((b) => (
-                        <ReferenceDot key={b.l} x={b.x} y={b.y} r={0} ifOverflow="hidden" isFront
-                          label={{ value: b.l, position: "center", fill: C.ink, fontSize: 12, fontFamily: F.sans, fontWeight: 600 }} />
-                      ))}
                     </ComposedChart>
                   ) : view === "income" ? (
                     <ComposedChart data={incomeData} margin={{ top: 14, right: 16, bottom: 6, left: 0 }} barCategoryGap="20%">
@@ -193,7 +167,7 @@ export function ResultCard({ accBreakdown, breakdownAge, age0, atToday, avgTax, 
                 </div>
               )}
 
-              <div className="u-retirement-sections-ResultCard-26" style={legendEmpty ? { display: "none" } : undefined}>
+              <div className="u-retirement-sections-ResultCard-26">
                 {view === "balance" && <>{hasB.P && <Legend color={bucket.P} label="Pre-tax" />}{hasB.R && <Legend color={bucket.R} label="Roth" />}{hasB.X && <Legend color={bucket.X} label="Taxable" />}</>}
                 {view === "income" && <>{hasI.ss && <Legend color={C.palette[0]} label="Social Security" />}{hasI.pension && <Legend color={C.palette[2]} label="Pension" />}{hasI.earn && <Legend color={earnColor} label="Earnings" />}{hasI.wP && <Legend color={C.palette[3]} label="Pre-tax savings" />}{hasI.wR && <Legend color={C.palette[1]} label="Roth savings" />}{hasI.wX && <Legend color={C.steel} label="Taxable savings" />}<Legend color={C.ink} label="Total outflow (lifestyle + healthcare + tax)" dashed />{hasI.gap && <Legend color={C.rose} label="Unfunded gap" />}</>}
                 {view === "taxes" && <>{hasI.fed && <Legend color={C.palette[3]} label="Federal" />}{hasI.state && <Legend color={C.palette[0]} label="State" />}{hasI.pen && <Legend color={C.rose} label="10% penalty" />}{!hasI.fed && !hasI.state && !hasI.pen && <span className="u-retirement-sections-ResultCard-27">No tax in any retired year.</span>}</>}
