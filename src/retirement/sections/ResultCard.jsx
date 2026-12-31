@@ -168,7 +168,7 @@ export function ResultCard({ accBreakdown, breakdownAge, age0, atToday, avgTax, 
               )}
 
               <div className="u-retirement-sections-ResultCard-26">
-                {view === "balance" && <>{hasB.P && <Legend color={bucket.P} label="Pre-tax" />}{hasB.R && <Legend color={bucket.R} label="Roth" />}{hasB.X && <Legend color={bucket.X} label="Taxable" />}</>}
+                {view === "balance" && <>{hasB.P && <Legend square color={bucket.P} label="Pre-tax" />}{hasB.R && <Legend square color={bucket.R} label="Roth" />}{hasB.X && <Legend square color={bucket.X} label="Taxable" />}</>}
                 {view === "income" && <>{hasI.ss && <Legend color={C.palette[0]} label="Social Security" />}{hasI.pension && <Legend color={C.palette[2]} label="Pension" />}{hasI.earn && <Legend color={earnColor} label="Earnings" />}{hasI.wP && <Legend color={C.palette[3]} label="Pre-tax savings" />}{hasI.wR && <Legend color={C.palette[1]} label="Roth savings" />}{hasI.wX && <Legend color={C.steel} label="Taxable savings" />}<Legend color={C.ink} label="Total outflow (lifestyle + healthcare + tax)" dashed />{hasI.gap && <Legend color={C.rose} label="Unfunded gap" />}</>}
                 {view === "taxes" && <>{hasI.fed && <Legend color={C.palette[3]} label="Federal" />}{hasI.state && <Legend color={C.palette[0]} label="State" />}{hasI.pen && <Legend color={C.rose} label="10% penalty" />}{!hasI.fed && !hasI.state && !hasI.pen && <span className="u-retirement-sections-ResultCard-27">No tax in any retired year.</span>}</>}
                 {view === "odds" && <>
