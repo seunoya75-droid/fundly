@@ -789,8 +789,6 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
 
       <div className="screen-view u-Retirement-6" >
         <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} aboutHref="/about/#retirement" />
-        <StaleNote stale={retirementStale()} what="tax rules, Social Security and Medicare figures" year={RETIREMENT_DATA_YEAR} />
-        <StaleNote stale={!!plan.retState && stateTaxStale()} what="state tax rules" year={STATE_TAX_DATA_YEAR} />
 
         <PageHeader beforeActions={narrow ? quickStart : null} anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
@@ -798,6 +796,8 @@ export default function RetirementPlanner({ theme, setTheme, goalPicker, onPlanH
           <ControlsSidebar applyRetState={applyRetState} ssOpen={ssOpen} setSsOpen={setSsOpen} hh={hh} indivTaxOpen={indivTaxOpen} n={n} personCard={personCard} plan={plan} pn={pn} resetAll={resetAll} retStateInfo={retStateInfo} setCount={setCount} setIndivTaxOpen={setIndivTaxOpen} setP={setP} setPl={setPl} showBar={showBar} totalIncome={workingIncome} />
 
           <main className="u-Retirement-8">
+            <StaleNote stale={retirementStale()} what="tax rules, Social Security and Medicare figures" year={RETIREMENT_DATA_YEAR} />
+            <StaleNote stale={!!plan.retState && stateTaxStale()} what="state tax rules" year={STATE_TAX_DATA_YEAR} />
             {!narrow && quickStart}
             <div className="basis-assume">
             <div className="m-basis u-Retirement-12" >

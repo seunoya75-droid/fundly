@@ -483,8 +483,6 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
       <div className="screen-view u-College-6" >
 
         <TopNav theme={theme} setTheme={setTheme} goalPicker={goalPicker} aboutHref="/about/#college" />
-        <StaleNote stale={collegeStale()} what="college costs" year={`${COLLEGE_DATA_YEAR}–${String(COLLEGE_DATA_YEAR + 1).slice(2)}`} />
-        <StaleNote stale={!!taxState && stateTaxStale()} what="state 529 rules" year={STATE_TAX_DATA_YEAR} />
 
         <PageHeader beforeActions={narrow ? quickStart : null} anonUrl={anonUrl} exportCSV={exportCSV} handleInstall={handleInstall} installPrompt={installPrompt} isExampleNumbers={isExampleNumbers} menuBtnRef={menuBtnRef} menuOpen={menuOpen} planUrl={planUrl} setMenuOpen={setMenuOpen} setQrRequested={setQrRequested} templateUrl={templateUrl} />
 
@@ -492,6 +490,8 @@ export default function CollegePlanner({ theme, setTheme, goalPicker, onPlanHash
           <ControlsSidebar aidPct={aidPct} annualToday={annualToday} basisWord={basisWord} kids={children} computed={computed} editGoal={editGoal} infl={infl} kidOpen={kidOpen} realDollars={realDollars} resetAll={resetAll} schoolType={schoolType} setAidPct={setAidPct} setCount={setCount} setEditGoal={setEditGoal} setSchoolType={setSchoolType} showBar={showBar} toggleKid={toggleKid} updateChild={updateChild} />
 
           <main className="u-College-8">
+            <StaleNote stale={collegeStale()} what="college costs" year={`${COLLEGE_DATA_YEAR}–${String(COLLEGE_DATA_YEAR + 1).slice(2)}`} />
+            <StaleNote stale={!!taxState && stateTaxStale()} what="state 529 rules" year={STATE_TAX_DATA_YEAR} />
             {!narrow && quickStart}
             <div className="basis-assume">
               <div className="m-basis u-College-12" >

@@ -258,12 +258,15 @@ describe("Moving through history", () => {
 
 describe("Out-of-date note on January 1", () => {
   it("names only the state rules, not the college costs", () => {
-    vi.useFakeTimers({ now: new Date(2027, 0, 2), toFake: ["Date"] });
+    vi.useFakeTimers({ now: new Date(2028, 0, 2), toFake: ["Date"] });
     history.replaceState(null, "", "/529-tax-deduction/ohio/");
     college();
     const notes = screen.getAllByRole("note").map((n) => n.textContent).filter((t) => t.includes("out of date"));
-    expect(notes).toHaveLength(1);
-    expect(notes[0]).toContain("state 529 rules are for 2026");
-    expect(notes[0]).not.toContain("college costs");
+    expect(notes).toHaveLength(2);
+    const state = notes.find((t) => t.includes("state 529 rules are for 2027"));
+    expect(state).toBeDefined();
+    expect(state).not.toContain("college costs");
+    // Inside the page's main landmark, which the accessibility check requires.
+    expect(screen.getByRole("main")).toContainElement(screen.getAllByRole("note").find((n) => n.textContent === state));
   });
 });

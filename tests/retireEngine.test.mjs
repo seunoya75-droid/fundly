@@ -339,11 +339,11 @@ T("retirementStateInfo covers all 50 states + DC (no-tax, retirement-exempt, CA/
   return RETIREMENT_STATES.length === 51
     && RETIREMENT_STATES.every((s) => s.ratePct >= 0 && s.ratePct <= 10)
     && ca.ratePct === 2.6 && ca.communityProp
-    && hi.ratePct === 5 && ky.ratePct === 3.3 && nc.ratePct === 3.1
+    && hi.ratePct === 3.9 && ky.ratePct === 3.3 && nc.ratePct === 2.7
     && tx.ratePct === 0 && tx.noIncomeTax && tx.communityProp
     && il.ratePct === 0 && il.retExempt && il.wageRatePct === 4.7
     && pa.ratePct === 0 && pa.retExempt && pa.wageRatePct === 3.1
-    && co.ratePct === 3.2 && co.taxesSS
+    && co.ratePct === 2.9 && co.taxesSS
     && clean.retState === "CA" && bad1.retState === "" && bad2.retState === ""
     && tpl.retState === "CA" && tpl.stateTax === 9.3;
 })());

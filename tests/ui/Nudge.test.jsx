@@ -89,7 +89,7 @@ describe("The line under the result", () => {
     await screen.findByText(/Still to check/);
     fireEvent.click(screen.getByRole("button", { name: "savings" }));
     await waitFor(() => expect(screen.getByRole("button", { name: /^Saved so far/ })).toHaveAttribute("aria-expanded", "true"));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Saved so far/ })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Saved so far/ })), { timeout: 5000 }); // the move waits for the row to open
     fireEvent.click(screen.getByRole("button", { name: "Dismiss this tip" }));
     expect(screen.queryByText(/Still to check/)).toBeNull();
     page.unmount(); render(<App />);

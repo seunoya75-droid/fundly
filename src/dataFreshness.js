@@ -6,8 +6,8 @@
 export const RETIREMENT_DATA_YEAR = 2027;
 // College Board "Trends in College Pricing" cost-of-attendance for the 2026-27 school year.
 export const COLLEGE_DATA_YEAR = 2026;
-// State 529 deduction/credit rules (Tax Foundation & savingforcollege.com) are calendar-year 2026 figures.
-export const STATE_TAX_DATA_YEAR = 2026;
+// State 529 deduction/credit rules (Tax Foundation & savingforcollege.com) are calendar-year 2027 figures.
+export const STATE_TAX_DATA_YEAR = 2027;
 
 // Retirement figures are for tax year RETIREMENT_DATA_YEAR, so they go stale when the next year begins.
 // College costs are for the school year starting in COLLEGE_DATA_YEAR; the next College Board release arrives

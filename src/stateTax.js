@@ -3,7 +3,7 @@ import { effectiveStateRate } from "./stateBrackets.js";
 // ─────────────────────────────────────────────────────────────────────────────
 // State 529 income-tax benefits. ESTIMATES for planning only — rules, caps and
 // rates change; verify for your situation. Sources: savingforcollege.com,
-// Tax Foundation (2026). Maintained via the annual refresh task.
+// Tax Foundation (2026), with the 2027 changes checked in January 2027. Maintained via the annual refresh task.
 //   type:       "deduction" | "credit" | "none"
 //   capS/capJ:  annual contribution deductible, single / married-filing-jointly.
 //               Per-beneficiary unless perReturn:true. BIG = effectively uncapped.
@@ -32,8 +32,8 @@ export const STATE_TAX = {
   HI: { name: "Hawaii", type: "none", note: "no 529 contribution deduction" },
   ID: { name: "Idaho", type: "deduction", capS: 6000, capJ: 12000, rate: 0.053, perReturn: true },
   IL: { name: "Illinois", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0495, perReturn: true },
-  IN: { name: "Indiana", type: "credit", pct: 0.20, maxS: 1500, maxJ: 1500, rate: 0.0295 },
-  IA: { name: "Iowa", type: "deduction", capS: 6100, capJ: 12200, rate: 0.038 },
+  IN: { name: "Indiana", type: "credit", pct: 0.20, maxS: 1500, maxJ: 1500, rate: 0.029 },
+  IA: { name: "Iowa", type: "deduction", capS: 6500, capJ: 13000, rate: 0.038 },
   KS: { name: "Kansas", type: "deduction", capS: 3000, capJ: 6000, rate: 0.0558, parity: true },
   KY: { name: "Kentucky", type: "none", note: "no 529 contribution deduction" },
   LA: { name: "Louisiana", type: "deduction", capS: 2400, capJ: 4800, rate: 0.03, note: "unlimited carryforward" },
@@ -42,10 +42,10 @@ export const STATE_TAX = {
   MA: { name: "Massachusetts", type: "deduction", capS: 1000, capJ: 2000, rate: 0.05, perReturn: true },
   MI: { name: "Michigan", type: "deduction", capS: 5000, capJ: 10000, rate: 0.0425, perReturn: true },
   MN: { name: "Minnesota", type: "deduction", capS: 1500, capJ: 3000, rate: 0.068, parity: true, perReturn: true, altCredit: { pct: 0.5, max: 250 }, note: "you can take a 50% credit instead, up to $500 and less at higher incomes. This estimate uses whichever is larger, the deduction or a middle $250 credit" },
-  MS: { name: "Mississippi", type: "deduction", capS: 10000, capJ: 20000, rate: 0.04, perReturn: true },
+  MS: { name: "Mississippi", type: "deduction", capS: 10000, capJ: 20000, rate: 0.0375, perReturn: true },
   MO: { name: "Missouri", type: "deduction", capS: 8000, capJ: 16000, rate: 0.047, parity: true, perReturn: true },
-  MT: { name: "Montana", type: "deduction", capS: 4600, capJ: 9200, rate: 0.0565, parity: true, perReturn: true },
-  NE: { name: "Nebraska", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0455, perReturn: true },
+  MT: { name: "Montana", type: "deduction", capS: 4600, capJ: 9200, rate: 0.054, parity: true, perReturn: true },
+  NE: { name: "Nebraska", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0399, perReturn: true },
   NV: { name: "Nevada", type: "none", note: "no state income tax" },
   NH: { name: "New Hampshire", type: "none", note: "no state income tax" },
   NJ: { name: "New Jersey", type: "deduction", capS: 10000, capJ: 10000, rate: 0.0637, perReturn: true, note: "gross income ≤ $200k" },
@@ -56,7 +56,7 @@ export const STATE_TAX = {
   OH: { name: "Ohio", type: "deduction", capS: 4000, capJ: 4000, rate: 0.0275, parity: true, note: "per beneficiary, with unlimited carryforward" },
   OK: { name: "Oklahoma", type: "deduction", capS: 10000, capJ: 20000, rate: 0.045, perReturn: true, note: "5-year carryforward" },
   OR: { name: "Oregon", type: "credit", pct: 0.25, pctRange: "5% to 100%", maxS: 190, maxJ: 380, rate: 0.099, note: "refundable, income-dependent credit. This estimate uses the middle 25% rate" },
-  PA: { name: "Pennsylvania", type: "deduction", capS: 19000, capJ: 38000, rate: 0.0307, parity: true },
+  PA: { name: "Pennsylvania", type: "deduction", capS: 20000, capJ: 40000, rate: 0.0307, parity: true },
   RI: { name: "Rhode Island", type: "deduction", capS: 500, capJ: 1000, rate: 0.0475, perReturn: true, note: "unlimited carryforward" },
   SC: { name: "South Carolina", type: "deduction", capS: BIG, capJ: BIG, rate: 0.0521 },
   SD: { name: "South Dakota", type: "none", note: "no state income tax" },
@@ -80,7 +80,7 @@ const SLUG_TO_CODE = Object.assign(
 
 export const stateCodeBySlug = (slug) => SLUG_TO_CODE[String(slug || "").toLowerCase()] || null;
 
-// ── Retirement state income-tax metadata (2026, Tax Foundation) ───────────────
+// ── Retirement state income-tax metadata (2027) ───────────────
 export const NO_INCOME_TAX_STATES = new Set(["AK", "FL", "NV", "NH", "SD", "TN", "TX", "WA", "WY"]);
 export const RETIREMENT_EXEMPT_STATES = new Set(["IL", "IA", "MS", "PA"]);
 export const COMMUNITY_PROPERTY_STATES = new Set(["AZ", "CA", "ID", "LA", "NV", "NM", "TX", "WA", "WI"]);

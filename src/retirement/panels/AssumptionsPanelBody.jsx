@@ -41,7 +41,7 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   <div className="u-retirement-panels-AssumptionsPanelBody-3">
                     <select id="assume-state" aria-label="State in retirement (Assumptions)" value={plan.retState || ""} onChange={(e) => applyRetState(e.target.value)}
                       className="u-retirement-panels-AssumptionsPanelBody-4">
-                      <option value="">Select state to use its 2026 rules…</option>
+                      <option value="">Select state to use its 2027 rules…</option>
                       {RETIREMENT_STATES.map((s) => (
                         <option key={s.code} value={s.code}>
                           {s.name} ({s.noIncomeTax ? "0% · no income tax" : s.retExempt ? "0% qualifying retirement" : "state brackets"})
@@ -52,7 +52,7 @@ export function AssumptionsPanelBody({ applyRetState, feeDrag, plan, retStateInf
                   <div className="u-retirement-panels-AssumptionsPanelBody-5">
                     {retStateInfo
                       ? stateSummaryNote(retStateInfo, plan.hh === 2, plan.stateTax)
-                      : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Select a state above to use its 2026 brackets and main retirement rules."}
+                      : "One flat rate applies to taxable wages, pensions, pre-tax withdrawals, and realized gains, with Social Security left out. Select a state above to use its 2027 brackets and main retirement rules."}
                   </div>
                   {retStateInfo && Math.abs(plan.stateTax - retStateInfo.ratePct) > 0.005 && (
                     <button type="button" className="tap u-retirement-sections-PersonCard-7" onClick={() => setPl({ stateTax: retStateInfo.ratePct })}>

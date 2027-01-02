@@ -191,12 +191,12 @@ const hubHtml = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>529 Tax Deduction &amp; Credit by State (2026 Guide &amp; Calculators) | Fundly</title>
-  <meta name="description" content="Compare 2026 state 529 tax deductions, tax credits, annual caps, and tax-parity rules across all 50 states and DC. Click any state to open the free, private calculator." />
+  <title>529 Tax Deduction &amp; Credit by State (2027 Guide &amp; Calculators) | Fundly</title>
+  <meta name="description" content="Compare 2027 state 529 tax deductions, tax credits, annual caps, and tax-parity rules across all 50 states and DC. Click any state to open the free, private calculator." />
   <link rel="canonical" href="${SITE}/529-tax-deduction/" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <meta property="og:title" content="529 Tax Deduction &amp; Credit by State (2026) | Fundly" />
-  <meta property="og:description" content="Compare 2026 state 529 tax deductions, tax credits, and annual limits across all 50 states and DC." />
+  <meta property="og:title" content="529 Tax Deduction &amp; Credit by State (2027) | Fundly" />
+  <meta property="og:description" content="Compare 2027 state 529 tax deductions, tax credits, and annual limits across all 50 states and DC." />
   <meta property="og:url" content="${SITE}/529-tax-deduction/" />
   <meta property="og:image" content="${SITE}/og.png" />
   <script src="/theme.js?v=2"></script>
@@ -321,7 +321,7 @@ const aboutFaqs = {
   retirement: [
     [
       "How does the retirement calculator project my savings and spending?",
-      `We follow your household year by year from today to your plan age, saving while you work and drawing down in retirement in the order you pick. The math uses the announced ${RETIREMENT_DATA_YEAR} contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, 3.8% net investment income tax, and Medicare IRMAA surcharges (based on income two years earlier and counted with healthcare), indexed for inflation except the thresholds the law leaves fixed (such as those for the net investment income tax and for taxing Social Security). You can set employer contributions as a match or an automatic percent of pay, and add the Saver’s Match estimate or annual investment fees if you want. With no state chosen, state tax uses one flat rate. Picking a state applies its 2026 brackets and standard deduction, plus its main retirement exclusions and Social Security rule, in simplified form. If you type your own rate, only the rate is used.`,
+      `We follow your household year by year from today to your plan age, saving while you work and drawing down in retirement in the order you pick. The math uses the announced ${RETIREMENT_DATA_YEAR} contribution limits, federal tax brackets, deductions (including the 2025 to 2028 senior deduction), capital-gains thresholds, 3.8% net investment income tax, and Medicare IRMAA surcharges (based on income two years earlier and counted with healthcare), indexed for inflation except the thresholds the law leaves fixed (such as those for the net investment income tax and for taxing Social Security). You can set employer contributions as a match or an automatic percent of pay, and add the Saver’s Match estimate or annual investment fees if you want. With no state chosen, state tax uses one flat rate. Picking a state applies its 2027 brackets and standard deduction, plus its main retirement exclusions and Social Security rule, in simplified form. If you type your own rate, only the rate is used.`,
     ],
     [
       "Why does “Good vs. bad markets” differ from the main Savings curve?",

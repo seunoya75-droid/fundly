@@ -15,7 +15,7 @@ export function AboutSection() {
         </div>
       </div>
       <p className="src-list u-retirement-sections-AboutSection-13">
-        <span className="src-label">Sources (Dec 2026):</span>{" "}
+        <span className="src-label">Sources (Jan 2027):</span>{" "}
         <a href="https://www.irs.gov/newsroom/401k-limit-increases-to-25500-for-2027-ira-limit-remains-7500" target="_blank" rel="noopener noreferrer" className="u-retirement-sections-AboutSection-12">IRS 2027 limits</a> ·{" "}
         <a href="https://www.ssa.gov/news/en/cola/factsheets/2027.html" target="_blank" rel="noopener noreferrer" className="u-retirement-sections-AboutSection-12">SSA 2027</a> ·{" "}
         <a href="https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles" target="_blank" rel="noopener noreferrer" className="u-retirement-sections-AboutSection-12">CMS Medicare</a> ·{" "}

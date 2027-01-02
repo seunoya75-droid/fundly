@@ -37,7 +37,7 @@ def federal(k, ordinary, gains, interest, ss, ages):
     return dict(tax=tax_by(BR[k], ord_ti) + .15*band(lo, hi) + .2*band(hi, math.inf) + niit,
                 agi=agi, tss=tss, ti=max(0, agi - ded), std=std, senior=ded - std)
 
-# ── States, 2026 figures (the newest published forms), applied to 2027 income as Fundly does.
+# ── States: the newest published figures (2027 brackets for Colorado), applied to 2027 income as Fundly does.
 def mn(h):  # DOR 2026 inflation-adjusted amounts; Minn. Stat. 290.0123 and 290.0132 subd. 26
     k, f = h["k"], h["fed"]
     thr = 86410 if k == "s" else 110780
@@ -62,7 +62,13 @@ def co(h):  # DR 0104 / 0104AD; C.R.S. 39-22-104(4)(f): 4.4% of federal taxable 
         else: sub += min(cap, tss + inc)
     std = f["std"]
     if f["agi"] > 300000: std = min(std, 1000 if h["k"] == "s" else 2000)  # Proposition MM addback, 2026 on
-    return 0.044 * max(0, f["agi"] - std - f["senior"] - sub)
+    ti = max(0, f["agi"] - std - f["senior"] - sub)
+    # 2027 (Amendment 87, Legislative Council ballot book): same dollar brackets for every filer, never indexed
+    tax, lo = 0, 0
+    for hi, rate in ((25000, .037), (100000, .042), (500000, .044), (750000, .074), (1000000, .079), (float("inf"), .084)):
+        tax += max(0, min(ti, hi) - lo) * rate
+        lo = hi
+    return tax
 
 def pa(h):  # PA-40: 3.07% of pay (including your own plan and IRA contributions), interest, dividends and gains
     early = sum(p["draw"] for p in h["people"] if p["age"] < 59.5)  # cost recovery ignored: all treated as taxable

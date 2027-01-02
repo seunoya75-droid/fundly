@@ -17,7 +17,7 @@ export function AboutSection() {
       <p className="src-list u-college-sections-AboutSection-13">
         <span className="src-label">Sources:</span>{" "}
         <a href="https://research.collegeboard.org/trends/college-pricing" target="_blank" rel="noopener noreferrer" className="u-college-sections-AboutSection-12">College Board 2026</a> ·{" "}
-        <a href="/529-tax-deduction/" target="_blank" rel="noopener noreferrer" className="u-college-sections-AboutSection-12">50-state 529 tax rules (2026)</a>{" "}
+        <a href="/529-tax-deduction/" target="_blank" rel="noopener noreferrer" className="u-college-sections-AboutSection-12">50-state 529 tax rules (2027)</a>{" "}
         (<a href="https://www.savingforcollege.com/article/how-much-is-your-state-s-529-plan-tax-deduction-really-worth" target="_blank" rel="noopener noreferrer" className="u-college-sections-AboutSection-12">Saving for College</a>,{" "}
         <a href="https://taxfoundation.org/data/all/state/state-income-tax-rates/" target="_blank" rel="noopener noreferrer" className="u-college-sections-AboutSection-12">Tax Foundation</a>) ·{" "}
         <a href="/licenses.txt" target="_blank" rel="noopener noreferrer" className="u-college-sections-AboutSection-12">Licenses</a>

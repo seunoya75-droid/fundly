@@ -1,4 +1,4 @@
-// 2026 state rules for Social Security and retirement income, applied to the preset state rate.
+// 2027 state rules for Social Security and retirement income, applied to the preset state rate.
 // Sources (checked Dec 2026): state-by-state summaries at simretire.com/guides/state-taxes-on-retirement-income,
 // clearmoneyguide.com/state-tax-on-401k-and-ira-withdrawals and benefitsusa.org/en/blog/states-that-tax-social-security.
 // These are summaries, not the statutes: recheck with each state's revenue department in the annual refresh.

@@ -34,15 +34,15 @@ describe("Out-of-date state tax notice in the retirement planner", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(date);
     render(<RetirementPlanner theme="light" setTheme={() => {}} goalPicker={null} />);
-    return screen.queryByText(/state tax rules are for 2026/i);
+    return screen.queryByText(/state tax rules are for 2027/i);
   };
   it("shows once a state is picked and the state year has passed", () => {
-    expect(show("MN", new Date(2027, 0, 2))).toBeInTheDocument();
+    expect(show("MN", new Date(2028, 0, 2))).toBeInTheDocument();
   });
   it("stays hidden while the state tables are current", () => {
-    expect(show("MN", new Date(2026, 11, 9))).toBeNull();
+    expect(show("MN", new Date(2027, 11, 9))).toBeNull();
   });
   it("stays hidden when no state is picked", () => {
-    expect(show("", new Date(2027, 0, 2))).toBeNull();
+    expect(show("", new Date(2028, 0, 2))).toBeNull();
   });
 });
